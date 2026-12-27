@@ -147,6 +147,42 @@ describe('C-PEDIDO-SE-SUBE: destrabar a quien quedó atrapado', () => {
     expect(await s.pausas()).toBe(1);
   });
 
+  it('el aviso solo promete el botón del inicio para lo que de verdad sale ahí', async () => {
+    const s = await escenario();
+    await s.viejo('foto_placa');
+    await s.viejo('licencia', false, ROBOT_ID);
+    await vencerPedidos(s.env, s.m.DB);
+    expect((await s.correr()).avisos).toBe(1);
+    const a = await s.ultimo();
+    expect(a.titulo).toBe('Ya puedes volver a trabajar');
+    expect(a.cuerpo).not.toContain('con su botón');
+    expect(a.cuerpo).toContain('desde tu cuenta');
+  });
+
+  it('a quien no tiene un vehículo donde subirlo no se le manda un aviso que no puede cumplir', async () => {
+    const s = await escenario();
+    await s.viejo('foto_placa');
+    await s.q("UPDATE vehiculos SET estado = 'suspendido' WHERE id = ?", s.cond.vehiculo);
+    expect((await s.correr()).avisos).toBe(0);
+    // Al volver a tener uno, sí: no quedó marcado.
+    await s.q("UPDATE vehiculos SET estado = 'aprobado' WHERE id = ?", s.cond.vehiculo);
+    expect((await s.correr()).avisos).toBe(1);
+  });
+
+  it('a quien todavía le toca que le quiten la pausa no se le dice que sigue en pausa', async () => {
+    const s = await escenario();
+    await s.viejo('foto_placa');
+    await vencerPedidos(s.env, s.m.DB);
+    // La base no dejó quitarla en esta vuelta (como cuando hay más pedidos que los de un lote).
+    await s.q(
+      "CREATE TRIGGER no_hoy BEFORE INSERT ON auditoria_admin WHEN NEW.accion = 'kyc.pedido_destrabado' BEGIN SELECT RAISE(ABORT, 'no'); END",
+    );
+    expect(await s.correr()).toEqual({ pausas: 0, plazos: 0, avisos: 0 });
+    await s.q('DROP TRIGGER no_hoy');
+    expect(await s.correr()).toEqual({ pausas: 1, plazos: 0, avisos: 1 });
+    expect((await s.ultimo()).titulo).toBe('Ya puedes volver a trabajar');
+  });
+
   it('la pausa que el equipo ya había quitado no gana un plazo nuevo', async () => {
     const s = await escenario();
     await s.viejo('foto_placa');

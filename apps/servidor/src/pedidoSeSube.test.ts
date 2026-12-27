@@ -41,6 +41,70 @@ describe('C-PEDIDO-SE-SUBE: la tarjeta del inicio', () => {
     }
   });
 
+  it('en pausa la app sí le dice que no puede conectarse', async () => {
+    const s = await escenario('moto');
+    await s.pedir('foto_placa', true);
+    expect(await s.diceQueNoPuede()).toBe(true);
+  });
+
+  it('el Gerente de Zona que maneja también ve lo que se le pidió de su vehículo', async () => {
+    const s = await escenario('carro');
+    await s.q(
+      "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en) VALUES ('gz', ?1, (SELECT zona_id FROM repartidores WHERE usuario_id = ?1), 'eq', datetime('now'))",
+      s.cond.id,
+    );
+    expect((await s.yo('/datos/conductor/que-te-falta')).datos.gerente).toBe(true);
+    await s.pedir('foto_placa');
+    const r = await s.tocar();
+    expect(r.botones.some((d) => d.tipo === 'foto_placa')).toBe(true);
+  });
+
+  it('con el vehículo rechazado de verdad no se pierde ese motivo, y lo sigue frenando', async () => {
+    const s = await escenario('carro');
+    await s.pedir('foto_placa');
+    for (const paso of ['vencido', 'en_revision'])
+      await s.q('UPDATE vehiculos SET estado = ? WHERE id = ?', paso, s.cond.vehiculo);
+    await s.q(
+      "UPDATE vehiculos SET estado = 'rechazado', motivo = 'El modelo no coincide' WHERE id = ?",
+      s.cond.vehiculo,
+    );
+    const suyas = (await s.faltas()).filter((f) => f.clave === 'vehiculo_rechazado');
+    expect(suyas).toHaveLength(1);
+    expect(suyas[0]?.motivo).toContain('El modelo no coincide');
+    expect(suyas[0]?.motivo).toContain('la foto de la placa');
+    expect(suyas[0]?.quien).toBe('conductor');
+    expect(suyas[0]?.noFrena).toBeUndefined();
+    expect(suyas[0]?.pedido?.claves).toEqual(['foto_placa']);
+  });
+
+  it('con el vehículo vencido también sale: ese sí acepta documentos', async () => {
+    const s = await escenario('carro');
+    await s.q("UPDATE vehiculos SET estado = 'vencido' WHERE id = ?", s.cond.vehiculo);
+    await s.pedir('registro');
+    expect((await s.tocar()).botones.some((d) => d.tipo === 'registro')).toBe(true);
+  });
+
+  it('pedir la placa de un vehículo no marca por corregir la del otro', async () => {
+    const s = await escenario('moto');
+    await s.conDocumento('foto_placa', 'aprobado');
+    await s.q(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, placa, placa_estado, estado) VALUES ('otro', ?, 'carro', 'ZZ999', 'FL', 'en_revision')",
+      s.cond.id,
+    );
+    await s.q(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('dz', 'otro', 'foto_placa', 'doc', 'pendiente')",
+    );
+    await s.pedir('foto_placa');
+    const v = (await s.yo('/datos/conductor/vehiculos')).datos.vehiculos as {
+      id: string;
+      documentos: { tipo: string; estado: string }[];
+    }[];
+    const placa = (id: string) =>
+      v.find((x) => x.id === id)?.documentos.find((d) => d.tipo === 'foto_placa')?.estado;
+    expect(placa(s.cond.vehiculo)).toBe('rechazado');
+    expect(placa('otro')).toBe('pendiente');
+  });
+
   it('sin nada pedido, la respuesta es la de siempre', async () => {
     const s = await escenario('carro');
     expect((await s.faltas()).some((f) => f.pedido)).toBe(false);
