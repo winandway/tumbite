@@ -24,6 +24,7 @@ import {
   referenciaDelConductor,
   textoValeHasta,
   textoPrecioReferencia,
+  textoTeQuedaReferencia,
 } from './camiones';
 
 /** C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela. Las reglas que comparten servidor y apps. */
@@ -265,9 +266,13 @@ describe('C-CAMIONES-REFERENCIA', () => {
     expect(cliente).toContain('Precio de referencia en camión para 120 km: entre ');
     expect(cliente).toContain('en total. El precio final lo acuerdan ustedes.');
     expect(textoPrecioReferencia(suyo, 'conductor', 'es')).toMatch(
-      /que paga el cliente\. Te quedan entre .*240.* y .*360.*El precio lo pones tú\.$/,
+      /que paga el cliente\. El precio lo pones tú\.$/,
     );
-    expect(textoPrecioReferencia(suyo, 'conductor', 'en')).toMatch(/for 75 mi.*You keep between/);
+    expect(textoPrecioReferencia(suyo, 'conductor', 'en')).toMatch(/for 75 mi/);
+    // Lo que le queda va aparte, porque se pinta en verde.
+    expect(textoTeQuedaReferencia(suyo, 'es')).toMatch(/^Te quedan entre .*240.* y .*360/);
+    expect(textoTeQuedaReferencia(suyo, 'en')).toMatch(/^You keep between .*240.* and .*360/);
+    expect(textoTeQuedaReferencia(r, 'es')).toBeNull();
     for (const idioma of ['es', 'en'] as const)
       expect(textoPrecioReferencia(suyo, 'cliente', idioma)).not.toMatch(
         /comisi|commission|quedan|keep/i,

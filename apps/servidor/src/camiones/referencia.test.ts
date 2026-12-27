@@ -82,25 +82,28 @@ describe('C-CAMIONES-REFERENCIA', () => {
     expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
   });
 
-  it('si la comisión no es un porcentaje parejo (con tope), no sale el rango', async () => {
-    const x = await conRuta({ comision: null });
-    const r = await x.s.equipo('POST', '/datos/admin/finanzas/politicas', {
-      nombre: 'Comisión con tope de prueba',
-      servicio: 'car',
-      tipoCuenta: 'conductor',
-      pais: 'VE',
-      ciudad: CCS.id,
-      modalidad: 'prepago',
-      moneda: 'USD',
-      regla: { tipo: 'porcentaje', pb: 1500, maximo: 2_000 },
-      prioridad: 60,
-      motivo: 'Orden de prueba',
-      revisionLegalAprobada: true,
-      revisionLegalNota: 'Revisión legal de prueba',
-    });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
-    expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
-  });
+  it.each([2_000, 20_000])(
+    'si la comisión lleva un tope (%i), no sale el rango',
+    async (maximo) => {
+      const x = await conRuta({ comision: null });
+      const r = await x.s.equipo('POST', '/datos/admin/finanzas/politicas', {
+        nombre: 'Comisión con tope de prueba',
+        servicio: 'car',
+        tipoCuenta: 'conductor',
+        pais: 'VE',
+        ciudad: CCS.id,
+        modalidad: 'prepago',
+        moneda: 'USD',
+        regla: { tipo: 'porcentaje', pb: 1500, maximo },
+        prioridad: 60,
+        motivo: 'Orden de prueba',
+        revisionLegalAprobada: true,
+        revisionLegalNota: 'Revisión legal de prueba',
+      });
+      expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+      expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
+    },
+  );
 
   it('nunca frena un precio: el conductor puede pedir mucho menos o mucho más', async () => {
     const x = await conRuta();

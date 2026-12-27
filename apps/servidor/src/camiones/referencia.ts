@@ -87,8 +87,8 @@ export async function medirRuta(
   }
 }
 
-/** Se prueba con cien y con mil dólares. */
-const MUESTRAS = [10_000, 100_000] as const;
+/** Se prueba con cien, mil y diez mil dólares: el último descubre un tope alto. */
+const MUESTRAS = [10_000, 100_000, 1_000_000] as const;
 
 /**
  * La comisión en centésimas de punto. `null` = no hay rango: está apagado, no aplica ahí, no hay
@@ -102,7 +102,7 @@ async function enPorcentaje(comision: (valor: number) => Promise<number | null>)
     if (monto === null) return null;
     pb.push(Math.round((Math.max(0, monto) * 10_000) / valor));
   }
-  return pb[0] === pb[1] ? (pb[0] ?? null) : null;
+  return pb.every((x) => x === pb[0]) ? (pb[0] ?? null) : null;
 }
 
 /** La de la ciudad: con ella se saca lo que paga el cliente. */

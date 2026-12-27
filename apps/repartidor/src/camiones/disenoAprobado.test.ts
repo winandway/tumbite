@@ -221,4 +221,11 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
     ]);
     expect(p).toContain('<BarraQueLate');
   });
+
+  it('lo que le queda con el precio de referencia va en verde, en su tarjeta clara', () => {
+    const p = leer('piezas.tsx');
+    const tarjeta = p.slice(p.indexOf('camiones-referencia-te-queda'), p.indexOf('{teQueda}<'));
+    expect(tarjeta).toContain('backgroundColor: COLOR.exitoSuave');
+    expect(tarjeta).toContain('color: COLOR.exito }');
+  });
 });

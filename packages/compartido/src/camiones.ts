@@ -263,27 +263,34 @@ export const referenciaDelConductor = (
   return { ...r, recibes: { desde: queda(r.desde), hasta: queda(r.hasta) } };
 };
 
-/** Esa guía en palabras. Al cliente no se le habla de comisión; al conductor se le dice cuánto le queda. */
+const entreMontos = (x: { desde: number; hasta: number }, moneda: string, idioma: 'es' | 'en') => {
+  const [desde, hasta] = [x.desde, x.hasta].map((m) => formatearMonto(m, moneda, idioma));
+  if (x.desde === x.hasta) return idioma === 'en' ? `around ${desde}` : `cerca de ${desde}`;
+  return idioma === 'en' ? `between ${desde} and ${hasta}` : `entre ${desde} y ${hasta}`;
+};
+
+/** Lo que le queda al conductor con esa guía. Es una ganancia: la app la pinta en verde, aparte. */
+export function textoTeQuedaReferencia(r: PrecioReferencia, idioma: 'es' | 'en'): string | null {
+  if (!r.recibes) return null;
+  const entre = entreMontos(r.recibes, r.moneda, idioma);
+  return idioma === 'en' ? `You keep ${entre}` : `Te quedan ${entre}`;
+}
+
+/** Esa guía en palabras. Al cliente no se le habla de comisión. */
 export function textoPrecioReferencia(
   r: PrecioReferencia,
   quienMira: 'cliente' | 'conductor',
   idioma: 'es' | 'en',
 ): string {
-  const entre = (x: { desde: number; hasta: number }) => {
-    const [desde, hasta] = [x.desde, x.hasta].map((m) => formatearMonto(m, r.moneda, idioma));
-    if (x.desde === x.hasta) return idioma === 'en' ? `around ${desde}` : `cerca de ${desde}`;
-    return idioma === 'en' ? `between ${desde} and ${hasta}` : `entre ${desde} y ${hasta}`;
-  };
+  const entre = entreMontos(r, r.moneda, idioma);
   if (idioma === 'en') {
-    const base = `Reference price by truck for ${Math.round(r.km * 0.621371)} mi: ${entre(r)}`;
+    const base = `Reference price by truck for ${Math.round(r.km * 0.621371)} mi: ${entre}`;
     if (quienMira === 'cliente') return `${base} in total. You two agree on the final price.`;
-    const tuyo = r.recibes ? ` You keep ${entre(r.recibes)}.` : '';
-    return `${base}, paid by the customer.${tuyo} You set your own price.`;
+    return `${base}, paid by the customer. You set your own price.`;
   }
-  const base = `Precio de referencia en camión para ${r.km} km: ${entre(r)}`;
+  const base = `Precio de referencia en camión para ${r.km} km: ${entre}`;
   if (quienMira === 'cliente') return `${base} en total. El precio final lo acuerdan ustedes.`;
-  const tuyo = r.recibes ? ` Te quedan ${entre(r.recibes)}.` : '';
-  return `${base}, que paga el cliente.${tuyo} El precio lo pones tú.`;
+  return `${base}, que paga el cliente. El precio lo pones tú.`;
 }
 
 /**

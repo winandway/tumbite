@@ -1198,6 +1198,11 @@ describe('Bloque 3: el camionero que vuelve', () => {
     );
     // Quien se la llevó no la ve como vencida.
     expect((await cargasDe(beto)).perdidas.map((p: { id: string }) => p.id)).not.toContain(tomada);
+    // Si uno bloquea al otro, tampoco le salen las que ya vencieron.
+    expect(
+      (await s.yo('POST', `/datos/camiones/cargas/${tomada}/chat/${ana.id}/bloquear`, {})).estado,
+    ).toBe(201);
+    expect((await cargasDe(ana)).perdidas).toEqual([]);
   });
 
   it('17 · lo perdido dice si estaba conectado cuando le llegó el aviso, y si no se sabe no lo afirma', async () => {

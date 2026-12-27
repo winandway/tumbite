@@ -22,8 +22,12 @@
 //   DIVOOX_ESTADO_SIN_RED=1 npm run build -w @tumbite/panel
 //   URL_API=http://localhost:8799 npm run build:app-web
 //   URL_API=http://localhost:8799 npm run build:repartidor-web
+// Contra la vista previa de la rama, sin compilar ni levantar nada (toma además las dos del rango en
+// .recorrido/): VISTA_PREVIA=camiones-clasificados node scripts/recorrido/capturas-camiones.mjs
 // Uso: PUERTO_CAMPANA=8799 node scripts/recorrido/capturas-camiones.mjs   (SOLO_IDIOMA=es|en: una pasada)
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: carpetas fijas del repositorio y de la carpeta privada; claves es/en propias */
+import { randomBytes } from 'node:crypto';
+import { homedir } from 'node:os';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,32 +41,51 @@ const RAIZ = join(import.meta.dirname, '..', '..');
 const PUERTO = process.env.PUERTO_CAMPANA ?? '8799';
 const DIR = join(RAIZ, '.recorrido');
 const PUBLICAS = join(RAIZ, 'docs', 'capturas', 'camiones');
-execSync('node scripts/recorrido/preparar.mjs', {
-  cwd: RAIZ,
-  stdio: 'inherit',
-  // Con las apps ya compiladas (panel, cliente y Driver): preparar.mjs las copia y avisa si falta una.
-  env: { ...process.env, SOLO_SERVIDOR: '', SIN_COMPILAR: '1', PUERTO_RECORRIDO: PUERTO },
-});
-const DATOS = JSON.parse(readFileSync(join(DIR, 'datos.json'), 'utf8'));
+// La vista previa de esta rama (VISTA_PREVIA=<rama>), con su base aparte: nada se compila aquí. Solo entra
+// a un sitio y a una base que se llamen divoox-preview-<rama>, nunca al compartido ni a producción.
+const RAMA = process.env.VISTA_PREVIA ?? '';
+const VISTA = /^[a-z0-9-]+$/.test(RAMA) ? `divoox-preview-${RAMA}` : '';
+if (RAMA && !VISTA) throw new Error('VISTA_PREVIA es el nombre corto de la rama');
+const vuelta = VISTA ? Date.now().toString(36) : '';
+let DATOS;
+if (VISTA) {
+  DATOS = {
+    url: `https://${VISTA}.windoce1.workers.dev`,
+    correoEquipo: `equipo-${vuelta}@ejemplo.com`,
+    clave: randomBytes(18).toString('base64url'),
+  };
+  mkdirSync(DIR, { recursive: true });
+} else {
+  execSync('node scripts/recorrido/preparar.mjs', {
+    cwd: RAIZ,
+    stdio: 'inherit',
+    // Con las apps ya compiladas (panel, cliente y Driver): preparar.mjs las copia y avisa si falta una.
+    env: { ...process.env, SOLO_SERVIDOR: '', SIN_COMPILAR: '1', PUERTO_RECORRIDO: PUERTO },
+  });
+  DATOS = JSON.parse(readFileSync(join(DIR, 'datos.json'), 'utf8'));
+}
 const URL = DATOS.url;
 for (const carpeta of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS, PUBLICAS, CARPETA_ALMACEN])
   mkdirSync(carpeta, { recursive: true });
 
-const servidor = spawn(
-  'npx',
-  [
-    'wrangler',
-    'dev',
-    '-c',
-    '.recorrido/wrangler.jsonc',
-    '--port',
-    PUERTO,
-    '--persist-to',
-    '.recorrido/estado',
-  ],
-  { cwd: RAIZ, stdio: 'ignore', detached: true },
-);
+const servidor = VISTA
+  ? null
+  : spawn(
+      'npx',
+      [
+        'wrangler',
+        'dev',
+        '-c',
+        '.recorrido/wrangler.jsonc',
+        '--port',
+        PUERTO,
+        '--persist-to',
+        '.recorrido/estado',
+      ],
+      { cwd: RAIZ, stdio: 'ignore', detached: true },
+    );
 const apagar = () => {
+  if (!servidor) return;
   try {
     process.kill(-servidor.pid);
   } catch {
@@ -79,7 +102,8 @@ async function pedir(metodo, ruta, cuerpo, token, extra = {}) {
     headers: {
       'content-type': 'application/json',
       'x-idioma': idiomaActual,
-      'cf-connecting-ip': `10.95.${Math.floor(++ip / 250) % 250}.${ip % 250}`,
+      // En la vista previa la pone Cloudflare: mandarla la rechaza.
+      ...(VISTA ? {} : { 'cf-connecting-ip': `10.95.${Math.floor(++ip / 250) % 250}.${ip % 250}` }),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...extra,
     },
@@ -114,10 +138,38 @@ function fotosDeEjemplo() {
 }
 const PDF_DE_EJEMPLO =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
+const CUENTA_CF = '4d9e131f2c18bc10ac4700d689d5556c';
+let baseVista;
+/** La base de la vista previa, por la API de Cloudflare y por su nombre exacto. */
+async function sqlVista(consulta) {
+  const llave = readFileSync(
+    join(homedir(), '.config', 'tumbite', 'cloudflare-vistas-previas'),
+    'utf8',
+  ).trim();
+  const api = async (cola, cuerpo) => {
+    const r = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${CUENTA_CF}/d1/database${cola}`,
+      {
+        method: cuerpo ? 'POST' : 'GET',
+        headers: { authorization: `Bearer ${llave}`, 'content-type': 'application/json' },
+        body: cuerpo && JSON.stringify(cuerpo),
+      },
+    );
+    const d = await r.json();
+    if (!d.success) throw new Error(`base de la vista previa: ${JSON.stringify(d.errors)}`);
+    return d.result;
+  };
+  baseVista ??= (await api(`?name=${VISTA}`)).find((b) => b.name === VISTA)?.uuid;
+  if (!baseVista) throw new Error(`no existe la base ${VISTA}`);
+  const [r] = await api(`/${baseVista}/query`, { sql: consulta });
+  return { results: r.results };
+}
 const sql = (s) =>
-  pedir('POST', '/datos/interno/diagnostico/sql', { sql: s }, undefined, {
-    'x-reloj-secreto': DATOS.relojSecreto,
-  });
+  VISTA
+    ? sqlVista(s)
+    : pedir('POST', '/datos/interno/diagnostico/sql', { sql: s }, undefined, {
+        'x-reloj-secreto': DATOS.relojSecreto,
+      });
 function guardar(png, nombre, carpeta = CAPTURAS_PRIVADAS, extra = []) {
   execFileSync('cwebp', [
     '-quiet',
@@ -225,7 +277,14 @@ async function abrirPanel(L, idioma) {
   });
   await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
   await ctx.addCookies([
-    { name: 'tumbite_sesion', value: token, domain: 'localhost', path: '/', httpOnly: true },
+    {
+      name: 'tumbite_sesion',
+      value: token,
+      domain: new globalThis.URL(URL).hostname,
+      path: '/',
+      httpOnly: true,
+      secure: Boolean(VISTA),
+    },
   ]);
   const s = await vigilar(ctx, `${idioma} panel`);
   const cargarPanel = async () => {
@@ -378,6 +437,8 @@ async function registrar(nombre, correo, rol, telefono, lugar, [pais, estado, ci
     idioma: 'es',
   });
   // Con su celular ya confirmado y su ciudad ya elegida, como una cuenta de siempre.
+  // Los celulares de ejemplo de una vuelta anterior quedan libres.
+  if (VISTA) await sql(`UPDATE usuarios SET telefono = NULL WHERE telefono = '${telefono}'`);
   await sql(
     `UPDATE usuarios SET telefono = '${telefono}', telefono_verificado_en = datetime('now'), zona_id = '${lugar.id}',
        lugar_pais = '${pais}', lugar_estado = '${estado}', lugar_ciudad = '${ciudad}', lugar_id = '${lugarId}',
@@ -391,7 +452,7 @@ async function registrar(nombre, correo, rol, telefono, lugar, [pais, estado, ci
 async function camionero(n, nombre, carroceria, camion, equipo) {
   const c = await registrar(
     nombre,
-    `camion-${n}@ejemplo.com`,
+    `camion-${n}${vuelta}@ejemplo.com`,
     'repartidor',
     CELULARES[n],
     CIUDAD,
@@ -401,6 +462,7 @@ async function camionero(n, nombre, carroceria, camion, equipo) {
     `INSERT INTO repartidores (usuario_id, zona_id) VALUES ('${c.id}', '${CIUDAD.id}')
      ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id`,
   );
+  if (VISTA) await sql(`UPDATE vehiculos SET placa = id WHERE placa = '${camion.placa}'`);
   const v = await pedir(
     'POST',
     '/datos/conductor/vehiculos',
@@ -582,6 +644,31 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await entrar();
   await driver.ver(d.getByTestId('camiones-entrada-inicio'));
   await driver.foto('driver-entrada');
+  // El precio de referencia nace apagado: solo en la vista previa se enciende un momento, con una ruta de
+  // ejemplo de 100 km, para las dos fotos que decide Gerencia. No van a Docs.
+  if (VISTA) {
+    const rango = (precioReferencia) =>
+      pedir('PUT', '/datos/admin/camiones/config', { precioReferencia }, token);
+    await rango(true);
+    try {
+      await sql(`UPDATE camiones_cargas SET ruta_m = 100000 WHERE id = '${carga}'`);
+      await d.getByTestId('camiones-entrada-inicio').click();
+      await c.goto(`/app/haul/${carga}`);
+      for (const [quien, donde, p] of [
+        ['cliente', app, c],
+        ['conductor', driver, d],
+      ]) {
+        await donde.ver(p.getByTestId('camiones-referencia').first());
+        await espera(900);
+        await p.screenshot({ path: join(DIR, `camiones-rango-${quien}-${idioma}.png`) });
+      }
+    } finally {
+      await rango(false);
+      await sql(`UPDATE camiones_cargas SET ruta_m = NULL WHERE id = '${carga}'`);
+    }
+    await entrar();
+    await driver.ver(d.getByTestId('camiones-entrada-inicio'));
+  }
   await d.getByTestId('camiones-entrada-inicio').click();
   const casilla = d.getByTestId(`camiones-precio-${carga}`);
   await driver.ver(casilla);
@@ -785,7 +872,9 @@ try {
     rol: 'cliente',
     idioma: 'es',
   }).catch(() => null);
-  if (reg) await pedir('POST', '/datos/cuentas/hacer-admin', { semilla: DATOS.semilla }, reg.token);
+  if (reg && VISTA) await sql(`UPDATE usuarios SET rol = 'admin' WHERE id = '${reg.usuario.id}'`);
+  else if (reg)
+    await pedir('POST', '/datos/cuentas/hacer-admin', { semilla: DATOS.semilla }, reg.token);
   const equipo = await pedir('POST', '/datos/cuentas/entrar', {
     correo: DATOS.correoEquipo,
     clave: DATOS.clave,
@@ -886,7 +975,7 @@ try {
     const L = T[idioma];
     const cliente = await registrar(
       L.cliente,
-      `cliente-${idioma}@ejemplo.com`,
+      `cliente-${idioma}${vuelta}@ejemplo.com`,
       'cliente',
       L.telCliente,
       L.lugar,

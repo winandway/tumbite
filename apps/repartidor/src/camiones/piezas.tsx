@@ -8,6 +8,7 @@ import {
   formatearMonto,
   type PrecioReferencia,
   textoPrecioReferencia,
+  textoTeQuedaReferencia,
   textoValeHasta,
 } from '@tumbite/compartido';
 import {
@@ -149,11 +150,31 @@ export function LineaReferencia({
   referencia: PrecioReferencia | null | undefined;
   idioma: Idioma;
 }) {
-  return referencia ? (
-    <Text style={LETRA.secundario} testID="camiones-referencia">
-      {textoPrecioReferencia(referencia, 'conductor', idioma === 'en' ? 'en' : 'es')}
-    </Text>
-  ) : null;
+  if (!referencia) return null;
+  const lengua = idioma === 'en' ? 'en' : 'es';
+  const teQueda = textoTeQuedaReferencia(referencia, lengua);
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={LETRA.secundario} testID="camiones-referencia">
+        {textoPrecioReferencia(referencia, 'conductor', lengua)}
+      </Text>
+      {teQueda ? (
+        // Una ganancia va siempre en verde, sobre su tarjeta clara.
+        <View
+          testID="camiones-referencia-te-queda"
+          style={{
+            backgroundColor: COLOR.exitoSuave,
+            borderColor: COLOR.exitoBorde,
+            borderWidth: 1,
+            borderRadius: RADIO.l,
+            padding: 12,
+          }}
+        >
+          <Text style={[LETRA.pequeno, { fontWeight: '700', color: COLOR.exito }]}>{teQueda}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 /** Hasta cuándo vale el precio que manda (o que ya mandó). */
