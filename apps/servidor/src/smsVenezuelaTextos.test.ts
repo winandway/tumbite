@@ -133,12 +133,16 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
     [
       'pánico',
       cortoPanico(persona, 'el repartidor', 'Zona Centro Norte de Ejemplo'),
-      [mapa, '+584165550100', 'sin hora', 'Llamalo ya.'],
+      [mapa, '+584165550100', 'sin hora', 'Llamalo.'],
     ],
     [
       'pánico con ubicación vieja',
-      cortoPanico({ ...persona, edadS: 59 * 60 }, 'el repartidor', 'Zona Centro Norte de Ejemplo'),
-      [mapa, '+584165550100', 'hace 59min', 'Llamalo ya.'],
+      cortoPanico(
+        { ...persona, edadS: 59 * 60, de: 'repartidor' },
+        'el repartidor',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      [mapa, '+584165550100', 'repartidor hace 59min', 'Llamalo.'],
     ],
     [
       'pánico con la ubicación del conductor',
@@ -152,7 +156,7 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
     [
       'ubicación nueva de la misma alerta',
       cortoPanico(
-        { ...persona, edadS: 1, ubicacionNueva: true },
+        { ...persona, edadS: 1, de: 'repartidor', ubicacionNueva: true },
         'el repartidor',
         'Zona Centro Norte de Ejemplo',
       ),
@@ -203,26 +207,30 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS corto de pánico en el peor 
     telefonos.flatMap(([guardado, sale]) => [
       {
         n,
-        dice,
+        dice: `repartidor ${dice}`,
         sale,
-        texto: cortoPanico({ ...peor, telefono: guardado, edadS }, 'el repartidor', ZONA),
+        texto: cortoPanico(
+          { ...peor, telefono: guardado, edadS, de: 'repartidor' },
+          'el repartidor',
+          ZONA,
+        ),
       },
       {
         n: `${n}, la del conductor`,
         dice: `conductor ${dice}`,
         sale,
         texto: cortoPanico(
-          { ...peor, telefono: guardado, edadS, deConductor: true },
+          { ...peor, telefono: guardado, edadS, de: 'pasajero', deConductor: true },
           'el pasajero',
           ZONA,
         ),
       },
       {
         n: `${n}, ubicación nueva`,
-        dice,
+        dice: `repartidor ${dice}`,
         sale,
         texto: cortoPanico(
-          { ...peor, telefono: guardado, edadS, ubicacionNueva: true },
+          { ...peor, telefono: guardado, edadS, de: 'repartidor', ubicacionNueva: true },
           'el repartidor',
           ZONA,
         ),
