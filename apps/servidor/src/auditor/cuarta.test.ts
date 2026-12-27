@@ -26,6 +26,8 @@ vi.mock('./estados', async (original) => {
 
 const NO_CONECTA = 'No me puedo conectar';
 const RECARGA = 'No me aparece mi recarga';
+/** Trae un solo tema: «no me aparece» da también «Fallo de la app», y con ese no se confirma. */
+const NO_CAE = 'No me cae la recarga';
 const LICENCIA = 'No me han aprobado la licencia';
 const TODOS = { sql: '', valores: [] };
 type Escenario = Awaited<ReturnType<typeof escenario>>;
@@ -124,7 +126,7 @@ describe('C-CAMILA-AUDITOR · un asunto que falla no tumba la vuelta, y se ve', 
     const bien = await conductor(e, NO_CONECTA);
     await e.conexion(bien.cuenta, 101, 'rechazado');
     await e.conexion(bien.cuenta, 95);
-    const roto = await conductor(e, RECARGA);
+    const roto = await conductor(e, NO_CAE);
     await e.recarga(roto.cuenta, 101, 90, 'aprobada');
     falla.tema = 'saldo_recarga';
     try {
@@ -233,8 +235,8 @@ describe('C-CAMILA-AUDITOR · saldo: el reclamo es que una recarga SUYA no lleg�
 
   it('pedida por esa cuenta antes del reclamo, sin aprobar en ese momento, y la única', async () => {
     const e = await escenario();
-    const con = async (recargas: [pedida: number, atendida: number][], texto = RECARGA) => {
-      const p = await conductor(e, texto);
+    const con = async (recargas: [pedida: number, atendida: number][]) => {
+      const p = await conductor(e, NO_CAE);
       for (const [pedida, atendida] of recargas)
         await e.recarga(p.cuenta, pedida, atendida, 'aprobada');
       return p;
@@ -313,7 +315,7 @@ describe('C-CAMILA-AUDITOR · atendido tarde', () => {
 
   it('justo en el último segundo del plazo todavía es a tiempo', async () => {
     const e = await escenario();
-    const p = await conductor(e, RECARGA);
+    const p = await conductor(e, NO_CAE);
     await e.recarga(p.cuenta, 101, 99 - 24, 'aprobada');
     const tarde = await conductor(e, RECARGA);
     await e.recarga(tarde.cuenta, 101, 99 - 24 - 1 / 3600, 'aprobada');

@@ -109,14 +109,19 @@ export async function escenario(ahora = AHORA) {
     return id;
   };
   /** Le anularon la venta de esa recarga: su hora de atención se reescribe al aprobarla otra vez. */
-  const anularVenta = (cuenta: string, recargaId: string, horas: number) =>
-    q(
+  const anularVenta = async (cuenta: string, recargaId: string, horas: number) => {
+    // La anulación mueve el libro del agente (un disparador), y ese libro exige que el agente exista.
+    await q(
+      "INSERT OR IGNORE INTO agentes (id, nombre, correo, zona_id) VALUES ('agente-prueba', 'Agente de prueba', 'agente@ejemplo.com', 'ZZ-PRUEBA')",
+    );
+    await q(
       `INSERT INTO ventas_saldo_agente_anuladas (venta_id, agente_id, conductor_id, pais, moneda, monto, creado_en)
        VALUES (?, 'agente-prueba', ?, 'US', 'USD', 500, ?)`,
       `va-${'agente-prueba'.slice(0, 8)}-${recargaId}`,
       cuenta,
       hace(horas),
     );
+  };
   /** El equipo le pidió un papel de nuevo hace `horas`; `resuelto`, cuándo lo entregó. */
   const pedirDeNuevo = (cuenta: string, horas: number, resuelto: number | null) =>
     q(
