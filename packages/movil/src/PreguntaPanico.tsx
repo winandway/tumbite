@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
+  ErrorApi,
   type Idioma,
   PANICO_ESCALA_MS,
   TEXTOS_PREGUNTA_PANICO,
@@ -9,8 +10,8 @@ import {
   textoLlamarAl,
 } from '@tumbite/compartido';
 import { Modal } from './Hoja';
-import { Text } from './diseno';
-import { TOPE_AVISO_MS, abrirMarcador, useAvisoEmergencia } from './emergencia';
+import { Icono, Text } from './diseno';
+import { PAUSA_AVISO_MS, TOPE_AVISO_MS, abrirMarcador, useAvisoEmergencia } from './emergencia';
 import { Boton } from './ui';
 
 /**
@@ -31,6 +32,9 @@ import { Boton } from './ui';
  */
 export type RespuestaDePanico = 'bien' | 'ayuda' | 'sin_respuesta';
 
+/** Entre una ronda y otra de «Necesito ayuda» sin confirmar: 2, 4, 8… hasta 30 segundos. */
+const PAUSA_MAXIMA_AYUDA_MS = 30_000;
+
 export function PreguntaPanico({
   idioma,
   numero,
@@ -50,12 +54,26 @@ export function PreguntaPanico({
   const [falla, setFalla] = useState(false);
   const { sinAviso, avisar, dejarDeAvisar } = useAvisoEmergencia();
   const contesto = useRef(false);
-  // Manda lo último que la persona tocó: cada «Necesito ayuda» deja vieja la respuesta «estoy bien» que
-  // siguiera en camino, y un «estoy bien» confirmado deja vieja la ayuda que llegue tarde.
-  const pedidasDeAyuda = useRef(0);
+  // Manda lo ÚLTIMO que la persona tocó, y el servidor guarda lo último que le LLEGA: con mala red no es
+  // lo mismo. Un «estoy bien» que quedó viejo puede llegar después de la ayuda y pintar el caso de verde.
+  // Por eso, cuando uno termina (llegue o falle), la ayuda se vuelve a mandar hasta que se confirme.
+  const quiere = useRef<'nada' | 'bien' | 'ayuda'>('nada');
+  const quiereAhora = () => quiere.current;
+  const toque = useRef(0);
+  const huboBien = useRef(false);
+  const huboAyuda = useRef(false);
   const estaBien = useRef(false);
+  const vuelta = useRef(0);
+  const [sinConfirmar, setSinConfirmar] = useState(false);
   const arriba = useContext(SafeAreaInsetsContext)?.top ?? 0;
   const lista = useRef<ScrollView>(null);
+  // Cuánto queda sin ver hacia abajo: en pantalla chica «Fue sin querer» puede quedar bajo el pliegue.
+  const medidas = useRef({ vista: 0, total: 0, y: 0 });
+  const [hayMas, setHayMas] = useState(false);
+  const medir = (m: Partial<typeof medidas.current>) => {
+    const v = Object.assign(medidas.current, m);
+    setHayMas(v.vista > 0 && v.total - v.vista - v.y > 8);
+  };
   // `responder` cambia en cada render de la pantalla: el reloj usa siempre el último sin reiniciarse.
   const responderActual = useRef(responder);
   useEffect(() => {
@@ -74,32 +92,64 @@ export function PreguntaPanico({
   }, []);
 
   // El aviso de que algo falló va de primero: si la persona había bajado, se le muestra.
-  const conFalla = sinAviso || falla;
+  const noAviso = sinAviso || sinConfirmar;
+  const conFalla = noAviso || falla;
   useEffect(() => {
     if (conFalla) lista.current?.scrollTo({ y: 0, animated: false });
   }, [conFalla]);
 
+  /** Avisa de la ayuda. Si algún «estoy bien» salió antes, no se rinde hasta que el servidor confirme. */
+  function avisarAyuda() {
+    const mia = ++vuelta.current;
+    const vigente = () => mia === vuelta.current && !estaBien.current;
+    const ronda = (pausa: number) => {
+      if (!vigente()) return;
+      let sinRemedio = false;
+      void avisar(
+        () =>
+          responderActual.current('ayuda').catch((x: unknown) => {
+            // El caso ya no existe o la sesión terminó: repetir no lo arregla.
+            sinRemedio =
+              x instanceof ErrorApi &&
+              x.estado >= 400 &&
+              x.estado < 500 &&
+              ![408, 429].includes(x.estado);
+            throw x;
+          }),
+        () => {
+          if (estaBien.current) return;
+          contesto.current = true;
+          setPaso('ayuda');
+        },
+      ).then((llego) => {
+        if (!vigente()) return;
+        setPidiendo(false);
+        setSinConfirmar(!llego);
+        if (!llego && huboBien.current && !sinRemedio)
+          setTimeout(() => ronda(Math.min(pausa * 2, PAUSA_MAXIMA_AYUDA_MS)), pausa);
+      });
+    };
+    ronda(PAUSA_AVISO_MS);
+  }
+
   function pedirAyuda() {
     abrirMarcador(numero);
-    pedidasDeAyuda.current += 1;
+    toque.current += 1;
+    quiere.current = 'ayuda';
+    huboAyuda.current = true;
     setFalla(false);
+    setSinConfirmar(false);
     setDiciendoBien(false);
     setPidiendo(true);
-    void avisar(
-      () => responderActual.current('ayuda'),
-      () => {
-        if (estaBien.current) return;
-        contesto.current = true;
-        setPaso('ayuda');
-      },
-    ).then(() => setPidiendo(false));
+    avisarAyuda();
   }
 
   async function estoyBien() {
-    const pedidas = pedidasDeAyuda.current;
-    const sigueValiendo = () => pedidas === pedidasDeAyuda.current;
+    const mio = ++toque.current;
+    quiere.current = 'bien';
+    huboBien.current = true;
     const noSalio = () => {
-      if (!sigueValiendo() || estaBien.current) return;
+      if (mio !== toque.current || estaBien.current) return;
       setFalla(true);
       setDiciendoBien(false);
     };
@@ -107,19 +157,30 @@ export function PreguntaPanico({
     setFalla(false);
     // Un servidor que no contesta nunca no deja el botón ocupado.
     const reloj = setTimeout(noSalio, TOPE_AVISO_MS);
+    let llego = false;
     try {
       await responder('bien');
-      if (!sigueValiendo()) return;
+      llego = true;
+    } catch (x) {
+      console.warn('pánico: respuesta', x);
+      noSalio();
+    }
+    clearTimeout(reloj);
+    if (estaBien.current) return;
+    if (llego && quiereAhora() !== 'ayuda') {
       // Recién aquí se dejan de repetir los avisos de ayuda: si «estoy bien» falla, la ayuda sigue.
       estaBien.current = true;
       contesto.current = true;
       dejarDeAvisar();
       setPaso('bien');
-    } catch (x) {
-      console.warn('pánico: respuesta', x);
-      noSalio();
-    } finally {
-      clearTimeout(reloj);
+      return;
+    }
+    // Hay otro «estoy bien» más nuevo en camino: ese decide.
+    if (quiereAhora() === 'bien' && mio !== toque.current) return;
+    // Este quedó viejo, o falló sin saber si el servidor lo guardó: la ayuda pedida va otra vez, de última.
+    if (huboAyuda.current) {
+      quiere.current = 'ayuda';
+      avisarAyuda();
     }
   }
 
@@ -170,6 +231,10 @@ export function PreguntaPanico({
             persistentScrollbar
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerStyle={{ gap: 12 }}
+            scrollEventThrottle={50}
+            onLayout={(x) => medir({ vista: x.nativeEvent.layout.height })}
+            onContentSizeChange={(_, alto) => medir({ total: alto })}
+            onScroll={(x) => medir({ y: x.nativeEvent.contentOffset.y })}
           >
             {paso === 'pregunta' ? (
               <>
@@ -179,7 +244,7 @@ export function PreguntaPanico({
                     testID="panico-falla"
                     style={{ color: '#C20A1A', fontSize: 15 }}
                   >
-                    {sinAviso ? t.sinAviso : t.error}
+                    {noAviso ? t.sinAviso : t.error}
                   </Text>
                 ) : null}
                 <Text
@@ -202,10 +267,32 @@ export function PreguntaPanico({
                 testID={paso === 'bien' ? 'panico-gracias' : 'panico-en-camino'}
                 style={{ fontWeight: '700', fontSize: 19, color: '#101010', lineHeight: 26 }}
               >
-                {paso === 'bien' ? t.gracias : t.enCamino}
+                {paso === 'bien' ? t.gracias : sinConfirmar ? t.sinAviso : t.enCamino}
               </Text>
             )}
           </ScrollView>
+          {/* Si «Fue sin querer» quedó bajo el pliegue, se dice que está ahí; tocarlo solo baja. */}
+          {hayMas && paso === 'pregunta' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.bien}
+              testID="panico-hay-mas"
+              onPress={() => lista.current?.scrollToEnd({ animated: true })}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                minHeight: 44,
+                flexShrink: 0,
+              }}
+            >
+              <Icono nombre="chevron-down" tamano={18} color="#101010" />
+              <Text style={{ color: '#101010', fontSize: 15, fontWeight: '600', flexShrink: 1 }}>
+                {t.bien}
+              </Text>
+            </Pressable>
+          ) : null}
           <View testID="panico-pie" style={{ gap: 12, flexShrink: 0 }}>
             {paso === 'pregunta' ? (
               <Boton
@@ -216,7 +303,7 @@ export function PreguntaPanico({
                 alTocar={pedirAyuda}
               />
             ) : null}
-            {paso === 'bien' ? null : llamar}
+            {llamar}
             {paso === 'pregunta' ? null : (
               <Boton texto={t.cerrar} secundario testID="panico-cerrar" alTocar={alCerrar} />
             )}

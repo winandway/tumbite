@@ -12,18 +12,28 @@ import { ErrorApi, TEXTOS_PREGUNTA_PANICO } from '@tumbite/compartido';
 const abrir = vi.hoisted(() =>
   vi.fn<(url: string) => Promise<unknown>>(() => Promise.resolve(true)),
 );
+type Medible = {
+  onLayout: (e: unknown) => void;
+  onContentSizeChange: (ancho: number, alto: number) => void;
+  onScroll: (e: unknown) => void;
+};
+const lista = vi.hoisted(() => ({ props: null as unknown }));
 const caja =
   (tag: string) =>
   ({ children, testID }: { children?: ReactNode; testID?: string }) =>
     createElement(tag, { 'data-testid': testID }, children);
 vi.mock('react-native', () => ({
   Linking: { openURL: abrir },
-  ScrollView: caja('section'),
+  ScrollView: (p: { children?: ReactNode; testID?: string }) => {
+    lista.props = p;
+    return createElement('section', { 'data-testid': p.testID }, p.children);
+  },
+  Pressable: caja('div'),
   View: caja('div'),
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaInsetsContext: createContext(null) }));
 vi.mock('./Hoja', () => ({ Modal: caja('div') }));
-vi.mock('./diseno', () => ({ Text: caja('span') }));
+vi.mock('./diseno', () => ({ Text: caja('span'), Icono: () => null }));
 vi.mock('./ui', () => ({
   Boton: (p: { texto: string; testID?: string; cargando?: boolean; alTocar: () => void }) =>
     createElement(
@@ -145,7 +155,7 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · dentro de «¿Estás bien?»', () => {
     expect(screen.getByTestId('panico-falla').textContent).toBe(T.error);
     expect(bien().disabled).toBe(false);
     await pasar(25_000);
-    expect(veces('ayuda')).toBe(3);
+    expect(veces('ayuda')).toBeGreaterThanOrEqual(3);
   });
 
   it('«Fue sin querer» con el servidor colgado queda libre a los 10 segundos y lo dice', async () => {
@@ -156,17 +166,133 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · dentro de «¿Estás bien?»', () => {
     expect(screen.getByTestId('panico-falla').textContent).toBe(T.error);
   });
 
-  it('manda lo último: pedir ayuda después deja vieja una respuesta «bien» que llega tarde', async () => {
-    let llegaBien: (r: unknown) => void = () => undefined;
-    responder.mockImplementation((r) =>
-      r === 'bien' ? new Promise((ok) => (llegaBien = ok)) : colgado(),
+  /**
+   * Un servidor de mentira que guarda la ÚLTIMA respuesta que le llega, como el de verdad. `soltar` deja
+   * llegar las que estaban en camino, en el orden que se le pida.
+   */
+  function servidorConMemoria() {
+    const s = {
+      guardado: null as string | null,
+      enCamino: [] as { r: string; llega: () => void }[],
+    };
+    let sueltas = false;
+    responder.mockImplementation(
+      (r) =>
+        new Promise((ok) => {
+          const llega = () => {
+            s.guardado = r;
+            ok({ ok: true });
+          };
+          if (sueltas) llega();
+          else s.enCamino.push({ r, llega });
+        }),
     );
+    return {
+      guardado: () => s.guardado,
+      soltar: async (r: string) => {
+        for (const p of s.enCamino.filter((x) => x.r === r)) p.llega();
+        await pasar(0);
+      },
+      redBuena: () => (sueltas = true),
+    };
+  }
+
+  it('la ayuda llega primero y el «bien» viejo después: la última palabra del servidor es «ayuda»', async () => {
+    const s = servidorConMemoria();
     fireEvent.click(bien());
     fireEvent.click(screen.getByTestId('panico-ayuda'));
-    llegaBien({ ok: true });
-    await pasar(0);
+    s.redBuena();
+    await s.soltar('ayuda');
+    expect(screen.getByTestId('panico-en-camino').textContent).toBe(T.enCamino);
+    await s.soltar('bien');
+    await pasar(1_000);
+    expect(s.guardado()).toBe('ayuda');
     expect(screen.queryByTestId('panico-gracias')).toBeNull();
-    await pasar(25_000);
-    expect(veces('ayuda')).toBe(3);
+    expect(screen.getByTestId('panico-en-camino').textContent).toBe(T.enCamino);
+  });
+
+  it('el «bien» viejo se guardó pero su respuesta se perdió: también se manda «ayuda» otra vez', async () => {
+    let guardado: string | undefined;
+    let cortar: (x: unknown) => void = () => undefined;
+    responder.mockImplementation((r) => {
+      if (r === 'bien') return new Promise((_, mal) => (cortar = mal));
+      guardado = r;
+      return Promise.resolve({ ok: true });
+    });
+    fireEvent.click(bien());
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    await pasar(0);
+    guardado = 'bien';
+    cortar(new ErrorApi('', 0));
+    await pasar(1_000);
+    expect(guardado).toBe('ayuda');
+  });
+
+  it('si no se puede confirmar no dice «en camino», y sigue hasta que el servidor lo confirme', async () => {
+    let guardado = '';
+    let cae = false;
+    let soltarBien: () => void = () => undefined;
+    responder.mockImplementation((r) => {
+      if (r === 'bien')
+        return new Promise((ok) => {
+          soltarBien = () => {
+            guardado = 'bien';
+            ok({ ok: true });
+          };
+        });
+      if (cae) return Promise.reject(new ErrorApi('x', 503));
+      guardado = r;
+      return Promise.resolve({ ok: true });
+    });
+    fireEvent.click(bien());
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    await pasar(0);
+    cae = true;
+    soltarBien();
+    await pasar(20_000);
+    expect(guardado).toBe('bien');
+    expect(screen.getByTestId('panico-en-camino').textContent).toBe(T.sinAviso);
+    cae = false;
+    await pasar(60_000);
+    expect(guardado).toBe('ayuda');
+    expect(screen.getByTestId('panico-en-camino').textContent).toBe(T.enCamino);
+    // Confirmado: no se manda más.
+    const van = veces('ayuda');
+    await pasar(120_000);
+    expect(veces('ayuda')).toBe(van);
+  });
+
+  it('un «sin querer» tocado DESPUÉS de la ayuda sigue ganando', async () => {
+    const s = servidorConMemoria();
+    fireEvent.click(bien());
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    fireEvent.click(bien());
+    s.redBuena();
+    await s.soltar('ayuda');
+    await s.soltar('bien');
+    await pasar(60_000);
+    expect(s.guardado()).toBe('bien');
+    expect(screen.getByTestId('panico-gracias')).toBeTruthy();
+  });
+
+  it('en «Gracias» también se puede llamar, por si tocó el botón equivocado', async () => {
+    responder.mockResolvedValue({ ok: true });
+    fireEvent.click(bien());
+    await pasar(0);
+    expect(screen.getByTestId('panico-gracias')).toBeTruthy();
+    fireEvent.click(llamar());
+    expect(abrir.mock.calls).toEqual([['tel:123']]);
+  });
+
+  it('si «Fue sin querer» queda bajo el pliegue, se ve que existe; al bajar del todo se quita', () => {
+    const p = () => lista.props as Medible;
+    expect(screen.queryByTestId('panico-hay-mas')).toBeNull();
+    act(() => {
+      p().onLayout({ nativeEvent: { layout: { height: 150 } } });
+      p().onContentSizeChange(300, 320);
+    });
+    expect(screen.getByTestId('panico-hay-mas').textContent).toBe(T.bien);
+    act(() => p().onScroll({ nativeEvent: { contentOffset: { y: 170 } } }));
+    expect(screen.queryByTestId('panico-hay-mas')).toBeNull();
   });
 });
