@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T06:07:16Z",
+  "actualizado": "2026-12-27T07:01:54Z",
   "version": "3e6bf90",
-  "ahora": "Camiones: su verificación completa pasó en verde y se está repitiendo la vista previa, porque un corte de red dejó pruebas sin correr. También se verifica el reintento de emergencias, para que un toque de ayuda no se pierda ni se repita cuando falla la conexión.",
-  "proximo": "Subir Camiones, que llega apagado. Detrás van los documentos pedidos de nuevo a conductores, la comisión de Carga y las direcciones del barrio Cuba de Pereira. La versión nueva de Divoox para Google Play ya se puede compilar y se envía con el visto del auditor de tiendas.",
+  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela. Se corrige lo que se vio al encenderlo: el orden de las ciudades y un texto que le dice «Precio acordado» al camionero antes de que el cliente acepte. También se compila la versión nueva de Divoox para Google Play.",
+  "proximo": "Los documentos pedidos de nuevo a conductores, la comisión de Carga, las direcciones del barrio Cuba de Pereira y las fotos de WhatsApp en soporte. Después, la versión nueva de Driver, con «Navegar» siempre a la vista en teléfonos pequeños.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: Camiones, encendido en toda Venezuela",
+      "texto": "Venezuela. El cuadro «Camiones» ya sale en el inicio de la web. La persona elige la ciudad, mira los camiones o publica su carga, y los camioneros contestan con su precio. Comprobado en producción: 40 ciudades encendidas y 17 camiones a la vista en Valencia, El Vigía, Guayana, Guacara y Caracas. Falta: la prueba con un flete real, la versión nueva de las apps y el anuncio grande del inicio, que vuelve cuando salga solo en Venezuela."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: el buscador de direcciones ya no ofrece lugares donde Divoox no puede operar",
