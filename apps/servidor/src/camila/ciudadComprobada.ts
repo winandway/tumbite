@@ -180,6 +180,9 @@ const CONDICION = /(?:^|[\s,;:(¿])(?:si|aunque|if|even if|although) /;
 /** Lo que es de la persona, o de otra cosa: no habla de si la ciudad funciona. */
 const DE_OTRA_COSA =
   /\b(?:cuentas?(?! con\b)|documentos?|papeles|licencia|rcv|poliza|seguro|solicitud|registro|perfil|vehiculos?|placa|fotos?|saldo|recargas?|pagos?|retiros?|promocion(?:es)?|cupon(?:es)?|regalos?|bonos?|plus|flex|delivery|restaurantes?|tiendas?|farmacias?|oficina|gerente|taxi|account|documents?|license|insurance|application|vehicle|balance|payments?|promotions?|coupons?)\b/;
+/** El motivo real por el que alguien no trabaja: nunca se quita, aunque venga con «por eso no te salen…». */
+const MOTIVO =
+  /\b(?:cedula|certificado|antecedentes|identidad|licencia|rcv|poliza|deudas?|debes (?!esperar)\w+|comision|vencid[oa]s?|bloquead[oa]|suspendid[oa]|te falta|expired|owe|blocked|suspended|missing)\b/;
 const DE_OTRA_COSA_ZH =
   /账户|帐户|賬戶|文件|证件|保险|保險|申请|申請|外卖|外賣|促销|优惠|车辆|余额/;
 
@@ -371,9 +374,16 @@ function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | nu
     [...new Set([...x.matchAll(/@(\d+)@/g)].map((m) => Number(m[1])))].map((i) => ix.lugares[i]!);
 
   if (/[\u4e00-\u9fff]/.test(t)) {
-    if (DE_OTRA_COSA_ZH.test(t) || !NIEGA_ZH.test(t)) return BIEN;
-    const l = lugaresDe(t).find((x) => x.servicios.length);
-    return l ? { que: 'falsa', lugar: l, malas: new Set() } : BIEN;
+    const malas = new Set<number>();
+    let lugar: Lugar | null = null;
+    frase.split(COMA_ZH).forEach((x, i) => {
+      const m = marcar(x, ix);
+      const l = lugaresDe(m).find((y) => y.servicios.length);
+      if (!l || DE_OTRA_COSA_ZH.test(m) || !NIEGA_ZH.test(m)) return;
+      malas.add(i);
+      lugar ??= l;
+    });
+    return malas.size ? { que: 'falsa', lugar, malas } : BIEN;
   }
 
   const partes = partir(frase, ix);
@@ -451,7 +461,8 @@ function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | nu
       lugar: falsa ?? lugares.find(conViajes) ?? lugares[0] ?? suya,
       malas,
     };
-  if (suelta || COLGABA.some((r) => r.test(t.trim()))) return { que: 'arrastre' };
+  if (suelta || (!MOTIVO.test(t) && COLGABA.some((r) => r.test(t.trim()))))
+    return { que: 'arrastre' };
 
   // 3. Afirma algo que la base no tiene en NINGUNO de los lugares que nombra.
   if (condicion || /[?¿]/.test(t)) return BIEN;
@@ -499,7 +510,8 @@ const CONSECUENCIA = [
   /^\W*(?:(?:todavia|aun) no|no|asi es|correcto|exacto|cierto|por ahora|hoy|de momento|por el momento|not yet|that s right|for now|today)\W*$/,
 ];
 const ABRE_Y_NO_CIERRA = /^\W*(?:y |e |o |and )?(?:si|cuando|apenas|con|if|when)\s/;
-const sobra = (m: string) => !DE_OTRA_COSA.test(m) && CONSECUENCIA.some((r) => r.test(m));
+const sobra = (m: string) =>
+  !DE_OTRA_COSA.test(m) && !MOTIVO.test(m) && CONSECUENCIA.some((r) => r.test(m));
 
 /**
  * Quita SOLO las partes falsas (y lo que colgaba de ellas), pone ahí lo que dice la base y deja todo lo
@@ -527,7 +539,9 @@ function rearmar(partes: Parte[], malas: Set<number>, dice: string): string {
     let hasta = j;
     // «…, si Valencia aún no aparece» o «cuando abras la app» se quedaron sin lo que seguía: no dicen nada.
     const suelta = (x: Parte) =>
-      ABRE_Y_NO_CIERRA.test(x.m) && (/@|\bciudad\b/.test(x.m) || !DE_OTRA_COSA.test(x.m));
+      ABRE_Y_NO_CIERRA.test(x.m) &&
+      !MOTIVO.test(x.m) &&
+      (/@|\bciudad\b/.test(x.m) || !DE_OTRA_COSA.test(x.m));
     while (!alFinal && hasta > i + 1 && suelta(partes[hasta - 1]!)) hasta -= 1;
     const sola = hasta === i + 1 ? partes[i]! : null;
     let queda = partes
@@ -559,6 +573,34 @@ function rearmar(partes: Parte[], malas: Set<number>, dice: string): string {
     oraciones.push(/[?]$/.test(queda) ? queda : `${queda}${fin}`);
   }
   return oraciones.join(' ');
+}
+
+const COMA_ZH = /\s*[，,；;]\s*/;
+/** Lo mismo en chino: solo se cambia la parte falsa. */
+function rearmarZh(frase: string, malas: Set<number>, dice: string): string {
+  let puesta = false;
+  const sale: string[] = [];
+  let queda: string[] = [];
+  const cerrar = () => {
+    if (queda.length)
+      sale.push(`${queda.join('，').replace(/^(?:但是?|不过|所以|因为|而且)\s*/, '')}。`);
+    queda = [];
+  };
+  frase
+    .trim()
+    .replace(/[。.!！]+$/, '')
+    .split(COMA_ZH)
+    .forEach((x, i) => {
+      if (!malas.has(i)) {
+        queda.push(x);
+        return;
+      }
+      cerrar();
+      if (!puesta && dice) sale.push(dice);
+      puesta = true;
+    });
+  cerrar();
+  return sale.join('');
 }
 
 /** Las frases con lo que las separa, para que lo que no se toca quede igual. */
@@ -615,7 +657,9 @@ export function comprobarConMapa(
         ? VARIAS_CIUDADES.zh
         : VARIAS_CIUDADES[idioma];
     const nueva = dichas.has(dice) ? '' : dice;
-    const queda = zh ? nueva : rearmar(partir(p.replace(VINETA, ''), ix), m.malas, nueva);
+    const queda = /[\u4e00-\u9fff]/.test(p)
+      ? rearmarZh(p, m.malas, nueva)
+      : rearmar(partir(p.replace(VINETA, ''), ix), m.malas, nueva);
     if (!queda) return quitar(i);
     dichas.add(dice);
     sale += `${VINETA.exec(p)?.[0] ?? ''}${queda}${/\s*$/.exec(p)?.[0] ?? ''}`;

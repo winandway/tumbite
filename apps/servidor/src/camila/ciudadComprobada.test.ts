@@ -190,6 +190,22 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     ],
     ['En Valencia todavía no hay servicio, por eso te conectas y no te sale nada.', VERDAD],
     [
+      'En Valencia todavía no hay servicio, y con la cédula vencida no puedes conectarte.',
+      `${VERDAD} Con la cédula vencida no puedes conectarte.`,
+    ],
+    [
+      'En Valencia todavía no hay servicio, sube tu certificado médico y vas a poder conectarte.',
+      `${VERDAD} Sube tu certificado médico y vas a poder conectarte.`,
+    ],
+    [
+      'En Valencia todavía no hay servicio. Además tu cédula está vencida, por eso no te salen carreras.',
+      `${VERDAD} Además tu cédula está vencida, por eso no te salen carreras.`,
+    ],
+    [
+      'En Valencia todavía no hay servicio, y debes 3 dólares de comisión.',
+      `${VERDAD} Debes 3 dólares de comisión.`,
+    ],
+    [
       'Eso lo activas tú desde la app: cuando abras Divoox, en Valencia todavía no hay servicio.',
       `Eso lo activas tú desde la app. ${VERDAD}`,
     ],
@@ -199,6 +215,16 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     ],
   ])('quita solo lo falso: «%s»', (entra, sale) => {
     expect(dice(entra)).toBe(sale);
+  });
+
+  it('en chino también se quita solo lo falso', () => {
+    const v = 'Valencia 目前可用的服务：Moto、Car。';
+    expect(dice('Valencia 还没有开通服务，您还欠 3 美元佣金。', null, 'en')).toBe(
+      `${v}您还欠 3 美元佣金。`,
+    );
+    expect(dice('您的账户没问题，但 Valencia 还没有开通服务。', null, 'en')).toBe(
+      `您的账户没问题。${v}`,
+    );
   });
 
   it('lo de su cuenta que venía en la misma frase no se pierde', () => {

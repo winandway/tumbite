@@ -1,3 +1,5 @@
+2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): el motivo real nunca se quita y en chino solo cambia la parte falsa, visto en rojo · a medias, falta la frase de Richard
+2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta (todos los países) APROBADO; queda para después conservar el motivo (cédula, certificado, deuda) y el chino · ok · 90971d58e8a
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta (todos los países): quita solo la parte falsa y conserva el resto; más formas de negar; la pasada en seco sobre las respuestas reales se repitió con esta versión y se leyó · a medias, falta el visto del revisor
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, segunda vuelta (todos los países) DEVUELTO: borra el motivo y los datos de la persona, y pasan negaciones corrientes · falló · 04e4381b45e
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA, segunda vuelta (todos los países): solo actúa sobre la ciudad o los viajes, parte por parte; las frases de la revisión quedaron como prueba, vistas en rojo · a medias, falta el visto del revisor
