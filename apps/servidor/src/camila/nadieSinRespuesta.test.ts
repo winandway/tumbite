@@ -190,6 +190,20 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(e.consultas()).toBe(antes);
   });
 
+  it('en una ráfaga, una respuesta de verdad que termina con una cortesía cubre la pregunta', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 0.05);
+    await e.dice('persona', 'ok', 0.05);
+    await e.dice(
+      'camila',
+      'Entra a «Mis datos y vehículo».\n\nPerfecto. Si necesitas algo más, escríbeme.',
+      0,
+    );
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect(e.consultas()).toBe(0);
+  });
+
   it('un aviso que sale después de vencer tampoco tapa la pregunta', async () => {
     const e = await escenario();
     await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
