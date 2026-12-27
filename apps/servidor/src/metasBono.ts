@@ -103,13 +103,14 @@ const enLaCiudadDe = (m: string, c: string, hasta: string) => `((
  * Ese viaje ya se usó en un bono que `c` cobró en OTRA ciudad: no se cobra dos veces, aunque después
  * cambie de ciudad registrada (por eso no mira la de ahora). Se usó si se hizo en la ciudad de ese bono o
  * si los viajes hechos en ella no le alcanzaban y necesitó los de la pareja. Empieza por las parejas de la
- * ciudad del viaje (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más.
+ * ciudad del viaje (CROSS JOIN fija el orden): sin ninguna, no lee metas ni premios. Con ella, entra por el índice de
+ * vigentes: las metas que ya habían terminado antes del viaje no se leen.
  */
 const yaCobrado = (m: string, c: string, zona: string, servicio: string, en: string) =>
   `EXISTS (SELECT 1 FROM ${sqlSusParejas(zona)} pz CROSS JOIN metas_bono ym CROSS JOIN metas_bono_premios yp
-            WHERE ym.zona_id IN (pz.zona, ${zona}) AND ym.zona_id <> ${m}.zona_id
+            WHERE ym.activa IN (0, 1) AND ym.fin > ${en} AND ym.zona_id IN (pz.zona, ${zona}) AND ym.zona_id <> ${m}.zona_id
               AND yp.meta_id = ym.id AND yp.conductor_id = ${c}
-              AND ${en} >= ym.inicio AND ${en} < ym.fin AND ${en} <= yp.creado_en
+              AND ${en} >= ym.inicio AND ${en} <= yp.creado_en
               AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio})
               AND (ym.zona_id = ${zona} OR ${enLaCiudadDe('ym', c, 'yp.creado_en')} < ym.objetivo))`;
 

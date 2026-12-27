@@ -225,6 +225,33 @@ describe('C-CIUDADES-VECINAS: los bonos por meta, solo los de su ciudad', () => 
     expect(await e.premios()).toEqual(['de-lejos']);
   });
 
+  it('con la pareja guardada, el reloj no recorre las metas viejas por cada viaje', async () => {
+    const e = await escenario();
+    await e.meta('de-guacara', GUA, 9);
+    await e.viaje(VAL);
+    const vistas = new Set<string>();
+    const db = {
+      prepare: (sql: string) => {
+        if (sql.includes('metas_bono ym')) vistas.add(sql);
+        return e.db.prepare(sql);
+      },
+      batch: (x: D1PreparedStatement[]) => e.db.batch(x),
+    } as unknown as D1Database;
+    await pagarMetas(undefined, db);
+    await misMetas(db, e.cond.id);
+    expect(vistas.size).toBeGreaterThanOrEqual(2);
+    for (const sql of vistas) {
+      const n = new Set(sql.match(/\?\d+/g)).size || (sql.match(/\?/g) ?? []).length;
+      const { results } = await e.db
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...Array.from({ length: n }, () => null))
+        .all<{ detail: string }>();
+      const deMetas = results.map((r) => r.detail).filter((d) => /\bym\b/.test(d));
+      expect(deMetas.length).toBeGreaterThan(0);
+      for (const d of deMetas) expect(d).toMatch(/^SEARCH ym USING INDEX metas_bono_vigentes/);
+    }
+  });
+
   it('una ciudad que no es su pareja sigue como hoy', async () => {
     const e = await escenario();
     await e.meta('de-lejos', LEJOS, 1);
