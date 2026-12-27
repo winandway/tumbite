@@ -840,3 +840,4 @@
 - 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
 - 2026-12-27 · desarrollador · C-CAMIONES-DOS-LADOS (Venezuela, visible desde cualquier país; solo servidor): lo de prueba y lo real no se cruzan en Camiones; cada pieza vista en rojo · ok
 - 2026-12-27 · desarrollador · C-CAMILA-NADIE-SIN-RESPUESTA (todos los países): firma de Gerencia sobre e2aa4188b35, unión con main y guion que prueba en la vista previa la columna, el índice y la tarea de cada hora; faltan nube y tren · en curso
+- 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): firma de Gerencia sobre 70d297c8637 y guion que prueba en la vista previa las dos columnas y el correo caído; va detrás de las respuestas pendientes; faltan nube y tren · en curso

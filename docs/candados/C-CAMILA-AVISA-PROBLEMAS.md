@@ -8,3 +8,4 @@
 - **Cómo comprobar (vistas en ROJO):** las cinco pruebas con este nombre en `camila/fallos.test.ts`, y la de `apps/panel/src/panel/SuperCamilaFallos.test.tsx`.
 - **Límites:** avisa por correo, a quien recibe los avisos de «sistema»; no por SMS ni por la campana. El número del menú es uno solo: casos más problemas. Quien no tiene alcance total no ve los problemas ni los cuenta. La ayuda interna «?» todavía no explica «Cerrar sin arreglo».
 - **Qué NO tocar:** marcar ANTES de enviar y soltar solo si no salió a nadie. No volver a mirar solo las últimas 24 horas en el recordatorio. No usar «Marcar arreglado y avisar» para lo que no se arregló.
+- **En un sitio desplegado:** `scripts/staging/probar-camila-avisa-problemas.mjs`; en la vista previa se pide con «[camila-avisa-problemas]» en el commit.

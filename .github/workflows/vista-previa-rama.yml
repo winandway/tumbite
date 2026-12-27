@@ -95,6 +95,13 @@ jobs:
           URL_PRUEBAS: ${{ steps.vp.outputs.url }}
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
         run: node scripts/staging/probar-casos-soporte.mjs
+      # C-CAMILA-AVISA-PROBLEMAS: solo si el commit lo pide con «[camila-avisa-problemas]».
+      - name: Aviso de los problemas anotados (solo si el commit lo pide)
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[camila-avisa-problemas]') }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+        run: node scripts/staging/probar-camila-avisa-problemas.mjs
       # C-CAMILA-NADIE-SIN-RESPUESTA: solo si el commit lo pide con «[camila-tras-equipo]». Mira la columna y el
       # índice en la base desplegada y corre la tarea de cada hora en la lista real del reloj.
       - name: Quien quedó esperando al equipo (solo si el commit lo pide)
