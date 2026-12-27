@@ -234,10 +234,20 @@ export async function darDeBajaAvisosWeb(api: ApiAvisos): Promise<void> {
 }
 
 /**
- * Al tocar un aviso: el trabajador abre la app con `?aviso=<datos>` o, si ya estaba abierta, le
- * manda un mensaje. Devuelve la función para dejar de escuchar.
+ * C-AVISO-ARRANQUE-FRIO: el aviso que abrió la app, guardado al quitarlo de la dirección. Lo leen dos
+ * piezas (la pantalla y el pánico): si la primera se lo llevaba, la otra perdía su destino.
  */
-export function escucharToqueAvisoWeb(alTocar: (datos: Record<string, unknown>) => void) {
+let toqueDeApertura: Record<string, unknown> | null = null;
+const vieronApertura = new Set<string>();
+
+/**
+ * Al tocar un aviso: el trabajador abre la app con `?aviso=<datos>` o, si ya estaba abierta, le
+ * manda un mensaje. Devuelve la función para dejar de escuchar. `quien` recibe el de apertura una vez.
+ */
+export function escucharToqueAvisoWeb(
+  alTocar: (datos: Record<string, unknown>) => void,
+  quien = 'pantalla',
+) {
   const g = globalThis as unknown as {
     location?: Location;
     history?: History;
@@ -251,10 +261,17 @@ export function escucharToqueAvisoWeb(alTocar: (datos: Record<string, unknown>) 
       url.searchParams.delete('aviso');
       g.history?.replaceState(null, '', url.pathname + url.search + url.hash);
       const datos = JSON.parse(crudo) as unknown;
-      if (datos && typeof datos === 'object') alTocar(datos as Record<string, unknown>);
+      if (datos && typeof datos === 'object') {
+        toqueDeApertura = datos as Record<string, unknown>;
+        vieronApertura.clear();
+      }
     }
   } catch {
     // Un enlace mal formado no rompe la app.
+  }
+  if (toqueDeApertura && !vieronApertura.has(quien)) {
+    vieronApertura.add(quien);
+    alTocar(toqueDeApertura);
   }
   const sw = g.navigator.serviceWorker;
   if (!sw) return () => undefined;
