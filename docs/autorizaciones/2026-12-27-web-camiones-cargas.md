@@ -30,3 +30,9 @@ Revisado (27 de diciembre de 2026, agente revisor como dueño del módulo web): 
 Qué gana: la política de privacidad cuenta qué se guarda de una carga publicada en Camiones, quién la ve, qué llega por correo y qué se borra y qué se conserva al borrar la cuenta. Cumple los dos cambios que pidió el auditor de tiendas.
 Qué puede romper: ninguna función, dato ni cobro, porque solo cambia texto público y su prueba. El riesgo es que la política deje de ser cierta si cambia lo que se comparte con el conductor, el correo de cargas, el borrado de cuenta o el plazo de 30 días de los avisos.
 ¿Puede esperar a la 1.0?: no. Camiones ya está encendido en Venezuela y el auditor exige este texto para enviar la versión.
+
+## Firma
+
+Firma de Gerencia (Control, 27 dic 2026): FIRMO el párrafo de la carga publicada en la política de privacidad, en español e inglés. Leí el texto y lo comparé con el código en 8d09bc50c1b: lo que recibe el conductor en su lista, la regla de quién la ve, el correo solo a quien lo confirmó, lo que limpia el borrado de cuenta y la limpieza de avisos a los 30 días. La frase de Richard del 26 dic a las 19:52 UTC nombra web y cubre solo este párrafo de Camiones.
+
+Gerencia firmó por adelantado la punta con los dos cambios del auditor (0494336168e), con tres condiciones: que nada más cambie, que el revisor apruebe la punta nueva y que el auditor confirme. Las tres se cumplieron: el revisor aprobó 5d86ec6da87 y el auditor dio el texto por aprobado con esos dos cambios, según lo pasó la sesión de Driver.
