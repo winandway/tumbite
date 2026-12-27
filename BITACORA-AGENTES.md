@@ -8,6 +8,7 @@
 2026-12-26 · revisor · entrar con un viaje en curso, leído sin correr pruebas · ok, visto bueno; falta nube y emulador · 0afacbec7fc
 2026-12-27 · desarrollador · Divoox: entrar con un viaje en curso lleva al viaje y no a una pantalla en blanco (C-ENTRAR-CON-VIAJE, todos los países); rojo y verde solo en local [para: revisor-calidad] · a medias, sin empujar ni ver en emulador · fase-divoox-entrar-con-viaje-27dic
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
+2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, segunda vuelta · APROBADO, con menores · 64f09f7d814
 2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS segunda vuelta · DEVUELTO: el mapa de Google no volvía del lugar bloqueado; arreglado con prueba en rojo · db559603cd0
 2026-12-27 · desarrollador · C-LUGARES-SANCIONADOS, segunda vuelta (todos los países): código postal al final, más ciudades a secas, alerta del viaje exenta, aviso en chino y en el carrito [para: revisor-calidad] · a medias, sube después del primer empuje · fase-stripe-cuba-buscador-27dic
 2026-12-26 · revisor-calidad · C-LUGARES-SANCIONADOS revisado · APROBADO, con menores · b8629560b3e
