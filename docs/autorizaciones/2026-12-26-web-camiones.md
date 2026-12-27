@@ -5,11 +5,13 @@ Tipo: normal
 Autor: desarrollador (rama fase-camiones-clasificados)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de base, comun, app-divoox, app-driver, avisos, publicidad, registro, superadmin-armazon, superadmin-pantallas, web, docs y publicacion para construir Camiones, y ordeno cambiar el candado de los ocho íconos para que el cuarto cuadro sea Camiones y el de anuncios para permitir el banner «Contrata camiones» en el carrusel» — escrito por Richard en el chat de control de Gerencia el 26 de diciembre de 2026, a las 19:52 UTC, y pasado a esta sesión por Gerencia.
-Commit: f64ca61fdc3, eaf3daeeae6, d0ff48c58ed, c95f43c604c
+Commit: f64ca61fdc3, eaf3daeeae6, d0ff48c58ed, c95f43c604c, 5059b301888
 
 ## Qué se cambia
 
 En el módulo: `apps/panel/src/sitio/legales.ts` y su prueba. La política de privacidad nombra el chat de Camiones donde ya nombraba los demás chats (quién lo lee y que no muestra el número de nadie), y dice que el aviso de un camión se puede reportar y qué pasa al bloquear a alguien. En español e inglés. No cambia ningún otro punto de la política.
+
+Segundo cambio en el módulo (commit 5059b301888): un párrafo «Camiones» en español e inglés. Dice que las fotos del camión las ve cualquiera que mire ese camión, que los documentos del viaje solo los ven el cliente y el conductor que contrató, y cuándo se borran: 30 días después de entregar, 7 después de cancelarse y 90 como máximo, salvo que haya una disputa o un problema abierto. La prueba compara esos números con los del servidor (`DIAS_DOCUMENTOS`).
 
 En Docs, que está fuera del módulo: dos archivos nuevos, `apps/panel/src/sitio/docs/camiones.ts` (las dos guías, en español e inglés) y `apps/panel/src/sitio/docs/camiones.test.ts` (su prueba), y ocho líneas en `apps/panel/src/sitio/docs/guias.ts` que las suman a las secciones «Pedir» y «Repartidores». Las guías nacen SIN publicar (`CAMIONES_PUBLICADA = false`): no aparecen en Docs, ni en el buscador, ni en el mapa del sitio hasta que existan sus capturas reales. No cambia la portada, el pie, el menú ni ningún texto de las páginas que ya existen.
 
