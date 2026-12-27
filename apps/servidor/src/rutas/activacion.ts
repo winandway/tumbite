@@ -388,8 +388,21 @@ async function aprobarFotoPedida(
       .bind(id)
       .all<PapelViejo>();
     // La foto no dice de qué vehículo es, y la persona pudo cambiar de vehículo después de mandarla. Con
-    // más de un papel aprobado donde podría ir, queda mirada y no reemplaza ninguno.
-    if (new Set(results.map((x) => (clave === 'licencia' ? x.tipo : x.vehiculo))).size > 1) {
+    // más de un vehículo (también retirado) o papel donde podría ir, queda mirada y no reemplaza ninguno.
+    const { results: suyos } = await db
+      .prepare(
+        "SELECT id, tipo FROM vehiculos WHERE conductor_id = ? AND tipo NOT IN ('bicicleta', 'a_pie')",
+      )
+      .bind(id)
+      .all<{ id: string; tipo: string }>();
+    const lugares =
+      clave === 'licencia'
+        ? [
+            ...results.map((x) => x.tipo),
+            ...suyos.map((v) => (v.tipo === 'carro' ? 'licencia_conducir' : 'licencia_moto')),
+          ]
+        : suyos.map((v) => v.id);
+    if (new Set(lugares).size > 1) {
       await anotarMirada(db, id, pasos, por).run();
       return true;
     }

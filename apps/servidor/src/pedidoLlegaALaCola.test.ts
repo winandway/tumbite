@@ -394,6 +394,36 @@ describe('C-PEDIDO-SE-SUBE: la foto pedida llega a la cola del equipo', () => {
       expect(await s.donde()).not.toContain('por_revisar');
     });
 
+  for (const clave of ['licencia', 'seguro'] as const)
+    it(`${clave}: la del carro, todavía sin aprobar, no reemplaza la de la moto si vuelve a la moto`, async () => {
+      for (const carro of ['aprobado', 'retirado']) {
+        const s = await escenario('aprobado', 'VE');
+        await s.q(
+          "INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado, creado_en) VALUES ('segundo', ?, 'carro', 'ZZ999ZZ', 'aprobado', datetime('now', '-30 days'))",
+          s.id,
+        );
+        const papel = () =>
+          clave === 'licencia'
+            ? s.valor(
+                "SELECT clave FROM conductor_documentos WHERE conductor_id = ? AND tipo = 'licencia_moto' AND estado = 'aprobado'",
+              )
+            : s.valor(
+                "SELECT d.clave FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id WHERE v.conductor_id = ? AND v.id != 'segundo' AND d.tipo = 'seguro' AND d.estado = 'aprobado'",
+              );
+        const antes = await papel();
+        expect(antes).toBeTruthy();
+        const activo = (v: string) =>
+          s.q('UPDATE repartidores SET vehiculo_activo_id = ? WHERE usuario_id = ?', v, s.id);
+        await activo('segundo');
+        await s.pedir(clave);
+        await una(s, PASO[clave]);
+        await activo(s.cond.vehiculo);
+        await s.q("UPDATE vehiculos SET estado = ? WHERE id = 'segundo'", carro);
+        expect((await s.aprobar(clave)).estado).toBe(200);
+        expect(await papel(), carro).toBe(antes);
+      }
+    });
+
   for (const clave of CLAVES)
     it(`${clave}: ya atendida, otra foto que manda después por su cuenta no entra`, async () => {
       for (const como of ['llegó y se aprobó', 'se dio por buena la de antes'] as const) {
