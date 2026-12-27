@@ -590,12 +590,15 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await app.ver(c.getByTestId('servicio-camiones'));
   await espera(1_500);
   await app.cerrarAvisos();
-  const promos = c.getByTestId('inicio-promos');
-  await app.ver(promos, 'end');
-  // El carrusel gira cada cuatro segundos: la foto va con el primero, «Contrata camiones».
-  await promos.evaluate((x) => {
-    if (x.firstElementChild) x.firstElementChild.scrollLeft = 0;
-  });
+  // El banner «Contrata camiones» sale solo donde hay Camiones: en Novi no va (C-ANUNCIOS-CON-TOPE).
+  if (idioma === 'es') {
+    const promos = c.getByTestId('inicio-promos');
+    await app.ver(promos, 'end');
+    // El carrusel gira cada cuatro segundos: la foto va con el primero, «Contrata camiones».
+    await promos.evaluate((x) => {
+      if (x.firstElementChild) x.firstElementChild.scrollLeft = 0;
+    });
+  }
   await app.foto('cliente-inicio');
   await c.getByTestId('servicio-mas').click();
   const filas = c.getByTestId('mas-servicios-filas');

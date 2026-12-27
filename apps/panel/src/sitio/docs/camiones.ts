@@ -16,7 +16,7 @@ import type { Captura, Guia } from './guias';
  * `CAMIONES_PUBLICADA` es true; `camiones.test.ts` se pone en rojo si las capturas existen y las guías
  * siguen sin publicar, o al revés.
  */
-export const CAMIONES_PUBLICADA = false;
+export const CAMIONES_PUBLICADA = true;
 
 /** Los nombres de las capturas, en su orden. */
 export const CAPTURAS_CAMIONES = [
@@ -259,7 +259,7 @@ const EN: Par = {
       foto(
         'cliente-inicio',
         'en',
-        'The Divoox home screen with the “Trucks” tile among the services and the “Hire trucks” banner.',
+        'The Divoox home screen with the “Trucks” tile among the services.',
         '“Trucks” is on the home screen, next to the other services.',
       ),
       foto(
