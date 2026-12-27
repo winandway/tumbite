@@ -543,6 +543,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENTRADA-NUNCA-MUDA](docs/candados/C-ENTRADA-NUNCA-MUDA.md) · C-ENTRADA-NUNCA-MUDA · la entrada del gerente enseña el número escrito y qué revisar (15 dic 2026) — todos los países · panel
 - [C-ENTRADAS-CON-FOTO](docs/candados/C-ENTRADAS-CON-FOTO.md) · C-ENTRADAS-CON-FOTO: las tres entradas de la portada llevan foto real, sin íconos rojos (8 nov 2026, Richard) — todos los países
 - [C-ENTRAR-APP-EQUIVOCADA](docs/candados/C-ENTRAR-APP-EQUIVOCADA.md) · C-ENTRAR-APP-EQUIVOCADA · Una cuenta en la app que no es la suya no abre ni cierra sesiones (conductor real, 23 nov 2026) — todos los países
+- [C-ENTRAR-CON-VIAJE](docs/candados/C-ENTRAR-CON-VIAJE.md) · C-ENTRAR-CON-VIAJE: entrar con un viaje en curso lleva al viaje, no a una pantalla en blanco (27 dic 2026) — todos los países · app Divoox
 - [C-ENTREGA-CON-REPARTIDOR](docs/candados/C-ENTREGA-CON-REPARTIDOR.md) · C-ENTREGA-CON-REPARTIDOR · A domicilio solo con un repartidor disponible, en las zonas con operación comercial (30 nov 2026, tarea del experto en Apple; alcance decidido por Gerencia por orden de Richard) — Venezuela · servidor
 - [C-ENTREGA-PRACTICA](docs/candados/C-ENTREGA-PRACTICA.md) · C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple). Todos los países.
 - [C-ENTREGA-REAL](docs/candados/C-ENTREGA-REAL.md) · C-ENTREGA-REAL (29 oct 2026) — todos los países
