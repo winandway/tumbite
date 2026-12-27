@@ -361,6 +361,39 @@ describe('C-PEDIDO-SE-SUBE: la foto pedida llega a la cola del equipo', () => {
     ).toBe(1);
   });
 
+  for (const clave of ['licencia', 'seguro'] as const)
+    it(`${clave}: la manda con la moto, cambia al carro y se aprueba: no reemplaza el papel de ninguno`, async () => {
+      const s = await escenario('aprobado', 'VE');
+      await s.q(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado, creado_en) VALUES ('segundo', ?, 'carro', 'ZZ999ZZ', 'aprobado', datetime('now', '-30 days'))",
+        s.id,
+      );
+      await s.q(
+        "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, estado, creado_en, revisado_en) VALUES ('seg-carro', 'segundo', 'seguro', 'seguro-carro', '2031-01-01', 'aprobado', datetime('now', '-20 days'), datetime('now', '-10 days'))",
+      );
+      await s.q(
+        "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, vence_en, creado_en, revisado_en) VALUES ('lic-carro', ?, 'licencia_conducir', 'licencia-carro', 'aprobado', '2031-01-01', datetime('now', '-20 days'), datetime('now', '-10 days'))",
+        s.id,
+      );
+      const papeles = async () =>
+        (
+          await s.m.DB.prepare(
+            "SELECT clave FROM conductor_documentos WHERE estado = 'aprobado' UNION ALL SELECT clave FROM vehiculo_documentos WHERE tipo = 'seguro' AND estado = 'aprobado' ORDER BY 1",
+          ).all()
+        ).results;
+      const antes = await papeles();
+      const activo = (v: string) =>
+        s.q('UPDATE repartidores SET vehiculo_activo_id = ? WHERE usuario_id = ?', v, s.id);
+      await activo(s.cond.vehiculo);
+      await s.pedir(clave);
+      await una(s, PASO[clave]);
+      await activo('segundo');
+      expect(await s.donde()).toEqual(['por_revisar']);
+      expect((await s.aprobar(clave)).estado).toBe(200);
+      expect(await papeles()).toEqual(antes);
+      expect(await s.donde()).not.toContain('por_revisar');
+    });
+
   for (const clave of CLAVES)
     it(`${clave}: ya atendida, otra foto que manda después por su cuenta no entra`, async () => {
       for (const como of ['llegó y se aprobó', 'se dio por buena la de antes'] as const) {

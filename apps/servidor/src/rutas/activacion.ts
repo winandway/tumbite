@@ -373,25 +373,29 @@ async function aprobarFotoPedida(
   if (llego.archivo && (clave === 'licencia' || clave === 'seguro')) {
     const e = await estadoVerificacion(db, id);
     const foto = e.fotos.get(clave === 'licencia' ? 'licencia_frente' : 'seguro');
-    const viejo =
+    const { results } = await (
       clave === 'licencia'
-        ? await db
-            .prepare(
-              `SELECT id, tipo, vence_en, '' AS vehiculo FROM conductor_documentos WHERE conductor_id = ?
-                AND estado = 'aprobado' AND tipo = ? ORDER BY creado_en DESC LIMIT 1`,
-            )
-            .bind(id, e.tipoLicencia)
-            .first<PapelViejo>()
-        : await db
-            .prepare(
-              `SELECT d.id, d.tipo, d.vence_en, v.id AS vehiculo FROM vehiculos v
+        ? db.prepare(
+            `SELECT id, tipo, vence_en, '' AS vehiculo FROM conductor_documentos WHERE conductor_id = ?
+                AND estado = 'aprobado' AND tipo IN ('licencia_moto', 'licencia_conducir') ORDER BY creado_en DESC`,
+          )
+        : db.prepare(
+            `SELECT d.id, d.tipo, d.vence_en, v.id AS vehiculo FROM vehiculos v
                  JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
-                WHERE v.conductor_id = ? AND v.id = ? AND d.tipo = 'seguro' AND d.estado = 'aprobado'
-              ORDER BY d.creado_en DESC LIMIT 1`,
-            )
-            .bind(id, e.vehiculo?.id ?? '')
-            .first<PapelViejo>();
-    // Lo que cambió entre mirar y aprobar (otra foto, otro vehículo): no se toca nada y se vuelve a mirar.
+                WHERE v.conductor_id = ? AND d.tipo = 'seguro' AND d.estado = 'aprobado' ORDER BY d.creado_en DESC`,
+          )
+    )
+      .bind(id)
+      .all<PapelViejo>();
+    // La foto no dice de qué vehículo es, y la persona pudo cambiar de vehículo después de mandarla. Con
+    // más de un papel aprobado donde podría ir, queda mirada y no reemplaza ninguno.
+    if (new Set(results.map((x) => (clave === 'licencia' ? x.tipo : x.vehiculo))).size > 1) {
+      await anotarMirada(db, id, pasos, por).run();
+      return true;
+    }
+    const viejo = results.find((x) =>
+      clave === 'licencia' ? x.tipo === e.tipoLicencia : x.vehiculo === e.vehiculo?.id,
+    );
     if (foto?.clave !== llego.archivo || !viejo) return false;
     const nuevo = nuevoId();
     // Sin fecha leída en la nueva cuenta la de antes, si todavía no pasó.
