@@ -1,8 +1,8 @@
 import { type Context, Hono } from 'hono';
-import { etiquetaLlamada, primerNombre } from '@tumbite/compartido';
+import { primerNombre } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
-import { avisarLlamadaPerdida, notificar } from '../notificaciones';
+import { notificar } from '../notificaciones';
 import {
   ESTADO_LLAMADA_APP,
   SEGUNDOS_TIMBRE,
@@ -186,8 +186,6 @@ camionesLlamada.post(RUTA, limiteIntentos(20, 60_000), async (c) => {
           : 'Toca para contestar en la app.',
       // Sin `conductorId`: en la app del cliente abre «Tu camión», donde suena, y no el chat.
       datos: { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id, llamadaApp: id },
-      canal: 'llamada',
-      etiqueta: etiquetaLlamada(id),
       vigenciaSegundos: SEGUNDOS_TIMBRE,
     }),
   ).catch((e: unknown) => console.error('camiones: aviso de la llamada', a.id, String(e)));
@@ -231,20 +229,6 @@ camionesLlamada.post(`${RUTA}/:llamada/terminar`, async (c) => {
           ? colgada
           : rechazada
         : estado;
-  const cambio = final !== ll.estado ? await cambiar(f.db, ll, final) : null;
-  // C-LLAMADA-SUENA: colgó quien llamaba; el teléfono del otro deja de timbrar.
-  if (final === colgada && cambio?.meta.changes)
-    await avisarLlamadaPerdida(
-      c.env,
-      f.db,
-      f.soyCliente
-        ? { id: f.a.conductor_id, app: 'repartidor' }
-        : { id: f.a.cliente_id, app: 'cliente' },
-      {
-        id: ll.id,
-        quien: primerNombre(f.u.nombre),
-        datos: { tipo: 'camiones_acuerdo', cargaId: f.a.carga_id, acuerdoId: f.a.id },
-      },
-    );
+  if (final !== ll.estado) await cambiar(f.db, ll, final);
   return c.json({ estado: paraLaApp(final) });
 });

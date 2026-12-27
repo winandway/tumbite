@@ -137,42 +137,19 @@ export function canalPedidos(
  * `default`); la app los crea y se lo dice al servidor con la capacidad `canal-<id>`. El servidor
  * solo manda por un canal (y con su sonido) al teléfono que lo declaró: las apps ya publicadas
  * siguen recibiendo por `pedidos` con el sonido de siempre, sin romperse.
- *
- * C-LLAMADA-SUENA (27 dic 2026), Divoox y Driver:
- * - `llamada`: la llamada por la app que entra, con timbre de teléfono que dura casi todo el tono.
- * - `llamada_perdida`: callado (`ninguno`); reemplaza al que suena cuando quien llamaba cuelga.
  */
-export const CANALES_EXTRA = [
-  'pedido_nuevo',
-  'panico',
-  'dinero',
-  'llego',
-  'avisos',
-  'llamada',
-  'llamada_perdida',
-] as const;
+export const CANALES_EXTRA = ['pedido_nuevo', 'panico', 'dinero', 'llego', 'avisos'] as const;
 export type CanalExtra = (typeof CANALES_EXTRA)[number];
 /** Los canales que un aviso puede pedir (`avisos` es el de lo común: no se pide, se cae en él). */
 export type CanalAviso = Exclude<CanalExtra, 'avisos'>;
 
-/**
- * El sonido que va en el aviso (lo usa iPhone; en Android manda el del canal, que la app declara). Es el
- * mismo archivo en los dos salvo la llamada: iPhone cambia por el tono normal lo que pase de 30 s.
- * null: callado.
- */
-export const SONIDO_CANAL: Record<CanalAviso, string | null> = {
+/** El sonido de cada canal (el mismo nombre de archivo en Android e iPhone). */
+export const SONIDO_CANAL: Record<CanalAviso, string> = {
   pedido_nuevo: 'pedido_nuevo_largo.wav',
   panico: 'panico.wav',
   dinero: 'dinero.wav',
   llego: 'llego.wav',
-  llamada: 'llamada.wav',
-  llamada_perdida: null,
 };
-
-/** C-LLAMADA-SUENA: lo que dura el timbre en Android, un poco menos que lo que espera quien llama (45 s). */
-export const SEGUNDOS_SONIDO_LLAMADA = 42;
-/** El mismo nombre en los dos avisos de una llamada: el segundo reemplaza al primero y lo calla. */
-export const etiquetaLlamada = (id: string) => `llamada-${id}`;
 
 export const capacidadCanal = (canal: CanalExtra) => `canal-${canal.replace('_', '-')}`;
 
@@ -190,16 +167,12 @@ const NOMBRE_CANAL: Record<CanalExtra, string> = {
   dinero: 'Dinero',
   llego: 'Llegó tu conductor',
   avisos: 'Avisos',
-  llamada: 'Llamadas',
-  llamada_perdida: 'Llamadas perdidas',
 };
 
 /** La vibración: el pánico insiste más que nadie; el pedido nuevo, como la oferta. */
 const VIBRACION_CANAL: Partial<Record<CanalExtra, number[]>> = {
   pedido_nuevo: [0, 500, 250, 500, 250, 500],
   panico: [0, 800, 200, 800, 200, 800, 200, 800],
-  // Vibra como un teléfono mientras suena.
-  llamada: [0, ...Array.from({ length: 26 }, () => [900, 700]).flat()],
 };
 
 export type CanalAndroid = {
@@ -230,9 +203,8 @@ export function canalesExtra(
     lista.push({
       id,
       name: new Map(Object.entries(NOMBRE_CANAL)).get(id) ?? id,
-      importance:
-        id === 'avisos' || id === 'llamada_perdida' ? importancias.normal : importancias.max,
-      sound: sonido === 'ninguno' ? null : sonido,
+      importance: id === 'avisos' ? importancias.normal : importancias.max,
+      sound: sonido === 'default' ? 'default' : sonido,
       ...(vibracion ? { vibrationPattern: vibracion, enableVibrate: true } : {}),
       ...(id === 'panico' ? { bypassDnd: true } : {}),
     });
@@ -247,7 +219,7 @@ export function canalesExtra(
 export function canalParaAparato(
   aviso: { canal?: CanalAviso; sonido?: string },
   capacidades: readonly string[],
-): { channelId: string; sound: string | null } {
+): { channelId: string; sound: string } {
   if (aviso.canal && capacidades.includes(capacidadCanal(aviso.canal)))
     return { channelId: aviso.canal, sound: SONIDO_CANAL[aviso.canal] };
   // Lo común en una app que trae su canal de lo común (Restaurants): tono normal, no la alarma.

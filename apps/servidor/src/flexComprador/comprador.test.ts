@@ -331,29 +331,6 @@ describe('chat y llamada entre el comprador y su conductor', () => {
     expect(g.contacto.llamada.numerosVisibles).toBe(false);
   });
 
-  it('C-LLAMADA-SUENA: si el comprador cuelga antes, el teléfono del conductor deja de timbrar', async () => {
-    const avisos = simularExpo() as unknown as Record<string, unknown>[];
-    const m = mundo(LIVEKIT);
-    const r = await rutaConComprador(m);
-    await m.DB.prepare(
-      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('llamada_app_paises', 'VE,US')",
-    ).run();
-    await m.DB.prepare(
-      `INSERT INTO dispositivos (token, usuario_id, plataforma, app, capacidades)
-       VALUES ('ExponentPushToken[flex-suena]', ?, 'android', 'repartidor', 'canal-llamada,canal-llamada-perdida')`,
-    )
-      .bind(r.cond.id)
-      .run();
-    const E = `${C}/envios/${r.envioId}/llamada-app`;
-    const { id } = (await llamar(m, 'POST', E, {}, r.cli.token)).datos.llamada;
-    await llamar(m, 'POST', `${E}/${id}/terminar`, {}, r.cli.token);
-    const suyos = avisos.filter((a) => a.to === 'ExponentPushToken[flex-suena]');
-    expect(suyos.map((a) => [a.channelId, a.tag])).toEqual([
-      ['llamada', `llamada-${id}`],
-      ['llamada_perdida', `llamada-${id}`],
-    ]);
-  });
-
   it('la llamada por la app suena en Driver, se contesta y termina, sin números', async () => {
     simularExpo();
     const m = mundo(LIVEKIT);
