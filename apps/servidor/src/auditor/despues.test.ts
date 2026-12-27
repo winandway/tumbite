@@ -271,29 +271,24 @@ describe('C-CAMILA-AUDITOR · lo que consta que sigue mal, pasado su plazo, y de
     });
   });
 
-  it('conexión rechazada otra vez, o «sigue igual» sin nada que espere a otros: de Camila', async () => {
+  it('«sigue igual» sin un registro que lo diga: sin saber. Nunca se le carga a Camila', async () => {
     const e = await escenario();
-    const rechazo = await conductor(e, NO_CONECTA);
-    await e.conexion(rechazo.cuenta, 101, 'rechazado');
-    await e.conexion(rechazo.cuenta, 90, 'rechazado');
     const dice = await conductor(e, NO_CONECTA);
     await e.dice(dice, 'persona', 'Sigue igual', 98);
     const vuelve = await quedoBien(e, 'Sigue igual', 120);
     await e.vuelta();
-    expect(await e.asunto(rechazo.asunto)).toMatchObject({
-      estado: 'fallido',
-      razon: 'senal_contraria',
-      depende: 'camila',
-    });
     expect(await e.asunto(dice.asunto)).toMatchObject({
       estado: 'fallido',
       razon: 'dice_que_sigue',
-      depende: 'camila',
+      depende: 'sin_saber',
     });
-    expect(await e.asunto(vuelve.asunto)).toMatchObject({ estado: 'reabierto', depende: 'camila' });
+    expect(await e.asunto(vuelve.asunto)).toMatchObject({
+      estado: 'reabierto',
+      depende: 'sin_saber',
+    });
   });
 
-  it('nunca Camila por descarte: lo que espera a otros es de otros, y lo que no consta, «sin saber»', async () => {
+  it('lo dice el registro de su reclamo, o un caso abierto; si no, «sin saber»', async () => {
     const e = await escenario();
     const con = async (texto: string, p: { id: string; cuenta: string }) => {
       const asunto = await e.pregunta(p, texto, 100);
@@ -311,7 +306,10 @@ describe('C-CAMILA-AUDITOR · lo que consta que sigue mal, pasado su plazo, y de
     const espera = await nuevo();
     await e.recarga(espera.cuenta, 103, null, 'pendiente');
     await e.recarga(espera.cuenta, 101, null, 'pendiente');
-    const conRecargas = await con(RECARGA, espera);
+    const conDosRecargas = await con(RECARGA, espera);
+    const esperaUna = await nuevo();
+    await e.recarga(esperaUna.cuenta, 101, null, 'pendiente');
+    const conUnaRecarga = await con(RECARGA, esperaUna);
     const abierto = await nuevo();
     const conCaso = await con(NO_CONECTA, abierto);
     await e.caso(abierto, 97, null);
@@ -323,12 +321,14 @@ describe('C-CAMILA-AUDITOR · lo que consta que sigue mal, pasado su plazo, y de
     expect(await quien(sinCuenta)).toBe('sin_saber');
     expect(await quien(conBloqueo)).toBe('sin_saber');
     expect(await quien(tambienElEquipo)).toBe('sin_saber');
-    expect(await quien(conRecargas)).toBe('equipo');
+    // Con dos no se sabe cuál reclamó.
+    expect(await quien(conDosRecargas)).toBe('sin_saber');
+    expect(await quien(conUnaRecarga)).toBe('equipo');
     expect(await quien(conCaso)).toBe('equipo');
     expect(await quien(recargaRechazada)).toBe('sin_saber');
   });
 
-  it('la pantalla recibe esos desgloses y desde cuándo hay historia de cada fuente', async () => {
+  it('la pantalla recibe esos desgloses', async () => {
     const e = await escenario();
     const vencida = await conductor(e, RECARGA);
     await e.recarga(vencida.cuenta, 101, null, 'pendiente');
@@ -345,24 +345,15 @@ describe('C-CAMILA-AUDITOR · lo que consta que sigue mal, pasado su plazo, y de
       dependen: [
         { clave: 'equipo', cuantos: 1 },
         { clave: 'persona', cuantos: 0 },
-        { clave: 'camila', cuantos: 1 },
-        { clave: 'sin_saber', cuantos: 0 },
+        { clave: 'sin_saber', cuantos: 1 },
       ],
       porques: [
         { clave: 'sin_fuente', cuantos: 1 },
         { clave: 'sin_antes', cuantos: 1 },
         { clave: 'plazo', cuantos: 0 },
         { clave: 'sin_cuenta', cuantos: 0 },
+        { clave: 'error', cuantos: 0 },
         { clave: 'otra', cuantos: 0 },
-      ],
-      bases: [
-        {
-          historia: [
-            { tema: 'conectarse', desde: null },
-            { tema: 'documentos_aprobacion', desde: null },
-            { tema: 'saldo_recarga', desde: e.hace(101) },
-          ],
-        },
       ],
     });
   });

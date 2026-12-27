@@ -29,7 +29,7 @@ const asunto = (id: string, nombre: string) => ({
   temas: ['conectarse'],
   estado: 'resuelto_confirmado',
   razon: id === 'b' ? 'dice_que_sigue' : 'con_constancia',
-  depende: id === 'b' ? 'camila' : null,
+  depende: id === 'b' ? 'sin_saber' : null,
   contesto: 'camila',
   inicio_en: id === 'a' ? '2027-02-08 12:00:00' : '2027-02-09 12:00:00',
   respuesta_en: '2027-02-08 13:00:00',
@@ -51,7 +51,7 @@ const asunto = (id: string, nombre: string) => ({
   ],
 });
 
-function servidor({ detenido = false, observacion = true } = {}) {
+function servidor({ detenido = false, observacion = true, errores = 0 } = {}) {
   const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
   let encendido = true;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -73,7 +73,7 @@ function servidor({ detenido = false, observacion = true } = {}) {
     if (ruta.endsWith('/camila/auditor'))
       return json({
         encendido,
-        reglas: 4,
+        reglas: 5,
         enObservacion: observacion,
         calculadoEn: '2027-02-10 12:00:00',
         totales: { asuntos: 16, comprobables: 7 },
@@ -89,14 +89,14 @@ function servidor({ detenido = false, observacion = true } = {}) {
         dependen: [
           { clave: 'equipo', cuantos: 1 },
           { clave: 'persona', cuantos: 0 },
-          { clave: 'camila', cuantos: 1 },
-          { clave: 'sin_saber', cuantos: 0 },
+          { clave: 'sin_saber', cuantos: 1 },
         ],
         porques: [
           { clave: 'sin_fuente', cuantos: 6 },
           { clave: 'sin_antes', cuantos: 4 },
           { clave: 'plazo', cuantos: 1 },
           { clave: 'sin_cuenta', cuantos: 0 },
+          { clave: 'error', cuantos: errores },
           { clave: 'otra', cuantos: 0 },
         ],
         estados: Object.entries(NUMEROS).map(([clave, cuantos]) => ({ clave, cuantos })),
@@ -108,8 +108,9 @@ function servidor({ detenido = false, observacion = true } = {}) {
             faltanDesde: null,
             detenido: false,
             historia: [
-              { tema: 'conectarse', desde: '2027-01-20 12:00:00' },
-              { tema: 'saldo_recarga', desde: null },
+              { tema: 'conectarse', desde: '2027-01-05 12:00:00' },
+              { tema: 'papeles_vehiculo', desde: '2026-10-15 17:00:00' },
+              { tema: 'papeles_conductor', desde: '2027-01-08 12:00:00' },
             ],
           },
           {
@@ -118,7 +119,8 @@ function servidor({ detenido = false, observacion = true } = {}) {
             detenido,
             historia: [
               { tema: 'conectarse', desde: '2027-01-05 12:00:00' },
-              { tema: 'saldo_recarga', desde: null },
+              { tema: 'papeles_vehiculo', desde: '2026-10-15 17:00:00' },
+              { tema: 'papeles_conductor', desde: null },
             ],
           },
         ],
@@ -200,19 +202,18 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
       'Porque la persona lo dijo: 1',
       'Depende del equipo: 1',
       'Depende de la persona: 0',
-      'Depende de Camila: 1',
-      'No se sabe de quién depende: 0',
+      'No se sabe de quién depende: 1',
     ])
       expect(mal?.textContent).toContain(x);
+    expect(mal?.textContent).not.toContain('Camila');
     for (const x of [
       'El tema no deja registro: 6',
       'No consta que antes estuviera mal: 4',
       'El plazo corre, o se venció sin resultado: 1',
     ])
       expect(nose?.textContent).toContain(x);
-    // La fecha más vieja entre las bases, y lo que todavía no tiene historia.
     expect(screen.getByTestId('camila-auditor-historia').textContent).toMatch(
-      /Conectarse: .*5.* · Saldo y recargas: todavía no hay/,
+      /Conectarse: .*5.* · Papeles del vehículo: .*15.* · Papeles del conductor: .*8/,
     );
   });
 
@@ -249,7 +250,9 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     // Lo más nuevo arriba, aunque haya llegado en la segunda página.
     expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain('Persona Dos');
     // Lo no resuelto dice de quién depende.
-    expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain('Depende de Camila.');
+    expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain(
+      'No se sabe de quién depende.',
+    );
     expect(llamadas.some((l) => l.url.includes('sigue=celdas%7Eabc'))).toBe(true);
     expect(within(lista).queryByRole('button', { name: 'Ver más asuntos' })).toBeNull();
   });
@@ -274,6 +277,22 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
       url: expect.stringContaining('/datos/admin/camila/auditor/interruptor') as string,
       cuerpo: { encendido: false },
     });
+  });
+
+  it('un asunto que no se pudo medir se ve: cuántos son, con un aviso', async () => {
+    servidor();
+    const { unmount } = render(<SuperCamila idioma="es" />);
+    await screen.findByTestId('camila-auditor');
+    expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+    servidor({ errores: 2 });
+    render(<SuperCamila idioma="es" />);
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      '2 asuntos no se pudieron medir',
+    );
+    expect(screen.getByTestId('camila-auditor-numeros').textContent).toContain(
+      'No se pudo medir por un error: 2',
+    );
   });
 
   it('en inglés', async () => {

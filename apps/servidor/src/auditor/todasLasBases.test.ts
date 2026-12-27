@@ -161,7 +161,6 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
     expect(d.dependen.map((x) => [x.clave, x.cuantos])).toEqual([
       ['equipo', 0],
       ['persona', 0],
-      ['camila', 0],
       ['sin_saber', 80],
     ]);
     expect(d.estados).toHaveLength(7);

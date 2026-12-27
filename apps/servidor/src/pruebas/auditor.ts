@@ -73,14 +73,21 @@ export async function escenario(ahora = AHORA) {
     horas: number,
     evento: 'conectado' | 'rechazado' = 'conectado',
     veces = 1,
-  ) =>
-    q(
-      "INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, veces, en) VALUES (?, ?, 'prueba', 'servidor', ?, ?)",
+    /** Como lo guarda el servidor: el motivo y, si dice más, su detalle («motivo:detalle»). */
+    porque = 'otro',
+  ) => {
+    const [motivo, detalle = null] = porque.split(':');
+    return q(
+      `INSERT INTO conexion_intentos (conductor_id, evento, motivo, detalle, origen, veces, en)
+       VALUES (?, ?, ?, ?, 'servidor', ?, ?)`,
       cuenta,
       evento,
+      motivo,
+      detalle,
       veces,
       hace(horas),
     );
+  };
   /** Una recarga pedida hace `creada` horas; sin `atendida`, sigue esperando. */
   const recarga = async (
     cuenta: string,

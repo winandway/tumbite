@@ -544,7 +544,10 @@ describe('C-CAMILA-AUDITOR · devuelto por segunda vez: las frases del revisor',
     await e.recarga(p.cuenta, 102, null, 'pendiente');
     await e.recarga(p.cuenta, 101, 90, 'aprobada');
     await e.vuelta();
-    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'parcial', razon: 'queda_algo' });
+    expect(await e.asunto(p.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'otra_cosa',
+    });
   });
 });
 

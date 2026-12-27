@@ -279,9 +279,11 @@ console.error('meta', '{}');
         `${de('con_prueba')} comprobados de ${seco.asuntos.length}; ${de('no_resuelto')} no resueltos; ${de('no_se_sabe')} sin forma de saberlo`,
       );
       expect(r.stdout).toMatch(/dónde consta: registro 2 · palabras 1/);
-      expect(r.stdout).toMatch(/de quién depende: equipo \d+ · persona \d+ · camila \d+/);
+      expect(r.stdout).toMatch(/de quién depende: equipo \d+ · persona \d+ · sin_saber \d+/);
       expect(r.stdout).toMatch(/por qué: sin_fuente \d+ · sin_antes \d+ · plazo \d+/);
-      expect(r.stdout).toContain(`conectarse ${e.hace(301)}`);
+      expect(r.stdout).toContain('conectarse 2026-12-26 19:00:00');
+      expect(r.stdout).toContain('no se pudo leer: 0');
+      expect(r.stdout).toContain('con error al medir: 0');
       expect(r.stdout).not.toContain('%');
       // Ni un identificador ni un texto en la pantalla.
       expect(r.stdout + r.stderr).not.toMatch(/mensaje-|ficha-|cuenta-\d|conectar\b|Ficticia/);
@@ -290,6 +292,40 @@ console.error('meta', '{}');
       expect(muestra).not.toMatch(/Ficticia|0400|mensaje-|ficha-|cuenta-\d/);
       for (const f of [salida, `${salida}.muestra.md`])
         expect(statSync(f).mode & 0o777).toBe(0o600);
+    });
+
+    it('un correo con una palabra que el lector prohíbe no detiene la medición: esa persona va aparte', async () => {
+      const { e, carpeta } = await preparar();
+      const lector = join(carpeta, 'lector.mjs');
+      await e.q("UPDATE usuarios SET correo = 'update@ejemplo.com' WHERE id = 'cuenta-1'");
+      const base = join(carpeta, 'otra.sqlite');
+      await e.DB.prepare(`VACUUM INTO '${base}'`).run();
+      const salida = join(carpeta, 'd.json');
+      const r = await correr([
+        ...['--leer', `${process.execPath} ${lector} ${base}`, '--salida', salida],
+        ...['--muestra', '20', ...COMUN],
+      ]);
+      expect(r.codigo, r.stderr).toBe(0);
+      expect(r.stdout).toContain('no se pudo leer: 1');
+      expect(r.stdout + r.stderr).not.toMatch(/ejemplo|SELECT/);
+      const { asuntos } = JSON.parse(readFileSync(salida, 'utf8')) as { asuntos: AsuntoSeco[] };
+      const todos = (await medirEnSeco(e.DB, { ahora: AHORA })).asuntos;
+      expect(asuntos.map((a) => a.id)).toEqual(
+        todos.filter((a) => a.persona_id !== 'ficha-1').map((a) => a.id),
+      );
+    });
+
+    it('si el lector falla, dice en cuál consulta y con qué código, sin repetirla', async () => {
+      const { carpeta } = await preparar();
+      const lector = join(carpeta, 'roto.mjs');
+      writeFileSync(lector, 'console.error(process.argv.at(-1)); process.exit(3);\n');
+      const r = await correr([
+        ...['--leer', `${process.execPath} ${lector}`, '--salida', join(carpeta, 'd.json')],
+        ...COMUN,
+      ]);
+      expect(r.codigo).toBe(2);
+      expect(r.stderr).toContain('no se pudo leer (consulta 1, código 3)');
+      expect(r.stderr).not.toMatch(/SELECT|camila_mensajes/);
     });
 
     it('--muestra por grupo saca esos y no completa con otros; un grupo que no existe se rechaza', async () => {

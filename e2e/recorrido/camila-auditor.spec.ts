@@ -45,7 +45,7 @@ const TEXTOS = {
     equipo: 'Soporte Divoox',
     pestana: 'Auditor',
     razon: 'Consta en su cuenta: antes estaba mal y después quedó bien',
-    depende: 'Depende de Camila: 1',
+    depende: 'Depende del equipo: 1',
     conversacion: 'Conversación',
   },
   en: {
@@ -53,7 +53,7 @@ const TEXTOS = {
     equipo: 'Divoox Support',
     pestana: 'Auditor',
     razon: 'It is on their account: it was wrong before and right afterwards',
-    depende: 'Up to Camila: 1',
+    depende: 'Up to the team: 1',
     conversacion: 'Conversation',
   },
 } as const;
@@ -82,7 +82,7 @@ const ASUNTOS = [
   [
     'fallido',
     'conectarse',
-    'senal_contraria:camila',
+    'senal_contraria:equipo',
     'rechazo_conexion',
     'conexion_intentos',
     'contraria',
