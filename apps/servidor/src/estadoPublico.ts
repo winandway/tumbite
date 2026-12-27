@@ -318,7 +318,7 @@ async function leerSenales(db: D1Database): Promise<Lecturas> {
     ),
     db.prepare(
       `SELECT COUNT(*) AS total, COALESCE(SUM(estado != 'enviado'), 0) AS fallidos FROM sms_enviados
-        WHERE creado_en > datetime('now', '-15 minutes') AND estado != 'omitido'`,
+        WHERE creado_en > datetime('now', '-15 minutes')`,
     ),
     db.prepare(
       `SELECT COUNT(*) AS n FROM avisos_stripe

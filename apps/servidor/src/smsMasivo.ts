@@ -1,5 +1,4 @@
 import { contarEnTodas } from './topesGlobales';
-import { exigirAutorizado } from './destinosDePruebas';
 import type { Env } from './env';
 
 /**
@@ -195,7 +194,6 @@ export async function enviarPorSmsMasivo(
   esperar: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<string> {
   if (!smsMasivoEncendido(env)) throw new Error('SMS Masivo Venezuela está apagado');
-  await exigirAutorizado(env, 'numero', para);
   const pedir = () =>
     fetch(`${base(env)}/api/v1/messages`, {
       method: 'POST',
