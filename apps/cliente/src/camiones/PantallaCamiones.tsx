@@ -247,14 +247,16 @@ export function PantallaCamiones() {
           </Caja>
 
           <Text style={LETRA.secundario}>{t.eligeTu}</Text>
+          {/* La elegida va de primera; con su `key`, al cambiar de ciudad la hilera vuelve al principio. */}
           <ScrollView
+            key={ciudad.id}
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ flexGrow: 0 }}
             contentContainerStyle={{ gap: 8 }}
             testID="camiones-cambiar-ciudad"
           >
-            {ciudades.map((c) => (
+            {[ciudad, ...ciudades.filter((c) => c.id !== ciudad.id)].map((c) => (
               <Pressable
                 key={c.id}
                 onPress={() => (c.id === zona ? undefined : elegir(c.id))}

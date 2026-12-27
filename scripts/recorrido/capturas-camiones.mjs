@@ -590,12 +590,15 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await app.ver(c.getByTestId('servicio-camiones'));
   await espera(1_500);
   await app.cerrarAvisos();
-  const promos = c.getByTestId('inicio-promos');
-  await app.ver(promos, 'end');
-  // El carrusel gira cada cuatro segundos: la foto va con el primero, «Contrata camiones».
-  await promos.evaluate((x) => {
-    if (x.firstElementChild) x.firstElementChild.scrollLeft = 0;
-  });
+  // El banner «Contrata camiones» sale solo donde hay Camiones: en Novi no va (C-ANUNCIOS-CON-TOPE).
+  if (idioma === 'es') {
+    const promos = c.getByTestId('inicio-promos');
+    await app.ver(promos, 'end');
+    // El carrusel gira cada cuatro segundos: la foto va con el primero, «Contrata camiones».
+    await promos.evaluate((x) => {
+      if (x.firstElementChild) x.firstElementChild.scrollLeft = 0;
+    });
+  }
   await app.foto('cliente-inicio');
   await c.getByTestId('servicio-mas').click();
   const filas = c.getByTestId('mas-servicios-filas');
@@ -671,8 +674,8 @@ async function pasada(idioma, { cliente, uno, dos }) {
     await driver.cerrarAvisos();
     // La hoja «Cargas para tu camión» salta sola al abrir: se cierra para seguir por la entrada.
     const cerrarHoja = d.getByTestId('camiones-hoja-cerrar');
-    // Por internet puede tardar unos segundos más que en local.
-    if (VISTA) await cerrarHoja.waitFor({ timeout: 8_000 }).catch(() => null);
+    // Salta cuando llega su lista: también en local puede tardar unos segundos.
+    await cerrarHoja.waitFor({ timeout: 8_000 }).catch(() => null);
     if (await cerrarHoja.count()) {
       await cerrarHoja.click();
       await cerrarHoja.waitFor({ state: 'hidden', timeout: 10_000 });

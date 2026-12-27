@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, type TextInput, View } from 'react-native';
 import {
   type Idioma,
   formatearMonto,
@@ -40,11 +40,12 @@ import {
   LineaFallo,
   LineaReferencia,
   LineaVence,
+  PrecioALaVista,
   TarjetaGanancia,
   falloDe,
   useTextos,
 } from './piezas';
-import { EncimaDelTeclado, useBotonALaVista, useFinDelBoton } from './teclado';
+import { CasillaSobreTeclado, EncimaDelTeclado, useBotonALaVista, useFinDelBoton } from './teclado';
 import { useContestar } from './useContestar';
 
 /**
@@ -58,6 +59,7 @@ export function CargasPublicadas({
   fallo,
   primera,
   recargar,
+  alEscribirPrecio,
   alEscribir,
   alAviso,
   alRecargar,
@@ -69,6 +71,8 @@ export function CargasPublicadas({
   /** La carga del aviso que tocó: va primero. */
   primera?: string;
   recargar: () => Promise<unknown>;
+  /** Entró a la casilla del precio de una carga. */
+  alEscribirPrecio?: () => void;
   alEscribir: (c: CargaParaMi) => void;
   alAviso: () => void;
   /** Lleva a recargar el saldo. */
@@ -82,7 +86,7 @@ export function CargasPublicadas({
   const [falloDescarte, setFalloDescarte] = useState<Fallo | null>(null);
   const cargas = conPrimera(datos?.cargas ?? [], primera).filter((c) => !fuera.includes(c.id));
   const perdida = Boolean(primera && datos && !datos.cargas.some((c) => c.id === primera));
-  const { lista, corrio, midio, alMover, escribiendo } = useBotonALaVista();
+  const { lista, corrio, midio, alMover, bajar, escribeEn, empezar } = useBotonALaVista();
   return (
     <EncimaDelTeclado>
       <ScrollView
@@ -126,7 +130,12 @@ export function CargasPublicadas({
                 alRecargar={alRecargar}
                 alEscribir={() => alEscribir(c)}
                 alMoverBoton={alMover}
-                escribiendo={escribiendo}
+                bajar={bajar}
+                escribiendo={escribeEn(c.id)}
+                alEmpezar={() => {
+                  empezar(c.id);
+                  alEscribirPrecio?.();
+                }}
                 alDescartar={() => {
                   setFalloDescarte(null);
                   setFuera((x) => [...x, c.id]);
@@ -186,7 +195,9 @@ function TarjetaCarga({
   alEscribir,
   alDescartar,
   alMoverBoton,
+  bajar,
   escribiendo,
+  alEmpezar,
 }: {
   carga: CargaParaMi;
   camiones: readonly FichaDeCamion[];
@@ -197,8 +208,12 @@ function TarjetaCarga({
   alDescartar: () => void;
   /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
   alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
+  bajar: ReturnType<typeof useBotonALaVista>['bajar'];
+  /** Es en ESTA carga donde está escribiendo. */
   escribiendo: boolean;
+  alEmpezar: () => void;
 }) {
+  const casilla = useRef<TextInput>(null);
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
   const { api } = useSesion();
   const t = useTextos(idioma);
@@ -252,17 +267,23 @@ function TarjetaCarga({
               empezar={() => b.empezarDeNuevo()}
             />
             <LineaReferencia referencia={c.referencia} idioma={idioma} />
-            <Campo
-              etiqueta={t.tuPrecio}
-              tipo="monto"
-              placeholder={formatearMonto(0, c.moneda, idioma)}
-              value={b.valores.precio}
-              onChangeText={respuesta.escribir}
-              onFocus={alEntrar}
-              onBlur={alSalir}
-              error={malo ? t.precioMalo : undefined}
-              testID={`camiones-precio-${c.id}`}
-            />
+            <CasillaSobreTeclado casilla={casilla} bajar={bajar}>
+              <Campo
+                {...{ ref: casilla }}
+                etiqueta={t.tuPrecio}
+                tipo="monto"
+                placeholder={formatearMonto(0, c.moneda, idioma)}
+                value={b.valores.precio}
+                onChangeText={respuesta.escribir}
+                onFocus={() => {
+                  alEmpezar();
+                  alEntrar();
+                }}
+                onBlur={alSalir}
+                error={malo ? t.precioMalo : undefined}
+                testID={`camiones-precio-${c.id}`}
+              />
+            </CasillaSobreTeclado>
             {reparto ? (
               <TarjetaGanancia reparto={reparto} moneda={c.moneda} idioma={idioma} conNota />
             ) : null}
@@ -275,8 +296,16 @@ function TarjetaCarga({
             {escribiendo ? null : (
               <Text style={LETRA.secundario}>{c.paraMi ? t.porElChat : t.veTuPrecio}</Text>
             )}
-            <LineaVence carga={c} idioma={idioma} />
+            {escribiendo ? null : <LineaVence carga={c} idioma={idioma} />}
             <View ref={boton} onLayout={cambio} collapsable={false}>
+              {escribiendo ? (
+                <PrecioALaVista
+                  precio={respuesta.precio}
+                  malo={malo}
+                  moneda={c.moneda}
+                  idioma={idioma}
+                />
+              ) : null}
               <Boton
                 exito
                 texto={t.enviarPrecio}

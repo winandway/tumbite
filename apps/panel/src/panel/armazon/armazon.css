@@ -1382,6 +1382,18 @@
   border-bottom: 1px solid var(--pd-borde);
   white-space: nowrap;
 }
+/* El nombre de cada renglón también es un th: no se fija arriba, donde lo tapaba la cabecera. */
+.pd-contenido table.tabla tbody th,
+.pd-contenido .tabla-ancha > table tbody th {
+  position: static;
+  z-index: auto;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  border-bottom: 1px solid #eef0f3;
+}
 .pd-contenido table.tabla td,
 .pd-contenido .tabla-ancha > table td {
   padding: 12px 14px;

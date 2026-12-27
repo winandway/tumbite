@@ -15,6 +15,7 @@ export const WEB_DE_CARGAS = 'divoox.com/cargas';
 export const PRIMERA_DRIVER_CON_CAMIONES = [0, 1, 201] as const;
 
 export function traeCamiones(plataforma: string | null, version: string | null): boolean {
+  // Con join: borradoArchivos.test.ts toma «repartidor/» escrito de una vez por una carpeta del almacén.
   const v = leerCabeceraApp(['repartidor', version ?? ''].join('/'))?.version;
   return plataforma === 'android' && !!v && !esMenor(v, PRIMERA_DRIVER_CON_CAMIONES);
 }

@@ -121,18 +121,29 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · lo que le llega al camionero', () => {
     expect(await sinCamionesEnSuApp(s.m.DB, [ana.id])).toEqual(new Set([ana.id]));
   });
 
-  it('un flete cancelado no manda a «Mis fletes», donde ya no está', async () => {
-    const s = await escena();
-    await s.encender();
-    const ana = await s.camionero('Ana Fletes');
-    await telefono(s, ana.id, '0.1.200');
-    const { acuerdo } = await contratar(s, ana);
-    await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/cancelar`, {});
-    const m = await s.m.DB.prepare(
-      "SELECT cuerpo_es FROM avisos_enviados WHERE titulo_es = 'El cliente canceló el flete'",
-    ).first<{ cuerpo_es: string }>();
-    expect(m?.cuerpo_es).toMatch(/No se te cobró nada\.$/);
-  });
+  it.each(['El cliente canceló el flete', 'El equipo de Divoox canceló el flete'])(
+    '«%s» no manda a «Mis fletes», donde ya no está',
+    async (titulo) => {
+      const s = await escena();
+      await s.encender();
+      const ana = await s.camionero('Ana Fletes');
+      await telefono(s, ana.id, '0.1.200');
+      const { acuerdo } = await contratar(s, ana);
+      if (titulo.startsWith('El cliente'))
+        await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/cancelar`, {});
+      else
+        await s.equipo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/cancelar`, {
+          motivo: 'El camión se dañó en la vía',
+        });
+      const m = await s.m.DB.prepare(
+        'SELECT cuerpo_es FROM avisos_enviados WHERE titulo_es = ? AND usuario_id = ?',
+      )
+        .bind(titulo, ana.id)
+        .first<{ cuerpo_es: string }>();
+      expect(m?.cuerpo_es).toBeTruthy();
+      expect(m?.cuerpo_es).not.toContain('Mis fletes');
+    },
+  );
 
   it('un mensaje largo del cliente no esconde la dirección', () => {
     const largo = conSitio('a'.repeat(500), 'camiones_mensaje', 'es');
@@ -193,7 +204,10 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · el enlace abre la carga en la web, nunc
   it('nada se pone delante de la carga: ni los permisos ni «Baja la app», que no trae Camiones', () => {
     const driver = `${import.meta.dirname}/../../../repartidor/src`;
     const raiz = readFileSync(`${driver}/app/_layout.tsx`, 'utf8');
-    expect(raiz).toMatch(/porUnaCarga = Boolean\(cargaDeEnlace\(useEnlaceEntrante\(\)\)\)/);
+    // Solo en la web: en la app instalada los permisos se explican siempre.
+    expect(raiz).toMatch(
+      /porUnaCarga = Boolean\(cargaDeEnlace\(useEnlaceEntrante\(\)\)\) && Platform\.OS === 'web'/,
+    );
     expect(raiz).toContain('visible={permisosPorExplicar && !porUnaCarga}');
     expect(readFileSync(`${driver}/Inicio.tsx`, 'utf8')).toMatch(
       /vista === 'camiones' \|\| cargaDeEnlace\(enlaceEntrante\) \? null : \(?\s*<BajarApp/,
