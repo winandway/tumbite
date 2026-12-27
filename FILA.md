@@ -13,7 +13,7 @@
 
 ## La fila
 
-- [ ] [para: revisor-calidad] (26 dic 2026) `fase-camila-auditor-26dic` (C-CAMILA-AUDITOR, todos los países): el auditor de Camila, etapa uno. Papel del módulo «camila» sin firmar. Falta la nube.
+- [ ] [para: revisor-calidad] (26 dic 2026) `fase-camila-auditor-26dic` (C-CAMILA-AUDITOR, todos los países): el auditor de Camila, etapa uno. Segunda vuelta: corregidos los nueve bloqueos, los siete menores y lo de todas las bases. Mirar además `mudanza.ts` (la conversación se muda con su ficha). Papel del módulo «camila» sin firmar. Falta la nube.
 - [ ] [para: desarrollador] (26 dic 2026) Capturas de la guía interna «camila-auditor» (`camila-auditor-estados` y `camila-auditor-asuntos`, en español y en inglés): `CAPTURAS=1` con `e2e/recorrido/camila-auditor.spec.ts` y luego `node scripts/docs/subir-ayuda-interna.mjs`. Sin ellas no se sube la ayuda.
 - [ ] [para: revisor-calidad] `fase-autodriver-colgado-26dic` (C-GUIONES-CIERRAN-COLGADOS, todos los países, solo guiones de pruebas): `scripts/staging/cerrarColgados.mjs`, los cinco guiones que lo usan y el paso «[carro-cortado]» de la vista previa. No toca producción ni módulos congelados.
 - [ ] [para: desarrollador] `ubicarEnElPaso` no hace nada en Carro, Moto en Venezuela y Perú: le pasan una llamada que ya lleva su propio prefijo, la ruta da 404 y el error se calla. Hoy pasan porque el servidor tolera terminar lejos. Arreglarlo cambia dónde queda el conductor entre viajes (la oferta corta puede no llegarle): va con su propia vista previa. Todos los países.
