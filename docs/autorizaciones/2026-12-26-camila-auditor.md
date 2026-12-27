@@ -40,4 +40,7 @@ En «Camila · Soporte», pestaña «Auditor», se toca «Apagar el auditor»: l
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: por primera vez hay un módulo aparte que mide, con registros que Camila no escribe, si una respuesta de soporte sirvió; separa lo comprobado, lo no resuelto y lo que no se sabe, dice de quién depende solo cuando un registro lo prueba, y no toca nada de lo que Camila contesta.
+Qué puede romper: una cifra mal leída, porque el tema y las quejas se reconocen por palabras y su acierto no está medido, así que puede marcar «Fallido» o dejar sin saber un caso que una persona juzgaría distinto; agrega tres tablas y una tarea de cada hora con lecturas y escrituras acotadas, y se apaga desde la pestaña «Auditor» sin publicar.
+¿Puede esperar a la 1.0?: No. Richard autorizó romper el congelamiento para esto, y sin medirlo no se sabe si el soporte resuelve.

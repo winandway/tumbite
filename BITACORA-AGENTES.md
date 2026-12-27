@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, octava lectura, reglas 7 (todos los países) APROBADO: la retractación a tiempo cuenta; sin medir con datos reales · ok · f531046dbca
 2026-12-27 · desarrollador · C-CAMILA-AUDITOR, octava vuelta en `fase-camila-auditor-26dic` (todos los países): cada reclamo respeta lo que la persona corrigió hasta su vencimiento; prueba primero en rojo · a medias, falta el revisor, la firma y la nube
 2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, séptima lectura, reglas 7 (todos los países) DEVUELTO: quien se retracta de su recarga sale «Fallido» del equipo · falló · 2aafc917929
 2026-12-27 · desarrollador · C-CAMILA-AUDITOR, séptima vuelta, reglas 7 en `fase-camila-auditor-26dic` (todos los países): cada reclamo tiene su plazo y «ayuda» no es cortesía; cuatro pruebas primero en rojo; 135 del auditor en verde en la Mac · a medias, falta el revisor, la firma y la nube
