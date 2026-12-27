@@ -36,7 +36,7 @@ const T = {
       'Estas cifras están en observación: el equipo todavía no revisó una muestra a mano. No se usan para decidir nada.',
     numeros: {
       con_prueba: 'Resuelto con prueba',
-      no_resuelto: 'No resuelto con prueba',
+      no_resuelto: 'No resuelto',
       no_se_sabe: 'No se puede saber',
     },
     notas: {
@@ -44,6 +44,28 @@ const T = {
       no_resuelto: 'Falló, volvió con lo mismo o tiene un caso o un ticket abierto.',
       no_se_sabe: 'No cuenta a favor ni en contra.',
     },
+    frase: (x: number, n: number, y: number) =>
+      `${x} comprobados de ${n}; ${y} sin forma de saberlo.`,
+    de: (n: number) => `de ${n}`,
+    constancia: {
+      registro: 'Constan en un registro',
+      palabras: 'Porque la persona lo dijo',
+    },
+    dependen: {
+      equipo: 'Depende del equipo',
+      persona: 'Depende de la persona',
+      camila: 'Depende de Camila',
+      sin_saber: 'No se sabe de quién depende',
+    },
+    porques: {
+      sin_fuente: 'El tema no deja registro',
+      sin_antes: 'No consta que antes estuviera mal',
+      plazo: 'El plazo corre, o se venció sin resultado',
+      sin_cuenta: 'No sabemos cuál es su cuenta',
+      otra: 'Otra razón',
+    },
+    historia: 'Hay registros para comprobar desde estas fechas. De antes no se puede saber.',
+    sinHistoria: 'todavía no hay',
     leido: (f: string) => `Revisado hasta el ${f}.`,
     sinLeer: 'Todavía no ha revisado ninguna conversación.',
     faltan: (n: string, f: string) => `Faltan ${n} mensajes por revisar, desde el ${f}.`,
@@ -74,10 +96,13 @@ const T = {
       caso_abierto: 'Tiene un caso abierto',
       ticket_abierto: 'Tiene un ticket abierto',
       plazo_corre: 'Todavía está a tiempo de verse el resultado',
-      volvio_mismo_tema: 'Estaba resuelto y volvió con el mismo tema',
+      volvio_mismo_tema: 'Estaba resuelto y volvió con el mismo tema, o dijo que sigue',
       volvio_a_reclamar: 'Parecía resuelto y volvió a reclamar',
       senal_contraria: 'Después de la respuesta pasó lo contrario',
       dice_que_sigue: 'La persona dijo que sigue igual',
+      sigue_sin_atender: 'Lo pidió y no se atendió dentro del plazo',
+      sigue_rechazado: 'Se lo rechazaron y no lo ha vuelto a subir',
+      escribio_despues: 'Quedó bien, pero después escribió algo que no se reconoce',
       sin_respuesta: 'Nadie le contestó',
       sin_cuenta: 'No sabemos cuál es su cuenta',
       tema_sin_senal: 'De este tema no hay registro que lo compruebe',
@@ -141,7 +166,7 @@ const T = {
     usos: {
       buena: 'lo arregló',
       contraria: 'en contra',
-      paso: 'espera aprobación',
+      paso: 'sigue esperando',
       antes: 'así estaba antes',
       no_cuenta: 'no cuenta',
     },
@@ -170,7 +195,7 @@ const T = {
       'These figures are under observation: the team has not reviewed a sample by hand yet. They are not used to decide anything.',
     numeros: {
       con_prueba: 'Solved, with proof',
-      no_resuelto: 'Not solved, with proof',
+      no_resuelto: 'Not solved',
       no_se_sabe: 'Cannot be known',
     },
     notas: {
@@ -178,6 +203,28 @@ const T = {
       no_resuelto: 'It failed, they came back with the same thing, or a case or ticket is open.',
       no_se_sabe: 'It counts neither for nor against.',
     },
+    frase: (x: number, n: number, y: number) =>
+      `${x} verified out of ${n}; ${y} with no way to know.`,
+    de: (n: number) => `of ${n}`,
+    constancia: {
+      registro: 'On record',
+      palabras: 'Because the person said so',
+    },
+    dependen: {
+      equipo: 'Up to the team',
+      persona: 'Up to the person',
+      camila: 'Up to Camila',
+      sin_saber: 'Not known who it is up to',
+    },
+    porques: {
+      sin_fuente: 'The topic leaves no record',
+      sin_antes: 'No record that it was wrong before',
+      plazo: 'Still in time, or time ran out with no result',
+      sin_cuenta: 'We do not know which account is theirs',
+      otra: 'Another reason',
+    },
+    historia: 'There are records to check from these dates on. Before them it cannot be known.',
+    sinHistoria: 'none yet',
     leido: (f: string) => `Reviewed up to ${f}.`,
     sinLeer: 'It has not reviewed any conversation yet.',
     faltan: (n: string, f: string) => `${n} messages left to review, since ${f}.`,
@@ -208,10 +255,14 @@ const T = {
       caso_abierto: 'They have an open case',
       ticket_abierto: 'They have an open ticket',
       plazo_corre: 'There is still time for the result to show',
-      volvio_mismo_tema: 'It was solved and they came back with the same topic',
+      volvio_mismo_tema:
+        'It was solved and they came back with the same topic, or said it is still the same',
       volvio_a_reclamar: 'It looked solved and they complained again',
       senal_contraria: 'The opposite happened after the answer',
       dice_que_sigue: 'The person said it is still the same',
+      sigue_sin_atender: 'They requested it and it was not handled in time',
+      sigue_rechazado: 'It was rejected and they have not uploaded it again',
+      escribio_despues: 'It was fixed, but then they wrote something that was not recognized',
       sin_respuesta: 'Nobody answered',
       sin_cuenta: 'We do not know which account is theirs',
       tema_sin_senal: 'There is no record that can check this topic',
@@ -275,7 +326,7 @@ const T = {
     usos: {
       buena: 'fixed it',
       contraria: 'against',
-      paso: 'waiting for approval',
+      paso: 'still waiting',
       antes: 'how it was before',
       no_cuenta: 'does not count',
     },
@@ -300,12 +351,23 @@ type Resumen = {
   totales: { asuntos: number; comprobables: number };
   /** Los tres juntos, que suman el total. */
   numeros: { clave: keyof Textos['numeros']; cuantos: number }[];
+  /** Los no resueltos: dónde constan y de quién dependen. */
+  constancia: { clave: keyof Textos['constancia']; cuantos: number }[];
+  dependen: { clave: keyof Textos['dependen']; cuantos: number }[];
+  /** Los que no se pueden saber: por qué. */
+  porques: { clave: keyof Textos['porques']; cuantos: number }[];
   /** Hasta que se revise una muestra a mano. Se quita en el código, no aquí. */
   enObservacion: boolean;
   estados: { clave: Estado; cuantos: number }[];
   faltan: number;
   /** Una fila por cada base: la central y la de cada estado. */
-  bases: { leidoHasta: string | null; faltanDesde: string | null; detenido: boolean }[];
+  bases: {
+    leidoHasta: string | null;
+    faltanDesde: string | null;
+    detenido: boolean;
+    /** Desde cuándo guarda esa base lo que sirve para comprobar cada tema. */
+    historia: { tema: string; desde: string | null }[];
+  }[];
 };
 type Asunto = {
   id: string;
@@ -315,6 +377,8 @@ type Asunto = {
   tema: string;
   estado: Estado;
   razon: string;
+  /** De quién depende, si no quedó resuelto. */
+  depende: keyof Textos['dependen'] | null;
   contesto: string;
   inicio_en: string;
   evidencia: { tema: string; uso: string; clase: string; en: string }[];
@@ -369,6 +433,25 @@ export function AuditorCamila({
   const { faltan, bases } = datos;
   const leidoHasta = primera(bases.map((b) => b.leidoHasta));
   const faltanDesde = primera(bases.map((b) => b.faltanDesde));
+  const total = datos.totales.asuntos;
+  const cuantosDe = (clave: keyof Textos['numeros']) =>
+    datos.numeros.find((n) => n.clave === clave)?.cuantos ?? 0;
+  /** Lo que va debajo de cada número: de dónde sale. */
+  const debajo = (clave: keyof Textos['numeros']): [string, number][] => {
+    if (clave === 'no_resuelto')
+      return [
+        ...datos.constancia.map((x): [string, number] => [t.constancia[x.clave], x.cuantos]),
+        ...datos.dependen.map((x): [string, number] => [t.dependen[x.clave], x.cuantos]),
+      ];
+    return clave === 'no_se_sabe' ? datos.porques.map((x) => [t.porques[x.clave], x.cuantos]) : [];
+  };
+  const temasConHistoria = [...new Set(bases.flatMap((b) => b.historia.map((h) => h.tema)))];
+  const historia = temasConHistoria.map((tema) => {
+    const desde = primera(
+      bases.flatMap((b) => b.historia.filter((h) => h.tema === tema).map((h) => h.desde)),
+    );
+    return `${palabra(t.temas, tema)}: ${desde ? hora(desde, idioma) : t.sinHistoria}`;
+  });
   const cuantosFaltan = faltan > 1000 ? t.masDeMil : new Intl.NumberFormat(idioma).format(faltan);
 
   async function cambiar() {
@@ -394,12 +477,25 @@ export function AuditorCamila({
       </h3>
       <p className="pista">{t.ayuda}</p>
       {datos.enObservacion ? <p className="pista">{t.observacion}</p> : null}
-      <ul className="camila-auditor-estados" data-testid="camila-auditor-numeros">
+      <p data-testid="camila-auditor-frase">
+        <strong>{t.frase(cuantosDe('con_prueba'), total, cuantosDe('no_se_sabe'))}</strong>
+      </p>
+      <ul
+        className="camila-auditor-estados camila-auditor-tres"
+        data-testid="camila-auditor-numeros"
+      >
         {datos.numeros.map((n) => (
           <li key={n.clave} className="flex-tarjeta">
-            <strong className="camila-auditor-numero">{n.cuantos}</strong>
+            <span>
+              <strong className="camila-auditor-numero">{n.cuantos}</strong> {t.de(total)}
+            </span>
             <span>{t.numeros[n.clave]}</span>
             <small className="pista">{t.notas[n.clave]}</small>
+            {debajo(n.clave).map(([que, cuantos]) => (
+              <small key={que}>
+                {que}: {cuantos}
+              </small>
+            ))}
           </li>
         ))}
       </ul>
@@ -409,6 +505,9 @@ export function AuditorCamila({
         </p>
         <p className="pista">{t.queSi}</p>
         <p className="pista">{t.queNo}</p>
+        <p className="pista" data-testid="camila-auditor-historia">
+          {t.historia} {historia.join(' · ')}
+        </p>
         <p className="pista">{t.palabras}</p>
         <p className="pista">{t.causa}</p>
       </div>
@@ -549,6 +648,7 @@ function Asuntos({
                 </span>
                 <span className="camila-resumen">
                   {palabra(t.razones, a.razon)}. {palabra(t.contesto, a.contesto)}.
+                  {a.depende ? ` ${t.dependen[a.depende]}.` : ''}
                 </span>
                 {a.evidencia.map((e) => (
                   <small className="pista" key={`${e.tema}-${e.uso}-${e.clase}-${e.en}`}>

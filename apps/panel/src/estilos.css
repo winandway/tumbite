@@ -7989,6 +7989,10 @@ ul.camila-auditor-estados > li {
   gap: 2px;
   margin: 0;
 }
+/* Los tres números llevan su desglose debajo: uno por fila si no caben. */
+ul.camila-auditor-tres {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
 .camila-auditor-numero {
   font-size: 24px;
   line-height: 1.2;
