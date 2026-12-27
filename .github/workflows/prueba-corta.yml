@@ -19,6 +19,12 @@ jobs:
           git diff --exit-code apps/servidor/src/flex/rutasComun.ts && exit 1
           if npx vitest run apps/servidor/src/flex/flexRutas.test.ts; then echo "NO DIO ROJO"; exit 1; fi
           git checkout apps/servidor/src/flex/rutasComun.ts
+      - name: Historial siempre sin referencia (debe dar rojo)
+        run: |
+          sed -i "s/LO_LLEVA.includes(f.estado) ? f : sinSuReferencia(f)/sinSuReferencia(f)/" apps/servidor/src/rutas/viajesHistorial.ts
+          git diff --exit-code apps/servidor/src/rutas/viajesHistorial.ts && exit 1
+          if npx vitest run apps/servidor/src/rutas/viajesHistorial.test.ts; then echo "NO DIO ROJO"; exit 1; fi
+          git checkout apps/servidor/src/rutas/viajesHistorial.ts
       - name: sin el arreglo (debe dar rojo)
         run: |
           git checkout a3b38ba006d -- apps/servidor/src/rutas/lugares.ts apps/servidor/src/rutas/viajes.ts apps/servidor/src/rutas/operacion.ts apps/servidor/src/unViajeUnConductor.ts apps/servidor/src/flex/rutasComun.ts apps/servidor/src/viajeTercero.ts apps/servidor/src/rutas/viajesHistorial.ts
