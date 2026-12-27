@@ -72,6 +72,7 @@ export * from './plazoPapeles';
 export * from './motivosCancelacion';
 export * from './mapas';
 export * from './flexCobro';
+export * from './direccionLarga';
 export * from './lugares';
 export * from './llegadaPortada';
 export * from './viajeSinSenal';
