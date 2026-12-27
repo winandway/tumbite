@@ -190,6 +190,15 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · el enlace abre la carga en la web, nunc
     for (const no of ['https://divoox.com/driver', '/cargador', '/carga/a/b', 'x://carga/1', null])
       expect(cargaDeEnlace(no)).toBeNull();
   });
+  it('nada se pone delante de la carga: ni los permisos ni «Baja la app», que no trae Camiones', () => {
+    const driver = `${import.meta.dirname}/../../../repartidor/src`;
+    const raiz = readFileSync(`${driver}/app/_layout.tsx`, 'utf8');
+    expect(raiz).toMatch(/porUnaCarga = Boolean\(cargaDeEnlace\(useEnlaceEntrante\(\)\)\)/);
+    expect(raiz).toContain('visible={permisosPorExplicar && !porUnaCarga}');
+    expect(readFileSync(`${driver}/Inicio.tsx`, 'utf8')).toMatch(
+      /vista === 'camiones' \|\| cargaDeEnlace\(enlaceEntrante\) \? null : \(?\s*<BajarApp/,
+    );
+  });
   it('la web de Driver tiene esas páginas y su inicio abre Camiones en esa carga', () => {
     const driver = `${import.meta.dirname}/../../../repartidor/src`;
     expect(readFileSync(`${driver}/app/cargas.tsx`, 'utf8')).toContain("from './index'");

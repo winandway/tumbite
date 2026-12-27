@@ -3240,8 +3240,11 @@ export function Inicio() {
             textoVolver={idioma === 'en' ? 'Back' : 'Volver'}
           />
         ) : null}
-        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play. */}
-        <BajarApp idioma={idioma} />
+        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play.
+            C-CAMIONES-AVISO-DICE-DONDE: nunca en Camiones, que la app de Google Play todavía no trae. */}
+        {vista === 'camiones' || cargaDeEnlace(enlaceEntrante) ? null : (
+          <BajarApp idioma={idioma} />
+        )}
         {/* La hoja de avisos va primero; la de batería sale cuando esa se cierra (nunca dos a la vez). */}
         <PedirBateria
           visible={bateria.ver && !hojaSinAvisos.abierta}
