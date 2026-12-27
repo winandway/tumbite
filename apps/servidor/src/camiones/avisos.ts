@@ -381,9 +381,13 @@ export async function avisarA(
   es: { titulo: string; cuerpo: string },
   en: { titulo: string; cuerpo: string },
   datos: Record<string, string>,
+  /** El flete ya se cerró: no sale en «Mis fletes» y no hay nada que contestar. */
+  { cerrado = false } = {},
 ) {
   const sinApp =
-    destino.app === 'repartidor' && (await sinCamionesEnSuApp(db, [destino.id])).has(destino.id);
+    !cerrado &&
+    destino.app === 'repartidor' &&
+    (await sinCamionesEnSuApp(db, [destino.id])).has(destino.id);
   await notificar(env, db, destino, (idioma) => {
     const t = idioma === 'en' ? en : es;
     return { ...t, cuerpo: sinApp ? conSitio(t.cuerpo, datos.tipo, idioma) : t.cuerpo, datos };

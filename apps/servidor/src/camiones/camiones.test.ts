@@ -437,6 +437,27 @@ describe('C-CAMIONES-CLASIFICADOS (c): avisarle a un camión que no está conect
     ).toBe(201);
   });
 
+  it.each([
+    ['0.1.200', 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
+    ['0.1.201', 'Abre la app y ponle tu precio.', 'divoox.com'],
+  ])(
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el mensaje de texto dice dónde contestar',
+    async (version, dice, noDice) => {
+      const { s, beto, enviados } = await conDesconectado();
+      await s.m.DB.prepare(
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
+         VALUES ('ExponentPushToken[beto]', ?, 'android', 'repartidor', ?)`,
+      )
+        .bind(beto.id, version)
+        .run();
+      await s.publicar({ camionId: beto.camion });
+      const textos = await enviados();
+      expect(textos).toHaveLength(1);
+      expect(textos[0]?.texto).toContain(dice);
+      expect(textos[0]?.texto).not.toContain(noDice);
+    },
+  );
+
   it('tope por camión y día: el segundo aviso del día ya no manda mensaje de texto', async () => {
     const { s, beto, sms } = await conDesconectado();
     await s.equipo('PUT', '/datos/admin/camiones/config', { smsPorCamionDia: 1 });

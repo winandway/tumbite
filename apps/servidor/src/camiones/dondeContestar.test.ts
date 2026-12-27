@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { aperturaEnApp, appDeRuta, cargaDeEnlace } from '@tumbite/compartido';
 import { afterEach, describe, expect, it } from 'vitest';
-import { raizDeApp } from '../app';
+import { RUTAS_PRIVADAS, raizDeApp } from '../app';
 import { usarTransporteCorreo } from '../correo';
+import { seMide } from '../medicionMeta';
 import { usarTransporteAvisos } from '../notificaciones';
 import { WEB_DE_CARGAS, conSitio, sinCamionesEnSuApp, traeCamiones } from './dondeContestar';
 import { avisarA } from './avisos';
-import { type Escena, escena } from '../pruebas/camiones';
+import { type Escena, contratar, escena } from '../pruebas/camiones';
 
 /**
  * C-CAMIONES-AVISO-DICE-DONDE (27 dic 2026) — Venezuela. Un aviso de Camiones a una Driver que no trae
@@ -107,6 +108,32 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · lo que le llega al camionero', () => {
     expect(f?.cuerpo_es).toBe('Cuerpo.');
   });
 
+  it('la versión de la app Divoox no cuenta: manda la de Driver', async () => {
+    const s = await escena();
+    const ana = await s.camionero('Ana Fletes');
+    await telefono(s, ana.id, '0.1.200');
+    await s.m.DB.prepare(
+      `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version, visto_en)
+       VALUES ('ExponentPushToken[cliente]', ?, 'android', 'cliente', '0.1.300', datetime('now', '+1 minute'))`,
+    )
+      .bind(ana.id)
+      .run();
+    expect(await sinCamionesEnSuApp(s.m.DB, [ana.id])).toEqual(new Set([ana.id]));
+  });
+
+  it('un flete cancelado no manda a «Mis fletes», donde ya no está', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Fletes');
+    await telefono(s, ana.id, '0.1.200');
+    const { acuerdo } = await contratar(s, ana);
+    await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/cancelar`, {});
+    const m = await s.m.DB.prepare(
+      "SELECT cuerpo_es FROM avisos_enviados WHERE titulo_es = 'El cliente canceló el flete'",
+    ).first<{ cuerpo_es: string }>();
+    expect(m?.cuerpo_es).toMatch(/No se te cobró nada\.$/);
+  });
+
   it('un mensaje largo del cliente no esconde la dirección', () => {
     const largo = conSitio('a'.repeat(500), 'camiones_mensaje', 'es');
     expect(largo.length).toBeLessThan(140);
@@ -150,6 +177,9 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · el enlace abre la carga en la web, nunc
       // Ya dentro, la web les pone /driver delante: tampoco ahí se ofrece «Abrir en la app».
       expect(aperturaEnApp(r)).toBeNull();
       expect(aperturaEnApp(`/driver${r}`)).toBeNull();
+      // Privada: ni a los buscadores ni a la medición de anuncios.
+      expect(RUTAS_PRIVADAS.some((p) => r.startsWith(p))).toBe(true);
+      expect(seMide(r)).toBe(false);
     }
     expect(aperturaEnApp('/driver')).not.toBeNull();
   });
