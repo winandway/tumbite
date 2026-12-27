@@ -5,6 +5,7 @@ import { Text } from './diseno';
 import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import { useSesionOpcional } from './sesion';
 import { C } from './ui';
 import { panelEnIdioma } from '@tumbite/compartido';
 import { guionSoloLaPagina, puedeSalirAfuera, sigueEnLaPagina } from './paginaPermitida';
@@ -16,11 +17,16 @@ import { guionSoloLaPagina, puedeSalirAfuera, sigueEnLaPagina } from './paginaPe
  * Una sola pieza: `abrirPagina(url)` en cualquier pantalla y `<VisorPaginas />` montado una vez en la
  * sesión. En la web (o sin visor montado) abre la dirección como siempre.
  */
-type Oyente = (url: string) => void;
-let oyente: Oyente | null = null;
+type Pedida = {
+  /** Una dirección fija, o cómo pedirla justo al abrir (el código del panel vence en 60 segundos). */
+  destino: string | (() => Promise<string>);
+  /** La página ya abrió, quedó esperando o se descartó: quien la pidió sigue con lo suyo. */
+  lista?: () => void;
+};
+let oyente: ((p: Pedida) => void) | null = null;
 
 export function abrirPagina(url: string): void {
-  if (oyente && Platform.OS !== 'web') oyente(url);
+  if (oyente && Platform.OS !== 'web') oyente({ destino: url });
   else void Linking.openURL(url);
 }
 
@@ -28,6 +34,7 @@ export function abrirPagina(url: string): void {
  * C-PUENTE-PANEL: una pantalla del panel web (por ejemplo «/panel/settings») dentro de la app, con
  * la sesión ya iniciada gracias a un código de un solo uso. Si el código no sale, se abre igual y el
  * panel pide entrar.
+ * C-AVISO-ARRANQUE-FRIO: el código se pide al ABRIR, nunca al guardar la página.
  */
 export async function abrirPanel(
   api: { pedir: <T>(m: 'POST', ruta: string, cuerpo?: unknown) => Promise<T> },
@@ -39,12 +46,14 @@ export async function abrirPanel(
   const a = panelEnIdioma(ruta, idioma);
   // En la web también va el código: la sesión de la app vive en el navegador, no en la cookie del
   // panel, y sin él el panel pedía entrar otra vez (C-ALTA-COBROS-DENTRO, SIG-5b).
-  try {
-    const r = await api.pedir<{ url: string }>('POST', '/datos/cuentas/puente', { a });
-    abrirPagina(r.url);
-  } catch {
-    abrirPagina(`${servidor}${a}`);
-  }
+  const destino = () =>
+    api
+      .pedir<{ url: string }>('POST', '/datos/cuentas/puente', { a })
+      .then((r) => r.url)
+      .catch(() => `${servidor}${a}`);
+  const visor = Platform.OS === 'web' ? null : oyente;
+  if (visor) await new Promise<void>((lista) => visor({ destino, lista }));
+  else abrirPagina(await destino());
 }
 
 const T = {
@@ -60,21 +69,61 @@ export function VisorPaginas({
   /** C-IPHONE-SOLO-VIAJES: el visor muestra solo la página abierta; los demás enlaces salen afuera. */
   soloLaPagina?: boolean;
 }) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [pedida, setPedida] = useState<Pedida | null>(null);
+  const [enlace, setEnlace] = useState<{ de: Pedida; url: string } | null>(null);
   const [cargando, setCargando] = useState(true);
+  // C-AVISO-ARRANQUE-FRIO: la versión obligatoria y los permisos van primero; la página espera guardada.
+  const hayBloqueo = useHayBloqueo();
+  const url =
+    typeof pedida?.destino === 'string'
+      ? pedida.destino
+      : enlace && enlace.de === pedida
+        ? enlace.url
+        : null;
+  // Con lo obligatorio puesto, el código ya pedido no se guarda: al volver se pide otro.
+  if (hayBloqueo && enlace) setEnlace(null);
+  // La página que espera es de la cuenta que la pidió: si esa cuenta sale, se borra. La que la persona
+  // está viendo no se le quita (cambiar la contraseña en el panel cierra la sesión de la app).
+  const cuenta = useSesionOpcional()?.usuario?.id ?? null;
+  const [cuentaAnterior, setCuentaAnterior] = useState(cuenta);
+  const [salioSuCuenta, setSalioSuCuenta] = useState(false);
+  if (cuenta !== cuentaAnterior) {
+    setCuentaAnterior(cuenta);
+    if (cuentaAnterior !== null) setSalioSuCuenta(true);
+  }
+  if (salioSuCuenta && pedida && (hayBloqueo || url === null)) setPedida(null);
   useEffect(() => {
-    oyente = (u) => {
+    if (!pedida || typeof pedida.destino === 'string') return;
+    const { destino, lista } = pedida;
+    if (hayBloqueo) {
+      lista?.();
+      return;
+    }
+    let vigente = true;
+    void destino().then((u) => {
+      if (vigente) {
+        setCargando(true);
+        setEnlace({ de: pedida, url: u });
+      }
+      lista?.();
+    });
+    return () => {
+      vigente = false;
+      lista?.();
+    };
+  }, [pedida, hayBloqueo]);
+  useEffect(() => {
+    oyente = (p) => {
       setCargando(true);
-      setUrl(u);
+      setSalioSuCuenta(false);
+      setPedida(p);
     };
     return () => {
       oyente = null;
     };
   }, []);
   const t = idioma === 'en' ? T.en : T.es;
-  const cerrar = () => setUrl(null);
-  // C-AVISO-ARRANQUE-FRIO: la versión obligatoria y los permisos van primero; la página espera guardada.
-  const hayBloqueo = useHayBloqueo();
+  const cerrar = () => setPedida(null);
   return (
     <Modal
       visible={url !== null && !hayBloqueo}
