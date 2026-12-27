@@ -61,7 +61,7 @@
   «no hay oferta» se tomaba por «se cerró» y volvía el bloqueo, y la limpieza de la bandeja quitaba el
   aviso que estaba sonando. Con la app detrás, la alarma propia ya no empieza.
 - **Qué se hizo:**
-  - `crearGuardiaBloqueo` no suelta el bloqueo hasta que la oferta se vio. Si no carga en 20 segundos,
+  - `crearGuardiaBloqueo` no suelta el bloqueo hasta que la oferta se vio. Si no carga en 35 segundos,
     lo suelta.
   - El aviso del sistema se quita solo cuando la alarma propia ya suena (`playing` de verdad) con la app a
     la vista, al aceptar, rechazar o vencer, o cuando el servidor dice que ya no hay ofertas. No haber
@@ -72,6 +72,11 @@
   sin oferta a la vista, `TapaBloqueo.tsx` cubre toda la app con la marca y «Cargando la oferta…». No deja
   pasar toques, y las ventanas que quieran abrirse esperan (`VentanasEnEspera` en `Hoja.tsx`). Si aceptó y
   canceló su clave, dice «Desbloquea para seguir» y al tocarla la pide.
+  Envuelve la app entera en `_layout.tsx`: permisos, versión nueva (también la obligatoria), foto y
+  divulgación de ubicación salen cuando la tapa se quita.
+- **Abierta por una oferta:** la primera carga pide las ofertas a la vez que el estado y sale sin esperar la
+  pregunta corta; una vez y solo en esa apertura. El tope es lo que dura la oferta (35 segundos). Una de
+  tres ofertas medidas tardó unos 23 segundos en salir: la causa está **sin confirmar**.
 - **Sin oferta, no se espera:** si el servidor contestó bien que no hay ninguna, vuelve el bloqueo ya. Una
   lectura fallida, hecha con la app detrás o de antes de volver al frente no cuenta
   (`cargaDiceQueOfertasHay`).

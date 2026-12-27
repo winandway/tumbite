@@ -1561,7 +1561,10 @@ export function Inicio() {
   const [ofertasSabidas, setOfertasSabidas] = useState(0);
   const vecesAlFrente = useRef(0);
   // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
-  const libreAntes = useRef(false);
+  // C-OFERTA-SOBRE-BLOQUEO: si la abrió una oferta encima del bloqueo, la primera carga también las pide a
+  // la vez que el estado (si resulta que no puede recibirlas, la carga las vacía, como siempre).
+  const [abiertaPorOferta] = useState(sobreBloqueo);
+  const libreAntes = useRef(abiertaPorOferta);
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
@@ -1694,6 +1697,14 @@ export function Inicio() {
   // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
   // el servidor la tiene apagada).
   useSondeo(preguntaCorta.vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-OFERTA-SOBRE-BLOQUEO: abierta por una oferta, la carga sale ya, sin esperar la pregunta corta. Una
+  // sola vez y solo en esa apertura.
+  const cargaDeOferta = useRef(abiertaPorOferta);
+  useEffect(() => {
+    if (!cargaDeOferta.current) return;
+    cargaDeOferta.current = false;
+    void cargar('critico');
+  }, [cargar]);
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());

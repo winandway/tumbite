@@ -50,6 +50,7 @@ export function ConTapaBloqueo({ children }: { children: ReactNode }) {
       <VentanasEnEspera.Provider value={false}>
         <Modal
           visible={tapada}
+          presentationStyle="pageSheet"
           animationType="none"
           colorBarra={FONDO}
           testID="tapa-bloqueo"
