@@ -69,10 +69,9 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     'Valencia todavía no está abierta, por eso aún no te llegan carreras.',
     'Valencia todavía no es una ciudad con servicio activo, y por eso la app no te manda carreras.',
     'Lo que pasa es que Divoox todavía no está operando en Valencia, Carabobo.',
-    'Claro, en Valencia todavía no hay carreras porque la ciudad aún no está abierta.',
     'Con la moto ya puedes arrancar cuando el servicio abra en Valencia.',
     'Cuando Divoox llegue a Valencia, vas a poder conectarte.',
-    '¿Te aviso cómo funciona el saldo para cuando llegue el servicio a Valencia?',
+    'Si Valencia todavía no aparece como ciudad con servicio, toca «Avísame cuando llegue».',
     'Así es, en Valencia toca esperar a que abramos la ciudad.',
     'El servicio arranca el 18 en Valencia.',
     'Entra a Divoox Driver, elige Valencia y toca «Avísame cuando llegue».',
@@ -82,6 +81,14 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     'Todavía no trabajamos en Valencia.',
     'Todavía no prestamos servicio en Valencia.',
     'Valencia, próximamente.',
+    'En Valencia todavía no estamos operando.',
+    'En Valencia no estamos operando todavía.',
+    'En Valencia aún no estamos activos.',
+    'Divoox no está en Valencia.',
+    'Divoox todavía no está en Valencia.',
+    'Aún no hay Divoox en Valencia.',
+    'En Valencia no hay carreras todavía.',
+    'En Valencia todavía no se han abierto las carreras.',
     'Valencia aún no está habilitada.',
     'Valencia no cuenta con servicio todavía.',
     'Aún no hay conductores ni servicio en Valencia.',
@@ -128,10 +135,70 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
       'We’re not in Valencia yet.',
       'Valencia is coming soon.',
       'There are no rides in Valencia yet.',
+      'Divoox is not in Valencia yet.',
+      'Rides are not available in Valencia yet.',
     ])
       expect(dice(t, null, 'en'), t).toBe('In Valencia you can already use Moto and Car.');
     for (const t of ['Valencia 目前还没有开通服务。', '我们还没有在 Valencia 提供服务。'])
       expect(dice(t, null, 'en'), t).toMatch(/Valencia 目前可用的服务/);
+  });
+
+  it.each([
+    [
+      'Hola Ana, tu cuenta está aprobada, pero en Valencia todavía no hay servicio.',
+      `Hola Ana, tu cuenta está aprobada. ${VERDAD}`,
+    ],
+    [
+      'Claro, tu saldo son 5 dólares, y en Valencia todavía no hay servicio.',
+      `Claro, tu saldo son 5 dólares. ${VERDAD}`,
+    ],
+    [
+      'Tu cuenta está aprobada y en Valencia todavía no hay servicio.',
+      `Tu cuenta está aprobada. ${VERDAD}`,
+    ],
+    [
+      'En Valencia todavía no hay servicio, pero llama al 0412 para lo de tu choque.',
+      `${VERDAD} Llama al 0412 para lo de tu choque.`,
+    ],
+    [
+      'Tu solicitud está aprobada, solo falta que abramos en Valencia.',
+      `Tu solicitud está aprobada. ${VERDAD}`,
+    ],
+    [
+      'Aunque tu cuenta está activa, en Valencia todavía no hay servicio.',
+      `Tu cuenta está activa. ${VERDAD}`,
+    ],
+    [
+      'Claro, en Valencia todavía no hay carreras porque la ciudad aún no está abierta.',
+      'Claro, en Valencia ya funcionan Moto y Carro.',
+    ],
+    [
+      'Si quieres trabajar, en Valencia todavía no hay servicio.',
+      'Si quieres trabajar, en Valencia ya funcionan Moto y Carro.',
+    ],
+    [
+      '¿Te aviso cómo funciona el saldo para cuando llegue el servicio a Valencia?',
+      `¿Te aviso cómo funciona el saldo? ${VERDAD}`,
+    ],
+    [
+      'Tu cuenta queda aprobada y lista para cuando Divoox arranque en Valencia.',
+      `Tu cuenta queda aprobada y lista. ${VERDAD}`,
+    ],
+    [
+      'Tu cuenta queda lista y, cuando Divoox abra en Valencia, podrás recargar tu saldo.',
+      `Tu cuenta queda lista. ${VERDAD} Podrás recargar tu saldo.`,
+    ],
+    ['En Valencia todavía no hay servicio, por eso te conectas y no te sale nada.', VERDAD],
+    [
+      'Eso lo activas tú desde la app: cuando abras Divoox, en Valencia todavía no hay servicio.',
+      `Eso lo activas tú desde la app. ${VERDAD}`,
+    ],
+    [
+      'Mañana revisan el choque de las 3, en Valencia todavía no hay servicio, y trae la cédula.',
+      `Mañana revisan el choque de las 3. ${VERDAD} Trae la cédula.`,
+    ],
+  ])('quita solo lo falso: «%s»', (entra, sale) => {
+    expect(dice(entra)).toBe(sale);
   });
 
   it('lo de su cuenta que venía en la misma frase no se pierde', () => {
@@ -148,7 +215,7 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
 });
 
 describe('C-CAMILA-CIUDAD-COMPROBADA: el caso contrario', () => {
-  const NEUTRA = /La app te muestra lo que hay en tu dirección/;
+  const NEUTRA = /la app te muestra lo que hay en tu dirección/i;
   it.each([
     'En Coro ya hay servicio.',
     'Coro ya tiene servicio, puedes pedir cuando quieras.',
@@ -211,6 +278,12 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: lo correcto sale idéntico', () => {
     'La app funciona en iPhone y Android; en Coro regístrate desde ya.',
     'En Caracas puedes pedir que te avisen apenas abran los viajes.',
     'En Valencia tu saldo todavía no está disponible.',
+    'En Valencia todavía no hay carreras para ti: falta tu certificado médico.',
+    'En Valencia todavía no hay carreras para ti, te falta el certificado médico.',
+    'En Valencia no está disponible el botón de conectarte mientras debas comisión.',
+    'Tu moto no puede recibir carreras: en Valencia la plataforma no está abierta a motos sin placa.',
+    'En Valencia tu moto no está activa.',
+    'Todavía no hay pedidos a tu nombre en Valencia.',
     'El pago móvil no está disponible en Valencia por ahora.',
     'En Valencia no hay un horario fijo.',
     'Cuando llegue el pasajero en Valencia, pídele el código.',
@@ -348,5 +421,8 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: las dos barreras, por la puerta real', () 
       'En Valencia tu cuenta todavía no está activa porque falta el RCV.',
     ])
       expect(sinDato(t, 'es')).toBe(t);
+    expect(
+      sinDato('Tu cuenta está lista, pero en Valencia todavía no hay servicio.', 'es'),
+    ).toMatch(/^Tu cuenta está lista\. La app te muestra/);
   });
 });
