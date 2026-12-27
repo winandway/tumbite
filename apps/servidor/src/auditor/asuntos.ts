@@ -1,13 +1,16 @@
 import { HORA, HORAS_AVISO, HORAS_ENTRE_ASUNTOS, ms } from './reglas';
 import {
+  comoSigue,
   diceQueSigue,
   diceQueYaPudo,
   documentosQueNombra,
   esCortesia,
   esReclamo,
+  esTema,
   LOS_TEMAS,
   nombraAlgo,
   niegaLaRecarga,
+  preguntaAlgo,
   preguntaSiSeResolvio,
   reclamaDe,
   temasDe,
@@ -131,7 +134,12 @@ function respuestaDeFondo(suyo: readonly Leido[]): number | null {
   return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
 }
 
-type LoLeido = { cuenta: boolean; niega: boolean; fondo: Parte['fondos'][number] };
+type LoLeido = {
+  cuenta: boolean;
+  niega: boolean;
+  sigue: ReturnType<typeof comoSigue>;
+  fondo: Parte['fondos'][number];
+};
 /** Cada mensaje se lee una sola vez: un asunto se mira entero y también reclamo por reclamo. */
 const leidos = new WeakMap<Leido, LoLeido>();
 function leer(m: Leido): LoLeido {
@@ -140,6 +148,7 @@ function leer(m: Leido): LoLeido {
   const nuevo = {
     cuenta: !m.ya && tieneFondo(m.texto),
     niega: niegaLaRecarga(m.texto),
+    sigue: comoSigue(m.texto, m.preguntaron),
     fondo: {
       en: m.t,
       temas: temasDe([m.texto]),
@@ -150,6 +159,30 @@ function leer(m: Leido): LoLeido {
   };
   leidos.set(m, nuevo);
   return nuevo;
+}
+
+/**
+ * Contar un problema por primera vez no es decir que sigue. Cuenta si lo dice con esas palabras, si probó lo que
+ * le explicaron y no pudo, o si ya había preguntado o se había quejado de lo mismo antes de que le contestaran.
+ */
+function sigueDeVerdad(m: Leido, suyo: readonly Leido[]): boolean {
+  const { sigue, fondo } = leer(m);
+  if (sigue === null || sigue === 'lo_dice') return sigue !== null;
+  const hastaAqui = suyo.slice(0, suyo.indexOf(m));
+  const respuesta = hastaAqui.map((x) => x.autor !== 'persona').lastIndexOf(true);
+  const antes = hastaAqui
+    .slice(0, respuesta + 1)
+    .filter((x) => x.autor === 'persona' && deFondo(x));
+  if (sigue === 'probo') return antes.length > 0;
+  // «No me deja» a secas no dice de qué: puede ser de lo que venía hablando.
+  const deQue = (temas: readonly string[]) => temas.filter((t) => esTema(t) && t !== 'fallo_app');
+  const suyos = deQue(fondo.temas);
+  return antes.some((x) => {
+    const { fondo: otro, sigue: ya } = leer(x);
+    if (!otro.reclamo && ya === null && !preguntaAlgo(x.texto)) return false;
+    const temas = deQue(otro.temas);
+    return !suyos.length || !temas.length || temas.some((t) => suyos.includes(t));
+  });
 }
 
 /** La misma parte sin el reclamo de la recarga: dijo que no es suya. */
@@ -196,7 +229,7 @@ function cerrar(
           .slice(primeraRespuesta)
           .filter((m) => m.autor === 'persona' && !m.texto.startsWith('('));
   const ultimo = deLaPersona.filter((m) => m.r <= limite).at(-1);
-  const noes = despues.filter((m) => diceQueSigue(m.texto, m.preguntaron)).map((m) => m.t);
+  const noes = despues.filter((m) => sigueDeVerdad(m, suyo)).map((m) => m.t);
   const sies = despues.filter((m) => m.ya).map((m) => m.t);
   const dichos = deLaPersona.map((m) => ({
     en: m.t,

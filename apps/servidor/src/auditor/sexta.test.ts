@@ -334,20 +334,20 @@ describe('C-CAMILA-AUDITOR · «no», «aún» y «todavía» sueltos no son que
 
   it('«aún» o «todavía» con el problema nombrado sí es queja', async () => {
     const e = await escenario();
-    const frases = [
-      'Todavía no me puedo conectar',
-      'Aún no me cae la recarga',
-      'Todavía no me han aprobado la licencia',
-      'Sigue sin funcionar',
-      'Still not working',
+    const frases: [string, string][] = [
+      [NO_CONECTA, 'Todavía no me puedo conectar'],
+      ['No me cae la recarga', 'Aún no me cae la recarga'],
+      ['No me han aprobado la licencia', 'Todavía no me han aprobado la licencia'],
+      [NO_CONECTA, 'Sigue sin funcionar'],
+      [NO_CONECTA, 'Still not working'],
     ];
     const ids: [string, string][] = [];
-    for (const x of frases)
+    for (const [antes, x] of frases)
       ids.push([
         x,
         (
           await charla(e, [
-            ['persona', NO_CONECTA],
+            ['persona', antes],
             ['camila', 'Te explico cómo se hace.'],
             ['persona', x],
           ])

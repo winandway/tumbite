@@ -353,15 +353,24 @@ const PROBLEMAS: readonly RegExp[] = [
 /** Nombra un problema suyo. Una pregunta, una suposición o un «no» suelto no lo son. */
 export const esReclamo = (texto: string) => alguno(loQueAfirma(texto), PROBLEMAS);
 
-/** Dice con todas sus letras que sigue igual o que no funcionó. */
+/** Dice con todas sus letras que sigue igual. */
 const SIGUE_IGUAL: readonly RegExp[] = [
   /\bsig(ue|uen|o) (igual|(con |en )?(el |lo )mismo|pasando)\b/,
-  /\bsig(ue|uen|o) sin (que me )?(poder|funcion|conect|ca|lleg|aparec|aprob|revis|verific|abr|carg|serv|dej|entr|sal|resolv)/,
-  /\bno (me )?funcion|\bno pude\b|\bno me deja|\bno se (ha )?resol/,
-  /\bnada que (me )?(ca|lleg|aparec|funcion|aprueb|aprob|abr|carg|sirv|deja|entr|conect)/,
   /\b(pasa|sale|hace|dice|aparece) lo mismo\b/,
+  /\bstill the same/,
+];
+/** Probó y no pudo, o sigue sin lo que esperaba: dice algo si antes había preguntado o contado algo. */
+const PROBO_Y_NO: readonly RegExp[] = [
+  /\bsig(ue|uen|o) sin (que me )?(poder|funcion|conect|ca|lleg|aparec|aprob|revis|verific|abr|carg|serv|dej|entr|sal|resolv)/,
+  /\bno (me )?funciono\b|\bno pude\b|\bno se (ha )?resol/,
   /\bno (esta |fue |quedo |ha sido )?(resuelto|solucionado)/,
-  /\bstill the same|\bstill can( ?not|['’]?t)|\b(not working|not fixed)\b|(doesn.?t|didn.?t) work/,
+  /\bnot fixed\b|didn.?t work/,
+];
+/** Nombra el problema: puede ser la primera vez que lo cuenta. */
+const NO_ANDA: readonly RegExp[] = [
+  /\bno (me )?funcion|\bno me deja/,
+  /\bnada que (me )?(ca|lleg|aparec|funcion|aprueb|aprob|abr|carg|sirv|deja|entr|conect)/,
+  /\bstill can( ?not|['’]?t)|\bnot working\b|doesn.?t work/,
 ];
 /** Vuelve o continúa: con un problema nombrado al lado, es que sigue. */
 const CONTINUA = /\b(aun|todavia|sigue|siguen|sigo|otra vez|de nuevo|tampoco|still|yet|again)\b/;
@@ -377,11 +386,27 @@ const soloNiega = (texto: string) =>
  * «Sigue igual», «no me funcionó», «todavía no me cae la recarga». `preguntaron`: lo último que le dijeron fue
  * preguntarle si se resolvió; solo entonces cuenta un «no», un «aún no» o un «todavía no» sueltos.
  */
-export function diceQueSigue(texto: string, preguntaron = false): boolean {
+export const diceQueSigue = (texto: string, preguntaron = false): boolean =>
+  comoSigue(texto, preguntaron) !== null;
+
+/** Lo dice, probó y no pudo, o nombra el problema: con lo último no se sabe si ya lo había contado. */
+export function comoSigue(
+  texto: string,
+  preguntaron = false,
+): 'lo_dice' | 'probo' | 'nombra' | null {
   const x = loQueAfirma(texto);
-  if (alguno(x, SIGUE_IGUAL) || (CONTINUA.test(x) && alguno(x, PROBLEMAS))) return true;
-  return preguntaron && !/[?¿]/.test(texto) && soloNiega(texto);
+  if (alguno(x, SIGUE_IGUAL)) return 'lo_dice';
+  if (preguntaron && !/[?¿]/.test(texto) && soloNiega(texto)) return 'lo_dice';
+  if (alguno(x, PROBO_Y_NO)) return 'probo';
+  return alguno(x, NO_ANDA) || (CONTINUA.test(x) && alguno(x, PROBLEMAS)) ? 'nombra' : null;
 }
+
+/** Pregunta algo, con signo o sin él. «Tengo un problema» no pregunta: todavía no contó cuál. */
+export const preguntaAlgo = (texto: string) =>
+  /[?¿]/.test(texto) ||
+  /\b(como|donde|cuando|cuanto|por que|que (hago|necesito|debo|tengo que)|how|where|when|why)\b/.test(
+    normal(texto),
+  );
 
 /** Las preguntas de Camila o del equipo que preguntan si se resolvió, enteras. Lista cerrada. */
 const SI_SE_RESOLVIO: readonly RegExp[] = [
