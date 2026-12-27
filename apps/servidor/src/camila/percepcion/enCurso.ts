@@ -168,8 +168,9 @@ export async function atenderAudio(
       // Un número sin cuenta se atiende como visitante: sin herramientas ni datos de cuenta.
       sinCuenta: !persona.usuario_id,
     });
-    // La respuesta no salió: lo ve el equipo.
-    if (r.salida?.enviado === false) await casoDelAudio(env, db, persona, { ...f, texto });
+    // La respuesta no salió, o insiste con un audio que no se entiende y la frase no se repite: lo ve el equipo.
+    if (r.salida?.enviado === false || (r.silencio === 'repetido' && !texto))
+      await casoDelAudio(env, db, persona, { ...f, texto });
     return await terminar();
   } catch (e) {
     if (e instanceof ReservaPerdida) return false;
@@ -183,14 +184,29 @@ export async function atenderAudio(
   }
 }
 
-/** Un caso para el equipo. Con uno ya abierto no se abre otro (`abrirCaso`). */
+/**
+ * Lo ve el equipo: se suma al caso que la persona ya tenga abierto y, si no tiene, se abre uno. Al sumarse a uno
+ * que Camila puede cerrar sola («no_supo», «sin_permiso_ia») le cambia el motivo: este audio lo mira una persona.
+ */
 async function casoDelAudio(env: Env, db: D1Database, persona: Persona, f: Fila) {
   const idioma = persona.idioma === 'en' ? 'en' : 'es';
   const texto = f.texto ?? f.marca;
-  await abrirCaso(
-    { env, db, persona, idioma, pregunta: texto } as Contexto,
-    idioma === 'en' ? `Voice message not answered: ${texto}` : `Audio sin contestar: ${texto}`,
-  );
+  const linea = (
+    idioma === 'en' ? `Voice message not answered: ${texto}` : `Audio sin contestar: ${texto}`
+  )
+    .replace(/\s+/g, ' ')
+    .slice(0, 160);
+  const sumado = await db
+    .prepare(
+      `UPDATE camila_casos SET
+          resumen = CASE WHEN instr(resumen, ?1) > 0 THEN resumen ELSE substr(?1 || ' · ' || resumen, 1, 600) END,
+          motivo = CASE WHEN motivo IN ('sin_permiso_ia', 'no_supo') THEN 'ayuda' ELSE motivo END
+        WHERE persona_id = ?2 AND estado = 'abierto'`,
+    )
+    .bind(linea, persona.id)
+    .run();
+  if (!sumado.meta.changes)
+    await abrirCaso({ env, db, persona, idioma, pregunta: texto } as Contexto, linea);
 }
 
 /** Se agotaron las vueltas: sin motor ni modelo, para que esto siempre quepa. */

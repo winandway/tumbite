@@ -312,6 +312,40 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     expect(await s.contar('whatsapp_en_curso')).toBe(0);
   });
 
+  it('INSISTE Y NO SE ENTIENDE: la frase no se repite, se abre UN caso y el tercero se suma a ese', async () => {
+    const s = await armar();
+    motor(() => Promise.reject(new Error('el motor no contesta')));
+    await s.entra([nota]);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.contar('camila_casos')).toBe(0);
+    await s.entra([{ ...nota, id: 'wamid.voz2' }]);
+    expect(await s.contar('camila_casos')).toBe(1);
+    await s.entra([{ ...nota, id: 'wamid.voz3' }]);
+    expect(await s.contar('camila_casos')).toBe(1);
+    expect(s.meta.salidas).toHaveLength(1);
+  });
+
+  it('YA TENÍA UN CASO: el audio se suma a ese, y Camila ya no lo cierra sola', async () => {
+    const s = await armar();
+    motor(() => Promise.reject(new Error('el motor no contesta')));
+    await s.entra([nota]);
+    await s.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) SELECT 'c-viejo', id, 'Pregunta por su saldo', 'no_supo' FROM camila_personas WHERE usuario_id = ?",
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.entra([{ ...nota, id: 'wamid.voz2' }]);
+    const { results } = await s.m.DB.prepare('SELECT id, resumen, motivo FROM camila_casos').all<{
+      id: string;
+      resumen: string;
+      motivo: string;
+    }>();
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ id: 'c-viejo', motivo: 'ayuda' });
+    expect(results[0]!.resumen).toContain('Audio sin contestar');
+    expect(results[0]!.resumen).toContain('Pregunta por su saldo');
+  });
+
   it.each([
     ['cancelar', 'el formulario'],
     ['04121234567', 'el dato suelto'],

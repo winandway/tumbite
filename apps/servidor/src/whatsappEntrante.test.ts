@@ -681,19 +681,21 @@ describe('C-CAMILA-CONTESTA-TODO: por WhatsApp, con el tope del día alcanzado C
   });
 
   // C-CAMILA-ESCUCHA (26 dic 2026): el audio ahora se baja y se transcribe (camila/percepcion). Aquí Meta
-  // no entrega el archivo: Camila dice que no lo pudo abrir, una vez, sin caso.
-  it('C-CAMILA-AUDIO: un audio que no se pudo abrir recibe su aviso, una vez, sin caso', async () => {
+  // no entrega el archivo: Camila dice que no lo pudo abrir, una vez. Regla cambiada por Gerencia (27 dic 2026):
+  // quien insiste con otro que tampoco se abre ya no queda sin nada; no se repite la frase y se abre UN caso.
+  it('C-CAMILA-AUDIO: un audio que no se pudo abrir recibe su aviso, una vez; si insiste, queda un caso', async () => {
     const s = await escenario();
     const { salidas } = conLlamadas();
     await s.entra([
       { id: 'wamid.a1', type: 'audio', audio: { id: 'm-1', mime_type: 'audio/ogg' } },
     ]);
+    expect((await casos(s)).results).toHaveLength(0);
     await s.entra([
       { id: 'wamid.a2', type: 'audio', audio: { id: 'm-2', mime_type: 'audio/ogg' } },
     ]);
     expect(salidas).toHaveLength(1);
     expect(salidas[0]!.texto).toMatch(/no lo pude abrir/);
-    expect((await casos(s)).results).toHaveLength(0);
+    expect((await casos(s)).results.map((c) => c.estado)).toEqual(['abierto']);
   });
 
   it('C-CAMILA-CIERRA-SOLA: el caso que se abrió porque no podía se cierra cuando contesta; el de dinero no', async () => {
