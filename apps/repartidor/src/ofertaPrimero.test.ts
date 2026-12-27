@@ -81,4 +81,22 @@ describe('C-OFERTA-PRIMERO · la oferta de viaje llega en una sola ida y vuelta'
     });
     expect(r.ofertasLeidas).toBe(false);
   });
+
+  // C-OFERTA-SOBRE-BLOQUEO: abierta por una oferta, `libreAntes` empieza en true.
+  it('con el estado sin contestar, la oferta ya se ve', async () => {
+    const vistas: string[][] = [];
+    void cargaViva({
+      libreAntes: true,
+      estado: () => new Promise<{ conectado: boolean; activo: null }>(() => undefined),
+      comida: () => Promise.resolve([]),
+      viaje: () => Promise.resolve({ operacion: null }),
+      ofertasViaje: () => Promise.resolve(['viaje-1']),
+      alEstado: () => undefined,
+      alComida: () => undefined,
+      alViaje: () => undefined,
+      alOfertasViaje: (o) => vistas.push(o),
+    });
+    await tarde(null, 20);
+    expect(vistas).toEqual([['viaje-1']]);
+  });
 });

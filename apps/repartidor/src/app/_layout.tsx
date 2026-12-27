@@ -29,6 +29,7 @@ import { MetaEventos } from '@tumbite/meta-eventos';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
 import { cargaDeEnlace, situacionSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
+import { ConTapaBloqueo } from '../TapaBloqueo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -135,16 +136,20 @@ export default function Raiz() {
           <StatusBar style="dark" />
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>
-            <Stack screenOptions={{ headerShown: false }} />
-            {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
-            <AvisoVersionDriver />
-            {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
-            <RegionNoDisponible />
-            {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
-            <HojaFoto />
-            <Permisos />
-            {/* C-RASTREO-NO-SE-APAGA: la divulgación de Google antes de «Permitir todo el tiempo». */}
-            <DivulgacionFondo />
+            {/* C-OFERTA-SOBRE-BLOQUEO: envuelve TODO, también estas ventanas: encima del bloqueo ninguna
+              se abre sobre la tapa; la que lo pida espera y sale cuando la tapa se quita. */}
+            <ConTapaBloqueo>
+              <Stack screenOptions={{ headerShown: false }} />
+              {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
+              <AvisoVersionDriver />
+              {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
+              <RegionNoDisponible />
+              {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
+              <HojaFoto />
+              <Permisos />
+              {/* C-RASTREO-NO-SE-APAGA: la divulgación de Google antes de «Permitir todo el tiempo». */}
+              <DivulgacionFondo />
+            </ConTapaBloqueo>
           </SobreLosBotones>
         </SesionProvider>
       </TemaApp>

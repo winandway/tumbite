@@ -40,10 +40,10 @@ export function pasoAlCerrarOferta(o: {
 }
 
 /**
- * Lo más que Driver se queda encima del bloqueo sin que cargue la oferta que lo abrió. En el emulador
- * tardó unos 3 s; con la red lenta de Venezuela, varias veces más. Menos que lo que dura la oferta (35 s).
+ * Lo más que Driver se queda encima del bloqueo sin que cargue la oferta que lo abrió: lo que dura la
+ * oferta. Mientras tanto la tapa cubre la app. Si el servidor dice antes que no hay ninguna, se suelta ya.
  */
-export const TOPE_SIN_OFERTA_MS = 20_000;
+export const TOPE_SIN_OFERTA_MS = 35_000;
 
 /**
  * ¿Esta carga dice de verdad qué ofertas hay AHORA? Solo si empezó con la app a la vista, si la app no se

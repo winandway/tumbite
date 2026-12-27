@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TOPE_SIN_OFERTA_MS } from './ofertaBloqueoLogica';
 import { debeTapar, enPantalla } from './tapaBloqueoLogica';
 
 /**
@@ -32,13 +33,35 @@ describe('la tapa encima del bloqueo', () => {
   });
 
   it('cubre toda la app, también lo que sale antes del inicio, y no deja pasar ventanas ni toques', () => {
-    const entrada = leer('app/index.tsx');
-    expect(entrada).toMatch(/<ConTapaBloqueo[\s\S]*<PuertaTelefono[\s\S]*<\/ConTapaBloqueo>/);
+    const raiz = leer('app/_layout.tsx');
+    const dentro = /<ConTapaBloqueo>([\s\S]*)<\/ConTapaBloqueo>/.exec(raiz)?.[1] ?? '';
+    for (const pieza of [
+      '<Stack ',
+      '<AvisoVersionDriver />',
+      '<HojaFoto />',
+      '<Permisos />',
+      '<DivulgacionFondo />',
+      '<RegionNoDisponible />',
+    ])
+      expect(dentro, pieza).toContain(pieza);
     const tapa = leer('TapaBloqueo.tsx');
     expect(tapa).toMatch(/<VentanasEnEspera\.Provider value=\{tapada\}>\s*\{children\}/);
     expect(tapa).toMatch(/<Modal\s+visible=\{tapada\}/);
     expect(tapa).not.toMatch(/pointerEvents|transparent/);
     expect(tapa).toMatch(/setTimeout\(soltarBloqueo, TOPE_SIN_OFERTA_MS/);
     expect(leer('Inicio.tsx')).toMatch(/enPantalla\.poner\(\{ hayOferta: hayOfertaAVista/);
+  });
+
+  it('abierta por una oferta: pide las ofertas ya, sin la pregunta corta, y solo en esa apertura', () => {
+    const inicio = leer('Inicio.tsx');
+    expect(inicio).toMatch(/const \[abiertaPorOferta\] = useState\(sobreBloqueo\);/);
+    expect(inicio).toMatch(/const libreAntes = useRef\(abiertaPorOferta\);/);
+    expect(inicio).toMatch(
+      /const cargaDeOferta = useRef\(abiertaPorOferta\);\s*useEffect\(\(\) => \{\s*if \(!cargaDeOferta\.current\) return;\s*cargaDeOferta\.current = false;\s*void cargar\('critico'\);\s*\}, \[cargar\]\);/,
+    );
+  });
+
+  it('el tope cubre lo que dura la oferta', () => {
+    expect(TOPE_SIN_OFERTA_MS).toBeGreaterThanOrEqual(35_000);
   });
 });
