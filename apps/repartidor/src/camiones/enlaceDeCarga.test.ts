@@ -20,6 +20,8 @@ vi.mock('react-native', () => ({
     },
   },
   useWindowDimensions: () => ventana,
+  // En el navegador la ventana ya viene sin el teclado: el tamaño del teléfono lo dice la pantalla.
+  Dimensions: { get: (de: string) => (de === 'screen' ? ventana : { height: 400 }) },
 }));
 vi.mock('@tumbite/movil', async () => {
   const { useEffect } = await import('react');
@@ -49,7 +51,8 @@ vi.mock('./piezas', () => ({ falloDe: String, useTextos: () => ({}) }));
 vi.mock('./ChatCarga', () => ({ ChatCarga: () => null }));
 vi.mock('./MiAviso', () => ({ MiAviso: () => null }));
 vi.mock('./CargasPublicadas', () => ({
-  CargasPublicadas: (p: { primera?: string }) => createElement('p', null, `cargas ${p.primera}`),
+  CargasPublicadas: (p: { primera?: string; alEscribirPrecio: () => void }) =>
+    createElement('p', { onClick: p.alEscribirPrecio }, `cargas ${p.primera}`),
 }));
 vi.mock('./MisFletes', () => ({
   MisFletes: (p: { primero?: string }) => createElement('p', null, `flete ${p.primero}`),
@@ -89,11 +92,17 @@ it.each([
     expect(await screen.findByText('cargas c1')).toBeTruthy();
     const lista = screen.getByText('cargas c1');
     expect(screen.queryByText('pestañas')).not.toBeNull();
-    act(() => oyen.get('keyboardDidShow')?.({ endCoordinates: { height: 270, screenY: 370 } }));
+    const abre = () =>
+      act(() => oyen.get('keyboardDidShow')?.({ endCoordinates: { height: 270, screenY: 370 } }));
+    act(() => lista.click());
+    abre();
     expect(screen.queryByText('pestañas') !== null).toBe(quedan);
     // La lista es la misma: si se montara otra vez, se perdería la casilla donde escribe.
     expect(screen.getByText('cargas c1')).toBe(lista);
     act(() => oyen.get('keyboardDidHide')?.({}));
+    expect(screen.queryByText('pestañas')).not.toBeNull();
+    // Ahora escribe en otra casilla, la de su correo, que está ahí arriba: no se le quita.
+    abre();
     expect(screen.queryByText('pestañas')).not.toBeNull();
   },
 );

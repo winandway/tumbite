@@ -109,8 +109,7 @@ export function Camiones({
     };
   }, [api, seccion]);
 
-  // Si lo que escribe es su correo, esa franja no se puede recoger.
-  const recogido = useRecogerArriba() && seccion === 'cargas' && !confirmando;
+  const { recogido, alEscribirPrecio } = useRecogerArriba();
 
   const abierta = chat ? cargas?.cargas.find((c) => c.id === chat.cargaId) : undefined;
   const nombre = chat?.cliente ?? abierta?.cliente;
@@ -214,6 +213,7 @@ export function Camiones({
                 fallo={fallo}
                 primera={destino?.seccion === 'cargas' ? destino.cargaId : undefined}
                 recargar={cargar}
+                alEscribirPrecio={alEscribirPrecio}
                 alEscribir={(c) => setChat({ cargaId: c.id, cliente: c.cliente, acuerdo: false })}
                 alAviso={() => setSeccion('aviso')}
                 alRecargar={alRecargar}

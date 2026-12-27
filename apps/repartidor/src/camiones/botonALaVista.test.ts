@@ -331,6 +331,18 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     },
   );
 
+  it('al entrar a la casilla del precio avisa, para recoger lo de arriba', async () => {
+    const avisa = vi.fn();
+    const lista = PANTALLAS[0][2]();
+    render(
+      createElement(lista.type, { ...(lista.props as object), alEscribirPrecio: avisa } as never),
+    );
+    await espera(20);
+    expect(avisa).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByTestId('camiones-precio-c1'));
+    expect(avisa).toHaveBeenCalled();
+  });
+
   it('la lista de cargas se encoge con el teclado', async () => {
     render(PANTALLAS[0][2]());
     await espera(20);

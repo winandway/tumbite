@@ -59,6 +59,7 @@ export function CargasPublicadas({
   fallo,
   primera,
   recargar,
+  alEscribirPrecio,
   alEscribir,
   alAviso,
   alRecargar,
@@ -70,6 +71,8 @@ export function CargasPublicadas({
   /** La carga del aviso que tocó: va primero. */
   primera?: string;
   recargar: () => Promise<unknown>;
+  /** Entró a la casilla del precio de una carga. */
+  alEscribirPrecio?: () => void;
   alEscribir: (c: CargaParaMi) => void;
   alAviso: () => void;
   /** Lleva a recargar el saldo. */
@@ -129,7 +132,10 @@ export function CargasPublicadas({
                 alMoverBoton={alMover}
                 bajar={bajar}
                 escribiendo={escribeEn(c.id)}
-                alEmpezar={() => empezar(c.id)}
+                alEmpezar={() => {
+                  empezar(c.id);
+                  alEscribirPrecio?.();
+                }}
                 alDescartar={() => {
                   setFalloDescarte(null);
                   setFuera((x) => [...x, c.id]);

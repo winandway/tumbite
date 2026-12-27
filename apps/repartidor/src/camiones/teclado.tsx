@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import {
+  Dimensions,
   Keyboard,
   Platform,
   Pressable,
@@ -69,11 +70,20 @@ export function useTeclado(): TecladoAbierto | null {
 /**
  * En un teléfono bajo, o con la letra grande, lo de arriba (pestañas y avisos) se recoge mientras el teclado
  * está abierto: en 320 × 568 con la letra al doble no dejaba ver ni el botón. Al cerrarlo, vuelve.
+ * Solo cuando lo que escribe es su precio: si es su correo, esa casilla está arriba y se le borraría.
+ * Se mide la pantalla y no la ventana: en el navegador, la ventana ya viene sin el teclado.
  */
-export function useRecogerArriba(): boolean {
-  const teclado = useTeclado();
-  const { height, fontScale } = useWindowDimensions();
-  return teclado !== null && (height < 700 || fontScale > 1.3);
+export function useRecogerArriba(): { recogido: boolean; alEscribirPrecio: () => void } {
+  const abierto = useTeclado() !== null;
+  const { fontScale } = useWindowDimensions();
+  const [enPrecio, setEnPrecio] = useState(false);
+  const [estuvo, setEstuvo] = useState(false);
+  if (estuvo !== abierto) {
+    setEstuvo(abierto);
+    if (!abierto) setEnPrecio(false);
+  }
+  const chico = Dimensions.get('screen').height < 700 || fontScale > 1.3;
+  return { recogido: abierto && enPrecio && chico, alEscribirPrecio: () => setEnPrecio(true) };
 }
 
 /** El teclado cabe de sobra en esta parte de abajo de la pantalla, mientras no se sabe su alto. */
