@@ -1,5 +1,24 @@
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, type ScrollView, View } from 'react-native';
+import {
+  type ReactNode,
+  type RefObject,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  type ScrollView,
+  type StyleProp,
+  type TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
 /**
  * Lo que falta subir para quedar encima del teclado. Unos Android encogen la ventana solos y otros (de
@@ -46,10 +65,20 @@ export function useTeclado(): TecladoAbierto | null {
   return teclado;
 }
 
+/** El teclado cabe de sobra en esta parte de abajo de la pantalla, mientras no se sabe su alto. */
+const SITIO = 0.55;
+/** Lo que tarda la pantalla en quedar puesta, y lo que se espera a un teclado que no salió. */
+const PUESTA = 80;
+const NO_SALIO = 1_000;
+
+/** Hace sitio al teclado que va a salir y dice hasta dónde se verá; `null` si no hay nada que hacer. */
+const Sitio = createContext<{ abierto: boolean; hacer: () => number } | null>(null);
+
 /**
  * Lo de adentro se encoge con el teclado abierto, para que lo de abajo quede a la vista. En iPhone solo
  * con `enIphone`: una lista con `automaticallyAdjustKeyboardInsets` ya se corre sola.
  * Se mide desde dónde EMPIEZA el teclado: en Android su alto no cuenta la barra de abajo del teléfono.
+ * Las casillas de adentro van en `CasillaSobreTeclado`, para que Android no suba además la ventana.
  */
 export function EncimaDelTeclado({
   enIphone = false,
@@ -62,16 +91,88 @@ export function EncimaDelTeclado({
   const caja = useRef<View>(null);
   /** Dónde termina esta caja, medido con el teclado cerrado. */
   const [abajo, setAbajo] = useState(0);
-  const cuenta = teclado && abajo && (enIphone || Platform.OS !== 'ios');
+  /** Hasta dónde se ve mientras el teclado todavía no sale. */
+  const [previo, setPrevio] = useState<number | null>(null);
+  const seVeHasta = teclado?.arriba ?? previo;
+  const cuenta = seVeHasta !== null && abajo && (enIphone || Platform.OS !== 'ios');
+  useEffect(() => {
+    if (previo === null) return;
+    const espera = setTimeout(() => setPrevio(null), NO_SALIO);
+    return () => clearTimeout(espera);
+  }, [previo]);
+  const hacer = useCallback(() => {
+    const hasta = Math.round(abajo * (1 - SITIO));
+    setPrevio(hasta);
+    return hasta;
+  }, [abajo]);
+  const abierto = teclado !== null;
+  const sitio = useMemo(() => ({ abierto, hacer }), [abierto, hacer]);
   return (
     <View
       ref={caja}
       onLayout={() => {
-        if (!teclado) caja.current?.measureInWindow((_x, y, _ancho, alto) => setAbajo(y + alto));
+        if (!teclado && previo === null)
+          caja.current?.measureInWindow((_x, y, _ancho, alto) => setAbajo(y + alto));
       }}
-      style={{ flex: 1, paddingBottom: cuenta ? Math.max(0, abajo - teclado.arriba) : 0 }}
+      style={{ flex: 1, paddingBottom: cuenta ? Math.max(0, abajo - seVeHasta) : 0 }}
     >
+      <Sitio.Provider value={sitio}>{children}</Sitio.Provider>
+    </View>
+  );
+}
+
+/**
+ * La casilla de una pantalla con `EncimaDelTeclado`. En Android, si el teclado la fuera a tapar, el
+ * teléfono sube la ventana entera y no avisa cuánto: con la pantalla además encogida quedaba un hueco en
+ * el lugar del botón. Por eso el toque primero hace sitio (la pantalla se encoge y, en una lista, la
+ * casilla sube con `bajar`) y después abre el teclado.
+ */
+export function CasillaSobreTeclado({
+  casilla,
+  bajar,
+  estilo,
+  children,
+}: {
+  casilla: RefObject<TextInput | null>;
+  bajar?: (cuanto: number) => void;
+  estilo?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const sitio = useContext(Sitio);
+  const caja = useRef<View>(null);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const enAndroid = Platform.OS === 'android' && sitio !== null;
+  const abierto = sitio?.abierto ?? false;
+  const estuvo = useRef(false);
+  // «Atrás» cierra el teclado y deja la casilla escogida: así el próximo toque no lo abriría.
+  useEffect(() => {
+    if (enAndroid && estuvo.current && !abierto) casilla.current?.blur();
+    estuvo.current = abierto;
+  }, [enAndroid, abierto, casilla]);
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const abrir = () => {
+    if (!sitio) return;
+    const hasta = sitio.hacer();
+    clearTimeout(espera.current);
+    espera.current = setTimeout(async () => {
+      const falta =
+        bajar && caja.current ? loQueFaltaBajar(await terminaEn(caja.current), hasta) : 0;
+      if (falta > 0) bajar?.(falta);
+      espera.current = setTimeout(() => casilla.current?.focus(), falta > 0 ? PUESTA : 0);
+    }, PUESTA);
+  };
+  return (
+    <View ref={caja} collapsable={false} style={estilo}>
       {children}
+      {enAndroid && !abierto ? (
+        // Quien usa lector de pantalla toca la casilla misma, que sigue debajo con su nombre.
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          onPress={abrir}
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -99,6 +200,8 @@ export function useBotonALaVista(): {
   corrio: (y: number) => void;
   midio: () => void;
   alMover: (boton: Caja | null) => void;
+  /** Baja la lista lo que diga, sin animarla. */
+  bajar: (cuanto: number) => void;
   /** Con el teclado abierto sobra lo que ya leyó: así caben la casilla, la ganancia y el botón. */
   escribiendo: boolean;
 } {
@@ -140,7 +243,10 @@ export function useBotonALaVista(): {
     },
     [acomodar],
   );
-  return { lista, corrio, midio: acomodar, alMover, escribiendo: teclado !== null };
+  const bajar = useCallback((cuanto: number) => {
+    lista.current?.scrollTo({ y: m.current.corrido + cuanto, animated: false });
+  }, []);
+  return { lista, corrio, midio: acomodar, alMover, bajar, escribiendo: teclado !== null };
 }
 
 /**

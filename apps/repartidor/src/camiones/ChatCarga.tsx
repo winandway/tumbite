@@ -30,7 +30,7 @@ import {
 import { FormularioAcuerdo } from './FormularioAcuerdo';
 import { type RespuestaChat, acuerdoInicial, cargaConPeso, diaLargo } from './logica';
 import { AvisoSuave, type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
-import { EncimaDelTeclado } from './teclado';
+import { CasillaSobreTeclado, EncimaDelTeclado } from './teclado';
 
 const CADA_MS = 5_000;
 
@@ -66,6 +66,7 @@ export function ChatCarga({
   const [falloEnvio, setFalloEnvio] = useState<Fallo | null>(null);
   const [enviando, setEnviando] = useState(false);
   const lista = useRef<ScrollView>(null);
+  const casilla = useRef<TextInput>(null);
   const cuantos = useRef(0);
   /** Está viendo el último mensaje: ahí se queda al abrir el teclado y al volver del acuerdo. */
   const alFinal = useRef(true);
@@ -258,17 +259,20 @@ export function ChatCarga({
               estilo={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 10 }}
             >
               <FilaConBoton>
-                <TextInput
-                  value={b.valores.texto}
-                  onChangeText={(x) => b.cambiar('texto', x)}
-                  placeholder={t.escribe}
-                  placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-                  accessibilityLabel={t.escribe}
-                  maxLength={LARGO_MENSAJE}
-                  multiline
-                  style={[e.input, CASILLA_EN_FILA]}
-                  testID="camiones-chat-casilla"
-                />
+                <CasillaSobreTeclado casilla={casilla} estilo={CASILLA_EN_FILA}>
+                  <TextInput
+                    ref={casilla}
+                    value={b.valores.texto}
+                    onChangeText={(x) => b.cambiar('texto', x)}
+                    placeholder={t.escribe}
+                    placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+                    accessibilityLabel={t.escribe}
+                    maxLength={LARGO_MENSAJE}
+                    multiline
+                    style={e.input}
+                    testID="camiones-chat-casilla"
+                  />
+                </CasillaSobreTeclado>
                 <Boton
                   enFila
                   exito

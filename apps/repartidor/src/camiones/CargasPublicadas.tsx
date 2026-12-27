@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, type TextInput, View } from 'react-native';
 import {
   type Idioma,
   formatearMonto,
@@ -44,7 +44,7 @@ import {
   falloDe,
   useTextos,
 } from './piezas';
-import { EncimaDelTeclado, useBotonALaVista, useFinDelBoton } from './teclado';
+import { CasillaSobreTeclado, EncimaDelTeclado, useBotonALaVista, useFinDelBoton } from './teclado';
 import { useContestar } from './useContestar';
 
 /**
@@ -82,7 +82,7 @@ export function CargasPublicadas({
   const [falloDescarte, setFalloDescarte] = useState<Fallo | null>(null);
   const cargas = conPrimera(datos?.cargas ?? [], primera).filter((c) => !fuera.includes(c.id));
   const perdida = Boolean(primera && datos && !datos.cargas.some((c) => c.id === primera));
-  const { lista, corrio, midio, alMover, escribiendo } = useBotonALaVista();
+  const { lista, corrio, midio, alMover, bajar, escribiendo } = useBotonALaVista();
   return (
     <EncimaDelTeclado>
       <ScrollView
@@ -126,6 +126,7 @@ export function CargasPublicadas({
                 alRecargar={alRecargar}
                 alEscribir={() => alEscribir(c)}
                 alMoverBoton={alMover}
+                bajar={bajar}
                 escribiendo={escribiendo}
                 alDescartar={() => {
                   setFalloDescarte(null);
@@ -186,6 +187,7 @@ function TarjetaCarga({
   alEscribir,
   alDescartar,
   alMoverBoton,
+  bajar,
   escribiendo,
 }: {
   carga: CargaParaMi;
@@ -197,8 +199,10 @@ function TarjetaCarga({
   alDescartar: () => void;
   /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
   alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
+  bajar: ReturnType<typeof useBotonALaVista>['bajar'];
   escribiendo: boolean;
 }) {
+  const casilla = useRef<TextInput>(null);
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
   const { api } = useSesion();
   const t = useTextos(idioma);
@@ -252,17 +256,20 @@ function TarjetaCarga({
               empezar={() => b.empezarDeNuevo()}
             />
             <LineaReferencia referencia={c.referencia} idioma={idioma} />
-            <Campo
-              etiqueta={t.tuPrecio}
-              tipo="monto"
-              placeholder={formatearMonto(0, c.moneda, idioma)}
-              value={b.valores.precio}
-              onChangeText={respuesta.escribir}
-              onFocus={alEntrar}
-              onBlur={alSalir}
-              error={malo ? t.precioMalo : undefined}
-              testID={`camiones-precio-${c.id}`}
-            />
+            <CasillaSobreTeclado casilla={casilla} bajar={bajar}>
+              <Campo
+                {...{ ref: casilla }}
+                etiqueta={t.tuPrecio}
+                tipo="monto"
+                placeholder={formatearMonto(0, c.moneda, idioma)}
+                value={b.valores.precio}
+                onChangeText={respuesta.escribir}
+                onFocus={alEntrar}
+                onBlur={alSalir}
+                error={malo ? t.precioMalo : undefined}
+                testID={`camiones-precio-${c.id}`}
+              />
+            </CasillaSobreTeclado>
             {reparto ? (
               <TarjetaGanancia reparto={reparto} moneda={c.moneda} idioma={idioma} conNota />
             ) : null}

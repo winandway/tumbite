@@ -10,10 +10,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 type P = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
 type Nodo = HTMLElement & { p?: P };
-const { teclado, pedir, bajar, sistema } = vi.hoisted(() => ({
+const { teclado, cerrado, pedir, bajar, enfocar, quitar, sistema } = vi.hoisted(() => ({
   teclado: new Set<(e: unknown) => void>(),
+  cerrado: new Set<() => void>(),
   pedir: vi.fn(),
   bajar: vi.fn(),
+  enfocar: vi.fn(),
+  quitar: vi.fn(),
   sistema: { OS: 'android' },
 }));
 vi.mock('react-native', () => {
@@ -37,6 +40,8 @@ vi.mock('react-native', () => {
         'div',
         {
           'data-testid': p.testID,
+          // La caja de una casilla: así se encuentra lo que se pone encima.
+          'data-caja': p.collapsable === false ? '' : undefined,
           ref: (n: Nodo | null) => {
             if (n) nodo.current = n;
             if (n) n.p = p;
@@ -49,14 +54,18 @@ vi.mock('react-native', () => {
     Platform: sistema,
     Keyboard: {
       addListener: (n: string, f: never) => {
-        if (n === 'keyboardDidShow') teclado.add(f);
-        return { remove: () => teclado.delete(f) };
+        const grupo = n === 'keyboardDidShow' ? teclado : cerrado;
+        grupo.add(f);
+        return { remove: () => grupo.delete(f) };
       },
     },
     View: pieza(),
     ScrollView: pieza(450),
     Pressable: pieza(),
-    TextInput: (p: P) => createElement('textarea', { 'data-testid': p.testID, readOnly: true }),
+    TextInput: (p: P) => {
+      useImperativeHandle(p.ref, () => ({ focus: enfocar, blur: quitar }));
+      return createElement('textarea', { 'data-testid': p.testID, readOnly: true });
+    },
   };
 });
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
@@ -76,15 +85,17 @@ vi.mock('@tumbite/movil', async () => {
     alSalirTelefono: () => () => undefined,
     useSondeo: (f: () => unknown) => useEffect(() => void f(), [f]),
     mensajeError: (x: unknown) => String(x),
-    Campo: (p: P) =>
-      createElement('input', {
+    Campo: (p: P) => {
+      useImperativeHandle(p.ref, () => ({ focus: enfocar, blur: quitar }));
+      return createElement('input', {
         'data-testid': p.testID,
         value: p.value,
         onFocus: p.onFocus,
         onBlur: p.onBlur,
         onChange: (x: { target: { value: string } }) =>
           (p.onChangeText as (v: string) => void)(x.target.value),
-      }),
+      });
+    },
   };
   return new Proxy(piezas, {
     has: () => true,
@@ -134,6 +145,8 @@ const seEncoge = (id: string) =>
 beforeEach(() => {
   cleanup();
   bajar.mockClear();
+  enfocar.mockClear();
+  quitar.mockClear();
   sistema.OS = 'android';
   pedir
     .mockReset()
@@ -209,6 +222,59 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     );
     abreTeclado();
     expect(seEncoge('camiones-cargas')).toBe(true);
+  });
+
+  /** Lo que atiende el primer toque: está encima de la casilla y no lo lee el lector de pantalla. */
+  const encima = (id: string) =>
+    [...(screen.getByTestId(id).closest('[data-caja]') as Element).children]
+      .map((n) => (n as Nodo).p)
+      .find((p) => p?.onPress && p.accessible === false);
+  const encogido = (id: string) =>
+    Math.max(
+      ...envolturas(id).map((p) => (p.style as { paddingBottom?: number })?.paddingBottom ?? 0),
+    );
+
+  it('en Android la lista hace sitio y sube la casilla ANTES de abrir el teclado: así el teléfono no sube la ventana', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    act(() =>
+      envolturas('camiones-cargas').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),
+    );
+    act(() => (encima('camiones-precio-c1')?.onPress as () => void)());
+    // La pantalla termina en 826: se deja libre lo de abajo, donde va a salir el teclado.
+    expect(encogido('camiones-cargas')).toBe(826 - 372);
+    expect(enfocar).not.toHaveBeenCalled();
+    await espera(100);
+    // La casilla terminaba en 826: sube hasta verse entera sobre 372.
+    expect(bajar.mock.calls).toEqual([[{ y: 466, animated: false }]]);
+    expect(enfocar).not.toHaveBeenCalled();
+    await espera(100);
+    expect(enfocar).toHaveBeenCalledTimes(1);
+    abreTeclado();
+    expect(encogido('camiones-cargas')).toBe(376);
+    expect(encima('camiones-precio-c1')).toBeUndefined();
+    // «Atrás» cierra el teclado: se suelta la casilla, para que el próximo toque lo vuelva a abrir.
+    act(() => cerrado.forEach((f) => f()));
+    expect(quitar).toHaveBeenCalled();
+    expect(encima('camiones-precio-c1')).toBeDefined();
+  });
+
+  it('si el teclado no sale, la pantalla vuelve a su sitio', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    act(() =>
+      envolturas('camiones-cargas').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),
+    );
+    act(() => (encima('camiones-precio-c1')?.onPress as () => void)());
+    await espera(1_100);
+    expect(encogido('camiones-cargas')).toBe(0);
+  });
+
+  it.each(['ios', 'web'])('en %s nada se pone encima de la casilla', async (so) => {
+    sistema.OS = so;
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    expect(encima('camiones-precio-c1')).toBeUndefined();
   });
 
   it.each(['android', 'ios'])('en %s la casilla del chat sube con el teclado', async (so) => {
