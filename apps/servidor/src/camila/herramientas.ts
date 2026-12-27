@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { sinBarraDeConectarse } from './barraDeConectarse';
 import { marcaFlex } from './flex';
 import { nuevoId } from '../cripto';
 import { enviarCorreo } from '../correo';
@@ -125,7 +126,11 @@ export async function estadoCuenta(c: Contexto): Promise<ResultadoHerramienta> {
   if (!d) return { ok: false, texto: SIN_CUENTA(c.idioma) };
   const e = await estadoDelConductor(c.db, d.id, c.idioma === 'en', 9999);
   const visibles = e.servicios.filter((s) => s.estadoServicio === 'disponible');
-  const activos = visibles.filter((s) => s.puedeActivar).map((s) => s.nombre);
+  // C-CAMILA-CIUDAD-COMPROBADA: «activado para Comida» donde ningún comercio vende todavía no le sirve de nada.
+  const sinBarra = await sinBarraDeConectarse(c.db, d.id, c.idioma);
+  const activos = visibles
+    .filter((s) => s.puedeActivar && !(sinBarra && s.servicioId === 'comida'))
+    .map((s) => s.nombre);
   const lineas: string[] = [];
   if (activos.length)
     lineas.push(
@@ -173,6 +178,7 @@ export async function estadoCuenta(c: Contexto): Promise<ResultadoHerramienta> {
                 );
     lineas.push(`${s.nombre}: ${falta}.`);
   }
+  if (sinBarra) lineas.unshift(sinBarra);
   if (!lineas.length)
     lineas.push(
       t(
