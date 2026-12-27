@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 /**
  * C-GUIONES-LIMPIEZA-DICE (26 dic 2026) — todos los países. Una limpieza final fallida quedaba como un
@@ -12,7 +12,39 @@ const guiones = readdirSync(carpeta)
   .filter((f) => f.startsWith('probar-') && f.endsWith('.mjs'))
   .map((f) => ({ f, t: readFileSync(`${carpeta}/${f}`, 'utf8') }));
 
+const { cerrarAlFinal } = (await import(`${carpeta}/cerrarColgados.mjs`)) as {
+  cerrarAlFinal: (cerrar: () => Promise<void>, avisar?: (t: string) => void) => Promise<void>;
+};
+
 describe('C-GUIONES-LIMPIEZA-DICE', () => {
+  const salidaAntes = process.exitCode;
+  afterEach(() => {
+    process.exitCode = salidaAntes;
+  });
+
+  it('un viaje que no se pudo cerrar al final pone el guion en rojo y dice por qué', async () => {
+    const avisos: string[] = [];
+    process.exitCode = undefined;
+    await cerrarAlFinal(
+      () => Promise.reject(new Error('viaje v1 en «en_curso»: /terminar → 409')),
+      (t) => avisos.push(t),
+    );
+    const salida = process.exitCode;
+    process.exitCode = salidaAntes;
+    expect(avisos).toEqual([
+      'LA LIMPIEZA DE VIAJES FALLÓ: viaje v1 en «en_curso»: /terminar → 409',
+    ]);
+    expect(salida).toBe(1);
+  });
+
+  it('si cierra bien, no cambia la salida del guion', async () => {
+    process.exitCode = undefined;
+    await cerrarAlFinal(() => Promise.resolve());
+    const salida = process.exitCode;
+    process.exitCode = salidaAntes;
+    expect(salida).toBeUndefined();
+  });
+
   it('la limpieza fallida nunca se anota entre los casos buenos', () => {
     expect(guiones.length).toBeGreaterThanOrEqual(12);
     for (const { f, t } of guiones) expect(t, f).not.toMatch(/: '(LA LIMPIEZA FALLÓ|NO SE PU)/);
