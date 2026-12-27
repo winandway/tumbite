@@ -17,7 +17,7 @@ Decenas de conductores aprobados, casi todos de Venezuela, están en una ciudad 
 
 ## Riesgo y consecuencias
 
-Quien pase a espera deja de ver los pasos de trabajar hoy (saldo, conectarse, servicio por encender) y conserva los de su registro. Su WhatsApp de papeles añade «para cuando abramos en tu ciudad». Al desaparecer el paso del saldo, abrir esa pantalla ya no dispara el regalo de arranque en esas ciudades; las otras vías del regalo siguen. Lo peor posible sería enseñar el aviso a quien sí puede trabajar: las pruebas miran el aviso y las tarjetas a la vez. No aprueba, no rechaza y no escribe a nadie.
+Quien pase a espera deja de ver los pasos de trabajar hoy (saldo, conectarse, servicio por encender) y conserva los de su registro. Su WhatsApp de papeles añade «para cuando abramos en tu ciudad». Al desaparecer el paso del saldo, abrir esa pantalla ya no dispara el regalo de arranque en esas ciudades; las otras vías del regalo siguen. Lo peor posible sería enseñar el aviso a quien sí puede trabajar. El revisor encontró un caso (ficha en la ciudad de fábrica y cuenta en otra) y quedó arreglado: el aviso lee la misma ciudad que las tarjetas. Las tarjetas salen de memorias cortas y el aviso no: justo al abrir o cerrar un servicio pueden verse los dos, o ninguno, hasta minuto y medio. Al Gerente de Zona, quien espera con papeles pendientes deja de salirle en el filtro «le falta», y la barra de activación da por hechos el saldo y el pago móvil; las dos cosas ya pasaban con quien esperaba su ciudad y ahora alcanzan a más gente. No aprueba, no rechaza y no escribe a nadie.
 
 ## Cómo se vuelve atrás
 

@@ -17,7 +17,7 @@ Decenas de conductores aprobados, casi todos de Venezuela, están en una ciudad 
 
 ## Riesgo y consecuencias
 
-El aviso «ya abrimos en tu ciudad» que manda Camila sale con esos seis servicios. Antes salía con cualquiera que no fuera Comida, Ambulancia ni Camiones: abrir Mercado o Agua ya no avisa a los conductores, porque no les da nada que conectar. No cambia precios, zonas ni direcciones, y no abre ningún servicio.
+El aviso «ya abrimos en tu ciudad» que manda Camila sale con esos seis servicios. Antes salía con cualquiera que no fuera Comida, Ambulancia ni Camiones: abrir Mercado o Agua ya no avisa a los conductores, porque no les da nada que conectar. Al abrir un servicio, otro que esté apagado en general o fuera de su horario ya no cuenta como abierto: antes, en ese caso, no se avisaba a nadie. No cambia precios, zonas ni direcciones, y no abre ningún servicio.
 
 ## Cómo se vuelve atrás
 
@@ -25,7 +25,14 @@ Se revierte el commit y se publica. No hay tablas ni datos que deshacer: el avis
 
 ## Respuesta del dueño
 
-Contesta: (pendiente)
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: investigador, dueño del módulo zonas-precios (27 dic 2026). Leído en el código del commit 5bf03426529; sin correr pruebas ni mirar producción. El color del módulo (amarillo) es el de la tabla de dueños; no lo volví a medir.
+
+Qué gana: hay una sola lista de lo que abre una ciudad para un conductor (envíos, moto, carro, carga, motocarga y motocarro), igual a la barra de Driver sin Comida. Comida cuenta solo con un comercio con carta; Camiones y Ambulancia, solo para quien tiene ese vehículo. Quien no tiene nada que conectar deja de ver una invitación a conectarse que no puede cumplir y ve que su ciudad aún no abre. Abrir un servicio que no le da trabajo a ningún conductor ya no dispara el «abrimos en tu ciudad».
+
+Qué puede romper: avisarSiAbreLaCiudad deja de avisar al abrir mercado, farmacia, licores, agua, «más» o cualquier otro fuera de los seis. Empieza a avisar al abrir uno de los seis donde lo único abierto era una de esas tiendas. En producción el efecto de esto debería ser casi nulo, porque el código no declara las tiendas como atendidas ahí (inferido del código, no comprobado en la base). Comida, Ambulancia y Camiones siguen sin disparar este aviso, como antes; Comida tiene el suyo cuando abre el primer comercio con carta. No cambia precios, zonas ni direcciones, y no abre servicios. Riesgo que queda: el aviso mira la ciudad de la ficha del conductor y las tarjetas miran su ciudad real; si difieren, podrían salir el aviso y la barra juntos. Siguen como antes: el aviso de apertura llega a todos los conductores de la ciudad, les sirva o no su vehículo, y sale aunque el servicio quede programado para más tarde.
+
+¿Puede esperar a la 1.0?: No. Hoy a un conductor aprobado se le pide deslizar una barra que no existe y nadie le dice que su ciudad no ha abierto. El cambio es solo de servidor, no toca datos y se revierte con el commit. Riesgo alto del módulo: después firma Gerencia o Richard en un cambio aparte.
+
+## Después de la respuesta
+
+El riesgo que el dueño dejó anotado (aviso y tarjetas mirando ciudades distintas) quedó arreglado en el commit siguiente de esta rama, con su prueba en los dos sentidos.

@@ -1,6 +1,6 @@
 import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { revisarSubida } from '../revisarSubida';
-import { SERVICIOS_QUE_ABREN_LA_CIUDAD, avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { avisarSiAbreLaCiudad, otroServicioAbreLaCiudad } from '../ciudadSinAbrir';
 import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
 import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
@@ -2133,14 +2133,7 @@ export async function cambiarServicioEnZona(
     .bind(id, zona)
     .first();
   // C-CIUDAD-SIN-ABRIR: ¿ya había otro servicio que abre la ciudad para los conductores?
-  const otrosAbiertos = Boolean(
-    await db
-      .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id != ? AND servicio_id IN (SELECT value FROM json_each(?)) LIMIT 1",
-      )
-      .bind(zona, id, JSON.stringify(SERVICIOS_QUE_ABREN_LA_CIUDAD))
-      .first(),
-  );
+  const otrosAbiertos = await otroServicioAbreLaCiudad(db, zona, id);
   await conRestricciones(
     db
       .prepare(

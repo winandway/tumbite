@@ -30,24 +30,49 @@ export const SERVICIOS_QUE_ABREN_LA_CIUDAD = [
   'motocarro',
 ] as const;
 
+/** Encendido en general y en la ciudad, y dentro de su horario (`s` = servicios, `sz` = servicios_zona). */
+const sqlAbiertoHoy = (s: string, sz: string) =>
+  `${s}.estado = 'disponible' AND ${sz}.estado = 'disponible'
+            AND (${sz}.activo_desde IS NULL OR ${sz}.activo_desde <= datetime('now'))
+            AND (${sz}.activo_hasta IS NULL OR ${sz}.activo_hasta > datetime('now'))`;
+
 /**
- * C-AVISO-SIN-SERVICIO: los servicios abiertos HOY en la ciudad del conductor `d` (fila de
- * `repartidores`), separados por coma. Es la misma regla con que se dibujan sus tarjetas
+ * C-AVISO-SIN-SERVICIO: los servicios abiertos HOY en la ciudad `zona` para la cuenta `usuario` (dos
+ * expresiones SQL), separados por coma. Es la misma regla con que se dibujan sus tarjetas
  * (`estadoSinTarifa`): servicio construido, encendido en general y en su ciudad, dentro de su horario, o
- * encendido solo para cuentas de prueba.
+ * encendido solo para cuentas de prueba (el revisor de una tienda no lo es: `esCuentaPrueba`). La ciudad
+ * tiene que ser la de sus tarjetas (`ZONA_CONDUCTOR_SQL`), nunca la de la ficha a secas.
  */
-export const sqlServiciosAbiertosDe = (d: string) =>
+export const sqlServiciosAbiertosDe = (zona: string, usuario: string) =>
   `(SELECT group_concat(s_ab.id) FROM servicios s_ab
       JOIN servicios_implementados si_ab ON si_ab.servicio_id = s_ab.id
-      LEFT JOIN servicios_zona sz_ab ON sz_ab.zona_id = ${d}.zona_id AND sz_ab.servicio_id = s_ab.id
-     WHERE (s_ab.estado = 'disponible' AND sz_ab.estado = 'disponible'
-            AND (sz_ab.activo_desde IS NULL OR sz_ab.activo_desde <= datetime('now'))
-            AND (sz_ab.activo_hasta IS NULL OR sz_ab.activo_hasta > datetime('now')))
+      LEFT JOIN servicios_zona sz_ab ON sz_ab.zona_id = ${zona} AND sz_ab.servicio_id = s_ab.id
+     WHERE (${sqlAbiertoHoy('s_ab', 'sz_ab')})
         OR (s_ab.estado != 'suspendido' AND COALESCE(sz_ab.estado, '') != 'suspendido'
             AND EXISTS (SELECT 1 FROM servicios_prueba sp_ab
-                         WHERE sp_ab.servicio_id = s_ab.id AND sp_ab.zona_id = ${d}.zona_id)
+                         WHERE sp_ab.servicio_id = s_ab.id AND sp_ab.zona_id = ${zona})
             AND EXISTS (SELECT 1 FROM usuarios u_ab
-                         WHERE u_ab.id = ${d}.usuario_id AND u_ab.es_prueba = 1)))`;
+                         WHERE u_ab.id = ${usuario} AND u_ab.es_prueba = 1
+                           AND NOT EXISTS (SELECT 1 FROM revisores rv_ab
+                                            WHERE lower(rv_ab.correo) = lower(u_ab.correo)))))`;
+
+/**
+ * C-AVISO-SIN-SERVICIO: ¿ya funciona en esa ciudad OTRO servicio que la abre para los conductores? El
+ * apagado en general o fuera de su horario no cuenta: con él la gente sigue en espera, y al abrir este
+ * hay que avisarle.
+ */
+export async function otroServicioAbreLaCiudad(db: D1Database, zonaId: string, servicioId: string) {
+  return Boolean(
+    await db
+      .prepare(
+        `SELECT 1 AS si FROM servicios_zona sz JOIN servicios s ON s.id = sz.servicio_id
+          WHERE sz.zona_id = ? AND sz.servicio_id != ?
+            AND sz.servicio_id IN (SELECT value FROM json_each(?)) AND ${sqlAbiertoHoy('s', 'sz')} LIMIT 1`,
+      )
+      .bind(zonaId, servicioId, JSON.stringify(SERVICIOS_QUE_ABREN_LA_CIUDAD))
+      .first(),
+  );
+}
 
 /**
  * C-AVISO-SIN-SERVICIO: ¿no tiene nada que conectar en su ciudad? Si su panel tiene una tarjeta, esto es
@@ -71,7 +96,7 @@ export const TOPE_AVISOS_APERTURA = 500;
 
 /**
  * Se llama al cambiar un servicio en una zona. Avisa solo cuando ESTE cambio abre la ciudad para los
- * conductores: antes no había nada abierto fuera de Comida y ahora se abre un servicio que no es Comida.
+ * conductores: no funcionaba ahí ninguno de `SERVICIOS_QUE_ABREN_LA_CIUDAD` y ahora se abre uno.
  */
 export async function avisarSiAbreLaCiudad(
   env: Env,

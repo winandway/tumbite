@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SERVICIOS_QUE_ABREN_LA_CIUDAD } from '../ciudadSinAbrir';
+import { SERVICIOS_QUE_ABREN_LA_CIUDAD, otroServicioAbreLaCiudad } from '../ciudadSinAbrir';
 import { darCarta, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { veredictoTrabajo } from '../puedeTrabajar';
-import { SERVICIOS_AL_MOMENTO } from './servicios';
+import { SERVICIOS_AL_MOMENTO, olvidarCatalogos } from './servicios';
 
 /**
  * C-AVISO-SIN-SERVICIO (27 dic 2026, encargo de Gerencia: un conductor aprobado que se conecta donde su
@@ -75,6 +75,9 @@ async function escenario(ciudad: Ciudad, servicio: 'moto' | 'carro' = 'moto') {
   const pedir = async (ruta: string) => (await m.llamar('GET', ruta, undefined, cond.token)).datos;
   /** Lo que ve en su inicio: ¿sale el aviso?, ¿qué tarjetas hay?, ¿se dibuja la barra? */
   const inicio = async () => {
+    // Los servicios de cada ciudad se recuerdan un minuto; aquí cambian por debajo entre dos miradas (el
+    // panel del equipo olvida esa memoria al guardar).
+    olvidarCatalogos();
     const f = (await pedir('/datos/conductor/que-te-falta')) as {
       enEspera: boolean;
       recibeViajes: boolean;
@@ -204,6 +207,60 @@ describe('C-AVISO-SIN-SERVICIO', () => {
       GUACARA.id,
     );
     expect(await e.inicio()).toMatchObject({ aviso: true, barra: false });
+  });
+
+  it('con la ficha en la ciudad de fábrica y su cuenta en otra, el aviso mira la misma ciudad que sus tarjetas', async () => {
+    const MIAMI = { id: 'US-FL-MIAMI', nombre: 'Miami', pais: 'US', lat: 25.7617, lng: -80.1918 };
+    const e = await escenario(GUACARA);
+    await e.q(
+      'UPDATE repartidores SET zona_id = ?, ciudad_elegida_en = NULL, lat = ?, lng = ? WHERE usuario_id = ?',
+      MIAMI.id,
+      GUACARA.lat,
+      GUACARA.lng,
+      e.cond.id,
+    );
+    // Su ciudad (Guacara) abierta y Miami cerrada: tiene su barra, nunca el aviso encima.
+    await e.abrir(MIAMI);
+    await e.abrir(GUACARA, 'moto');
+    expect(await e.inicio()).toMatchObject({ aviso: false, barra: true });
+    // Al revés: Miami abierta no le sirve de nada, en su ciudad no hay nada que conectar.
+    await e.abrir(GUACARA);
+    await e.abrir(MIAMI, 'moto');
+    expect(await e.inicio()).toMatchObject({ aviso: true, barra: false });
+  });
+
+  it('un servicio abierto solo para pruebas no le cuenta al revisor de la tienda, igual que en sus tarjetas', async () => {
+    const e = await escenario(NOVI, 'carro');
+    await e.abrir(NOVI, 'comida');
+    await e.q("INSERT INTO servicios_prueba (servicio_id, zona_id) VALUES ('carro', ?)", NOVI.id);
+    await e.q('UPDATE usuarios SET es_prueba = 1 WHERE id = ?', e.cond.id);
+    expect((await e.inicio()).aviso).toBe(false);
+    await e.q(
+      "INSERT INTO revisores (correo, rol) SELECT correo, 'repartidor' FROM usuarios WHERE id = ?",
+      e.cond.id,
+    );
+    expect(await e.inicio()).toMatchObject({ aviso: true, barra: false });
+  });
+
+  it('al abrir Moto se avisa aunque la ciudad tenga otro servicio que ya no funciona (horario vencido o apagado en general)', async () => {
+    for (const caso of ['vencido', 'apagado', 'abierto'] as const) {
+      const e = await escenario(GUACARA);
+      await e.abrir(GUACARA, 'envios', 'moto');
+      await e.q(
+        "UPDATE servicios_zona SET estado = 'proximamente' WHERE zona_id = ? AND servicio_id = 'moto'",
+        GUACARA.id,
+      );
+      if (caso === 'vencido')
+        await e.q(
+          "UPDATE servicios_zona SET activo_hasta = datetime('now', '-1 day') WHERE zona_id = ? AND servicio_id = 'envios'",
+          GUACARA.id,
+        );
+      if (caso === 'apagado')
+        await e.q("UPDATE servicios SET estado = 'proximamente' WHERE id = 'envios'");
+      expect(await otroServicioAbreLaCiudad(e.m.DB, GUACARA.id, 'moto'), caso).toBe(
+        caso === 'abierto',
+      );
+    }
   });
 
   it('un comercio sin carta no cuenta como trabajo de Comida en la regla de «puede trabajar»', async () => {

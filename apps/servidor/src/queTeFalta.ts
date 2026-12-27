@@ -3,7 +3,7 @@ import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { sinNadaQueConectar, sqlServiciosAbiertosDe } from './ciudadSinAbrir';
-import { ZONA_REAL_SQL } from './cuentaPais';
+import { ZONA_CONDUCTOR_SQL, ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { empezarPlazo, fotoVehiculoDe, graciaDe } from './plazoPapeles';
@@ -148,7 +148,6 @@ export async function queTeFalta(
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
              EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto,
-             ${sqlServiciosAbiertosDe('d')} AS abiertos_hoy,
              (SELECT group_concat(sz.servicio_id) FROM servicios_zona sz
                WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abiertos
              FROM repartidores d LEFT JOIN zonas z ON z.id = d.zona_id
@@ -173,7 +172,8 @@ export async function queTeFalta(
       db
         .prepare(
           `SELECT ${ZONA_REAL_SQL} IS NULL AND u.lugar_pais IS NOT NULL AS en_espera,
-                  ${ZONA_REAL_SQL} IS NOT NULL AS con_ciudad
+                  ${ZONA_REAL_SQL} IS NOT NULL AS con_ciudad,
+                  ${sqlServiciosAbiertosDe(ZONA_CONDUCTOR_SQL, 'u.id')} AS abiertos_hoy
              FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
         )
         .bind(id),
@@ -207,7 +207,6 @@ export async function queTeFalta(
         encendido: number;
         habilitado: number;
         abierto: number;
-        abiertos_hoy: string | null;
         abiertos: string | null;
       }
     | undefined;
@@ -220,6 +219,9 @@ export async function queTeFalta(
   // Sin ciudad real (la de fábrica de la ficha), de su ciudad no se dice nada todavía.
   const conCiudad =
     Number((filas[3]?.results.at(0) as { con_ciudad: number } | undefined)?.con_ciudad) === 1;
+  // C-AVISO-SIN-SERVICIO: de la misma ciudad que sus tarjetas (la real), no la de la ficha a secas.
+  const abiertosHoy = (filas[3]?.results.at(0) as { abiertos_hoy: string | null } | undefined)
+    ?.abiertos_hoy;
   const gerente = Number((filas[4]?.results.at(0) as { g: number } | undefined)?.g) === 1;
   // En espera, su país es el de donde vive (el de su fila sería el de la ciudad por defecto).
   const pais = (enEspera ? g.pais : f?.pais) ?? g.pais ?? 'US';
@@ -337,7 +339,7 @@ export async function queTeFalta(
     Boolean(f?.zona) &&
     conCiudad &&
     sinNadaQueConectar({
-      abiertos: new Set((f?.abiertos_hoy ?? '').split(',').filter(Boolean)),
+      abiertos: new Set((abiertosHoy ?? '').split(',').filter(Boolean)),
       hayCarta: Number(f?.restaurantes) === 1,
       carrocerias: vehiculos.map((v) => v.carroceria),
     });
