@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:00 UTC; pasada por Gerencia)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que Camila compruebe en la base lo que dice de una ciudad y sus servicios antes de enviarlo, y que no repita sus respuestas viejas falsas?»
-Commit: ab500dce29fd5610aa8ef9718d98da72a34db89d
+Commit: 116aee061106f31c4822da7d097fba571cee275c
 
 ## Qué se cambia
 
@@ -31,7 +31,9 @@ Revertir este cambio por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Camila ya no dice que una ciudad abierta está cerrada ni repite sus frases viejas, y no manda a deslizar una barra donde la zona del conductor no tiene nada que conectar.
+Qué puede romper: reconoce formas de decirlo, así que alguna frase puede cambiar mal o escaparse. En la barra, una condición pegada a ella («cuando pagues la comisión, desliza…») sale junto con ella y esa persona no lee lo de su comisión; «desliza para ver cómo conectar tu banco» se cambia sin deber; «tocas «Conectarse» y ya» se escapa. Falta comprobarlo en producción.
+¿Puede esperar a la 1.0?: No. Hay conductores a quienes se les dijo que su ciudad no tenía servicio, o que deslizaran una barra que no tienen.
+
+Nota del revisor (27 dic 2026): Aprobado sobre 116aee061106f31c4822da7d097fba571cee275c. La cita cubre lo de las ciudades; la barra cabe al límite, porque la pregunta habla de la ciudad y sus servicios y no nombra la barra: conviene que Gerencia lo confirme.
