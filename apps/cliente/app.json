@@ -139,7 +139,7 @@
         {
           "android": {
             "enableMinifyInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": false,
             "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**\n-keep class com.facebook.** { *; }"
           }
         }

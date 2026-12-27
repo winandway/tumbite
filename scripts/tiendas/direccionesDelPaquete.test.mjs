@@ -3,6 +3,8 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  copyFileSync,
+  cpSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -29,7 +31,7 @@ const TIENDA = COMUN;
 const PRUEBAS = `${COMUN}righttps://staging.tumbite.com.android`;
 
 /** Un paquete falso con el código que se le pase y lo que las demás comprobaciones exigen. */
-function paquete(carpeta, nombre, codigo) {
+function paquete(carpeta, nombre, codigo, { sinSonido } = {}) {
   const d = mkdtempSync(join(carpeta, 'arma-'));
   const poner = (ruta, texto) => {
     mkdirSync(dirname(join(d, ruta)), { recursive: true });
@@ -42,6 +44,14 @@ function paquete(carpeta, nombre, codigo) {
     poner(`${base}assets/index.android.bundle`, codigo);
     poner(`${base}${base ? 'manifest/' : ''}AndroidManifest.xml`, 'AIzaEjemplo');
     poner('classes.dex', 'Lcom/facebook/appevents/AppEventsLogger;');
+    // C-SONIDOS-EN-EL-PAQUETE: con otro nombre, como los deja Android en el APK.
+    for (const app of APPS)
+      for (const wav of readdirSync(join(REPO, 'apps', app, 'assets/sonidos')))
+        if (wav !== sinSonido)
+          poner(
+            `${base}res/raw/x_${app}_${wav}`,
+            readFileSync(join(REPO, 'apps', app, 'assets/sonidos', wav)),
+          );
   }
   const salida = join(carpeta, nombre);
   if (nombre.endsWith('.tar.gz')) execFileSync('tar', ['-czf', salida, '-C', d, '.']);
@@ -50,15 +60,19 @@ function paquete(carpeta, nombre, codigo) {
 }
 
 /** Corre compilar.mjs entero; el «npx» falso anota su TMPDIR y entrega el paquete dado. */
-function compilar(app, perfil, codigo, { cambiarPerfil } = {}) {
+function compilar(app, perfil, codigo, { cambiarPerfil, sinSonido } = {}) {
   const t = mkdtempSync(join(tmpdir(), 'compilar-'));
   const tipo = perfil === 'production' ? 'aab' : 'apk';
-  const listo = paquete(t, `falso.${tipo}`, codigo);
+  const listo = paquete(t, `falso.${tipo}`, codigo, { sinSonido });
   mkdirSync(join(t, 'apps', app), { recursive: true });
   const eas = JSON.parse(readFileSync(join(REPO, 'apps', app, 'eas.json'), 'utf8'));
   if (cambiarPerfil)
     new Map(Object.entries(eas.build)).get(perfil).env.EXPO_PUBLIC_API_URL = cambiarPerfil;
   writeFileSync(join(t, 'apps', app, 'eas.json'), JSON.stringify(eas));
+  copyFileSync(join(REPO, 'apps', app, 'app.json'), join(t, 'apps', app, 'app.json'));
+  cpSync(join(REPO, 'apps', app, 'assets/sonidos'), join(t, 'apps', app, 'assets/sonidos'), {
+    recursive: true,
+  });
   mkdirSync(join(t, 'conf'));
   writeFileSync(join(t, 'conf', 'google-services.json'), '{}');
   writeFileSync(join(t, 'conf', 'google-maps-android-key'), `AIza${'EJEMPLO'.repeat(5)}`);
@@ -117,6 +131,16 @@ describe('C-PAQUETE-A-SU-SERVIDOR: compilar.mjs para si el paquete le habla a ot
       expect(existsSync(c.salida)).toBe(true);
     }
   });
+  it.each(APPS.map((a) => [a]))(
+    'C-SONIDOS-EN-EL-PAQUETE · %s: sin uno de sus sonidos se para y se aparta',
+    (app) => {
+      const c = compilar(app, 'production', TIENDA, { sinSonido: 'dinero.wav' });
+      expect(c.r.status, c.texto).toBe(1);
+      expect(c.texto).toContain('SIN estos sonidos: dinero.wav');
+      expect(existsSync(c.salida)).toBe(false);
+      expect(existsSync(`${c.salida}.SIN-SONIDOS`)).toBe(true);
+    },
+  );
   it('un perfil cruzado en eas.json ni siquiera se compila', () => {
     for (const [perfil, url] of [
       ['production', 'https://staging.tumbite.com'],
