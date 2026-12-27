@@ -492,9 +492,6 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
               EXISTS (SELECT 1 FROM viajes_directos vd WHERE vd.operacion_id = o.id AND vd.conductor_id = f.conductor_id) AS directo,
-              -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
-              CASE WHEN v.pasajero_nombre IS NOT NULL
-                   THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
@@ -710,8 +707,11 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // confianza (solo para él, por un minuto), si es un viaje fijo y si lleva a un menor.
         deConfianza: f.conductor_preferido_id === u.id,
         // C-CLIENTE-FIJO-ROTULO: solo en la exclusiva, el primer nombre de su cliente fijo.
+        // C-REFERENCIA-PRIVADA: si viaja un menor u otra persona, ese nombre también espera.
         clienteNombre:
-          f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
+          f.conductor_preferido_id === u.id && f.menor_nombre == null && f.pasajero_nombre == null
+            ? primerNombre(str(f.cliente_nombre)) || null
+            : null,
         // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
         directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
