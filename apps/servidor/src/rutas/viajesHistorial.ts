@@ -110,12 +110,17 @@ export function enManoLocalDe(f: {
   return t && f.refMonto != null ? { ...t, monto: Number(f.refMonto) } : null;
 }
 
-/** C-REFERENCIA-PRIVADA: ya no lleva ese viaje, así que no ve cómo entrar a la casa. */
+/** C-REFERENCIA-PRIVADA: cómo entrar a la casa no va en lo que ya terminó ni en un enlace. */
 const sinSuReferencia = <F extends { origen: string; destino: string }>(f: F): F => ({
   ...f,
   origen: sinReferencia(String(f.origen ?? '')),
   destino: sinReferencia(String(f.destino ?? '')),
 });
+
+/** Mientras lleva el viaje, el conductor sí necesita la referencia: su lista también lo incluye. */
+const LO_LLEVA = ['asignado', 'conductor_llego', 'en_curso'];
+const paraElConductor = <F extends { estado: string; origen: string; destino: string }>(f: F): F =>
+  LO_LLEVA.includes(f.estado) ? f : sinSuReferencia(f);
 
 const sinCodigo = (x: string) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
@@ -260,7 +265,7 @@ viajesHistorial.get('/conductor/viajes/historial', async (c) => {
       .bind(u.id)
       .all<{ viajeId: string; detalle: string; creadoEn: string }>(),
   ]);
-  return c.json({ ...pagina(results.map(sinSuReferencia)), objetosOlvidados: perdidos });
+  return c.json({ ...pagina(results.map(paraElConductor)), objetosOlvidados: perdidos });
 });
 
 type FilaRecibo = FilaRegaloPasajero & {
@@ -342,8 +347,8 @@ export async function filaRecibo(
     )
     .bind(id, uid)
     .first<FilaRecibo>();
-  // C-REFERENCIA-PRIVADA: el recibo del conductor y el del enlace no llevan la referencia.
-  return f && quien !== 'cliente' ? sinSuReferencia(f) : f;
+  if (!f || quien === 'cliente') return f;
+  return quien === 'conductor' ? paraElConductor(f) : sinSuReferencia(f);
 }
 
 function desgloseDe(json: string | null): Record<string, number> {

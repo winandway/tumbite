@@ -35,7 +35,7 @@ async function escenario() {
 }
 type E = Awaited<ReturnType<typeof escenario>>;
 
-async function viajeTerminado(e: E) {
+async function viajeTerminado(e: E, alAceptar?: (id: string) => Promise<void>) {
   const cot = (
     await e.m.llamar(
       'POST',
@@ -54,6 +54,7 @@ async function viajeTerminado(e: E) {
   ).datos.viaje.id as string;
   await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token);
   expect(await e.cond.paso(id, 'aceptar')).toBe(200);
+  await alAceptar?.(id);
   expect(await e.cond.paso(id, 'llegue')).toBe(200);
   const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
     .viaje.pin;
@@ -112,6 +113,37 @@ describe('C-VIAJES-HISTORIAL: Mis viajes y el recibo', () => {
     expect(
       (await e.m.llamar('GET', `/datos/viajes/${v.id}/recibo`, undefined, otro.token)).estado,
     ).toBe(404);
+  });
+
+  it('C-REFERENCIA-PRIVADA: mientras lleva el viaje, su lista y su recibo sí traen la referencia', async () => {
+    const e = await escenario();
+    const verlo = async (id: string) => {
+      const lista = await e.m.llamar(
+        'GET',
+        '/datos/conductor/viajes/historial',
+        undefined,
+        e.cond.token,
+      );
+      const rec = await e.m.llamar(
+        'GET',
+        `/datos/conductor/viajes/${id}/recibo`,
+        undefined,
+        e.cond.token,
+      );
+      return [lista.datos.viajes[0].origen, rec.datos.recibo.origen];
+    };
+    const v = await viajeTerminado(e, async (id) => {
+      await e.m.DB.prepare(
+        "UPDATE viajes SET origen_direccion = 'Calle 5 · Ref.: portón negro' WHERE operacion_id = ?",
+      )
+        .bind(id)
+        .run();
+      expect(await verlo(id)).toEqual([
+        'Calle 5 · Ref.: portón negro',
+        'Calle 5 · Ref.: portón negro',
+      ]);
+    });
+    expect(await verlo(v.id)).toEqual(['Calle 5', 'Calle 5']);
   });
 
   it('la lista va por páginas de 20 con el cursor de la fecha', async () => {

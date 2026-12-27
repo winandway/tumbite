@@ -13,7 +13,7 @@ Commit: 2f950138052
 
 ## Por qué
 
-Antes de aceptar, cualquier conductor que recibía la oferta podía leer cómo entrar a una casa («portón negro», un código) y, en la oferta de viaje, el nombre de un menor o de otra persona. Se vio leyendo el código el 27 dic 2026. No se midió en producción cuántas ofertas llevan referencia: esa cuenta la hace Gerencia.
+«Populares» la ve cualquiera que busca una dirección en esa ciudad, y podía enseñar cómo entrar a una casa («portón negro», un código). Se vio leyendo el código el 27 dic 2026. En producción, ese día, no había ninguna en cinco ciudades revisadas.
 
 ## Riesgo y consecuencias
 
