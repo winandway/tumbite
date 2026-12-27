@@ -1,4 +1,5 @@
 import { contarEnTodas } from './topesGlobales';
+import { esOmitido, exigirAutorizado } from './destinosDePruebas';
 import { z } from 'zod';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -110,6 +111,7 @@ export type ResultadoEnlace =
   | 'sin_celular'
   | 'no_aplica'
   | 'repetido'
+  | 'omitido'
   | 'fallido';
 
 /** Manda la plantilla a UNA persona. Nunca lanza: dice qué pasó. */
@@ -181,7 +183,9 @@ export async function mandarEnlaceVerificar(
       .run();
     let wamid: string | null = null;
     let motivo = '';
+    let omitido = false;
     try {
+      await exigirAutorizado(env, 'numero', para);
       const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
         ? env.META_WHATSAPP_VERSION!
         : 'v25.0';
@@ -204,18 +208,19 @@ export async function mandarEnlaceVerificar(
       wamid = j?.messages?.[0]?.id ?? null;
       if (!wamid) motivo = `${j?.error?.code ?? res.status} ${j?.error?.message ?? 'sin id'}`;
     } catch (e) {
+      omitido = esOmitido(e);
       motivo = String(e instanceof Error ? e.message : e);
     }
     await db
       .prepare('UPDATE rezagados_mensajes SET estado = ?, referencia = ?, detalle = ? WHERE id = ?')
       .bind(
-        wamid ? 'enviado' : 'fallido',
+        wamid ? 'enviado' : omitido ? 'omitido' : 'fallido',
         wamid,
         motivo ? JSON.stringify({ motivo: motivo.slice(0, 200) }) : '',
         id,
       )
       .run();
-    return wamid ? 'enviado' : 'fallido';
+    return wamid ? 'enviado' : omitido ? 'omitido' : 'fallido';
   } catch (e) {
     console.error('verificar celular: el enlace no salió', String(e));
     return 'fallido';

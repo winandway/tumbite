@@ -1,5 +1,11 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
+
+- [ ] [para: revisor-calidad] `fase-pruebas-solo-avisa-autorizados-27dic`: el sitio de pruebas y las vistas previas solo avisan a destinos autorizados. Faltan la respuesta del dueño de avisos, el visto del revisor y la nube.
+- [ ] [para: guardia-produccion] Al publicarse en el sitio de pruebas: autorizar los teléfonos y números de quienes prueban; hasta entonces no reciben avisos, códigos ni llamadas.
+- [!] [para: desarrollador] El correo del sitio de pruebas todavía no se filtra: `correo.ts` es dependencia del módulo congelado «camila» y espera la respuesta de su dueño.
+
 ## 27 dic 2026 · C-CARGA-COMISION-UNA-REGLA, lo que queda (todos los países)
 
 - [ ] [para: desarrollador] Con el visto del dueño del despacho: que `operaciones.ts` use `servicioFinancieroViaje` en vez de su propia tabla (hoy dicen lo mismo y una prueba lo cuida).
