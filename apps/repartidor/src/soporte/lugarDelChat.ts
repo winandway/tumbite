@@ -150,6 +150,8 @@ class Lectura {
 
 /** Cuánto tiene que quedarse quieta la conversación después de moverse sola para contar lo que se ve. */
 const QUIETA_MS = 120;
+/** Cuántas veces se vuelve a colocar sin medidas nuevas (unos tres segundos), para no insistir sin fin. */
+const INTENTOS = 25;
 
 /** Lleva la cuenta de qué se ve en la conversación y la coloca. No conoce la pantalla: se la mueven por `mover`. */
 export class GuiaDelChat {
@@ -170,6 +172,10 @@ export class GuiaDelChat {
   // Las medidas llegan de a una: hasta que se queda quieta, unas son de antes y otras de ahora, y no se cuenta nada.
   private quieta = false;
   private vuelta = 0;
+  // Dónde tiene que quedar, hasta que el teléfono avise que quedó ahí. Android ejecuta la orden de deslizar antes de
+  // acomodar lo que se acaba de pintar: la recorta al alto viejo y, si no se movió, ni avisa.
+  private destino: number | null = null;
+  private intentos = 0;
 
   private readonly aviso: Lectura;
   private readonly linea: Lectura;
@@ -218,11 +224,13 @@ export class GuiaDelChat {
   }
   deslizo(desde: number) {
     this.desde = desde;
+    if (this.destino !== null && Math.abs(desde - this.destino) <= 1) this.destino = null;
     if (this.quieta) this.mirar();
   }
   soltar() {
     this.suelto = true;
     this.porVolver = false;
+    this.destino = null;
   }
   ir(ancla: Ancla) {
     this.ancla = ancla;
@@ -288,6 +296,8 @@ export class GuiaDelChat {
       if (vuelta !== this.vuelta) return;
       this.quieta = true;
       this.mirar();
+      // No llegó a su sitio: se coloca otra vez, hasta que llegue o la persona deslice.
+      if (this.destino !== null && this.intentos++ < INTENTOS) this.mandar(this.destino);
     });
   }
   /**
@@ -304,8 +314,13 @@ export class GuiaDelChat {
           ? ((this.ahora.conAviso ? this.lugares.get('aviso') : undefined) ?? linea)
           : this.lugares.get(this.ancla === 'extras' ? 'extras' : `m:${this.ahora.ultimo}`);
     if (y === undefined) return;
+    this.intentos = 0;
+    this.mandar(dondeParar({ vista: this.vista, contenido: this.contenido, y }));
+  }
+  private mandar(y: number) {
+    this.destino = Math.abs(y - this.desde) <= 1 ? null : y;
     this.esperarQuieta();
-    this.mover(dondeParar({ vista: this.vista, contenido: this.contenido, y }), false);
+    this.mover(y, false);
   }
   private mirar() {
     if (this.ahora.conAviso) this.aviso.mirar(this.desde, this.vista);

@@ -250,6 +250,19 @@ describe('qué hay que haber visto: renglones reales, hasta el corte del auditor
       }
   });
 
+  it('une el corte aunque Android lo parta: «tus» al final de un renglón y «mensajes» en el siguiente', () => {
+    // Con y sin el espacio que Android a veces se come al partir.
+    for (const partidos of [
+      ['Lo que recibe: ', 'tus ', 'mensajes ', 'y tus fotos.'],
+      ['Lo que recibe: tus', 'mensajes y', 'tus fotos.'],
+    ]) {
+      const l = partidos.map((texto, n) => ({ y: n * 27, alto: 27, texto }));
+      const hasta = renglonesHasta(l, CORTE_LINEA.es);
+      expect(hasta.at(-1)?.texto).toContain('mensajes');
+      expect(hasta).toHaveLength(partidos.findIndex((t) => t.includes('mensajes')) + 1);
+    }
+  });
+
   it('si el corte no aparece, se exige todo', () => {
     const l = renglones('uno dos tres cuatro', 6, 20);
     expect(renglonesHasta(l, 'otra cosa')).toHaveLength(l.length);
@@ -388,6 +401,105 @@ describe('la marca dice la verdad', () => {
     const p = abre(300, { idioma: 'es', ...NORMAL_360 }, false);
     p.pinta(HILO, 'b');
     expect(marca(p)).toBeNull();
+  });
+});
+
+describe('Android coloca antes de acomodar lo que se pintó', () => {
+  /**
+   * React Native ejecuta las órdenes de deslizar antes de acomodar las vistas del mismo lote: la conversación se queda
+   * donde le alcance con el alto VIEJO, y si no se movió ni siquiera avisa.
+   */
+  function android() {
+    let desde = 0;
+    let acomodado = 0;
+    let espera: (() => void) | undefined;
+    let ordenes = 0;
+    const VISTA = 200;
+    const guia = new GuiaDelChat(1.6, (hacer) => {
+      espera = hacer;
+    });
+    guia.conectar((y) => {
+      ordenes++;
+      const llega = Math.max(0, Math.min(y, acomodado - VISTA));
+      if (llega === desde) return;
+      desde = llega;
+      guia.deslizo(desde);
+    });
+    const LINEA = renglones(textosLineaIa('es').linea, 26, 27);
+    const alto = 660 + LINEA.length * 27;
+    const medidas = [
+      () => guia.midioVista(VISTA),
+      () => guia.midioContenido(alto),
+      () => guia.midioLugar('linea', 660, LINEA.length * 27),
+      () => guia.midioLugar('extras', 630, 30),
+      () => guia.midioRenglones('linea', LINEA, CORTE_LINEA.es),
+      () => guia.midioLugar('m:b', 370, 260),
+      () => guia.midioLugar('m:a', 70, 300),
+    ];
+    guia.mostrando({ conLinea: true, conAviso: false, ultimo: 'b' });
+    guia.ir('pie');
+    guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    return {
+      guia,
+      medidas,
+      desde: () => desde,
+      ordenes: () => ordenes,
+      acomoda: () => (acomodado = alto),
+      dedo(y: number) {
+        guia.soltar();
+        desde = y;
+        guia.deslizo(y);
+      },
+      pasa(veces: number) {
+        for (let n = 0; n < veces; n++) {
+          const hacer = espera;
+          espera = undefined;
+          hacer?.();
+        }
+      },
+      hayEspera: () => espera !== undefined,
+      marca: () => guia.marca('AVISO', 'LINEA'),
+    };
+  }
+
+  it('con las medidas en cualquier orden y lo pintado acomodándose tarde, la línea queda a la vista y sale la marca', () => {
+    for (let vuelta = 0; vuelta < 7; vuelta++) {
+      const p = android();
+      const orden = [...p.medidas.slice(vuelta), ...p.medidas.slice(0, vuelta)];
+      if (vuelta % 2) orden.reverse();
+      for (const medir of orden) medir();
+      p.pasa(2);
+      expect(p.marca()).toBeNull();
+      p.acomoda();
+      p.pasa(2);
+      expect(p.desde()).toBe(656);
+      expect(p.marca()).toBe('LINEA');
+      // Ya llegó: nadie sigue empujando.
+      const van = p.ordenes();
+      p.pasa(5);
+      expect(p.ordenes()).toBe(van);
+      expect(p.hayEspera()).toBe(false);
+    }
+  });
+
+  it('si la persona desliza antes de que llegue, no se la mueve', () => {
+    const p = android();
+    for (const medir of p.medidas) medir();
+    p.pasa(1);
+    p.acomoda();
+    p.dedo(120);
+    p.pasa(5);
+    expect(p.desde()).toBe(120);
+  });
+
+  it('si nunca puede llegar, deja de intentarlo; la medida siguiente lo vuelve a poner', () => {
+    const p = android();
+    for (const medir of p.medidas) medir();
+    p.pasa(100);
+    expect(p.hayEspera()).toBe(false);
+    p.acomoda();
+    p.medidas[1]?.();
+    expect(p.desde()).toBe(656);
   });
 });
 
