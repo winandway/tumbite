@@ -150,6 +150,17 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect((await viajes(m)).results[0]).toMatchObject({ rol: 'conductor', lat: ORIGEN.lat });
   });
 
+  it('Driver instalada manda el botón del viaje SIN cuerpo: el equipo se entera igual', async () => {
+    const { m, cond, id, alResponsable } = await conViaje();
+    const r = await m.crudo(`/datos/conductor/operaciones/${id}/emergencia`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${cond.token}` },
+    });
+    expect(r.status).toBe(200);
+    expect(alResponsable()).toHaveLength(1);
+    expect((await viajes(m)).results).toHaveLength(1);
+  });
+
   it('la app vieja del pasajero no dice la hora: «hora desconocida», y la del conductor al lado', async () => {
     const { m, cliente, cond, id, alResponsable } = await conViaje();
     await ubicar(m, cond.id, ORIGEN, '-3 minutes');
