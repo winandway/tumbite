@@ -1,5 +1,10 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 27 dic 2026 · Camiones: el conductor que sale de Venezuela se queda sin cargas y nadie se lo dice (Venezuela)
+
+- [ ] [para: desarrollador] Al conectarse o mandar su ubicación, el servidor pasa al conductor a la ciudad donde está (`rutas/operacion.ts`). Si esa ciudad es de otro país (cruzó la frontera o el teléfono dio un punto malo), deja de recibir cargas, también las dirigidas a su camión, y su camión no se ve. Driver no lo avisa: la entrada de Camiones desaparece, salvo que tenga un flete vivo o una carga abierta que ya le avisaron. Vuelve sola cuando su ubicación vuelve a caer en una ciudad con Camiones. Visto en una prueba en memoria, no en un caso real. Por decidir con el dueño del módulo: decírselo en Driver y si Camiones debe mirar su ciudad base (`zona_base_id`) y no la última ubicación. Al cliente que le avisa a ese camión tampoco se le dice que no le llegó: comprobarlo.
+- [ ] [para: desarrollador] Medir en un teléfono el reparto de una carga pública entre varios camiones: en el sitio de pruebas solo hay uno.
+
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
 - [ ] [para: desarrollador] C-PRUEBAS-SOLO-AUTORIZADOS, lo que no frenó (revisor y dueño de avisos, 27 dic 2026), solo sitio de pruebas: 1) endurecer `destinosDePruebasSalidas.test.ts`: se esquiva con la dirección en una variable o armada por partes, y le basta una consulta anterior de la misma función; 2) `avisosWeb.ts` cuenta como enviado un aviso de navegador omitido; 3) la llamada con número oculto omitida queda como «error» y responde 503; 4) `candidatoMensajes.ts`, `comercioContactos.ts`, `comercioSinCarta.ts` y `trabadasAuto.ts` anotan «fallo» en vez de «omitido»; 5) comprobar que `flex/avisosFlex.ts` no reintenta una llamada omitida; 6) comprobar que el sitio de pruebas no responde por otro dominio que `entornoDeHost` no conozca.
