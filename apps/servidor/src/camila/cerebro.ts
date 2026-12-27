@@ -1229,9 +1229,15 @@ export async function recibirMensaje(
     }
   }
   if (porWhatsapp && soloAudios(escrito)) {
+    // C-CAMILA-AUDIO-CON-CASO: si ya había contado un problema, queda su caso desde este primer audio, con lo
+    // que contó. La frase es la de siempre: no se le promete nada.
+    const venia = await deQueVenia(db, persona.id);
+    const de = { env, db, persona, idioma, ajustes, pregunta: venia.conto || escrito } as Contexto;
+    if (venia.problema) await abrirCaso(de, venia.conto, 'ayuda');
     // C-CAMILA-ESCUCHA: cada causa tiene su frase (no llegó, no se pudo abrir, no se oye, mucho ruido).
     const respuesta = await conCaso(
       formatoDeChat(await respuestaAudioSinEntender(db, persona.id, idioma)),
+      de,
     );
     if (!respuesta || (await yaLoDije(db, persona.id, respuesta, 60))) return callar('repetido');
     await sentenciaMensaje(db, {

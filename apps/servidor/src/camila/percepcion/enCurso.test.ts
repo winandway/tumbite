@@ -128,6 +128,23 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     expect(await s.de('persona')).toHaveLength(1);
   });
 
+  it('C-CAMILA-AUDIO-CON-CASO: lo retoma el reloj y no se entiende: un caso con lo que contó, una sola frase', async () => {
+    const s = await armar();
+    await s.apuntado(1);
+    await s.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) SELECT 'm-problema', id, 'whatsapp', 'persona', 'no me aparece mi vehículo en la aplicación', datetime('now', '-20 minutes') FROM camila_personas WHERE usuario_id = ?",
+    )
+      .bind(s.rep.id)
+      .run();
+    motor(() => dijo(''));
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(1);
+    expect(s.meta.salidas).toHaveLength(1);
+    const { results } = await s.m.DB.prepare('SELECT motivo, resumen FROM camila_casos').all();
+    expect(results).toMatchObject([
+      { motivo: 'ayuda', resumen: expect.stringContaining('no me aparece') },
+    ]);
+  });
+
   it('CORTE A MITAD: el reloj lo retoma y contesta; el trabajo viejo perdió la reserva y no manda nada', async () => {
     const s = await armar();
     const trabajos = s.aparte();
