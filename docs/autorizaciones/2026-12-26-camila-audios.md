@@ -20,6 +20,7 @@ Todos los países. Acompaña a `2026-12-26-web-audios.md`.
 - Arreglo de un fallo que le miente al usuario, en las reglas fijas del modelo (`REGLAS_DE_MEDIOS`): la marca de un audio, una foto, un video o un documento significa que ese archivo NO se pudo abrir, y Camila no contesta como si lo hubiera visto u oído; un comprobante en foto nunca confirma dinero. En producción había respuestas del tipo «gracias por la captura, lo que me muestras…» a fotos que nadie abrió.
 - Sin pantalla ni rutas nuevas del panel: las tres que había se sacaron de esta entrega por orden de Gerencia y quedan en otra rama. Se mide leyendo `camila_medios`.
 - Docs (`apps/panel/src/sitio/docs/guias.ts`, es y en): la guía de soporte de Driver ya no dice que por WhatsApp no escuchamos audios.
+- Ayuda interna del equipo (`ayudaInterna/guias.ts`, es y en): dos frases que decían que por WhatsApp no se escuchan audios. Lo señaló el dueño.
 - Candado C-CAMILA-ESCUCHA y ficha de REA `docs/investigaciones-rea/2026-12-26-camila-audios.md`.
 
 No entra aquí la lectura de fotos, de documentos ni de videos: no la cubre la cita. Vive en otra rama y espera su propia frase de Richard.
