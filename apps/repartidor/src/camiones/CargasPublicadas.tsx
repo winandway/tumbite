@@ -38,6 +38,7 @@ import {
   EnlaceSuave,
   type Fallo,
   LineaFallo,
+  LineaReferencia,
   TarjetaGanancia,
   falloDe,
   useTextos,
@@ -231,6 +232,7 @@ function TarjetaCarga({
             idioma={idioma}
             empezar={() => b.empezarDeNuevo()}
           />
+          <LineaReferencia referencia={c.referencia} idioma={idioma} />
           <Campo
             etiqueta={t.tuPrecio}
             tipo="monto"

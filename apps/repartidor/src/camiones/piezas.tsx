@@ -6,6 +6,8 @@ import {
   type PasoCamion,
   enIdioma,
   formatearMonto,
+  type PrecioReferencia,
+  textoPrecioReferencia,
 } from '@tumbite/compartido';
 import {
   BarraQueLate,
@@ -136,6 +138,21 @@ export function TarjetaGanancia({
       {conNota ? <Text style={LETRA.pequeno}>{t.comisionNota}</Text> : null}
     </View>
   );
+}
+
+/** C-CAMIONES-REFERENCIA: entre cuánto y cuánto suele costar esa ruta. Una guía: el precio lo pone él. */
+export function LineaReferencia({
+  referencia,
+  idioma,
+}: {
+  referencia: PrecioReferencia | null | undefined;
+  idioma: Idioma;
+}) {
+  return referencia ? (
+    <Text style={LETRA.secundario} testID="camiones-referencia">
+      {textoPrecioReferencia(referencia, 'conductor', idioma === 'en' ? 'en' : 'es')}
+    </Text>
+  ) : null;
 }
 
 /** Los datos de la carga, un renglón por dato, en la tarjeta de borde negro. */

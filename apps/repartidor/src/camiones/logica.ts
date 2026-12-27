@@ -8,6 +8,7 @@ import {
   PASOS_CAMION,
   type PasoCamion,
   type PermisoDeCamion,
+  type PrecioReferencia,
   TEXTO_PASO_CAMION,
   capacidadKgDeCamion,
   diasParaElViaje,
@@ -50,6 +51,8 @@ export type CargaParaMi = Mudanza & {
   cliente: string;
   paraMi: boolean;
   moneda: string;
+  /** C-CAMIONES-REFERENCIA: una guía por la ruta; vacío = no se dice nada. */
+  referencia?: PrecioReferencia | null;
   creadaEn: string;
   sinLeer: number;
   /** Para cuál de sus camiones es. */

@@ -22,7 +22,7 @@ export const CELULAR_CLIENTE = '+584125550101';
 export const CELULAR_CAMION = '+584245550102';
 
 export async function escena(
-  opciones: { sms?: boolean; correo?: boolean; llamadas?: boolean } = {},
+  opciones: { sms?: boolean; correo?: boolean; llamadas?: boolean; rutas?: boolean } = {},
 ) {
   const m = mundo(
     opciones.sms
@@ -41,7 +41,9 @@ export async function escena(
               LIVEKIT_API_KEY: 'llave',
               LIVEKIT_API_SECRET: 'x'.repeat(32),
             }
-          : {},
+          : opciones.rutas
+            ? { GOOGLE_ROUTES_KEY: 'llave-de-prueba' }
+            : {},
     { host: 'staging.tumbite.com' },
   );
   const admin = await m.cuenta('admin', 'Soporte Divoox');

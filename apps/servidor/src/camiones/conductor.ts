@@ -18,8 +18,10 @@ import {
   motivoDeFoto,
   formatearMonto,
   nombreDeCamion,
+  precioDeReferencia,
   primerNombre,
   repartoDeAcuerdo,
+  vehiculoDeCarroceria,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -29,6 +31,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
+import { comisionDeReferencia } from './referencia';
 import {
   agregarFoto,
   clavesDe,
@@ -431,6 +434,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     if (!abiertas.has(g.zona_id)) abiertas.set(g.zona_id, await abiertoEn(db, g.zona_id, u.id));
   const ahora = Date.now();
   const cargas = [];
+  const comisiones = new Map<string, number | null>();
   for (const g of results) {
     if (!abiertas.get(g.zona_id)) continue;
     const { hoy } = relojDe(g.zonaHoraria);
@@ -442,6 +446,26 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       camiones.find((v) => v.id === g.camion_id) ||
       camiones.find((v) => v.kg >= (g.peso_kg ?? 0)) ||
       camiones[0];
+    // C-CAMIONES-REFERENCIA: el mismo rango que ve el cliente. Al de la pickup no: no tenemos dato.
+    if (g.ruta_m && !comisiones.has(g.zona_id))
+      comisiones.set(
+        g.zona_id,
+        await comisionDeReferencia(db, cfg, { id: g.zona_id, pais: g.pais, moneda: g.moneda }),
+      );
+    const comisionPb = comisiones.get(g.zona_id) ?? null;
+    const referencia =
+      comisionPb === null || vehiculoDeCarroceria(suyo?.carroceria) === 'pickup'
+        ? null
+        : precioDeReferencia(
+            {
+              metros: g.ruta_m,
+              pesoKg: g.peso_kg,
+              carroceria: g.camion_id ? suyo?.carroceria : null,
+              comisionPb,
+              moneda: g.moneda,
+            },
+            cfg,
+          );
     cargas.push({
       id: g.id,
       queLleva: g.que_lleva,
@@ -458,6 +482,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       paraMi: g.camion_id !== null,
       camion: suyo ? { id: suyo.id, nombre: nombreDeCamion(suyo.carroceria, idioma) } : null,
       moneda: g.moneda,
+      referencia,
       creadaEn: g.creado_en,
       sinLeer: Number(g.sinLeer),
       // Lo que ya contestó, con su ganancia y la comisión de Divoox aparte.

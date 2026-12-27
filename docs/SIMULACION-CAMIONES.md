@@ -971,6 +971,27 @@ Lo decidió Richard el 26 de diciembre de 2026: «Sí, que lo diga». El pago si
 - **Con cinco:** la app le pide quitar uno. El ROTC no cuenta entre esos cinco.
 - **Quita uno o borra su cuenta:** se borra también el archivo.
 
+## I. El precio de referencia
+
+### 49. Publica su carga y ve entre cuánto y cuánto suele costar
+
+- **Nace apagado.** Sin encenderlo no se ve nada ni se consulta ninguna ruta.
+- **Encendido:** al publicar, en la pantalla de su carga lee una línea: «Precio de referencia para 100 km: entre … y …. El precio final lo acuerdan ustedes». Sigue ahí cuando le llegan los precios, para comparar.
+- **El conductor ve el mismo rango** donde pone su precio, con la comisión incluida, y debajo lo que de verdad le queda. Puede pedir más o menos: nada lo frena.
+- **La comisión va encima** (2 dólares por kilómetro son 2,30 con el 15 % y 2,20 con el 10 %), pero se cobra sobre el precio acordado: de 2,30 le quedan 1,955, no 2. Su tarjeta de ganancia lo dice.
+
+### 50. No se puede medir la ruta
+
+- **Sin los dos puntos en el mapa, sin camino por carretera, con el cupo del día gastado o con el mapa caído:** la carga se publica igual y no se dice nada. Nunca se muestra un número estimado en línea recta.
+- **Cambia la recogida o la entrega:** la ruta vieja se borra y se mide otra vez. Si la nueva no se puede medir, la línea desaparece.
+- **La publica otra vez con otro día:** usa la misma ruta, sin otra consulta.
+- **La ciudad no tiene comisión puesta:** no sale el rango; no se inventa un cero.
+
+### 51. Pickups
+
+- **Carga para una pickup, o un conductor que solo tiene pickup:** no ve ningún rango. No tenemos dato.
+- **Carga liviana para todos:** el cliente ve el rango desde la van. Una pickup puede contestar más barato, y es normal.
+
 ## Resumen de huecos por gravedad
 
 Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.

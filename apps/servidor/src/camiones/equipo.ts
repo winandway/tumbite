@@ -178,6 +178,12 @@ const CuerpoConfig = z
     taparCelular: z.boolean(),
     calificacionDiasCiega: z.number().int(),
     bannerInicio: z.boolean(),
+    precioReferencia: z.boolean(),
+    refVan: z.number().int(),
+    ref350: z.number().int(),
+    refCerrado: z.number().int(),
+    refRefrigerado: z.number().int(),
+    refMudanza: z.number().int(),
   })
   .partial()
   .strict();

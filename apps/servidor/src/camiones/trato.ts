@@ -58,6 +58,7 @@ export type FilaCarga = {
   guia: EstadoGuia | null;
   piso_recoger: number | null;
   piso_entregar: number | null;
+  ruta_m: number | null;
   vencida_avisada_en: string | null;
   reavisada_en: string | null;
   repetida_de: string | null;
@@ -241,7 +242,7 @@ export async function escribirEnHilo(
 }
 
 /** Carga, como servicio financiero, cobra como Carro (vehículo de cuatro ruedas): C-CARGA. */
-const SERVICIO_FINANCIERO = 'car' as const;
+export const SERVICIO_FINANCIERO = 'car' as const;
 
 /**
  * La comisión que Divoox le cobraría HOY a ese conductor por ese precio en esa ciudad: la de la ciudad o,

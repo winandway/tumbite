@@ -30,6 +30,7 @@ import {
   ElegirCamion,
   type Fallo,
   LineaFallo,
+  LineaReferencia,
   TarjetaGanancia,
   falloDe,
   useTextos,
@@ -252,6 +253,7 @@ function CargaDeLaHoja({
             idioma={idioma}
             empezar={() => r.b.empezarDeNuevo()}
           />
+          <LineaReferencia referencia={c.referencia} idioma={idioma} />
           <Campo
             etiqueta={t.cuantoCobrarias}
             tipo="monto"

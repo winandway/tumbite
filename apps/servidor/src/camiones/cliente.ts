@@ -15,6 +15,7 @@ import {
   estadoDeCiudad,
   formatearMonto,
   nombreDeCamion,
+  precioDeReferencia,
   primerNombre,
   pagoQueToca,
   partesDePago,
@@ -90,6 +91,7 @@ import {
   leerHilo,
   mudanzaDe,
 } from './trato';
+import { comisionDeReferencia, medirRuta } from './referencia';
 import { CuerpoProblema, contarProblema } from './problemas';
 
 /**
@@ -354,8 +356,10 @@ async function publicarCarga(
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
          entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
-         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20
+         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, ruta_m)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20,
+              -- Publicada otra vez es la misma ruta: no se vuelve a preguntar.
+              (SELECT x.ruta_m FROM camiones_cargas x WHERE x.id = ?15)
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
                 WHERE x.repetida_de = ?15 AND x.dia = ?12 AND x.estado = 'abierta')`,
     )
@@ -383,6 +387,7 @@ async function publicarCarga(
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
+  await medirRuta(env, db, cfg, zona, id);
   // La carga ya quedó publicada: los avisos no la frenan (y si fallan, no se dice que no hay camiones).
   const salio = await avisarCarga(env, db, cfg, zona, {
     id,
@@ -572,6 +577,10 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
     cfg,
   );
   const esperando = carga.estado === 'abierta' && !acuerdo;
+  const comisionPb =
+    zona && g.ruta_m && carga.estado === 'abierta'
+      ? await comisionDeReferencia(db, cfg, zona)
+      : null;
   const alcance = zona
     ? await alcanceDe(
         db,
@@ -596,6 +605,20 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
   return c.json({
     carga,
     ...alcance,
+    // C-CAMIONES-REFERENCIA: una guía por su ruta; null = no se dice nada.
+    referencia:
+      zona && comisionPb !== null
+        ? precioDeReferencia(
+            {
+              metros: g.ruta_m,
+              pesoKg: g.peso_kg,
+              carroceria: avisado?.camion.carroceria,
+              comisionPb,
+              moneda: zona.moneda,
+            },
+            cfg,
+          )
+        : null,
     respuestas,
     avisado: avisado ? { conductorId: avisado.conductorId, camion: avisado.camion } : null,
     // Le avisó a un camión y todavía no contesta: el nombre del camión, sin datos del conductor.
@@ -825,6 +848,9 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
                   entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
                   quien_carga = ?, piso_recoger = ?, piso_entregar = ?,
+                  -- Si cambió un lugar, la ruta es otra.
+                  ruta_m = CASE WHEN recoger_lat IS ? AND recoger_lng IS ? AND entregar_lat IS ?
+                                 AND entregar_lng IS ? THEN ruta_m END,
                   -- Si cambió la ciudad de recogida, los de fuera son otros.
                   avisados_fuera = CASE WHEN zona_id = ? THEN avisados_fuera ELSE
                     (SELECT COUNT(*) FROM camiones_avisos s JOIN repartidores d ON d.usuario_id = s.conductor_id
@@ -847,6 +873,10 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
           d.quienCarga ?? null,
           d.pisoRecoger ?? null,
           d.pisoEntregar ?? null,
+          va.recogida?.lat ?? null,
+          va.recogida?.lng ?? null,
+          d.entregarLat ?? null,
+          d.entregarLng ?? null,
           zona.id,
           zona.id,
           g.id,
@@ -867,6 +897,7 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
         .bind(g.id, zona.moneda),
     ]);
     if (Number(r?.meta.changes ?? 0) === 0) throw yaNoEstaAbierta(await cargaPorId(db, g.id));
+    await medirRuta(c.env, db, cfg, zona, g.id);
     for (const conductorId of await queContestaron(db, g.id, u.id))
       await avisarA(
         c.env,

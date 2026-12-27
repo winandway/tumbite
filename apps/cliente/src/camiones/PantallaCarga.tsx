@@ -8,10 +8,12 @@ import {
   type CargaPublicada,
   type CiudadConCamiones,
   ErrorApi,
+  type PrecioReferencia,
   type RespuestaDeCamion,
   formatearMonto,
   nombreDeTipoDeCarga,
   textoMudanza,
+  textoPrecioReferencia,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -45,6 +47,8 @@ type Detalle = {
   sinCamiones?: boolean;
   ciudadesCercanas?: CiudadConCamiones[];
   respuestas: RespuestaDeCamion[];
+  /** C-CAMIONES-REFERENCIA: una guía por su ruta. */
+  referencia?: PrecioReferencia | null;
   avisado: { conductorId: string; camion: CamionPublico } | null;
   /** El camión al que le avisó y todavía no contesta. */
   sinContestar?: string[];
@@ -421,6 +425,12 @@ export function PantallaCarga() {
               ]}
             />
           )}
+          {/* C-CAMIONES-REFERENCIA: una guía para comparar los precios que le contesten. */}
+          {d.referencia ? (
+            <Text style={LETRA.secundario} testID="camiones-referencia">
+              {textoPrecioReferencia(d.referencia, 'cliente', idioma === 'en' ? 'en' : 'es')}
+            </Text>
+          ) : null}
 
           {respuestas.map((r) => (
             <View key={r.conductorId} testID={`camiones-respuesta-${r.conductorId}`}>

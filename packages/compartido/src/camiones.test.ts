@@ -20,6 +20,8 @@ import {
   repartoDeAcuerdo,
   textoMudanza,
   volumenDeCamion,
+  precioDeReferencia,
+  textoPrecioReferencia,
 } from './camiones';
 
 /** C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela. Las reglas que comparten servidor y apps. */
@@ -100,6 +102,12 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
         'smsPorCiudadDia',
         'smsPorClienteDia',
         'taparCelular',
+        'precioReferencia',
+        'refVan',
+        'ref350',
+        'refCerrado',
+        'refRefrigerado',
+        'refMudanza',
       ].sort(),
     );
   });
@@ -213,5 +221,40 @@ describe('C-CAMIONES-MUDANZA · quién carga, en qué piso y los metros cúbicos
     expect(volumenDeCamion(27, 'en')).toBe('953 cu ft');
     expect(volumenDeCamion(0, 'es')).toBe('');
     expect(volumenDeCamion(null, 'es')).toBe('');
+  });
+});
+
+describe('C-CAMIONES-REFERENCIA', () => {
+  const cfg = CONFIG_CAMIONES_FABRICA;
+  const a = { metros: 120_400, comisionPb: 1500, moneda: 'USD' };
+
+  it('nace apagado y la pickup no tiene monto', () => {
+    expect(cfg.precioReferencia).toBe(false);
+    expect(precioDeReferencia({ ...a, carroceria: 'pickup' }, cfg)).toBeNull();
+    expect(precioDeReferencia({ ...a, carroceria: 'pickup_doble' }, cfg)).toBeNull();
+  });
+
+  it('solo cuentan los camiones que pueden con el peso', () => {
+    expect(precioDeReferencia(a, cfg)).toEqual({
+      km: 120,
+      desde: 27_600,
+      hasta: 41_400,
+      moneda: 'USD',
+    });
+    expect(precioDeReferencia({ ...a, pesoKg: 2_000 }, cfg)?.desde).toBe(31_100);
+    expect(precioDeReferencia({ ...a, pesoKg: 50_000 }, cfg)).toBeNull();
+    expect(precioDeReferencia({ ...a, metros: null }, cfg)).toBeNull();
+  });
+
+  it('dice que es una guía, y al cliente no le habla de comisión', () => {
+    const r = precioDeReferencia(a, cfg);
+    if (!r) throw new Error('falta el rango');
+    const cliente = textoPrecioReferencia(r, 'cliente', 'es');
+    expect(cliente).toContain('Precio de referencia para 120 km: entre ');
+    expect(cliente).toContain('El precio final lo acuerdan ustedes.');
+    expect(textoPrecioReferencia(r, 'conductor', 'es')).toContain('El precio lo pones tú.');
+    expect(textoPrecioReferencia(r, 'conductor', 'en')).toContain('for 75 mi');
+    for (const idioma of ['es', 'en'] as const)
+      expect(textoPrecioReferencia(r, 'cliente', idioma)).not.toMatch(/comisi|commission/i);
   });
 });

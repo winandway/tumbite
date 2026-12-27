@@ -6029,6 +6029,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "piso_entregar",
     "tipo_carga",
     "guia",
+    "ruta_m",
     "vencida_avisada_en",
     "reavisada_en",
     "repetida_de",

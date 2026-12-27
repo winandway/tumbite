@@ -55,6 +55,8 @@ const T = {
         'Mensaje de texto cuando un cliente le avisa a un camión desconectado (publicar una carga nunca manda)',
       taparCelular: 'Tapar el celular escrito antes del acuerdo (apagado: solo se avisa)',
       avisarDestino: 'Avisar también a los camiones de la ciudad de destino',
+      precioReferencia:
+        'Precio de referencia por kilómetro (una guía que ven el cliente y el conductor; no bloquea ningún precio)',
     },
     topes: {
       diasAbierta: 'Días que una carga queda abierta',
@@ -68,6 +70,13 @@ const T = {
       silencioDesde: 'Sin mensajes de texto desde las (hora)',
       silencioHasta: 'Sin mensajes de texto hasta las (hora)',
       calificacionDiasCiega: 'Días para publicar una calificación sin la del otro',
+      refVan: 'Referencia: centavos de dólar por kilómetro, van (sin la comisión)',
+      ref350: 'Referencia: centavos de dólar por kilómetro, camión 350 (sin la comisión)',
+      refCerrado: 'Referencia: centavos de dólar por kilómetro, camión cava (sin la comisión)',
+      refRefrigerado:
+        'Referencia: centavos de dólar por kilómetro, camión refrigerado (sin la comisión)',
+      refMudanza:
+        'Referencia: centavos de dólar por kilómetro, camión de mudanza (sin la comisión)',
     },
     acuerdos: 'Acuerdos',
     sinAcuerdos: 'Todavía no hay acuerdos.',
@@ -151,6 +160,8 @@ const T = {
         'Text message when a customer contacts one offline truck (posting a load never sends any)',
       taparCelular: 'Hide a phone number written before the deal (off: notice only)',
       avisarDestino: 'Also notify trucks based in the destination city',
+      precioReferencia:
+        'Reference price per kilometer (a guide the customer and the driver see; it never blocks a price)',
     },
     topes: {
       diasAbierta: 'Days a load stays open',
@@ -164,6 +175,11 @@ const T = {
       silencioDesde: 'No text messages from (hour)',
       silencioHasta: 'No text messages until (hour)',
       calificacionDiasCiega: 'Days to publish a rating without the other one',
+      refVan: 'Reference: US cents per kilometer, van (before commission)',
+      ref350: 'Reference: US cents per kilometer, stake truck (before commission)',
+      refCerrado: 'Reference: US cents per kilometer, box truck (before commission)',
+      refRefrigerado: 'Reference: US cents per kilometer, refrigerated truck (before commission)',
+      refMudanza: 'Reference: US cents per kilometer, moving truck (before commission)',
     },
     acuerdos: 'Deals',
     sinAcuerdos: 'There are no deals yet.',
@@ -273,7 +289,13 @@ type Respuesta = {
   totales: Totales | null;
 };
 
-const INTERRUPTORES = ['bannerInicio', 'smsActivo', 'taparCelular', 'avisarDestino'] as const;
+const INTERRUPTORES = [
+  'bannerInicio',
+  'smsActivo',
+  'taparCelular',
+  'avisarDestino',
+  'precioReferencia',
+] as const;
 const TOPES = [
   'diasAbierta',
   'cargasPorClienteDia',
@@ -286,6 +308,11 @@ const TOPES = [
   'silencioDesde',
   'silencioHasta',
   'calificacionDiasCiega',
+  'refVan',
+  'ref350',
+  'refCerrado',
+  'refRefrigerado',
+  'refMudanza',
 ] as const;
 const TOTALES = ['cargas7', 'respuestas7', 'acuerdos7', 'avisosCelular7', 'smsHoy'] as const;
 

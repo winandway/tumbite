@@ -163,10 +163,14 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     const sms = (await screen.findByTestId('camiones-smsActivo')) as HTMLInputElement;
     expect(sms.checked).toBe(false);
     expect((screen.getByTestId('camiones-taparCelular') as HTMLInputElement).checked).toBe(false);
-    // Solo los interruptores que hacen algo: nada de compartir el celular ni de rango de precios.
+    // C-CAMIONES-REFERENCIA nace apagado: se enciende con el sí de Gerencia a los montos.
+    expect((screen.getByTestId('camiones-precioReferencia') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    // Solo los interruptores que hacen algo: nada de compartir el celular.
     const ajustes = within(screen.getByTestId('camiones-ajustes'));
-    expect(ajustes.getAllByRole('checkbox')).toHaveLength(4);
-    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(11);
+    expect(ajustes.getAllByRole('checkbox')).toHaveLength(5);
+    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(16);
     expect((screen.getByTestId('camiones-bannerInicio') as HTMLInputElement).checked).toBe(true);
     const guardar = screen.getByRole('button', { name: 'Guardar los cambios de Camiones' });
     expect((guardar as HTMLButtonElement).disabled).toBe(true);

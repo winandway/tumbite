@@ -81,6 +81,18 @@ export interface ConfigCamiones {
   calificacionDiasCiega: number;
   /** Interruptor: el banner «Contrata camiones» del carrusel del inicio (sale solo donde hay Camiones). */
   bannerInicio: boolean;
+  /** Interruptor: el rango de precio de referencia por la ruta (C-CAMIONES-REFERENCIA). Nace apagado. */
+  precioReferencia: boolean;
+  /**
+   * Centavos de dólar por kilómetro de cada tipo de camión, SIN la comisión de Divoox (se suma al
+   * mostrar). De 2 a 3 dólares lo dijo Richard; el reparto entre tipos es una propuesta, no un dato
+   * medido. La pickup no está: no hay dato.
+   */
+  refVan: number;
+  ref350: number;
+  refCerrado: number;
+  refRefrigerado: number;
+  refMudanza: number;
 }
 
 export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
@@ -99,6 +111,12 @@ export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
   taparCelular: false,
   calificacionDiasCiega: 14,
   bannerInicio: true,
+  precioReferencia: false,
+  refVan: 200,
+  ref350: 225,
+  refCerrado: 250,
+  refRefrigerado: 275,
+  refMudanza: 300,
 };
 
 const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
@@ -113,12 +131,18 @@ const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
   ['cambiosDePrecio', 0, 20],
   ['radioCercaKm', 0, 500],
   ['calificacionDiasCiega', 1, 60],
+  ['refVan', 1, 2000],
+  ['ref350', 1, 2000],
+  ['refCerrado', 1, 2000],
+  ['refRefrigerado', 1, 2000],
+  ['refMudanza', 1, 2000],
 ];
 const INTERRUPTORES: ReadonlyArray<keyof ConfigCamiones> = [
   'smsActivo',
   'avisarDestino',
   'taparCelular',
   'bannerInicio',
+  'precioReferencia',
 ];
 
 /** La configuración guardada, con la de fábrica en lo que falte y cada número dentro de su rango. */
@@ -181,6 +205,80 @@ export function capacidadKgDeCamion(
   const v = vehiculoDeCarroceria(carroceria);
   // eslint-disable-next-line security/detect-object-injection -- `v` es de tipo cerrado
   return v ? CAPACIDAD_KG[v] : 0;
+}
+
+/** El precio de referencia de una ruta, en centavos y con la comisión adentro. Es una guía, no un tope. */
+export interface PrecioReferencia {
+  km: number;
+  desde: number;
+  hasta: number;
+  moneda: string;
+}
+
+/**
+ * C-CAMIONES-REFERENCIA — Venezuela. Del camión más barato al más caro de los que pueden con ese peso
+ * (o solo el suyo, si la carga es para uno). `null` = no se dice nada: no hay ruta, o es una pickup,
+ * de la que no tenemos dato.
+ */
+export function precioDeReferencia(
+  a: {
+    metros: number | null | undefined;
+    pesoKg?: number | null;
+    /** La carrocería, si la carga es para un solo camión. */
+    carroceria?: string | null;
+    /** La comisión de la ciudad, en centésimas de punto (1500 = 15 %). */
+    comisionPb: number;
+    moneda: string;
+  },
+  cfg: ConfigCamiones,
+): PrecioReferencia | null {
+  if (!a.metros || a.metros < 1_000) return null;
+  const tipos: [VehiculoCarga, number][] = [
+    ['van', cfg.refVan],
+    ['camion_350', cfg.ref350],
+    ['camion_cerrado', cfg.refCerrado],
+    ['camion_refrigerado', cfg.refRefrigerado],
+    ['camion_mudanza', cfg.refMudanza],
+  ];
+  const suyo = a.carroceria ? vehiculoDeCarroceria(a.carroceria) : null;
+  const montos = tipos
+    .filter(([tipo]) =>
+      a.carroceria ? tipo === suyo : capacidadKgDeCamion(tipo, null) >= (a.pesoKg ?? 0),
+    )
+    .map(([, monto]) => monto);
+  if (!montos.length) return null;
+  const km = Math.round(a.metros / 1000);
+  // En dólares enteros: los centavos dirían una precisión que no tiene.
+  const precio = (porKm: number) =>
+    Math.round((km * porKm * (10_000 + a.comisionPb)) / 1_000_000) * 100;
+  return {
+    km,
+    desde: precio(Math.min(...montos)),
+    hasta: precio(Math.max(...montos)),
+    moneda: a.moneda,
+  };
+}
+
+/** Esa guía en una línea. Al cliente no se le habla de comisión; al conductor se le dice que ya va adentro. */
+export function textoPrecioReferencia(
+  r: PrecioReferencia,
+  quienMira: 'cliente' | 'conductor',
+  idioma: 'es' | 'en',
+): string {
+  const [desde, hasta] = [r.desde, r.hasta].map((m) => formatearMonto(m, r.moneda, idioma));
+  const uno = r.desde === r.hasta;
+  if (idioma === 'en') {
+    const rango = uno ? `around ${desde}` : `between ${desde} and ${hasta}`;
+    const base = `Reference price for ${Math.round(r.km * 0.621371)} mi: ${rango}`;
+    return quienMira === 'cliente'
+      ? `${base}. You two agree on the final price.`
+      : `${base}, commission included. You set your own price.`;
+  }
+  const rango = uno ? `cerca de ${desde}` : `entre ${desde} y ${hasta}`;
+  const base = `Precio de referencia para ${r.km} km: ${rango}`;
+  return quienMira === 'cliente'
+    ? `${base}. El precio final lo acuerdan ustedes.`
+    : `${base}, con la comisión incluida. El precio lo pones tú.`;
 }
 
 /**

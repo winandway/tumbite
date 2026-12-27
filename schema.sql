@@ -9341,6 +9341,8 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   -- C-CAMIONES-PERMISOS: qué tipo de carga es y cómo va con su guía. Opcionales; no frenan nada.
   tipo_carga TEXT CHECK (tipo_carga IN ('mudanza', 'mercancia', 'plantas', 'animales', 'alimentos', 'otra')),
   guia TEXT CHECK (guia IN ('tengo', 'sacando', 'no_se')),
+  -- C-CAMIONES-REFERENCIA: metros por carretera de recogida a entrega. Vacío = no se sabe y no se dice nada.
+  ruta_m INTEGER CHECK (ruta_m > 0),
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
   -- porque se canceló el flete: cada una, una sola vez.
   vencida_avisada_en TEXT,
