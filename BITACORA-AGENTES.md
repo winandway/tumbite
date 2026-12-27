@@ -1,3 +1,5 @@
+2026-12-27 · desarrollador · C-CARGA-COMISION-UNA-REGLA: cerrados los tres puntos del revisor; la tabla del despacho no se tocó y una prueba la compara con la regla [para: revisor-calidad] · ok
+2026-12-26 · revisor de calidad · C-CARGA-COMISION-UNA-REGLA: DEVUELTO (la oferta sigue con mapa propio en operaciones.ts y el candado dice que hay una sola regla) · falló · b3b420fbe9f
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
 2026-12-26 · desarrollador · C-LUGARES-SANCIONADOS (todos los países, tercer correo de Stripe): una sola regla cierra buscar, elegir y guardar lugares sancionados en todas las rutas y pantallas [para: revisor-calidad] · a medias, falta el visto y el tren · fase-stripe-cuba-buscador-27dic

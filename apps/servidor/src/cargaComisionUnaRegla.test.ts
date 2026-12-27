@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { SERVICIOS_VIAJE } from '@tumbite/compartido';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AJUSTES_AGENTE_DE_FABRICA, candidatosAgente } from './agenteOferta';
+import { servicioFinancieroViaje } from './finanzas/conductor';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { SQL_TARIFAS_SIN_COMISION } from './saludViajesSql';
@@ -223,5 +227,23 @@ describe('Carga cobra la comisión de Carro en todos lados (C-CARGA-COMISION-UNA
     await politica(m, 'ride', MOTO_PB, 'EUR');
     await politica(m, 'car', CARRO_PB);
     expect(await cargaSinComision(m)).toEqual([]);
+  });
+
+  it('la salud no acusa a Carga donde Carro no cobra comisión, aunque Moto sí', async () => {
+    const { m } = await escena();
+    await politica(m, 'ride', MOTO_PB);
+    expect(await cargaSinComision(m)).toEqual([]);
+  });
+
+  // El despacho (`operaciones.ts`) conserva su propia tabla: es la que dice la oferta.
+  it('la tabla del despacho dice lo mismo que la regla, en cada servicio', () => {
+    const texto = readFileSync(resolve(import.meta.dirname, 'operaciones.ts'), 'utf8');
+    const tabla = /const SERVICIO_FINANCIERO = new Map[^[]*\[([\s\S]*?)\]\);/.exec(texto)?.[1];
+    expect(tabla).toBeTruthy();
+    const dice = new Map(
+      [...tabla!.matchAll(/\['(\w+)', '(ride|car)'\]/g)].map((x) => [x[1]!, x[2]!] as const),
+    );
+    for (const s of SERVICIOS_VIAJE)
+      expect(dice.get(s) ?? 'ride', s).toBe(servicioFinancieroViaje(s));
   });
 });
