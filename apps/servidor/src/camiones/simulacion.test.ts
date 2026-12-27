@@ -1027,11 +1027,22 @@ describe('Bloque 2: a quién le llega una carga', () => {
     await camioneroEn(s, CIUDADES.maturin, 'Beto Maturín');
     await s.camionero('Nino Nuevo', 0, 'camion_cerrado', false);
     expect((await s.yo('GET', '/datos/camiones/ciudades')).datos.ciudades).toEqual([
-      { id: CCS.id, nombre: CCS.nombre, pais: 'VE', estado: 'Distrito Capital', camiones: 0 },
+      {
+        id: CCS.id,
+        nombre: CCS.nombre,
+        pais: 'VE',
+        // C-CAMIONES-CERCA-DE-LA-CIUDAD: con su centro, la app busca las direcciones de ESA ciudad.
+        lat: CCS.lat,
+        lng: CCS.lng,
+        estado: 'Distrito Capital',
+        camiones: 0,
+      },
       {
         id: CIUDADES.maturin.id,
         nombre: CIUDADES.maturin.nombre,
         pais: 'VE',
+        lat: CIUDADES.maturin.lat,
+        lng: CIUDADES.maturin.lng,
         estado: 'Monagas',
         camiones: 1,
       },

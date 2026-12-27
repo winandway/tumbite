@@ -52,7 +52,15 @@ vi.mock('@tumbite/movil', () => {
     Boton: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
     Campo: casilla('onChangeText'),
-    CampoDireccion: casilla('cambiar'),
+    CampoDireccion: (p: P) =>
+      createElement(
+        'div',
+        {
+          'data-testid': `${p.testID as string}-cerca`,
+          'data-cerca': JSON.stringify(p.cerca ?? null),
+        },
+        casilla('cambiar')(p),
+      ),
     CampoFecha: casilla('cambiar'),
     alSalirTelefono: () => () => undefined,
     almacenTelefono: { leer: async () => null, guardar: async () => {}, borrar: async () => {} },
@@ -205,6 +213,32 @@ describe('al cambiar una carga, los puntos y la ciudad de entrega salen del serv
     expect(datos).toMatchObject({ entregar: 'Barquisimeto', recogerLat: 8.6 });
     expect(datos).not.toHaveProperty('entregarLat');
     expect(datos).not.toHaveProperty('zonaEntregaId');
+  });
+});
+
+describe('C-CAMIONES-CERCA-DE-LA-CIUDAD: las direcciones se buscan en la ciudad del flete', () => {
+  const cerca = (casilla: string) =>
+    JSON.parse(screen.getByTestId(`${casilla}-cerca`).getAttribute('data-cerca') ?? 'null');
+  const elVigia = { id: 'z1', nombre: 'El Vigía', pais: 'VE', lat: 8.6219, lng: -71.6506 };
+
+  it('sin punto de recogida, las dos casillas buscan cerca de la ciudad elegida', async () => {
+    params.valor = { zona: 'z1' };
+    servir(DETALLE);
+    const antes = pedir.getMockImplementation();
+    pedir.mockImplementation(async (metodo: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades' ? { ciudades: [elVigia] } : antes?.(metodo, ruta),
+    );
+    render(createElement(PantallaPublicar));
+    const centro = { lat: 8.6219, lng: -71.6506 };
+    await waitFor(() => expect(cerca('camiones-recoger')).toEqual(centro));
+    expect(cerca('camiones-entregar')).toEqual(centro);
+  });
+
+  it('con la recogida ya marcada, la entrega se busca cerca de ella', async () => {
+    params.valor = { cambiar: 'g1' };
+    servir(DETALLE);
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(cerca('camiones-entregar')).toEqual({ lat: 8.6, lng: -71.6 }));
   });
 });
 

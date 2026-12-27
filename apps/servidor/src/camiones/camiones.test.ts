@@ -62,7 +62,15 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     // Desde cualquier país: la lista de ciudades no depende de dónde está el cliente.
     const ciudades = await s.yo('GET', '/datos/camiones/ciudades');
     expect(ciudades.datos.ciudades).toEqual([
-      { id: CCS.id, nombre: CCS.nombre, pais: 'VE', estado: 'Distrito Capital', camiones: 2 },
+      {
+        id: CCS.id,
+        nombre: CCS.nombre,
+        pais: 'VE',
+        lat: CCS.lat,
+        lng: CCS.lng,
+        estado: 'Distrito Capital',
+        camiones: 2,
+      },
     ]);
 
     const r = await s.yo('GET', `/datos/camiones?zona=${CCS.id}`);
