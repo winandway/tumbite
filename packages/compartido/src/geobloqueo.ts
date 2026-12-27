@@ -205,6 +205,8 @@ const partesDeDireccion = (texto: string): string[] =>
     .replace(/(\p{L})['’ʼ`´](?=\p{L})/gu, '$1')
     .replace(/\bc\//g, 'calle ')
     .split(/[,;|/()[\]·•・、،؛_\r\n]|\s[-–—]\s/)
+    // El carácter invisible que dejan algunos emojis cuenta como marca: fuera antes («Cuba ❤️»).
+    .map((x) => x.replace(/[\p{Variation_Selector}\u20e3]/gu, ''))
     .map((x) => x.replace(/[^\p{L}\p{M}\p{N}\s.'#-]/gu, ' '))
     .map((x) => llano(x.replace(ETIQUETA_POSTAL, ' ').replace(CODIGO_POSTAL, ' ')))
     .filter((x) => /\p{L}/u.test(x));

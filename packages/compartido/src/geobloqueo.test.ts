@@ -204,6 +204,8 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
         'Havanna, Kuba',
         'La Habana, CUB',
         'La Habana, Cuba 🇨🇺',
+        'La Habana, Cuba ❤️',
+        'Calle 23, Cuba ✈️',
         'La Habana, Cuba, Caribbean',
         'Cuba, Havana, Vedado',
         'La Habana 10400 CU',
@@ -325,6 +327,13 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
     ];
     expect(ciudades.filter((x) => !lugarBloqueado({ direccion: x }))).toEqual([]);
     const buenas = [
+      ...[
+        'Calle 8, Iraan',
+        'Calle Siria, Caracas',
+        'María Siria, Valencia',
+        'Barrio Cuba, Pereira',
+      ],
+      ...['Cuba, MO', 'Calle Cuba', 'Barrio Cuba', 'Cuba, Pereira'],
       ...['Ira', 'Siri', 'Kubo', 'Sirio', 'Calle Sirio, Valencia', 'Kube Ave, Detroit, MI', 'Eron'],
       ...[
         '대한민국',

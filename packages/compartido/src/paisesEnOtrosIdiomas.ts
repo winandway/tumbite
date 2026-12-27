@@ -2,7 +2,7 @@
  * C-LUGARES-SANCIONADOS: los cuatro países escritos en los demás idiomas («Κούβα», «쿠바», «Syrien»).
  * Salen de los nombres oficiales de Unicode (Intl.DisplayNames), sin tildes y en minúsculas. Lista fija:
  * el motor de las apps no trae todos los idiomas. Fuera, los que también son un apellido o una palabra
- * común (Ira, Siri, Kube, Kubo, Sirio, Eron, Suriya).
+ * común (Ira, Siri, Kube, Kubo, Sirio, Eron, Suriya) o un pueblo (Iraan, Texas).
  */
 export const PAISES_EN_OTROS_IDIOMAS: Record<string, readonly string[]> = {
   CU: [
@@ -46,7 +46,6 @@ export const PAISES_EN_OTROS_IDIOMAS: Record<string, readonly string[]> = {
     'иран',
     'ইরান',
     'ιραν',
-    'iraan',
     'ایران',
     'ઈરાન',
     'איראן',

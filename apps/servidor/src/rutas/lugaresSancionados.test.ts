@@ -7,7 +7,13 @@ import { mundo } from '../pruebas/ayuda';
  * elegir «Cuba» o «La Habana, Cuba». Aquí Google se simula con lo que respondió en producción.
  */
 const LLAVE = 'llave-de-prueba-de-google-places-123';
-type Prediccion = [id: string, texto: string, principal?: string, secundario?: string];
+type Prediccion = [
+  id: string,
+  texto: string,
+  principal?: string,
+  secundario?: string,
+  tipos?: string[],
+];
 
 function conGoogle(predicciones: Prediccion[], detalle: Record<string, unknown> = {}) {
   const llamadas: string[] = [];
@@ -16,10 +22,11 @@ function conGoogle(predicciones: Prediccion[], detalle: Record<string, unknown> 
     llamadas.push(String(url));
     if (String(url).includes('places:autocomplete'))
       return Response.json({
-        suggestions: predicciones.map(([placeId, texto, principal, secundario]) => ({
+        suggestions: predicciones.map(([placeId, texto, principal, secundario, types]) => ({
           placePrediction: {
             placeId,
             text: { text: texto },
+            ...(types ? { types } : {}),
             structuredFormat: {
               mainText: { text: principal ?? texto },
               ...(secundario === undefined ? {} : { secondaryText: { text: secundario } }),
@@ -94,6 +101,18 @@ describe('C-LUGARES-SANCIONADOS · las sugerencias', () => {
     const r = await buscar(m, 'cub');
     expect(r.estado).toBe(200);
     expect(textos(r)).toEqual([]);
+  });
+
+  it('un país entero nunca es una dirección: no sale, en el idioma que venga', async () => {
+    const PAIS = ['country', 'political', 'geocode'];
+    const { m } = conGoogle([
+      ['ChIJ_pais_00000001', 'Kupa', 'Kupa', undefined, PAIS],
+      ['ChIJ_pais_00000002', 'Irã', 'Irã', undefined, PAIS],
+      ['ChIJ_pais_00000003', 'شام', 'شام', undefined, PAIS],
+      ['ChIJ_calle_0000001', 'Calle Siria, Caracas', undefined, undefined, ['route', 'geocode']],
+      ['ChIJ_pueblo_000001', 'Cuba, MO, USA', undefined, undefined, ['locality', 'political']],
+    ]);
+    expect(textos(await buscar(m, 'algo'))).toEqual(['Calle Siria, Caracas', 'Cuba, MO, USA']);
   });
 
   it('el nombre de un lugar sancionado a secas da la lista vacía y no llama a Google', async () => {
