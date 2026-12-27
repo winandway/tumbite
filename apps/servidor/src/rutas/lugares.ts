@@ -10,6 +10,7 @@ import {
   lugarBloqueado,
   partirDireccion,
   sinPlusCode,
+  textoParaBuscar,
 } from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
 import { ErrorDatos, errorLugarBloqueado } from '../validar';
@@ -54,8 +55,6 @@ function llave(env: Env): string {
   return k;
 }
 
-const LETRAS_QUE_SE_BUSCAN = 120;
-
 /** Sugerencias mientras la persona escribe (cualquier persona con sesión, o el enlace del destinatario). */
 lugares.get('/lugares/sugerencias', async (c) => {
   const pedido = z
@@ -74,17 +73,9 @@ lugares.get('/lugares/sugerencias', async (c) => {
   // C-LUGARES-SANCIONADOS (27 dic 2026, Stripe): «cuba» a secas, o un país bloqueado, no busca nada.
   if (busquedaBloqueada(pedido.q) || (pedido.pais && PAISES_BLOQUEADOS.includes(pedido.pais)))
     return c.json({ sugerencias: [], sinServicio: true });
-  // C-DIRECCION-LARGA: una dirección pegada con todas sus referencias se busca por su comienzo; antes
-  // daba error y la persona se quedaba sin sugerencias. El bloqueo de arriba y el país escrito, que va
-  // al final, miran el texto entero.
-  // Un emoji ocupa dos lugares: si el corte lo parte, su mitad suelta se quita.
-  const q = {
-    ...pedido,
-    q: pedido.q
-      .slice(0, LETRAS_QUE_SE_BUSCAN)
-      .replace(/[\uD800-\uDBFF]$/, '')
-      .trim(),
-  };
+  // C-DIRECCION-LARGA: de una dirección larga se busca la calle y la ciudad, sin las referencias. El
+  // bloqueo de arriba y el país escrito, que va al final, miran el texto entero.
+  const q = { ...pedido, q: textoParaBuscar(pedido.q) };
   const db = base(c);
   // C-DESTINO-TABULADOR (26 nov 2026, robot P2: en El Vigía «KM 9» traía lugares de Colombia, República
   // Dominicana y Bolivia): la ciudad de la persona, por dónde está o, si la pantalla no lo manda, por
