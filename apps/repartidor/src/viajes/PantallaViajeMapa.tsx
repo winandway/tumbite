@@ -413,6 +413,7 @@ export function HojaViaje({
           style={{ flexGrow: 0, flexShrink: abierta ? 0 : 1, marginHorizontal: -4, marginTop: -4 }}
           contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 4 }}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           {resumen}
         </ScrollView>
