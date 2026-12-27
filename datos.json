@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T15:32:44Z",
+  "actualizado": "2026-12-27T16:12:52Z",
   "version": "3e6bf90",
   "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
-  "proximo": "La ganancia del camionero, en verde junto al botón de enviar su precio, y los audios de WhatsApp en soporte, que entran apagados. Después, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
+  "proximo": "Que en Camiones lo de prueba y lo real no se mezclen, y probar en un teléfono real si al camionero le llega el aviso de una carga. Después, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: la ganancia del camionero junto al botón, y los audios de soporte sin encender",
+      "texto": "Ganancia: Camiones, Venezuela. Mientras escribe su precio, el camionero ve en verde lo que le queda, junto al botón de enviar. Ya está en la web; a la app llega con la próxima versión de Driver. Audios de WhatsApp: todos los países. El código para que soporte entienda una nota de voz ya está puesto, sin encender. Falta: medir cuánto cuesta antes de encenderlo y ver la ganancia con un camionero real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: llamadas desde la web y las dos guías de Camiones",
