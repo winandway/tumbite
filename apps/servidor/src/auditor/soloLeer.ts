@@ -8,19 +8,15 @@ export type Lector = (sql: string) => Promise<Record<string, unknown>[]>;
 const EMPIEZA_LEYENDO = /^\s*(select|with|explain)\b/i;
 /** El lector rechaza estas palabras en cualquier parte: en la consulta no pueden estar. */
 const ESCRIBEN = /\b(insert|update|delete|drop|alter|create|replace|attach|pragma)\b/i;
-const ESCRIBEN_TODAS = /\b(insert|update|delete|drop|alter|create|replace|attach|pragma)\b/gi;
 
-/** Un valor escrito como lo entiende la base. Si trae una de esas palabras, va partida en dos. */
+/** Un valor escrito como lo entiende la base. */
 export function literal(valor: unknown): string {
   if (valor === null || valor === undefined) return 'NULL';
   if (typeof valor === 'number' && Number.isFinite(valor)) return String(valor);
   if (typeof valor === 'boolean') return valor ? '1' : '0';
   if (typeof valor !== 'string') throw new Error('en seco: valor que no se puede escribir');
-  // Carácter nulo: corta la consulta y nadie lo escribe de verdad.
-  const limpio = valor.replaceAll('\0', '');
-  const partido = limpio.replace(ESCRIBEN_TODAS, (x) => `${x.slice(0, 1)}\0${x.slice(1)}`);
-  const escapado = `'${partido.replaceAll("'", "''").replaceAll('\0', "'||'")}'`;
-  return partido === limpio ? escapado : `(${escapado})`;
+  // El carácter nulo corta la consulta y nadie lo escribe de verdad.
+  return `'${valor.replaceAll('\0', '').replaceAll("'", "''")}'`;
 }
 
 /** Pone los valores en su lugar. Un signo de pregunta dentro de un texto de la consulta no cuenta. */
@@ -30,6 +26,11 @@ export function conValores(sql: string, valores: readonly unknown[]): string {
   let siguiente = 0;
   // En una sola línea. Los valores entran después, tal como son.
   const enLinea = sql.replace(/\s+/g, ' ').trim();
+  // Un valor con una de esas palabras no se disfraza: no se manda. Se dice cuál consulta, nunca el valor.
+  if (valores.some((v) => typeof v === 'string' && ESCRIBEN.test(v.replaceAll('\0', ''))))
+    throw new Error(
+      `en seco: un valor trae una palabra que el lector prohíbe. No se mandó esta consulta: ${enLinea}`,
+    );
   return enLinea.replace(/'[^']*'|\?(\d*)/g, (hallado, numero: string | undefined) => {
     if (numero === undefined) return hallado;
     const lugar = numero ? Number(numero) - 1 : siguiente;
