@@ -19,6 +19,8 @@ Decenas de conductores aprobados, casi todos de Venezuela, están en una ciudad 
 
 Quien pase a espera deja de ver los pasos de trabajar hoy (saldo, conectarse, servicio por encender) y conserva los de su registro. Su WhatsApp de papeles añade «para cuando abramos en tu ciudad». Al desaparecer el paso del saldo, abrir esa pantalla ya no dispara el regalo de arranque en esas ciudades; las otras vías del regalo siguen. Lo peor posible sería enseñar el aviso a quien sí puede trabajar. El revisor encontró un caso (ficha en la ciudad de fábrica y cuenta en otra) y quedó arreglado: el aviso lee la misma ciudad que las tarjetas. Las tarjetas salen de memorias cortas y el aviso no: justo al abrir o cerrar un servicio pueden verse los dos, o ninguno, hasta minuto y medio. Al Gerente de Zona, quien espera con papeles pendientes deja de salirle en el filtro «le falta», y la barra de activación da por hechos el saldo y el pago móvil; las dos cosas ya pasaban con quien esperaba su ciudad y ahora alcanzan a más gente. No aprueba, no rechaza y no escribe a nadie.
 
+Corrección del 27 dic, tras el rojo del candado visual: la primera versión también le quitaba al equipo, en la ficha y en la lista, la tarea «habilitarlo para su servicio» de quien pasa a espera. Este papel no lo decía. Se corrigió (`activacion.ts`, `kycSimple.ts`): el equipo la conserva y el conductor no la ve. La lista queda igual que antes; la ficha añade «Su ciudad todavía no abre».
+
 ## Cómo se vuelve atrás
 
 Se revierte el commit y se publica. No hay tablas ni datos que deshacer: el aviso se calcula en cada consulta.

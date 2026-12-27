@@ -120,6 +120,12 @@ export async function queTeFalta(
   recibeViajes: boolean;
   /** C-REGISTRO-TODO-EL-PAIS: su ciudad todavía no abre (sin zona real y con dónde vive). */
   enEspera: boolean;
+  /**
+   * C-AVISO-SIN-SERVICIO: tiene ciudad, pero todavía no abre, y el equipo no lo ha habilitado para ningún
+   * servicio. A él no se le nombra (no es un paso suyo); a la ficha del equipo sí: sin habilitarlo, el día
+   * que su ciudad abra no recibiría viajes.
+   */
+  porHabilitar: boolean;
   faltas: Falta[];
   /** El vehículo que se mira (el activo o el mejor que tenga): lo usa la barra de activación. */
   vehiculo: { id: string; tipo: string; estado: string; activo: boolean } | null;
@@ -418,6 +424,7 @@ export async function queTeFalta(
     recibeViajes:
       !espera && Boolean(f && Number(f.elegible) && Number(f.ubicacion)) && !soloComidaVacia,
     enEspera: espera,
+    porHabilitar: ciudadSinAbrir && !gerente && faltas.some((x) => x.clave === 'sin_habilitacion'),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le pide identidad (nunca vehículo, papeles ni saldo).
     faltas: gerente
       ? faltas.filter((x) => FALTAS_GERENTE.has(x.clave))

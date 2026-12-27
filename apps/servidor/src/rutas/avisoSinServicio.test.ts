@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SERVICIOS_QUE_ABREN_LA_CIUDAD, otroServicioAbreLaCiudad } from '../ciudadSinAbrir';
+import { fichaKyc } from '../kycSimple';
 import { darCarta, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { veredictoTrabajo } from '../puedeTrabajar';
@@ -124,6 +125,34 @@ describe('C-AVISO-SIN-SERVICIO', () => {
     const e = await escenario(GUACARA);
     await e.abrir(GUACARA);
     expect(await e.inicio()).toMatchObject({ aviso: true, tarjetas: [], barra: false });
+  });
+
+  it('el equipo no pierde su tarea: a quien espera su ciudad sin habilitar, la ficha y la lista se lo siguen diciendo', async () => {
+    const e = await escenario(NOVI);
+    await e.abrir(NOVI, 'comida');
+    const admin = await e.m.cuenta('admin', 'Soporte Divoox');
+    const luces = async () => {
+      const id = e.cond.id;
+      const lista = (
+        await e.m.llamar('GET', `/datos/admin/conductores/luces?ids=${id}`, undefined, admin.token)
+      ).datos.luces[id] as { enEspera: boolean; faltan: { clave: string; quien: string }[] };
+      const ficha = (await fichaKyc(e.m.DB, id)).luz;
+      expect(lista.faltan).toEqual(ficha.faltan);
+      return lista;
+    };
+    // Ya habilitado: por ese lado solo espera su ciudad.
+    const tarea = { clave: 'servicio', quien: 'equipo' };
+    const antes = await luces();
+    expect(antes.enEspera).toBe(true);
+    expect(antes.faltan).not.toContainEqual(tarea);
+    await e.q("UPDATE habilitaciones SET estado = 'pendiente' WHERE conductor_id = ?", e.cond.id);
+    const despues = await luces();
+    expect(despues.enEspera).toBe(true);
+    expect(despues.faltan).toEqual(expect.arrayContaining([...antes.faltan, tarea]));
+    // A él no se le enseña: no es un paso suyo, y su ciudad todavía no abre.
+    const suyo = await e.inicio();
+    expect(suyo.aviso).toBe(true);
+    expect(suyo.faltas).not.toContain('sin_habilitacion');
   });
 
   it('camionero donde solo está abierto Camiones: NO sale el aviso (él sí tiene su servicio)', async () => {

@@ -93,6 +93,8 @@ export type Activacion = {
   vehiculo: { id: string; tipo: string; estado: string; activo?: boolean } | null;
   /** C-REGISTRO-TODO-EL-PAIS: su ciudad todavía no abre (no recibe viajes aunque lo termine todo). */
   enEspera?: boolean;
+  /** C-AVISO-SIN-SERVICIO: espera su ciudad y el equipo no lo ha habilitado (solo lo dice la luz). */
+  porHabilitar?: boolean;
   /**
    * C-REGALO-ARRANQUE-SIN-SALDO: el reparto lo tomaría si tuviera saldo (la vista sin el saldo). Es la
    * condición del regalo de arranque: exigir saldo para regalar saldo no se cumple nunca.
@@ -458,6 +460,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     total: cuentan.length,
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
+    ...(q.porHabilitar ? { porHabilitar: true } : {}),
     // El regalo de arranque (regaloAlAprobar) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
     listoSinSaldo,
     ...(q.gerente ? { gerente: true } : {}),
