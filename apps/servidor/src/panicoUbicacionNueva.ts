@@ -1,3 +1,4 @@
+import { SQL_QUIEN_VA } from './panicoQuienVa';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
@@ -17,6 +18,7 @@ import {
   type LugarPanico,
   RECIENTE_S,
   edadDe,
+  esSuya,
   horaDeLectura,
   sinLugar,
   textoLugar,
@@ -38,10 +40,10 @@ type Fila = {
 
 const SQL = {
   viaje: {
-    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.ubicacion_en,
-                  e.creado_en, e.atendida_en AS cerrada, 'Viaje ' || e.operacion_id AS referencia
+    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.ubicacion_en,
+                  e.creado_en, e.atendida_en AS cerrada
              FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
-             JOIN usuarios u ON u.id = e.actor_id
+             JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id
             WHERE e.id = ?1 AND e.actor_id = ?2 AND e.operacion_id = ?3`,
     guardar:
       'UPDATE emergencias_viaje SET lat = ?1, lng = ?2, ubicacion_en = ?3 WHERE id = ?4 AND ubicacion_en IS ?5',
@@ -102,7 +104,6 @@ export async function ubicacionNuevaDePanico(
     actorId: string;
     operacionId?: string;
     lugar: LugarPanico;
-    nombre?: string;
   },
 ): Promise<{ ok: true; actualizada: boolean }> {
   const db = base(c);
@@ -115,7 +116,7 @@ export async function ubicacionNuevaDePanico(
   const { lugar } = p;
   const nada = { ok: true as const, actualizada: false };
   const desdeElBoton = edadDe(f.creado_en) ?? 0;
-  if (lugar.lat == null || lugar.lng == null || lugar.deConductor) return nada;
+  if (lugar.lat == null || lugar.lng == null || !esSuya(lugar)) return nada;
   if (f.cerrada || desdeElBoton > VENTANA_S) return nada;
   const habia = f.lat != null;
   const en = horaDeLectura(lugar.edadS);
@@ -135,7 +136,7 @@ export async function ubicacionNuevaDePanico(
       usuarioId: f.actor,
       zonaId: f.zona,
       rol: f.rol,
-      nombre: p.nombre ?? f.nombre,
+      nombre: f.nombre,
       telefono: f.telefono,
       lugar,
       referencia: f.referencia,
@@ -155,7 +156,7 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
       correrSinMarca('equipo_sms', async () =>
         (await smsDePanicoPermitido(db, p.usuarioId))
           ? smsEquipo(env, 'sistema', textoPanico(p, donde), TIPO_SMS_PANICO, panicoCorto(p, donde))
-          : 0,
+          : null,
       ),
       avisarResponsableZona(env, db, p),
     ],
@@ -173,9 +174,11 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
 export async function correoPanicoEquipo(
   env: Env,
   c: { asunto: string; texto: string },
-): Promise<number> {
+): Promise<number | null> {
+  const destinos = await correosEquipo(env, 'sistema');
+  if (!destinos.length) return null;
   const salieron = await Promise.all(
-    (await correosEquipo(env, 'sistema')).map((para) =>
+    destinos.map((para) =>
       // C-CORREO-CUPO: una emergencia nunca espera al cupo.
       enviarCorreo(env, { de: 'avisos', para, ...c, prioridad: 'indispensable' }).then(
         (r) => r.ok,

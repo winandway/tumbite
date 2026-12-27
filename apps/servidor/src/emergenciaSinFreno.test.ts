@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sha256 } from './cripto';
+import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 
@@ -124,9 +126,8 @@ async function escena() {
     sms.length = celulares.length = correos.length = 0;
   };
   limpiar();
-  const enViaje = () =>
-    m.llamar('POST', `/datos/viajes/${id}/emergencia`, ORIGEN_ENVIADO, cliente.token);
-  const suelto = () => m.llamar('POST', '/datos/repartidor/emergencia', ORIGEN_ENVIADO, cond.token);
+  const enViaje = () => m.llamar('POST', `/datos/viajes/${id}/emergencia`, ENVIADA, cliente.token);
+  const suelto = () => m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, cond.token);
   const casos = async () =>
     (
       await m.DB.prepare('SELECT id, toques FROM emergencias_viaje').all<{
@@ -150,7 +151,7 @@ async function escena() {
     casos,
   };
 }
-const ORIGEN_ENVIADO = { lat: ORIGEN.lat, lng: ORIGEN.lng };
+const ENVIADA = { lat: ORIGEN.lat, lng: ORIGEN.lng };
 type Escena = Awaited<ReturnType<typeof escena>>;
 
 /** El equipo y el responsable por SMS, el responsable en su celular y los dos correos. */
@@ -162,9 +163,9 @@ const todos = (e: Escena) => {
 
 describe('C-EMERGENCIA-SIN-FRENO · ningún fallo deja a nadie sin avisar', () => {
   it.each([
-    ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'falla'],
-    ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'cuelga'],
-    ['el caso anterior', 'SELECT id, toques, respuesta FROM emergencias_viaje', 'falla'],
+    ['la persona y la zona', 'SELECT z.pais, o.zona_id,', 'falla'],
+    ['la persona y la zona', 'SELECT z.pais, o.zona_id,', 'cuelga'],
+    ['el caso anterior', 'SELECT id, toques, respuesta', 'falla'],
   ] as const)(
     'viaje: la lectura de %s falla (%s, %s): el caso se crea y avisa',
     async (_n, sql, modo) => {
@@ -294,5 +295,480 @@ describe('C-EMERGENCIA-SIN-FRENO · ningún fallo deja a nadie sin avisar', () =
     todos(e);
     await e.enViaje();
     todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el reloj completa los avisos que no constan', () => {
+  const vuelta = async (e: Escena) => {
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    return completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB);
+  };
+  const marcas = async (e: Escena) =>
+    Number(
+      (
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM flex_avisos WHERE clave LIKE 'panico:%'",
+        ).first<{
+          n: number;
+        }>()
+      )?.n,
+    );
+  const envejecer = async (e: Escena, minutos: number) => {
+    for (const t of ['emergencias_viaje', 'incidentes_repartidor'])
+      await e.m.DB.prepare(`UPDATE ${t} SET creado_en = datetime('now', ?)`)
+        .bind(`-${minutos} minutes`)
+        .run();
+  };
+
+  it.each(['viaje', 'repartidor'] as const)(
+    '%s: la petición murió después de guardar: salen solos, una sola vez, sin otro toque',
+    async (tipo) => {
+      const e = await escena();
+      await (
+        tipo === 'viaje'
+          ? e.m.DB.prepare(
+              "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol) VALUES ('caso-1', ?, ?, 'pasajero')",
+            ).bind(e.id, e.cliente.id)
+          : e.m.DB.prepare(
+              "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo) VALUES ('caso-1', ?, 'emergencia')",
+            ).bind(e.cond.id)
+      ).run();
+      expect(await vuelta(e)).toBe(0); // recién guardado: todavía pueden estar saliendo
+      expect(e.sms).toHaveLength(0);
+      await envejecer(e, 1);
+      expect(await vuelta(e)).toBe(1);
+      todos(e);
+      await envejecer(e, 2);
+      expect(await vuelta(e)).toBe(0);
+      todos(e);
+    },
+  );
+
+  it.each(['enViaje', 'suelto'] as const)(
+    '%s: si todo salió, el reloj no manda ni escribe nada',
+    async (boton) => {
+      const e = await escena();
+      await (boton === 'enViaje' ? e.enViaje() : e.suelto());
+      todos(e);
+      const antes = await marcas(e);
+      await envejecer(e, 1);
+      expect(await vuelta(e)).toBe(0);
+      todos(e);
+      expect(await marcas(e)).toBe(antes);
+    },
+  );
+
+  it('suelto: el SMS del responsable falló; el reloj manda ese y ninguno más', async () => {
+    const e = await escena();
+    e.red.sms = (para) => {
+      if (para === RESPONSABLE) throw new Error('proveedor caído');
+    };
+    await e.suelto();
+    expect(e.sms).toEqual([EQUIPO]);
+    e.limpiar();
+    e.red.sms = undefined;
+    await envejecer(e, 1);
+    expect(await vuelta(e)).toBe(1);
+    expect(e.sms).toEqual([RESPONSABLE]);
+    expect([...e.celulares, ...e.correos]).toEqual([]);
+  });
+
+  it('si no se pudo anotar que salieron, el segundo toque los repite: mejor dos que ninguno', async () => {
+    const e = await escena();
+    e.rota.sql = "'panico_salio'";
+    await e.enViaje();
+    todos(e);
+    e.limpiar();
+    e.rota.sql = '';
+    await envejecer(e, 1);
+    await e.enViaje();
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el reloj no escribe por mirar', () => {
+  const pasada = async (e: Escena) => {
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    const { medidorDeLecturas } = await import('./pruebas/lecturas');
+    const medidor = medidorDeLecturas(e.m.DB);
+    const cambios = async () =>
+      Number((await e.m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n);
+    const antes = await cambios();
+    const { lecturas } = await medidor.medir(() =>
+      completarAvisosPanico({ ...e.m.extra, DB: medidor.db } as unknown as Env, medidor.db),
+    );
+    return {
+      escritas: (await cambios()) - antes,
+      leidas: lecturas.reduce((n, l) => n + l.filas, 0),
+      escaneos: lecturas.flatMap((l) => l.escaneos),
+    };
+  };
+  const caso = (e: Escena, minutos: number) =>
+    e.m.DB.prepare(
+      "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', ?))",
+    )
+      .bind(e.id, e.cliente.id, `-${minutos} minutes`)
+      .run();
+  /** Emergencias viejas y atendidas: no deben costar nada. */
+  const historia = (e: Escena) =>
+    e.m.DB.batch([
+      e.m.DB.prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+         INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en, atendida_en)
+         SELECT 'vieja-' || i, ?, ?, 'pasajero', datetime('now', '-9 days'), datetime('now', '-9 days') FROM n`,
+      ).bind(e.id, e.cliente.id),
+      e.m.DB.prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+         INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, creado_en)
+         SELECT 'viejo-' || i, ?, 'emergencia', datetime('now', '-9 days') FROM n`,
+      ).bind(e.cond.id),
+    ]);
+
+  it('sin pendientes: cero filas escritas, y no recorre las emergencias viejas', async () => {
+    const e = await escena();
+    await historia(e);
+    const vacia = await pasada(e);
+    expect(vacia.escritas).toBe(0);
+    expect(vacia.escaneos).toEqual([]);
+    expect(vacia.leidas).toBeLessThan(400);
+  });
+
+  it('con un caso pendiente: escribe solo sus marcas, y la pasada siguiente vuelve a cero', async () => {
+    const e = await escena();
+    await historia(e);
+    await caso(e, 1);
+    const una = await pasada(e);
+    todos(e);
+    expect(una.escritas).toBeGreaterThan(0);
+    expect(una.escritas).toBeLessThanOrEqual(20);
+    expect((await pasada(e)).escritas).toBe(0);
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · un solo turno para completar', () => {
+  it('el reloj y el segundo toque a la vez: cada aviso sale una vez', async () => {
+    const e = await escena();
+    await e.m.DB.prepare(
+      "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', '-1 minutes'))",
+    )
+      .bind(e.id, e.cliente.id)
+      .run();
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    await Promise.all([
+      completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB),
+      // Sin ubicación nueva, para contar solo los avisos que faltaban.
+      e.m.llamar('POST', `/datos/viajes/${e.id}/emergencia`, {}, e.cliente.token),
+    ]);
+    expect(await e.casos()).toHaveLength(1);
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · viaje para otra persona', () => {
+  it.each(['reloj', 'toque'] as const)(
+    '%s: nombra a quien va en el viaje y dice quién lo pidió; el dueño nunca es el que está en peligro',
+    async (por) => {
+      const e = await escena();
+      await e.m.DB.prepare(
+        "UPDATE viajes SET pasajero_nombre = 'Rosa', pasajero_telefono = '+13055550177' WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      await e.m.DB.prepare("UPDATE usuarios SET telefono = '+13055550188' WHERE id = ?")
+        .bind(e.cliente.id)
+        .run();
+      if (por === 'toque') await e.enViaje();
+      else {
+        await e.m.DB.prepare(
+          "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', '-1 minutes'))",
+        )
+          .bind(e.id, e.cliente.id)
+          .run();
+        const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+        await completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB);
+      }
+      todos(e);
+      const campana = await e.m.DB.prepare(
+        "SELECT cuerpo_es FROM avisos_enviados WHERE tipo = 'panico'",
+      ).first<{ cuerpo_es: string }>();
+      const texto = campana?.cuerpo_es ?? '';
+      expect(texto).toContain('Rosa (viaje para otra persona, pedido por Pasajero Uno)');
+      expect(texto).toContain('tel. +13055550177 pidió ayuda');
+      expect(texto).toContain('Lo pidió Pasajero Uno, tel. +13055550188');
+      expect(texto).not.toMatch(/pasajero Pasajero Uno/);
+      expect(e.correos.join(' ')).toContain('Rosa');
+    },
+  );
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · los intentos de un mismo toque son un caso', () => {
+  const CLAVE = { 'idempotency-key': 'toque-de-prueba-uno' };
+  const sueltas = async (e: Escena) =>
+    Number(
+      (
+        await e.m.DB.prepare('SELECT COUNT(*) AS n FROM incidentes_repartidor').first<{
+          n: number;
+        }>()
+      )?.n,
+    );
+  const tocar = (e: Escena, cabeceras: Record<string, string>) =>
+    e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, e.cond.token, cabeceras);
+
+  it('repartidor: tres intentos con la misma clave, un caso y un juego de avisos; otra clave, otro caso', async () => {
+    const e = await escena();
+    const r = [await tocar(e, CLAVE), await tocar(e, CLAVE), await tocar(e, CLAVE)];
+    expect(r.map((x) => x.estado)).toEqual([201, 201, 201]);
+    expect(new Set(r.map((x) => x.datos.panicoId)).size).toBe(1);
+    expect(await sueltas(e)).toBe(1);
+    todos(e);
+    await tocar(e, { 'idempotency-key': 'toque-de-prueba-dos' });
+    expect(await sueltas(e)).toBe(2);
+  });
+
+  it('repartidor: el primer intento guardó y murió: el reintento avisa sin crear otro', async () => {
+    const e = await escena();
+    await tocar(e, CLAVE);
+    e.limpiar();
+    await e.m.DB.prepare("DELETE FROM flex_avisos WHERE clave LIKE 'panico:%'").run();
+    await e.m.DB.prepare(
+      "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-1 minutes')",
+    ).run();
+    await tocar(e, CLAVE);
+    expect(await sueltas(e)).toBe(1);
+    todos(e);
+  });
+
+  it('la clave es de cada persona, y las apps de antes, sin clave, siguen igual', async () => {
+    const e = await escena();
+    const otra = await e.m.cuenta('repartidor', 'Otra Persona');
+    await tocar(e, CLAVE);
+    await e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, otra.token, CLAVE);
+    expect(await sueltas(e)).toBe(2);
+    await tocar(e, {});
+    await tocar(e, {});
+    expect(await sueltas(e)).toBe(4);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · «sin querer» no apaga una ayuda', () => {
+  type Respuesta = { respuesta: string; tocadoEn?: unknown };
+  /** Contesta en ese orden de LLEGADA y mira cómo queda el caso para el equipo. */
+  async function llegan(...respuestas: Respuesta[]) {
+    const e = await escena();
+    const panico = String((await e.enViaje()).datos.panicoId);
+    for (const r of respuestas) {
+      const ruta = `/datos/viajes/${e.id}/emergencia/${panico}/respuesta`;
+      expect((await e.m.llamar('POST', ruta, r, e.cliente.token)).estado).toBe(200);
+    }
+    const { SQL_CASOS_PANICO, cerrarPanico } = await import('./panicoCaso');
+    const caso = await e.m.DB.prepare(`${SQL_CASOS_PANICO} AND e.id = ?`).bind(panico).first<{
+      respuesta: string | null;
+      escalada_en: string | null;
+      bien_despues_en: string | null;
+    }>();
+    return {
+      caso,
+      cerrarSinQuerer: () =>
+        cerrarPanico(e.m.DB, panico, e.cliente.id, 'sin_querer', undefined).then(
+          () => 'cerrado',
+          () => 'no se puede',
+        ),
+    };
+  }
+
+  it('app de antes, sin hora: el «bien» después de la «ayuda» deja el caso abierto, en rojo y anotado', async () => {
+    const { caso, cerrarSinQuerer } = await llegan({ respuesta: 'ayuda' }, { respuesta: 'bien' });
+    expect(caso?.respuesta).toBe('ayuda');
+    expect(caso?.escalada_en).toBeTruthy();
+    expect(caso?.bien_despues_en).toBeTruthy();
+    // Lo cierra una persona del equipo, con ese motivo.
+    expect(await cerrarSinQuerer()).toBe('cerrado');
+  });
+
+  it('con hora: el «bien» que se tocó antes y llega tarde se ignora', async () => {
+    const { caso, cerrarSinQuerer } = await llegan(
+      { respuesta: 'ayuda', tocadoEn: Date.now() - 1_000 },
+      { respuesta: 'bien', tocadoEn: Date.now() - 20_000 },
+    );
+    expect(caso).toMatchObject({ respuesta: 'ayuda', bien_despues_en: null });
+    expect(await cerrarSinQuerer()).toBe('no se puede');
+  });
+
+  it('con hora: un «sin querer» de verdad, después, se anota y no apaga el aviso', async () => {
+    const { caso } = await llegan(
+      { respuesta: 'ayuda', tocadoEn: Date.now() - 20_000 },
+      { respuesta: 'bien', tocadoEn: Date.now() - 1_000 },
+    );
+    expect(caso?.respuesta).toBe('ayuda');
+    expect(caso?.bien_despues_en).toBeTruthy();
+  });
+
+  const DIA = 86_400_000;
+  it.each([
+    ['la ayuda viene del futuro', 400 * DIA, -1_000],
+    ['el «bien» viene del futuro', -1_000, 400 * DIA],
+    ['el «bien» viene de hace años', -1_000, -3_000 * DIA],
+    ['las dos vienen de hace años', -2_000 * DIA, -3_000 * DIA],
+  ])(
+    'reloj mal puesto (%s): esa hora no cuenta; gana la ayuda y el «bien» queda anotado',
+    async (_caso, ayuda, bien) => {
+      const { caso } = await llegan(
+        { respuesta: 'ayuda', tocadoEn: Date.now() + ayuda },
+        { respuesta: 'bien', tocadoEn: Date.now() + bien },
+      );
+      expect(caso?.respuesta).toBe('ayuda');
+      expect(caso?.escalada_en).toBeTruthy();
+      expect(caso?.bien_despues_en).toBeTruthy();
+    },
+  );
+
+  it('vuelve a pedir ayuda: se olvida el «sin querer» de antes', async () => {
+    const { caso } = await llegan(
+      { respuesta: 'ayuda' },
+      { respuesta: 'bien' },
+      { respuesta: 'ayuda' },
+    );
+    expect(caso).toMatchObject({ respuesta: 'ayuda', bien_despues_en: null });
+  });
+
+  it.each([undefined, 'ayer', -1])(
+    'solo «bien» (hora «%s»): el caso queda en verde, como siempre',
+    async (tocadoEn) => {
+      const { caso } = await llegan({ respuesta: 'bien', tocadoEn });
+      expect(caso).toMatchObject({ respuesta: 'bien', bien_despues_en: null });
+    },
+  );
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el viaje ya no es suyo o ya no está activo', () => {
+  const delConductor = (e: Escena, id: string) =>
+    e.m.llamar('POST', `/datos/conductor/operaciones/${id}/emergencia`, ENVIADA, e.cond.token);
+  const sueltas = async (e: Escena) =>
+    (
+      await e.m.DB.prepare(
+        "SELECT repartidor_id, pedido_id FROM incidentes_repartidor WHERE tipo = 'emergencia'",
+      ).all<{ repartidor_id: string; pedido_id: string | null }>()
+    ).results;
+
+  const enElViaje = async (e: Escena) =>
+    (
+      await e.m.DB.prepare('SELECT operacion_id, actor_id FROM emergencias_viaje').all<{
+        operacion_id: string;
+        actor_id: string;
+      }>()
+    ).results;
+  /** El conductor termina el viaje y pasan esos minutos. */
+  const terminado = async (e: Escena, minutos: number) => {
+    for (const paso of ['llegue', 'iniciar', 'terminar'])
+      expect(await e.cond.paso(e.id, paso), paso).toBe(200);
+    for (const [t, col] of [
+      ['asignaciones_operacion', 'fin'],
+      ['viajes', 'terminado_en'],
+    ])
+      await e.m.DB.prepare(`UPDATE ${t} SET ${col} = datetime('now', ?) WHERE operacion_id = ?`)
+        .bind(`-${minutos} minutes`, e.id)
+        .run();
+    e.limpiar();
+  };
+
+  it('conductor: acaba de soltar el viaje: el caso queda en ese viaje, avisa y puede contestar', async () => {
+    const e = await escena();
+    expect(await e.cond.paso(e.id, 'liberar', { motivo: 'Prueba' })).toBe(200);
+    e.limpiar();
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([{ operacion_id: e.id, actor_id: e.cond.id }]);
+    todos(e);
+    const contesta = await e.m.llamar(
+      'POST',
+      `/datos/conductor/operaciones/${e.id}/emergencia/${r.datos.panicoId}/respuesta`,
+      { respuesta: 'bien' },
+      e.cond.token,
+    );
+    expect(contesta.estado).toBe(200);
+  });
+
+  it.each([
+    [29, true],
+    [31, false],
+  ] as const)('conductor: terminó hace %i minutos: en el viaje, %s', async (minutos, si) => {
+    const e = await escena();
+    await terminado(e, minutos);
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toHaveLength(si ? 1 : 0);
+    expect(await sueltas(e)).toEqual(si ? [] : [{ repartidor_id: e.cond.id, pedido_id: null }]);
+    todos(e);
+    if (!si) {
+      expect(r.datos).toEqual({ numero: '911' });
+      expect(e.correos.join(' ')).not.toContain(e.id);
+    }
+  });
+
+  it('conductor: un viaje que nunca llevó: su emergencia sale suelta y ese viaje no se toca ni se nombra', async () => {
+    const e = await escena();
+    await e.m.DB.prepare('DELETE FROM asignaciones_operacion WHERE operacion_id = ?')
+      .bind(e.id)
+      .run();
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([]);
+    expect(await sueltas(e)).toEqual([{ repartidor_id: e.cond.id, pedido_id: null }]);
+    todos(e);
+    expect(e.correos.join(' ')).not.toContain(e.id);
+  });
+
+  it('pasajero: su viaje recién terminado sí; el de otra persona, nunca; sin sesión, 401', async () => {
+    const e = await escena();
+    await terminado(e, 10);
+    const otro = await e.m.cuenta('cliente', 'Otra Persona');
+    e.limpiar();
+    const ruta = `/datos/viajes/${e.id}/emergencia`;
+    expect((await e.m.llamar('POST', ruta, ENVIADA, otro.token)).estado).toBe(404);
+    expect((await e.m.crudo(ruta, { method: 'POST' })).status).toBe(401);
+    expect(await enElViaje(e)).toEqual([]);
+    expect(e.sms).toHaveLength(0);
+    expect((await e.m.llamar('POST', ruta, ENVIADA, e.cliente.token)).estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([{ operacion_id: e.id, actor_id: e.cliente.id }]);
+    todos(e);
+  });
+
+  it.each([
+    [29, 200],
+    [31, 404],
+  ] as const)('enlace: el viaje terminó hace %i minutos: responde %i', async (minutos, estado) => {
+    const e = await escena();
+    await terminado(e, minutos);
+    const codigo = 'c'.repeat(43);
+    await e.m.DB.prepare("UPDATE viajes SET pasajero_nombre = 'Rosa' WHERE operacion_id = ?")
+      .bind(e.id)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO viajes_compartidos (huella, operacion_id, creado_por, motivo) VALUES (?, ?, ?, 'tercero')",
+    )
+      .bind(await sha256(codigo), e.id, e.cliente.id)
+      .run();
+    const tocar = (c: string) =>
+      e.m.crudo(`/datos/publico/viaje/${c}/emergencia`, { method: 'POST' });
+    expect((await tocar('x'.repeat(43))).status).toBe(404); // nunca existió
+    expect((await tocar(codigo)).status).toBe(estado);
+    expect(await enElViaje(e)).toHaveLength(estado === 200 ? 1 : 0);
+    if (estado === 200) todos(e);
+    else expect(e.sms).toHaveLength(0);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · un aviso que lanza queda en el registro', () => {
+  it('se anota y los demás salen', async () => {
+    const { sacarAvisos } = await import('./panicoSalida');
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let correo = false;
+    await sacarAvisos([Promise.reject(new Error('sin destinos'))], async () => {
+      correo = true;
+    });
+    expect(correo).toBe(true);
+    expect(registro.mock.calls.flat().map(String).join(' ')).toContain('sin destinos');
+    registro.mockRestore();
   });
 });

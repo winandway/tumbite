@@ -288,6 +288,44 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(alResponsable()[0]).toContain('sin ubicación: no llegó la del repartidor');
   });
 
+  it.each([
+    [
+      'terminado',
+      /destino del viaje, que ya terminó hace 5 min, la ubicación del pasajero no llegó: https:\/\/\S+query=25\.79,-80\.13/,
+    ],
+    ['cancelado', /sin ubicación/],
+  ] as const)(
+    'viaje %s y el pasajero sin ubicación: nunca la del conductor, que ya no va con él',
+    async (estado, dice) => {
+      const { m, cliente, cond, id, alResponsable } = await conViaje();
+      if (estado === 'terminado') {
+        for (const paso of ['llegue', 'iniciar', 'terminar'])
+          expect(await cond.paso(id, paso), paso).toBe(200);
+        await m.DB.prepare(
+          "UPDATE viajes SET terminado_en = datetime('now', '-5 minutes') WHERE operacion_id = ?",
+        )
+          .bind(id)
+          .run();
+      } else
+        expect(
+          (
+            await m.llamar('POST', `/datos/viajes/${id}/cancelar`, {}, cliente.token, {
+              'idempotency-key': 'cancelar-de-prueba',
+            })
+          ).estado,
+        ).toBe(200);
+      await ubicar(m, cond.id, LEJOS, '-1 minutes');
+      const antes = alResponsable().length;
+      await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+      const texto = alResponsable()[antes] ?? '';
+      expect(texto).toMatch(dice);
+      expect(texto).not.toContain('25.9,-80.3');
+      const f = (await viajes(m)).results;
+      expect(f).toHaveLength(1);
+      expect(f[0]).toMatchObject({ lat: null, lng: null, ubicacion_en: null });
+    },
+  );
+
   it('la repetición «sin atender» lleva la antigüedad de ese momento', async () => {
     const { m, admin, cliente, cond, id } = await conViaje();
     const push: { title?: string; body?: string }[] = [];
@@ -393,6 +431,64 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
     for (const t of Object.values(leer()))
       revisar(t.slice(1), '25.90000,-80.30000', 'repartidor hace 1min');
   });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · «Llamar ya» a +58 lleva el teléfono entero', () => {
+  const ZONA_LARGA = 'Ciudad Güígüe de los Ángeles del Paragüipoa Norte';
+  /** Los mismos nombres con y sin tildes: el SMS tiene que salir idéntico. */
+  const NOMBRES = {
+    'con tildes': [
+      'María Ángela Ñúñez de los Ríos y Peñalver',
+      'José Ramón Güerére Íñiguez del Ávila',
+    ],
+    'sin tildes': [
+      'Maria Angela Nunez de los Rios y Penalver',
+      'Jose Ramon Guerere Iniguez del Avila',
+    ],
+  } as const;
+  async function llamarYa(nombres: keyof typeof NOMBRES, motivo: 'ayuda' | 'sin_respuesta') {
+    const { m, cliente, id, leer } = await conVenezuela();
+    const [ella, dueno] = NOMBRES[nombres];
+    await m.DB.batch([
+      m.DB.prepare(
+        "UPDATE viajes SET pasajero_nombre = ?, pasajero_telefono = '+584145550177' WHERE operacion_id = ?",
+      ).bind(ella, id),
+      m.DB.prepare("UPDATE usuarios SET nombre = ?, telefono = '+584145550188' WHERE id = ?").bind(
+        dueno,
+        cliente.id,
+      ),
+      m.DB.prepare('UPDATE zonas SET nombre = ? WHERE id = ?').bind(ZONA_LARGA, ZONA),
+    ]);
+    const r = await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+    const antes = leer().equipo.length;
+    await m.llamar(
+      'POST',
+      `/datos/viajes/${id}/emergencia/${String(r.datos.panicoId)}/respuesta`,
+      { respuesta: motivo },
+      cliente.token,
+    );
+    const textos = leer().equipo.slice(antes);
+    expect(textos).toHaveLength(1);
+    return textos[0]!;
+  }
+
+  it.each([
+    ['sin_respuesta', 'SIN RESPUESTA'],
+    ['ayuda', 'PIDE AYUDA'],
+  ] as const)(
+    '%s, viaje para otra persona, nombres y zona largos: su teléfono entero en un solo SMS',
+    async (motivo, dice) => {
+      const texto = await llamarYa('con tildes', motivo);
+      // Un SMS de 160 solo cuenta de uno en uno si todo está en el alfabeto básico.
+      expect(texto).toMatch(/^[\x20-\x7e]+$/);
+      expect(texto.length).toBeLessThanOrEqual(160);
+      expect(texto).toContain(`${dice}: pasajero tel +584145550177, Maria Angela`);
+      expect(texto).toContain('Lo pidio Jose Ramon');
+      expect(texto).toContain('+584145550188');
+      expect(texto).toMatch(/Llamar ya\.$/);
+      expect(await llamarYa('sin tildes', motivo)).toBe(texto);
+    },
+  );
 });
 
 describe('C-EMERGENCIA-UBICACION-CON-HORA · una base que todavía no tiene la columna de la hora', () => {

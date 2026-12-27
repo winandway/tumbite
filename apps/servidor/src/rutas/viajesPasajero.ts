@@ -38,7 +38,7 @@ import {
   subirPorAyuda,
   sumarToque,
 } from '../panicoCaso';
-import { avisarEmergenciaViaje } from '../panicoAvisosViaje';
+import { leerRespuestaPanico } from '../panicoRespuesta';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
@@ -113,8 +113,11 @@ import {
   anotarHora,
   elegirLugar,
   horaDeLectura,
+  esSuya,
   ubicacionGuardada,
 } from '../ubicacionPanico';
+import { SQL_QUIEN_VA } from '../panicoQuienVa';
+import { EMERGENCIA_EN_CURSO_MIN, avisarEmergenciaViaje } from '../panicoAvisosCaso';
 import { exigirOperacionEnSuEstado } from '../celdas';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
@@ -2842,15 +2845,23 @@ async function emergenciaDeViaje(
   // C-EMERGENCIA-SIN-FRENO: ninguna de estas lecturas frena el caso. Sin zona, va al equipo; si no se
   // sabe si ya había uno, es un caso nuevo.
   const [guardada, f, ya] = await Promise.all([
-    ubicacionGuardada(db, p.operacionId, true),
+    ubicacionGuardada(db, p.rol === 'conductor' ? p.actorId : p.operacionId, p.rol),
     sinFrenar('la persona y la zona', () =>
       db
         .prepare(
-          `SELECT z.pais, o.zona_id, u.nombre, u.telefono FROM operaciones o JOIN zonas z ON z.id = o.zona_id
-             JOIN usuarios u ON u.id = ? WHERE o.id = ?`,
+          `SELECT z.pais, o.zona_id, ${SQL_QUIEN_VA}
+             FROM (SELECT ?1 AS actor_id, ?2 AS operacion_id, ?3 AS rol) e
+             JOIN operaciones o ON o.id = e.operacion_id JOIN zonas z ON z.id = o.zona_id
+             JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id`,
         )
-        .bind(p.actorId, p.operacionId)
-        .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>(),
+        .bind(p.actorId, p.operacionId, p.rol)
+        .first<{
+          pais: string;
+          zona_id: string;
+          nombre: string;
+          telefono: string | null;
+          referencia: string;
+        }>(),
     ),
     sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId, p.pideAyuda)),
   ]);
@@ -2861,10 +2872,10 @@ async function emergenciaDeViaje(
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
     rol: p.rol,
-    nombre: p.quien ?? f?.nombre ?? '',
+    nombre: f?.nombre ?? p.quien ?? '',
     telefono: f?.telefono,
     lugar,
-    referencia: `Viaje ${p.operacionId}`,
+    referencia: f?.referencia ?? `Viaje ${p.operacionId}`,
     smsEquipoHecho: true,
     pideAyuda: p.pideAyuda,
   };
@@ -2879,12 +2890,11 @@ async function emergenciaDeViaje(
         actorId: p.actorId,
         operacionId: p.operacionId,
         lugar,
-        nombre: p.quien,
       }),
     );
     // C-AYUDA-DESPUES-DE-RESPONDER: había dicho que estaba bien y vuelve a tocar el botón: es pedir ayuda.
     // Va aparte de las marcas de lo que ya salió, que no la callan, y avisa por todos los canales.
-    const dijoBien = ya.respuesta === 'bien';
+    const dijoBien = ya.respuesta === 'bien' || Number(ya.bien_despues) === 1;
     if (p.pideAyuda || dijoBien)
       await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.
@@ -2898,7 +2908,12 @@ async function emergenciaDeViaje(
           db,
           { ...panico, panicoId: ya.id },
           p.operacionId,
-          correrConMarca(db, caso, salieron),
+          // «Necesito ayuda» ya manda estos dos por su lado.
+          correrConMarca(
+            db,
+            caso,
+            p.pideAyuda ? new Set([...salieron, 'equipo_sms', 'zona_celular']) : salieron,
+          ),
         ),
       );
     return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
@@ -2915,8 +2930,8 @@ async function emergenciaDeViaje(
         p.operacionId,
         p.actorId,
         p.rol,
-        lugar.deConductor ? null : lugar.lat,
-        lugar.deConductor ? null : lugar.lng,
+        esSuya(lugar) ? lugar.lat : null,
+        esSuya(lugar) ? lugar.lng : null,
       )
       .run(),
   );
@@ -2934,7 +2949,7 @@ async function emergenciaDeViaje(
       guardado ? correrConMarca(db, { id: panicoId, actorId: p.actorId }) : correrSinMarca,
     ),
   );
-  if (guardado && !lugar.deConductor)
+  if (guardado && esSuya(lugar))
     await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   return { numero: numeroEmergencia(f?.pais), ...caso, toques: 1 };
 }
@@ -2971,14 +2986,6 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-const cuerpoRespuestaPanico = z.object({ respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']) });
-/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
-export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>) {
-  const cuerpo: unknown = await c.req.json().catch(() => null);
-  const r = cuerpoRespuestaPanico.safeParse(cuerpo);
-  return r.success ? r.data : { respuesta: 'sin_respuesta' as const };
-}
-
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
@@ -2988,8 +2995,14 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   return c.json(
     await aunqueSeCorte(
       c,
-      responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, (t) =>
-        enSegundoPlano(c, t),
+      responderPanico(
+        c.env,
+        base(c),
+        id,
+        c.req.param('panico'),
+        d.respuesta,
+        (t) => enSegundoPlano(c, t),
+        d.tocadoEn,
       ),
     ),
   );
@@ -3120,27 +3133,33 @@ viajesPasajero.get('/publico/viaje/:codigo/ruta-mapa', async (c) => {
   return c.json({ etapa: r?.etapa ?? null, puntos: r?.puntos ?? null, marca: r?.marca ?? null });
 });
 
-/** C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. */
-async function enlaceDeTercero(c: Ctx) {
+/**
+ * C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. Su botón de
+ * emergencia sirve también mientras se busca otro conductor y hasta media hora después de cerrarse.
+ */
+async function enlaceDeTercero(c: Ctx, paraEmergencia = false) {
   const codigo = c.req.param('codigo') ?? '';
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(codigo))
     throw new ErrorDatos('Este enlace no existe.', undefined, 404);
   const f = await base(c)
     .prepare(
-      `SELECT o.id, o.cliente_id, o.conductor_id, v.estado, v.pasajero_nombre
+      `SELECT o.id, o.cliente_id, o.conductor_id, v.estado, v.pasajero_nombre,
+              v.estado = 'buscando' OR v.terminado_en >= datetime('now', ?2) AS reciente
          FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
-        WHERE s.huella = ? AND s.motivo = 'tercero' AND v.pasajero_nombre IS NOT NULL`,
+        WHERE s.huella = ?1 AND s.motivo = 'tercero' AND v.pasajero_nombre IS NOT NULL`,
     )
-    .bind(await sha256(codigo))
+    .bind(await sha256(codigo), `-${EMERGENCIA_EN_CURSO_MIN} minutes`)
     .first<{
       id: string;
       cliente_id: string;
       conductor_id: string | null;
       estado: string;
       pasajero_nombre: string;
+      reciente: number | null;
     }>();
-  if (!f || !['asignado', 'conductor_llego', 'en_curso'].includes(f.estado))
+  const activo = f && ['asignado', 'conductor_llego', 'en_curso'].includes(f.estado);
+  if (!f || !(activo || (paraEmergencia && f.reciente)))
     throw new ErrorDatos('Este enlace ya no está activo.', undefined, 404);
   return f;
 }
@@ -3171,7 +3190,7 @@ viajesPasajero.get('/publico/viaje/:codigo/foto', async (c) => {
  * (con la ubicación del carro y, si la dio, la suya) y queda a nombre de quien pidió el viaje.
  */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
-  const v = await enlaceDeTercero(c);
+  const v = await enlaceDeTercero(c, true);
   const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
@@ -3187,13 +3206,19 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 
 /** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
-  const v = await enlaceDeTercero(c);
+  const v = await enlaceDeTercero(c, true);
   const d = await leerRespuestaPanico(c);
   return c.json(
     await aunqueSeCorte(
       c,
-      responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta, (t) =>
-        enSegundoPlano(c, t),
+      responderPanico(
+        c.env,
+        base(c),
+        v.id,
+        c.req.param('panico'),
+        d.respuesta,
+        (t) => enSegundoPlano(c, t),
+        d.tocadoEn,
       ),
     ),
   );
