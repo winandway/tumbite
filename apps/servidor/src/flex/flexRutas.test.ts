@@ -162,6 +162,16 @@ const etiquetasDe = async (m: M, rutaId: string) =>
   ).results.map((x) => x.c);
 
 /** Una ruta asignada, aceptada, cargada y en curso. */
+/** C-REFERENCIA-PRIVADA: con la ruta terminada, el conductor ya no ve cómo entrar a ninguna casa. */
+async function terminadaNoEnsenaComoEntrar(m: M, ruta: string, token: string, estado: string) {
+  await m.DB.prepare(
+    "UPDATE envios SET instrucciones = 'clave 1234', referencias = 'portón negro'",
+  ).run();
+  const r = await llamar(m, 'GET', ruta, undefined, token);
+  expect(r.datos.ruta.estado).toBe(estado);
+  expect(JSON.stringify(r.datos)).not.toMatch(/clave 1234|portón negro/);
+}
+
 async function rutaEnCurso(m: M, cuantos = 2, paquetes = 1) {
   const e = await empresa(m);
   const cond = await m.cuenta('repartidor', 'Conductor Uno');
@@ -626,21 +636,6 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
     );
     expect(cancelada.datos.ruta.estado).toBe('cancelada');
     expect(JSON.stringify(cancelada.datos)).not.toMatch(/clave 1234|portón negro/);
-    // Terminada tampoco: ya no tiene que entrar a ninguna casa.
-    for (const estado of ['completada', 'con_incidencias']) {
-      await m.DB.prepare('UPDATE rutas_flex SET estado = ? WHERE id = ?')
-        .bind(estado, rutaId)
-        .run();
-      const cerrada = await llamar(
-        m,
-        'GET',
-        `${B}/conductor/rutas/${rutaId}`,
-        undefined,
-        cond.token,
-      );
-      expect(cerrada.datos.ruta.estado).toBe(estado);
-      expect(JSON.stringify(cerrada.datos)).not.toMatch(/clave 1234|portón negro/);
-    }
   });
 });
 
@@ -955,6 +950,7 @@ describe('Flex · incidencias, devoluciones y cierre (C-FLEX-DEVOLUCIONES)', () 
     // Cerrar otra vez: misma respuesta, nada se repite.
     const otra = await llamar(m, 'POST', `${C}/cerrar`, {}, cond.token);
     expect(otra.datos.estado).toBe('con_incidencias');
+    await terminadaNoEnsenaComoEntrar(m, C, cond.token, 'con_incidencias');
     // Recepción en el centro por una persona (una clave de API no puede).
     const clave = await llamar(
       m,
@@ -1164,6 +1160,7 @@ describe('Flex · ruta de 40 paquetes de punta a punta', () => {
     }
     const cierre = await llamar(m, 'POST', `${C}/cerrar`, {}, cond.token);
     expect(cierre.datos.estado).toBe('completada');
+    await terminadaNoEnsenaComoEntrar(m, C, cond.token, 'completada');
     expect(cierre.datos.resumen).toMatchObject({
       total: 40,
       entregados: 40,

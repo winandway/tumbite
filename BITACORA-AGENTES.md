@@ -1,3 +1,4 @@
+2026-12-27 · revisor · diff 2f950138052..87075ade60d, leído sin correr nada en la Mac · código APROBADO por lectura; el aprobado final espera las corridas en verde · 87075ade60d
 2026-12-27 · revisor · diff e88f2e3d667..2f950138052, leído sin correr nada en la Mac · DEVUELTO (faltan las pruebas de ruta Flex terminada y de otra persona con cliente fijo); código bien; corridas sin cerrar · 2f950138052
 2026-12-27 · revisor · diff e193d128c27..e88f2e3d667, leído sin correr nada en la Mac · DEVUELTO (la oferta exclusiva dice el nombre de quien pide; recibo por enlace sin prueba); Flex cerrado; corridas 52180274321 y 52180149394 en curso · e88f2e3d667
 2026-12-27 · revisor · diff a3b38ba006d..e193d128c27, leído sin correr nada en la Mac · DEVUELTO (Flex: ruta cancelada enseña instrucciones y referencias; corridas 52177569746 y 52177409575 canceladas, sin verde ni rojo) · e193d128c27
