@@ -108,6 +108,46 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     },
   );
 
+  it.each([
+    ['BAJA', 'baja_whatsapp', 'Listo, no te mandamos más avisos.'],
+    ['Quiero los avisos', 'acuse_driver', 'Recibimos tu solicitud de avisos.'],
+    ['(mandó una foto)', 'formulario', 'Recibí tu foto.'],
+  ])(
+    'lo que ya recibió su respuesta directa no se contesta otra vez (%s)',
+    async (dijo, marca, r) => {
+      const e = await escenario();
+      await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+      await e.dice('persona', dijo, 11);
+      await e.dice('camila', r, 11, marca);
+      await e.dice('camila', 'Ana acaba de registrarse en tu equipo.', 5);
+      expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+      expect(e.consultas()).toBe(0);
+      expect(await e.casos()).toEqual([]);
+    },
+  );
+
+  it('una respuesta directa contesta SU mensaje, no la pregunta de antes', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    await e.dice('persona', '(mandó una foto)', 10);
+    await e.dice('persona', '(mandó una foto)', 10);
+    await e.dice('camila', 'Recibí tu foto.', 10, 'formulario');
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+    expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+  });
+
+  it('preguntó y pidió la baja: Camila no le escribe; su pregunta queda con el equipo', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    await e.dice('persona', 'BAJA', 10);
+    await e.dice('camila', 'Listo, no te mandamos más avisos.', 10, 'baja_whatsapp');
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 1 });
+    expect(e.consultas()).toBe(0);
+    expect((await e.casos())[0]?.resumen).toContain(PREGUNTA);
+  });
+
   it('lo que Camila ya había contestado antes de que el equipo la tomara no se contesta otra vez', async () => {
     const e = await escenario();
     await e.dice('persona', PREGUNTA, 14);

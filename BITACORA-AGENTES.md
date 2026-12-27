@@ -1,4 +1,6 @@
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta de la barra (todos los países) APROBADO; queda para después conservar la condición pegada a la barra («cuando pagues la comisión»); falta la nube y verlo en producción · ok · 116aee061106
+2026-12-27 · desarrollador · C-CAMILA-NADIE-SIN-RESPUESTA (todos los países): cada respuesta directa (baja, permiso, papel) cubre solo su mensaje, y a quien pidió la baja Camila no le escribe; pruebas en rojo sin el arreglo · a medias, falta visto, firma y nube
+2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA segunda vuelta (2372c0b74b6c) DEVUELTO, un bloqueo nuevo: una baja ya atendida se contestaba otra vez a las 12 horas · falló · 2372c0b74b6c
 2026-12-27 · desarrollador · C-CAMILA-NADIE-SIN-RESPUESTA (todos los países): un aviso automático ya no tapa la pregunta, y si el equipo la retoma Camila no escribe encima; cuatro pruebas en rojo sin el arreglo · a medias, falta visto, firma y nube
 2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA (8174767a9f7) DEVUELTO, un bloqueo: un aviso automático posterior a la pregunta la deja sin respuesta ni caso · falló · 8174767a9f7
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, problema y no papel (todos los países) APROBADO; queda para después partir las frases arrastradas · ok · 8257234c964
