@@ -4926,6 +4926,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await pagarMetas(env, db);
     },
   },
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: los premios de un cobro aprobado que no se contaron porque el
+  // servidor se cayó. Una lectura por índice; sin nada que reparar no escribe.
+  {
+    nombre: 'premios_cobro_aprobado',
+    critica: false,
+    cada: 'hora',
+    minuto: 35, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 400, // PRESUPUESTO_PREMIOS_APROBADOS
+    correr: async (env, db) => {
+      const { repararPremiosAprobados } = await import('../viajeParaPremios');
+      await repararPremiosAprobados(env, db);
+    },
+  },
   {
     nombre: 'llamado_conectarse',
     critica: false,
