@@ -17,7 +17,7 @@ En «Camiones por ciudad», con cuarenta ciudades, al bajar la lista la columna 
 
 ## Riesgo y consecuencias
 
-La regla vale para todas las tablas del panel que usan ese nombre de renglón: ambulancias, tabulador por sectores, edades por país, ficha de Camila y comparación de documentos en Verificaciones. No toca gastos, que usa su propia tabla. En la comparación, el dato que no coincide conserva su fondo amarillo (`verificaciones.css`). En esas cambia la letra del nombre, de mayúscula pequeña gris a letra normal. No toca datos, permisos ni botones.
+La regla vale para todas las tablas del panel que usan ese nombre de renglón: ambulancias, tabulador por sectores, edades por país, ficha de Camila y comparación de documentos en Verificaciones. No toca gastos, que usa su propia tabla. En la comparación, el dato que no coincide conserva su fondo amarillo (`verificaciones.css`). En esas, menos en Verificaciones, que ya la tenía normal, cambia la letra del nombre, de mayúscula pequeña gris a letra normal. No toca datos, permisos ni botones.
 
 ## Cómo se vuelve atrás
 
@@ -25,7 +25,7 @@ Revertir el commit por el tren, alrededor de una hora.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: en las tablas largas del panel el nombre de cada renglón se queda en su renglón, así nadie enciende o apaga la ciudad equivocada en Camiones.
+Qué puede romper: solo el aspecto del nombre del renglón en camiones, ambulancias, tabulador, edades, ficha de Camila y comparación de documentos; no toca datos, permisos ni botones.
+¿Puede esperar a la 1.0?: no, porque Camiones se está abriendo ahora y sin esto el equipo no sabe qué ciudad está cambiando.
