@@ -1,3 +1,4 @@
+2026-12-26 · revisor · entrar con un viaje en curso, leído sin correr pruebas · ok, visto bueno; falta nube y emulador · 0afacbec7fc
 2026-12-27 · desarrollador · Divoox: entrar con un viaje en curso lleva al viaje y no a una pantalla en blanco (C-ENTRAR-CON-VIAJE, todos los países); rojo y verde solo en local [para: revisor-calidad] · a medias, sin empujar ni ver en emulador · fase-divoox-entrar-con-viaje-27dic
 2026-12-27 · sesión de trenes · tren ubicación en emergencias: tren 45 + ubicación con hora y de quién es (a34bec0264e; el servidor es idéntico al aprobado en 5dfb8376f29) · en curso · fase-tren-27dic-emergencia-ubicacion-b
 2026-12-27 · sesión de trenes · tren 45: avisos con el teléfono en frío (c4cadff0f1f) + la prueba de la lupa mide quieta (2049e1e16ac); la ubicación en emergencias salió por un rojo y va aparte · en curso · fase-tren-27dic-cuarentaycinco-b
