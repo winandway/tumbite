@@ -33,4 +33,7 @@ Revertir el commit del arreglo. No hay datos ni tablas que deshacer.
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: quien pide ayuda en la web puede leer y escribir sin que el anuncio le tape el chat.
+Qué puede romper: el anuncio se ve algo menos, y en algunos celulares la burbuja roza la esquina de «Cerrar».
+¿Puede esperar a la 1.0?: No. Es un fallo en vivo que tapa el soporte.
