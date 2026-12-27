@@ -1,3 +1,5 @@
+2026-12-27 · sesión de trenes · tren SOLO del párrafo de privacidad de Camiones (122559e21ab), encima de 2bcfd3227a3; comparado letra por letra con el que aprobó el auditor · en curso · fase-tren-27dic-privacidad
+2026-12-27 · revisor de calidad · Camiones, política de privacidad, cambios del auditor (Venezuela): APROBADO a falta de la nube; 85/85 y las frases nuevas en rojo al quitarlas · ok · 5d86ec6da87
 2026-12-27 · sesión de trenes · tren documentos pedidos + ahorro del reloj (a2d350f53f6, firmado por Gerencia) + comisión de Carga (fffdc254edb), encima de 3b166e21b2b; tope del reloj 78.500, en la nube sin medir todavía · en curso · fase-tren-27dic-documentos-reloj-carga
 2026-12-27 · sesión de trenes · tren Pereira (65a8444f88a) + fotos de Camila (9f1ef96c073) + direcciones de Camiones (ba8f0991964); los documentos pedidos salieron hasta entrar con su ahorro del reloj; Carga NO era la causa: sin ella salió la misma cifra, 82.211 (52072174583) · en curso · fase-tren-27dic-camila-pereira
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
