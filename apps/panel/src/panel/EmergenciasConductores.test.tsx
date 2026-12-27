@@ -50,6 +50,8 @@ function pintar(emergencias: unknown[], cerradas: unknown[] = []) {
     if (u.includes('cerradas=1')) return new Response(JSON.stringify({ cerradas }));
     if (u.endsWith('/datos/admin/seguridad/emergencias'))
       return new Response(JSON.stringify({ emergencias }));
+    if (u.includes('/datos/admin/viajes/ajustes'))
+      return new Response(JSON.stringify({ ajustes: [] }));
     if (u.includes('/datos/admin/viajes?'))
       return new Response(JSON.stringify({ emergencias: [], viajes: [], tarifas: [] }));
     return new Response(JSON.stringify({}));

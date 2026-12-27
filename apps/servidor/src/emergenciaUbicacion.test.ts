@@ -423,6 +423,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
   it('el repartidor: a los dos «repartidor» y su hora; la ubicación nueva también', async () => {
     const { m, leer } = await conVenezuela();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);
     for (const t of Object.values(leer())) revisar(t, '25.76170,-80.19180', 'repartidor hace 3h');
@@ -434,6 +435,29 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
     );
     for (const t of Object.values(leer()))
       revisar(t.slice(1), '25.90000,-80.30000', 'repartidor hace 1min');
+  });
+
+  it('el repartidor SIN nada en curso: un solo SMS, al responsable, y lo dice; la ubicación nueva no manda otro', async () => {
+    const { m, leer } = await conVenezuela();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-3 hours');
+    const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);
+    const unSolo = () => {
+      const { equipo, responsable } = leer();
+      expect(equipo).toEqual([]);
+      expect(responsable).toHaveLength(1);
+      expect(responsable[0]!.length).toBeLessThanOrEqual(160);
+      expect(responsable[0]).toContain('sin viaje en curso, puede ser un toque sin querer');
+    };
+    unSolo();
+    const nueva = await m.llamar(
+      'POST',
+      `/datos/repartidor/emergencia/${String(r.datos.panicoId)}/ubicacion`,
+      { ...LEJOS, edadS: 1 },
+      rep.token,
+    );
+    expect(nueva.datos).toMatchObject({ actualizada: true });
+    unSolo();
   });
 });
 

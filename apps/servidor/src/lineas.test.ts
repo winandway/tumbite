@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { TOPE_EMERGENCIAS_LINEA_DIA, textoEmergenciaLinea } from './lineas';
-import { ocupar } from './pruebas/enCurso';
+import { desocupar, ocupar } from './pruebas/enCurso';
 
 // C-MODELO-GERENTE-ZONA: el modelo de líneas con jefe está APAGADO para todos (modeloZona.test.ts lo
 // prueba). Estas pruebas encienden la bandera solo aquí para que el código guardado siga probado por si
@@ -532,11 +532,38 @@ describe('C-LINEAS-TAXI · la emergencia llega al líder y al segundo contacto',
 
   it('tope por conductor y por día: pasado el tope no salen más SMS a la línea', async () => {
     const { m, c, sms } = await conLineaYMiembro();
-    for (let i = 0; i < TOPE_EMERGENCIAS_LINEA_DIA + 2; i++)
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: a menos de 5 minutos es el mismo caso; aquí cada toque es OTRO.
+    for (let i = 0; i < TOPE_EMERGENCIAS_LINEA_DIA + 2; i++) {
       await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, c.token);
+      await m.DB.prepare(
+        "UPDATE incidentes_repartidor SET creado_en = datetime(creado_en, '-6 minutes')",
+      ).run();
+    }
     expect(sms.filter((s) => s.texto.includes('tu línea'))).toHaveLength(
       TOPE_EMERGENCIAS_LINEA_DIA * 2,
     );
+  });
+
+  it('varios toques seguidos son UN caso: la línea recibe sus dos SMS una sola vez', async () => {
+    const { m, c, sms } = await conLineaYMiembro();
+    for (let i = 0; i < TOPE_EMERGENCIAS_LINEA_DIA + 2; i++)
+      await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, c.token);
+    expect(sms.filter((s) => s.texto.includes('tu línea'))).toHaveLength(2);
+  });
+
+  it('sin nada en curso: un solo SMS, al responsable de la zona, y ninguno a la línea', async () => {
+    const { m, admin, c, sms } = await conLineaYMiembro();
+    await m.llamar(
+      'PATCH',
+      `/datos/admin/zonas/${MIAMI}`,
+      { responsableNombre: 'Responsable Zona', responsableTelefono: '+13055550909' },
+      admin.token,
+    );
+    await desocupar(m, c.id);
+    const antes = sms.length;
+    await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, c.token);
+    expect(sms.slice(antes).map((s) => s.para)).toEqual(['+13055550909']);
+    expect(sms.at(-1)?.texto).toContain('puede ser un toque sin querer');
   });
 
   it('el texto nunca pasa del largo de un SMS y dice si no hay ubicación', () => {

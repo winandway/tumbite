@@ -813,11 +813,18 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · unida con C-EMERGENCIA-SIN-FRENO'
   /** El viaje se cerró hace horas: ya no hay nada en curso. */
   const sinCurso = async (e: Escena) => {
     expect(await e.cond.paso(e.id, 'liberar', { motivo: 'Prueba' })).toBe(200);
-    await e.m.DB.prepare(
-      "UPDATE operaciones SET estado_general = 'cancelada', actualizado_en = datetime('now', '-3 hours') WHERE id = ?",
-    )
-      .bind(e.id)
-      .run();
+    const r = await e.m.llamar('POST', `/datos/viajes/${e.id}/cancelar`, {}, e.cliente.token, {
+      'idempotency-key': 'cancelar-de-prueba',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "UPDATE viajes SET terminado_en = datetime('now', '-3 hours') WHERE operacion_id = ?",
+      ).bind(e.id),
+      e.m.DB.prepare(
+        "UPDATE operaciones SET actualizado_en = datetime('now', '-3 hours') WHERE id = ?",
+      ).bind(e.id),
+    ]);
     e.limpiar();
   };
 

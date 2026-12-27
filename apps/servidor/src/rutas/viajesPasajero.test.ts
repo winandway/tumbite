@@ -642,7 +642,13 @@ describe('M6 (C-VIAJE-SEGURIDAD): emergencia y viaje compartido', () => {
     expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
     expect(await cond.paso(id, 'terminar')).toBe(200);
     const fin = await e.m.llamar('GET', `/datos/publico/viaje/${codigo}`);
-    expect(fin.datos.viaje).toEqual({ estado: 'terminado', servicio: 'moto', terminado: true });
+    // El país (no es de nadie) queda: el botón de emergencia de la página marca el número de ahí.
+    expect(fin.datos.viaje).toEqual({
+      estado: 'terminado',
+      servicio: 'moto',
+      pais: 'US',
+      terminado: true,
+    });
     expect(
       (await e.m.llamar('POST', `/datos/viajes/${id}/compartir`, {}, e.cliente.token)).estado,
     ).toBe(409);
@@ -1178,9 +1184,14 @@ describe('C-PANICO-PREGUNTA: el pánico como caso', () => {
     await cerrar(e, panico, { cierre: 'hablado_bien' });
     expect((await tomar()).estado).toBe(409);
     // Ahora el viaje ya terminó hace una hora y lo vuelve a tocar.
-    await e.m.DB.prepare("UPDATE viajes SET estado = 'sin_conductor' WHERE operacion_id = ?")
-      .bind(id)
-      .run();
+    const cancelado = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${id}/cancelar`,
+      {},
+      e.cliente.token,
+      { 'idempotency-key': 'cancelar-de-prueba' },
+    );
+    expect(cancelado.estado, JSON.stringify(cancelado.datos)).toBe(200);
     await e.m.DB.prepare(
       "UPDATE viajes SET terminado_en = datetime('now', '-1 hour') WHERE operacion_id = ?",
     )
@@ -1198,7 +1209,8 @@ describe('C-PANICO-PREGUNTA: el pánico como caso', () => {
       .run();
     expect(await alarma()).toMatchObject({ cantidad: 0, enRojo: 0 });
     expect((await fila(e, nuevo))?.escalada_en).toBeNull();
-    expect((await contestar(e, id, nuevo, 'ayuda')).estado).toBe(200);
+    // Este mundo no tiene SMS ni celulares (503: no se le dice «te contactamos ya»); el caso sube igual.
+    expect((await contestar(e, id, nuevo, 'ayuda')).estado).toBe(503);
     expect(await alarma()).toMatchObject({ cantidad: 1, suenan: 1, enRojo: 1 });
   });
 

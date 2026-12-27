@@ -27,9 +27,15 @@ function salidas(sms: string[] = []) {
   const urls: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     urls.push(String(url));
-    if (String(url).includes('api.twilio.com'))
+    if (String(url).includes('api.twilio.com')) {
       sms.push(new URLSearchParams(String(init?.body)).get('Body') ?? '');
-    return new Response('{}', { status: 200 });
+      return Response.json({ sid: `SM${sms.length}` });
+    }
+    if (String(url).includes('exp.host'))
+      return Response.json({
+        data: (JSON.parse(String(init?.body)) as unknown[]).map(() => ({ status: 'ok' })),
+      });
+    return Response.json({ success: true, message_id: `c${urls.length}` });
   });
   return urls;
 }
@@ -39,7 +45,7 @@ function abrir() {
   const urls = salidas(sms);
   const m = mundo(
     {
-      ADMIN_CORREOS: 'equipo@ejemplo.com',
+      ADMIN_CORREOS: 'equipo@divoox.com',
       YAD_TOKEN: 'x',
       TWILIO_ACCOUNT_SID: 'ACprueba0000000000000000000000000',
       TWILIO_AUTH_TOKEN: 'token-de-prueba-largo-123',
@@ -49,6 +55,43 @@ function abrir() {
   );
   return { m, urls, sms };
 }
+
+/**
+ * Alguien del equipo a quien avisar DE VERDAD por los tres canales: teléfono, celular y un correo que no
+ * sea de ejemplo (el servidor omite los `@ejemplo.com`). Sin esto la escena no tiene a quién avisar.
+ */
+async function equipo(m: M) {
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.DB.prepare(
+    "UPDATE usuarios SET correo = 'equipo@divoox.com', telefono = '+13055550111' WHERE id = ?",
+  )
+    .bind(admin.id)
+    .run();
+  await m.DB.prepare(
+    "INSERT INTO dispositivos (token, usuario_id, plataforma, capacidades) VALUES ('ExponentPushToken[equipo-ejemplo]', ?, 'android', 'canal-panico')",
+  )
+    .bind(admin.id)
+    .run();
+  return admin;
+}
+
+/** Cuántos avisos salieron por cada canal desde `desde`. */
+const canales = (urls: string[], desde = 0) => {
+  const n = urls.slice(desde);
+  const sms = n.filter((x) => x.includes('api.twilio.com')).length;
+  const celular = n.filter((x) => x.includes('exp.host')).length;
+  return { sms, celular, correo: n.length - sms - celular };
+};
+/** Un caso con algo en curso y sin responsable de zona: los tres canales del equipo, una vez cada uno. */
+const COMPLETO = { sms: 1, celular: 1, correo: 1 };
+
+/** El responsable de la zona. Después de la primera petición: antes la base no tiene sus columnas. */
+const responsable = (m: M) =>
+  m.DB.prepare(
+    "UPDATE zonas SET responsable_nombre = 'Responsable', responsable_telefono = '+13135550111' WHERE id = ?",
+  )
+    .bind(MIAMI)
+    .run();
 
 /** Un conductor con un pedido en curso; `desocupar` lo deja libre. */
 async function conductor(m: M, zona = MIAMI, nombre = 'Conductor De Ejemplo') {
@@ -214,18 +257,11 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: se atiende y se cierra', () => {
 describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
   it('dos toques seguidos son UN caso: vuelve a avisar al celular, sin otro SMS ni otro correo', async () => {
     const { m, urls } = abrir();
-    const admin = await m.cuenta('admin', 'Soporte Divoox');
-    await m.DB.prepare("UPDATE usuarios SET correo = 'equipo@ejemplo.com' WHERE id = ?")
-      .bind(admin.id)
-      .run();
-    await m.llamar(
-      'POST',
-      '/datos/dispositivos',
-      { token: 'ExponentPushToken[equipo-ejemplo]', plataforma: 'android', app: 'repartidor' },
-      admin.token,
-    );
+    const admin = await equipo(m);
     const c = await conductor(m);
+    const inicio = urls.length;
     await tocar(m, c.token, { ...LUGAR, edadS: 30 });
+    expect(canales(urls, inicio)).toEqual(COMPLETO);
     const [primero] = await abiertas(m, admin.token);
     // Aunque alguien ya abrió el primer aviso: abrirlo no es atender.
     await m.llamar('POST', `/datos/panico/${primero!.id}/visto`, {}, admin.token);
@@ -235,15 +271,12 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
     const ultimo = async () =>
       (await m.llamar('GET', ALARMA, undefined, admin.token)).datos.ultimo as string;
     const silenciado = await ultimo();
-    const alCelular = () => urls.filter((x) => x.includes('exp.host')).length;
-    const antesCelular = alCelular();
-    const otros = urls.length - antesCelular;
+    const antes = urls.length;
     const otra = await tocar(m, c.token, { lat: 25.78, lng: -80.2, edadS: 1 });
     expect(otra.estado).toBe(201);
     expect(otra.datos.numero).toBe('911');
     expect(await cuantas(m)).toBe(1);
-    expect(alCelular()).toBeGreaterThan(antesCelular);
-    expect(urls.length - alCelular()).toBe(otros);
+    expect(canales(urls, antes)).toEqual({ sms: 0, celular: 1, correo: 0 });
     // La sirena del panel vuelve a sonar aunque se hubiera silenciado: el último toque es más nuevo.
     expect((await ultimo()) > silenciado).toBe(true);
     // Vale el último lugar desde donde pidió ayuda.
@@ -252,7 +285,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
 
   it('JAMÁS se une a uno ya cerrado: tocar después de cerrar es otro caso y avisa otra vez', async () => {
     const { m, urls } = abrir();
-    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const admin = await equipo(m);
     const c = await conductor(m);
     await tocar(m, c.token);
     const [e] = await abiertas(m, admin.token);
@@ -260,7 +293,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
     const antes = urls.length;
     await tocar(m, c.token);
     expect(await cuantas(m)).toBe(2);
-    expect(urls.length).toBeGreaterThan(antes);
+    expect(canales(urls, antes)).toEqual(COMPLETO);
     const quedan = await abiertas(m, admin.token);
     expect(quedan).toHaveLength(1);
     expect(quedan[0]!.id).not.toBe(e!.id);
@@ -285,13 +318,14 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
   it('si la unión de toques falla, la emergencia igual queda guardada y avisa', async () => {
     const { m, urls } = abrir();
     const errores = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await equipo(m);
     const c = await conductor(m);
     await m.DB.prepare('DROP INDEX IF EXISTS incidentes_emergencia_abierta').run();
     await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN en_curso').run();
     const antes = urls.length;
     expect((await tocar(m, c.token)).estado).toBe(201);
     expect(await cuantas(m)).toBe(1);
-    expect(urls.length).toBeGreaterThan(antes);
+    expect(canales(urls, antes)).toEqual(COMPLETO);
     errores.mockRestore();
   });
 });
@@ -470,11 +504,13 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', (
   it('si no se pudo saber, se trata como en curso y queda dicho', async () => {
     const { m, urls } = abrir();
     const errores = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const admin = await equipo(m);
     const c = await conductor(m);
     await desocupar(m, c.id);
     // Un pedido que esta base no conoce.
+    const inicio = urls.length;
     await tocar(m, c.token, { ...LUGAR, pedidoId: 'P-desconocido' });
+    expect(canales(urls, inicio)).toEqual(COMPLETO);
     expect(await enCurso(m)).toBe(2);
     expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 1 });
     // La consulta falla.
@@ -483,7 +519,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', (
     const antes = urls.length;
     expect((await tocar(m, c.token)).estado).toBe(201);
     expect(await enCurso(m)).toBe(2);
-    expect(urls.length).toBeGreaterThan(antes);
+    expect(canales(urls, antes)).toEqual(COMPLETO);
     errores.mockRestore();
   });
 
@@ -510,11 +546,8 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', (
 describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
   it('app de hoy sin nada en curso: UN SMS que lo dice, sin correo, sin aviso y sin repeticiones', async () => {
     const { m, sms, urls } = abrir();
-    await m.DB.prepare(
-      "UPDATE zonas SET responsable_nombre = 'Responsable', responsable_telefono = '+13135550111' WHERE id = ?",
-    )
-      .bind(MIAMI)
-      .run();
+    await equipo(m);
+    await responsable(m);
     const c = await conductor(m);
     await desocupar(m, c.id);
     const antes = urls.length;
@@ -522,7 +555,8 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
     expect(sms).toHaveLength(1);
     expect(sms[0]).toContain('sin viaje en curso, puede ser un toque sin querer');
     expect(sms[0]!.indexOf('sin querer')).toBeLessThan(sms[0]!.indexOf('http'));
-    expect(urls.length - antes).toBe(1);
+    // Va al responsable de la zona; al equipo, ni SMS, ni celular, ni correo.
+    expect(canales(urls, antes)).toEqual({ sms: 1, celular: 0, correo: 0 });
     await tocar(m, c.token);
     expect(sms).toHaveLength(1);
     await m.DB.prepare(
@@ -532,9 +566,20 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
     expect(sms).toHaveLength(1);
   });
 
+  it('app de hoy sin nada en curso y zona sin responsable: ese único SMS va al equipo, nunca cero', async () => {
+    const { m, sms, urls } = abrir();
+    await equipo(m);
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    const antes = urls.length;
+    await tocar(m, c.token);
+    expect(canales(urls, antes)).toEqual({ sms: 1, celular: 0, correo: 0 });
+    expect(sms[0]).toContain('puede ser un toque sin querer');
+  });
+
   it('app nueva sin nada en curso: ningún SMS; solo la lista del panel', async () => {
     const { m, sms, urls } = abrir();
-    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const admin = await equipo(m);
     const c = await conductor(m);
     await desocupar(m, c.id);
     const antes = urls.length;
@@ -545,16 +590,14 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
   });
 
   it('con algo en curso el SMS sale igual, con el campo o sin él; con él dice «abrió la llamada»', async () => {
-    const { m, sms } = abrir();
-    await m.DB.prepare(
-      "UPDATE zonas SET responsable_nombre = 'Responsable', responsable_telefono = '+13135550111' WHERE id = ?",
-    )
-      .bind(MIAMI)
-      .run();
+    const { m, sms, urls } = abrir();
+    await equipo(m);
+    await responsable(m);
     const c = await conductor(m);
     await tocar(m, c.token);
+    // Al equipo y al responsable, y el correo del equipo: lo mismo que antes de este cambio.
     const sinCampo = sms.length;
-    expect(sinCampo).toBeGreaterThan(0);
+    expect(canales(urls)).toEqual({ sms: 2, celular: 0, correo: 1 });
     expect(sms.join()).not.toMatch(/abri[oó] la llamada|sin viaje en curso/);
     const otra = await conductor(m, MIAMI, 'Otra Persona');
     await tocar(m, otra.token, { ...LUGAR, llamadaAbierta: true });
@@ -566,16 +609,17 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
   });
 
   it('tocó sin nada en curso y, al volver a tocar, ya tenía un pedido: el mismo caso sube y avisa completo', async () => {
-    const { m, sms } = abrir();
-    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const { m, sms, urls } = abrir();
+    const admin = await equipo(m);
     const c = await conductor(m);
     await desocupar(m, c.id);
     await tocar(m, c.token, { ...LUGAR, llamadaAbierta: true });
     expect(sms).toEqual([]);
+    const antes = urls.length;
     await ocupar(m, c.id);
     await tocar(m, c.token, { ...LUGAR, llamadaAbierta: true });
     expect(await cuantas(m)).toBe(1);
-    expect(sms.length).toBeGreaterThan(0);
+    expect(canales(urls, antes)).toEqual(COMPLETO);
     expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.suenan).toBe(1);
   });
 });

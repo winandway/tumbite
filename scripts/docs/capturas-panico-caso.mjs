@@ -222,7 +222,10 @@ const sinDesborde = async (p, que) => {
   afirmar(d <= 1, `${que}: nada se sale de la pantalla a lo ancho ${fuera.join(' ')}`);
 };
 
-async function guardar(buffer, nombre, idioma, ancho) {
+/** El WebP no admite más de 16383 puntos de alto: la lista entera del celular los pasa. */
+const ALTO_WEBP = 16_000;
+/** `alto` (en puntos de la página): la captura de la guía se queda con lo de arriba; el PNG va entero. */
+async function guardar(buffer, nombre, idioma, ancho, alto = Infinity) {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta fija del guion
   fs.writeFileSync(join(REVISAR, `${nombre}-${idioma}-${ancho}.png`), buffer);
   if (ENTREGA)
@@ -231,7 +234,16 @@ async function guardar(buffer, nombre, idioma, ancho) {
   if (ancho !== 375) return;
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion
   fs.writeFileSync(join(ORIGINALES_PRIVADAS, `panico-caso-${nombre}-${idioma}.png`), buffer);
-  const webp = await sharp(buffer).webp({ quality: 82 }).toBuffer();
+  const { width, height } = await sharp(buffer).metadata();
+  const webp = await sharp(buffer)
+    .extract({
+      left: 0,
+      top: 0,
+      width,
+      height: Math.min(height, ALTO_WEBP, Math.round(alto * 2)),
+    })
+    .webp({ quality: 82 })
+    .toBuffer();
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion
   fs.writeFileSync(join(CAPTURAS_PRIVADAS, `panico-caso-${nombre}-${idioma}.webp`), webp);
   console.log('captura privada:', `panico-caso-${nombre}-${idioma}.webp`);
@@ -375,7 +387,15 @@ async function capturas(idioma, ancho) {
   await sinDesborde(p, 'pestaña de pánico');
   await p.waitForTimeout(500);
   // 1) La guía de arriba y el primer caso, en rojo, con el chat abierto.
-  await guardar(await lista.screenshot(), 'lista', idioma, ancho);
+  const arriba = await lista.boundingBox();
+  const primero = await rojo.boundingBox();
+  await guardar(
+    await lista.screenshot(),
+    'lista',
+    idioma,
+    ancho,
+    primero.y + primero.height - arriba.y,
+  );
   await guardar(await rojo.screenshot(), 'rojo', idioma, ancho);
   // C-PANICO-ALERTAS-ZONA: «A quién se avisó», abierto.
   const avisados = rojo.getByTestId('caso-panico-avisos');
