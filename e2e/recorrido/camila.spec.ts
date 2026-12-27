@@ -204,7 +204,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pr.getByTestId('ayuda-hablar').click();
     await conLineaIa(pr);
     await expect(pr.getByTestId('chat-soporte-app')).toBeVisible({ timeout: 30_000 });
-    // La línea se lee entera y sin moverse, junto a «Enviar».
+    // La línea va entera, como lo último de la conversación.
     await expect(pr.getByTestId('chat-linea-ia')).toContainText(textosLineaIa(idioma).linea);
     // Sin botón de pedir una persona: en Driver se pide escribiéndolo.
     await expect(pr.getByTestId('chat-linea-ia-persona')).toHaveCount(0);
@@ -214,8 +214,17 @@ for (const idioma of ['es', 'en'] as const) {
     const tamano = pr.viewportSize()!;
     for (const medida of [tamano, { width: 360, height: 640 }, tamano]) {
       await pr.setViewportSize(medida);
-      await expect(pr.getByTestId('chat-linea-ia')).toBeInViewport({ ratio: 1 });
+      await expect(pr.getByTestId('chat-soporte-casilla')).toBeInViewport({ ratio: 1 });
       await expect(pr.getByTestId('chat-soporte-enviar')).toBeInViewport({ ratio: 1 });
+      // Se ve al menos su comienzo, encima de la casilla.
+      await expect
+        .poll(async () => {
+          const linea = (await pr.getByTestId('chat-linea-ia').boundingBox())!;
+          const casilla = (await pr.getByTestId('chat-soporte-casilla').boundingBox())!;
+          const caja = (await pr.getByTestId('chat-soporte-app').boundingBox())!;
+          return linea.y >= caja.y && linea.y + 17 <= casilla.y;
+        })
+        .toBe(true);
     }
     if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-linea-${idioma}.png`) });
     // Camila ya le escribió (la bienvenida de líder y el aviso del registro): se cuenta desde aquí.

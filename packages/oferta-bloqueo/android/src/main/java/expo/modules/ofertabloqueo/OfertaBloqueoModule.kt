@@ -183,6 +183,20 @@ class OfertaBloqueoModule : Module() {
       null
     }
 
+    // C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026): mientras el chat de ayuda está abierto, el teclado no
+    // sube la ventana; al salir vuelve ADJUST_PAN, el modo de app.json. No toca nada de la oferta.
+    Function("ventanaQuietaConTeclado") { quieta: Boolean ->
+      val a = appContext.currentActivity ?: return@Function false
+      @Suppress("DEPRECATION")
+      val ajuste = if (quieta) {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+      } else {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+      }
+      a.runOnUiThread { a.window.setSoftInputMode(ajuste) }
+      true
+    }
+
     // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.
     Function("pedirDesbloqueo") {
       val a = EstadoBloqueo.actividad?.get() ?: return@Function false

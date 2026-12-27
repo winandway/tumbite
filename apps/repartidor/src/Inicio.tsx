@@ -4200,13 +4200,14 @@ export function Inicio() {
       'inicio',
       <AyudaDriver
         enChat={ayudaEnChat}
+        altoBarra={altoBarra}
         alChat={setAyudaEnChat}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');
         }}
       />,
-      // El chat no desliza la pantalla: la línea y «Enviar» quedan fijos abajo y deslizan los mensajes.
+      // El chat no desliza la pantalla: la casilla y «Enviar» quedan fijos abajo y desliza la conversación.
       ayudaEnChat && CHAT_FIJO,
     );
   // Divoox Flex: las rutas de paquetes de las empresas (una ruta = un solo trabajo activo).

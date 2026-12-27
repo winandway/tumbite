@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 const leer = (...p: string[]) => readFileSync(join(__dirname, '..', ...p), 'utf8');
 
 /**
- * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países: la línea y «Enviar» se ven sin deslizar. Lo mide
- * de verdad el recorrido `e2e/recorrido/camila.spec.ts`; aquí, que ninguna pieza de la cadena vuelva a deslizar.
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países: la casilla y «Enviar» se ven sin deslizar y la
+ * línea se lee desde su comienzo. Lo mide de verdad el recorrido `e2e/recorrido/camila.spec.ts`; aquí, que ninguna pieza de la cadena vuelva a deslizar.
  */
-describe('el chat de Driver deja fijos la línea y «Enviar»', () => {
+describe('el chat de Driver deja fijos la casilla y «Enviar»', () => {
   const chat = leer('soporte', 'ChatSoporteApp.tsx');
 
   it('la pantalla que lo contiene no desliza con el chat abierto, y el iPhone queda igual', () => {
@@ -19,18 +19,43 @@ describe('el chat de Driver deja fijos la línea y «Enviar»', () => {
     expect(leer('soporte', 'AyudaDriver.tsx')).toContain(
       '<AnchoDriver estilo={CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : undefined}>',
     );
-    expect(chat).toContain('CHAT_FIJO && OCUPA_LO_QUE_QUEDA]}');
-    expect(chat).toContain(
-      '...(CHAT_FIJO ? { ...OCUPA_LO_QUE_QUEDA, minHeight: 56 } : { maxHeight: 460 })',
-    );
+    expect(chat).toContain('CHAT_FIJO && OCUPA_LO_QUE_QUEDA,');
+    expect(chat).toContain('...(CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : { maxHeight: 460 })');
   });
 
-  it('la línea y la fila de «Enviar» van fuera de todo lo que desliza', () => {
-    const pie = chat.slice(chat.indexOf('{conLinea ? <LineaIaApp'));
+  it('una sola conversación desliza, con la línea como lo último; la casilla y «Enviar» van fuera y no se encogen', () => {
     const pantalla = chat.slice(chat.indexOf('testID="chat-soporte-app"'));
-    const antes = pantalla.slice(0, pantalla.indexOf('{conLinea ? <LineaIaApp'));
-    expect(antes.match(/<ScrollView/g)).toHaveLength(3);
-    expect(antes.match(/<\/ScrollView>/g)).toHaveLength(3);
-    expect(pie.slice(0, pie.indexOf('</FilaConBoton>'))).not.toContain('ScrollView');
+    const caja = pantalla.slice(0, pantalla.indexOf('</FilaConBoton>'));
+    // Fija, la línea crecía con la letra y sacaba «Enviar» de la pantalla (medido el 27 dic 2026).
+    expect(caja.match(/<ScrollView/g)).toHaveLength(1);
+    expect(caja.indexOf('{conLinea ? <LineaIaApp')).toBeLessThan(caja.indexOf('</ScrollView>'));
+    const pie = caja.slice(caja.indexOf('</ScrollView>'));
+    expect(pie).not.toContain('LineaIaApp');
+    expect(pie).toContain('<FilaConBoton style={CHAT_FIJO ? { flexShrink: 0 } : undefined}>');
+    expect(pie).toContain('CHAT_FIJO ? topeDeLaCasilla(altoLibre) : 120');
+    // En cada mensaje, no solo el primero: al tocar la casilla y al empezar a escribir.
+    expect(pie).toContain("onFocus={CHAT_FIJO ? () => guia.ir('pie') : undefined}");
+    expect(pie).toContain("if (CHAT_FIJO && x && !b.valores.texto) guia.ir('pie');");
+  });
+
+  it('con el teclado la ventana no sube: el chat se achica, solo en Android, y al salir vuelve el modo de la app', () => {
+    const teclado = leer('soporte', 'tecladoDelChat.ts');
+    expect(teclado).toContain("if (Platform.OS !== 'android' || !ventanaQuieta(true)) return;");
+    expect(teclado).toMatch(/cierra\.remove\(\);\s*ventanaQuieta\(false\);/);
+    expect(chat).toContain('tapa > 0 && { paddingTop: 8, paddingBottom: 8 + tapa }');
+    expect(leer('Inicio.tsx')).toContain('altoBarra={altoBarra}');
+    const raiz = join(__dirname, '..', '..');
+    const nativo = readFileSync(
+      join(
+        raiz,
+        '../../packages/oferta-bloqueo/android/src/main/java/expo/modules/ofertabloqueo/OfertaBloqueoModule.kt',
+      ),
+      'utf8',
+    );
+    expect(nativo).toContain('Function("ventanaQuietaConTeclado")');
+    // El módulo devuelve la ventana a `pan`: si cambia aquí, cambia allá.
+    const app = JSON.parse(readFileSync(join(raiz, 'app.json'), 'utf8'));
+    expect(app.expo.android.softwareKeyboardLayoutMode).toBe('pan');
+    expect(nativo).toContain('SOFT_INPUT_ADJUST_PAN');
   });
 });

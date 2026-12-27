@@ -22,6 +22,11 @@ type OfertaBloqueoNativo = {
   soltar(): void;
   /** Aceptó: pide desbloquear para seguir con el viaje. */
   pedirDesbloqueo(): boolean;
+  /**
+   * C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026): con true, el teclado no sube la ventana (la pantalla se
+   * acomoda sola); con false vuelve el modo de `app.json` (`pan`). Falta en las compilaciones anteriores.
+   */
+  ventanaQuietaConTeclado?(quieta: boolean): boolean;
 };
 
 export const OfertaBloqueo = requireOptionalNativeModule<OfertaBloqueoNativo>('OfertaBloqueo');
