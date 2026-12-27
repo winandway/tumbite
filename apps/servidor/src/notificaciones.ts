@@ -7,6 +7,8 @@ import {
   type CanalAviso,
   SONIDO_OFERTAS,
   canalParaAparato,
+  capacidadCanal,
+  etiquetaLlamada,
   formatearMonto,
 } from '@tumbite/compartido';
 import type { Env } from './env';
@@ -420,6 +422,11 @@ export type Aviso = {
    */
   canal?: CanalAviso;
   /**
+   * C-LLAMADA-SUENA: dos avisos con la misma etiqueta son uno solo en el teléfono: el nuevo reemplaza
+   * al anterior y lo calla. Solo va al teléfono que declaró el `canal` del aviso.
+   */
+  etiqueta?: string;
+  /**
    * C-OFERTA-NO-DISPONIBLE (8 dic 2026): segundos que sirve el aviso. Una oferta dura 30 o 45 s: si
    * el teléfono estaba sin señal o apagado, Expo/Google/Apple y el navegador NO lo entregan después
    * (antes lo guardaban hasta un mes y llegaba una oferta que ya no existía).
@@ -503,15 +510,42 @@ export async function notificar(
   return { enviados: expo.enviados + web, tickets: expo.tickets, telefonos: expo.telefonos };
 }
 
+/**
+ * C-LLAMADA-SUENA (27 dic 2026, todos los países): quien llamaba colgó. «Llamada perdida», callada y con
+ * la etiqueta de la que sonaba, la reemplaza y la calla. Solo a los teléfonos que saben hacerlo (los demás
+ * no timbran largo). No va a la campana ni a la web: no escribe nada. Nunca frena el colgar.
+ */
+export async function avisarLlamadaPerdida(
+  env: Env,
+  db: D1Database,
+  destino: { id: string; app: AppDeCelular },
+  ll: { id: string; quien: string; datos: Record<string, string> },
+) {
+  const aviso = avisoPara((i) => ({
+    titulo: i === 'en' ? 'Missed call' : 'Llamada perdida',
+    cuerpo: i === 'en' ? `${ll.quien} called you.` : `${ll.quien} te llamó.`,
+    datos: ll.datos,
+    canal: 'llamada_perdida',
+    etiqueta: etiquetaLlamada(ll.id),
+    vigenciaSegundos: 10 * 60,
+  }));
+  const sale = notificarExpo(env, db, destino.id, aviso, destino.app, 'llamada_perdida').catch(
+    (e: unknown) => console.error('llamada perdida: no se pudo avisar', String(e)),
+  );
+  if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(sale);
+  else await sale;
+}
+
 async function notificarExpo(
   env: Env,
   db: D1Database,
   usuarioId: string,
   enIdioma: (i: Idioma) => Aviso,
   app: AppDeCelular | null = null,
+  soloConCanal: CanalAviso | null = null,
 ) {
   // C-CUENTA-UNICA-AVISOS: con la app del papel, solo sus tokens (y los viejos, sin app guardada).
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
       `SELECT d.token, d.visto_en, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
          LEFT JOIN usuarios u ON u.id = d.usuario_id WHERE d.usuario_id = ?1 AND d.activo = 1
@@ -525,6 +559,9 @@ async function notificarExpo(
       capacidades: string | null;
       idioma_cuenta: string | null;
     }>();
+  const results = soloConCanal
+    ? todos.filter((d) => (d.capacidades ?? '').split(',').includes(capacidadCanal(soloConCanal)))
+    : todos;
   const nada = {
     enviados: 0,
     tickets: [] as { token: string; id: string; visto_en: string }[],
@@ -565,9 +602,12 @@ async function notificarExpo(
       title: aviso.titulo,
       body: aviso.cuerpo,
       data: aviso.datos ?? {},
-      sound: via.sound,
+      ...(via.sound ? { sound: via.sound } : {}),
       priority: 'high',
       channelId: via.channelId,
+      ...(aviso.etiqueta && via.channelId === aviso.canal
+        ? { tag: aviso.etiqueta, collapseId: aviso.etiqueta }
+        : {}),
       ...(aviso.vigenciaSegundos != null
         ? { ttl: Math.max(0, Math.round(aviso.vigenciaSegundos)) }
         : {}),
