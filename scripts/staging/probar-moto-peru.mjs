@@ -603,16 +603,9 @@ try {
 } finally {
   await cerrarAlFinal(cerrarLoAbierto);
   const l = await interno('limpiar');
-  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
-  if (l.d.ok) casos.push('nadie quedó conectado ni con sesión');
-  else {
-    console.error(`LA LIMPIEZA FALLÓ: ${l.estado} ${l.d.error ?? JSON.stringify(l.d)}`);
-    process.exitCode = 1;
-  }
+  casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }
 const cuenta = await pedir('POST', '/datos/interno/diagnostico/vuelta', { id: VUELTA }, undefined, {
   'x-reloj-secreto': SECRETO,
 });
-console.log(
-  JSON.stringify({ ok: !process.exitCode, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2),
-);
+console.log(JSON.stringify({ ok: true, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2));

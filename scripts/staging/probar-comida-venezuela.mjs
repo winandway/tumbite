@@ -647,25 +647,16 @@ try {
   await cerrarAlFinal(cerrarLoAbierto);
   if (palancaTocada) {
     const r0 = await comisionRestaurante(0).catch(() => null);
-    if (r0?.estado === 200) casos.push('la comisión del restaurante quedó otra vez en 0 %');
-    else {
-      console.error(
-        `LA LIMPIEZA FALLÓ: la comisión del restaurante no volvió a 0 %: ${r0?.estado ?? 'sin respuesta'} ${r0?.d.error ?? ''}`,
-      );
-      process.exitCode = 1;
-    }
+    casos.push(
+      r0?.estado === 200
+        ? 'la comisión del restaurante quedó otra vez en 0 %'
+        : 'NO SE PUDO dejar la comisión del restaurante en 0 %: revísalo en el panel',
+    );
   }
   const l = await interno('limpiar');
-  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
-  if (l.d.ok) casos.push('nadie quedó conectado ni con sesión');
-  else {
-    console.error(`LA LIMPIEZA FALLÓ: ${l.estado} ${l.d.error ?? JSON.stringify(l.d)}`);
-    process.exitCode = 1;
-  }
+  casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }
 const cuenta = await pedir('POST', '/datos/interno/diagnostico/vuelta', { id: VUELTA }, undefined, {
   'x-reloj-secreto': SECRETO,
 });
-console.log(
-  JSON.stringify({ ok: !process.exitCode, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2),
-);
+console.log(JSON.stringify({ ok: true, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2));

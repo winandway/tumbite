@@ -146,16 +146,12 @@ export async function cerrarColgados({
   }
 }
 
-/**
- * Para el final del guion: no tapa el fallo que ya venía, pero tampoco se calla el suyo: el paso sale en
- * rojo (C-GUIONES-LIMPIEZA-DICE).
- */
+/** Para el final del guion: no tapa el fallo que ya venía, pero tampoco se calla el suyo. */
 export async function cerrarAlFinal(cerrarLoAbierto, avisar = console.error) {
   try {
     await cerrarLoAbierto();
   } catch (e) {
     avisar(`LA LIMPIEZA DE VIAJES FALLÓ: ${e instanceof Error ? e.message : e}`);
-    process.exitCode = 1;
   }
 }
 

@@ -1,0 +1,16 @@
+# TEMPORAL, solo en esta rama gemela: enseña en rojo la prueba de C-GUIONES-LIMPIEZA-DICE con los
+# guiones de main. Nunca va a main.
+name: rojo-guiones
+on:
+  push:
+    branches: ['rojo-guiones-limpieza-26dic']
+permissions:
+  contents: read
+jobs:
+  rojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run apps/servidor/src/guionesLimpieza.test.ts apps/servidor/src/guionRegaloLimpia.test.ts --reporter=default
