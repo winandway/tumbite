@@ -1031,6 +1031,22 @@ describe('Bloque 2: a quién le llega una carga', () => {
     expect((await contestar(deValencia, directo.datos.id)).estado).toBe(200);
   });
 
+  it('13 · las ciudades con camiones van primero, de más a menos; las demás, después y por nombre', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, CIUDADES.maturin);
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINA', nombre: 'Acarigua' } as never);
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINB', nombre: 'Zaraza' } as never);
+    await camioneroEn(s, CIUDADES.maturin, 'Beto Maturín');
+    const { ciudades } = (await s.yo('GET', '/datos/camiones/ciudades')).datos;
+    expect(ciudades.map((x: { nombre: string }) => x.nombre)).toEqual([
+      CIUDADES.maturin.nombre,
+      'Acarigua',
+      CCS.nombre,
+      'Zaraza',
+    ]);
+  });
+
   it('13 · una ciudad cuyo código no dice el estado (VE-CARACAS) nunca sale como «Sin estado»', async () => {
     const s = await escena();
     await s.encender();
@@ -1050,6 +1066,15 @@ describe('Bloque 2: a quién le llega una carga', () => {
     await s.camionero('Nino Nuevo', 0, 'camion_cerrado', false);
     expect((await s.yo('GET', '/datos/camiones/ciudades')).datos.ciudades).toEqual([
       {
+        id: CIUDADES.maturin.id,
+        nombre: CIUDADES.maturin.nombre,
+        pais: 'VE',
+        lat: CIUDADES.maturin.lat,
+        lng: CIUDADES.maturin.lng,
+        estado: 'Monagas',
+        camiones: 1,
+      },
+      {
         id: CCS.id,
         nombre: CCS.nombre,
         pais: 'VE',
@@ -1058,15 +1083,6 @@ describe('Bloque 2: a quién le llega una carga', () => {
         lng: CCS.lng,
         estado: 'Distrito Capital',
         camiones: 0,
-      },
-      {
-        id: CIUDADES.maturin.id,
-        nombre: CIUDADES.maturin.nombre,
-        pais: 'VE',
-        lat: CIUDADES.maturin.lat,
-        lng: CIUDADES.maturin.lng,
-        estado: 'Monagas',
-        camiones: 1,
       },
     ]);
   });

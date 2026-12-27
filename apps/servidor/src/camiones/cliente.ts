@@ -134,11 +134,14 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
   return c.json({
     // La pantalla de publicar lo usa para decir, antes de publicar, que puede pagar un familiar.
     desdeFuera: desdeFuera(c),
-    ciudades: abiertas.map((zona) => ({
-      ...zona,
-      estado: estadoSiSeSabe(zona, idioma),
-      camiones: cuantos.get(zona.id) ?? 0,
-    })),
+    // Primero donde hay camiones, de más a menos; empatadas, por nombre (así vienen de la consulta).
+    ciudades: abiertas
+      .map((zona) => ({
+        ...zona,
+        estado: estadoSiSeSabe(zona, idioma),
+        camiones: cuantos.get(zona.id) ?? 0,
+      }))
+      .sort((a, b) => b.camiones - a.camiones),
   });
 });
 

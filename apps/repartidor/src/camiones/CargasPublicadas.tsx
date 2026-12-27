@@ -88,7 +88,7 @@ export function CargasPublicadas({
       <ScrollView
         testID="camiones-cargas"
         ref={lista}
-        onLayout={(e) => midio(e.nativeEvent.layout.height)}
+        onLayout={midio}
         onScroll={(e) => corrio(e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         automaticallyAdjustKeyboardInsets
@@ -195,11 +195,11 @@ function TarjetaCarga({
   alRecargar?: () => void;
   alEscribir: () => void;
   alDescartar: () => void;
-  /** Dónde termina su botón de enviar: la lista lo deja a la vista mientras escribe. */
-  alMoverBoton: (fin: number) => void;
+  /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
+  alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
   escribiendo: boolean;
 }) {
-  const fin = useFinDelBoton(alMoverBoton);
+  const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
   const { api } = useSesion();
   const t = useTextos(idioma);
   const mudanza = textoMudanza(c, 'conductor', idioma);
@@ -212,7 +212,7 @@ function TarjetaCarga({
   const contestada = c.miRespuesta && !cambiando;
 
   return (
-    <View onLayout={fin.tarjeta}>
+    <View onLayout={cambio}>
       <BloqueDriver testID={`camiones-carga-${c.id}`} estilo={{ gap: 12 }}>
         <Text style={[LETRA.titulo, { fontSize: 19, lineHeight: 25, color: COLOR.marca }]}>
           {c.paraMi ? t.paraMi : t.cargaNueva(c.ciudad)}
@@ -258,8 +258,8 @@ function TarjetaCarga({
               placeholder={formatearMonto(0, c.moneda, idioma)}
               value={b.valores.precio}
               onChangeText={respuesta.escribir}
-              onFocus={fin.alEntrar}
-              onBlur={fin.alSalir}
+              onFocus={alEntrar}
+              onBlur={alSalir}
               error={malo ? t.precioMalo : undefined}
               testID={`camiones-precio-${c.id}`}
             />
@@ -276,7 +276,7 @@ function TarjetaCarga({
               <Text style={LETRA.secundario}>{c.paraMi ? t.porElChat : t.veTuPrecio}</Text>
             )}
             <LineaVence carga={c} idioma={idioma} />
-            <View onLayout={fin.boton}>
+            <View ref={boton} onLayout={cambio} collapsable={false}>
               <Boton
                 exito
                 texto={t.enviarPrecio}

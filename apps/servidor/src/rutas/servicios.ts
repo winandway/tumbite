@@ -558,7 +558,12 @@ servicios.get('/servicios', async (c) => {
            FROM servicios s WHERE s.id = 'camiones'`,
       )
       .bind(ahora, JSON.stringify(PAISES_CAMIONES), zona?.id ?? null)
-      .first<{ publico: number; pruebas: number; ajustes: string | null; pais: string | null }>();
+      .first<{ publico: number; pruebas: number; ajustes: string | null; pais: string | null }>()
+      // Si esta lectura falla, el inicio sale igual, sin Camiones: nunca se cae el catálogo entero.
+      .catch((e: unknown) => {
+        console.error('camiones: no se pudo leer si está encendido', String(e));
+        return null;
+      });
     if (f && (f.publico === 1 || (prueba && f.pruebas === 1))) {
       camion.estado = 'disponible';
       camion.accion =

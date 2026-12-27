@@ -1,5 +1,5 @@
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, type LayoutChangeEvent, Platform, type ScrollView, View } from 'react-native';
+import { Keyboard, Platform, type ScrollView, View } from 'react-native';
 
 /**
  * Lo que falta subir para quedar encima del teclado. Unos Android encogen la ventana solos y otros (de
@@ -79,38 +79,50 @@ export function EncimaDelTeclado({
 /** Aire entre el botón y el borde de lo que se ve. */
 const AIRE = 12;
 
-/**
- * Cuánto bajar la lista para que el botón que termina en `fin` se vea entero; cero si ya se ve. Con la
- * letra muy grande no caben los dos: el botón manda, y la casilla queda a un gesto.
- */
-export const loQueFaltaBajar = (fin: number, corrido: number, visible: number): number =>
-  Math.max(0, fin + AIRE - (corrido + visible));
+/** Cuánto bajar la lista para que el botón que termina en `fin` se vea entero; cero si ya se ve. */
+export const loQueFaltaBajar = (fin: number, seVeHasta: number): number =>
+  Math.max(0, fin + AIRE - seVeHasta);
+
+type Caja = Pick<View, 'measureInWindow'>;
+/** Dónde termina esa pieza en la pantalla, medido ahora mismo. */
+const terminaEn = (pieza: Caja): Promise<number> =>
+  new Promise((listo) => pieza.measureInWindow((_x, y, _ancho, alto) => listo(y + alto)));
 
 /**
  * «Enviar mi precio» siempre a la vista: mientras escribe, al salir la ganancia la lista baja lo justo.
- * `medidas` va en la lista; cada carga avisa dónde termina su botón con `alMover`.
+ * `midio` y `corrio` van en la lista; cada carga avisa con `alMover` cuál es su botón cuando algo cambió.
+ * El botón se mide en el momento: en el navegador, `onLayout` no avisa si cambió de sitio sin cambiar de
+ * tamaño, y una posición guardada se queda vieja.
  */
 export function useBotonALaVista(): {
   lista: RefObject<ScrollView | null>;
   corrio: (y: number) => void;
-  midio: (alto: number) => void;
-  alMover: (fin: number) => void;
+  midio: () => void;
+  alMover: (boton: Caja | null) => void;
   /** Con el teclado abierto sobra lo que ya leyó: así caben la casilla, la ganancia y el botón. */
   escribiendo: boolean;
 } {
-  const teclado = useTeclado()?.alto ?? 0;
+  const teclado = useTeclado();
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lista = useRef<ScrollView>(null);
-  const m = useRef({ corrido: 0, alto: 0, fin: 0, teclado: 0 });
+  const m = useRef<{ corrido: number; boton: Caja | null; teclado: TecladoAbierto | null }>({
+    corrido: 0,
+    boton: null,
+    teclado: null,
+  });
   // Al abrirse el teclado cambian varias medidas seguidas: se baja una sola vez, con todas puestas.
   const acomodar = useCallback(() => {
     clearTimeout(espera.current);
-    espera.current = setTimeout(() => {
-      const { corrido, alto, fin, teclado: abierto } = m.current;
-      if (!abierto || !fin || !alto) return;
-      // En iPhone la lista no se encoge: el teclado le tapa lo de abajo.
-      const falta = loQueFaltaBajar(fin, corrido, alto - (Platform.OS === 'ios' ? abierto : 0));
-      if (falta > 0) lista.current?.scrollTo({ y: corrido + falta, animated: true });
+    espera.current = setTimeout(async () => {
+      const { boton, teclado: abierto } = m.current;
+      const caja = lista.current as (ScrollView & Caja) | null;
+      if (!abierto || !boton || !caja) return;
+      const [fin, abajo] = await Promise.all([terminaEn(boton), terminaEn(caja)]);
+      // En iPhone la lista no se encoge: se ve hasta donde empieza el teclado.
+      const seVeHasta = Platform.OS === 'ios' ? Math.min(abajo, abierto.arriba) : abajo;
+      const falta = loQueFaltaBajar(fin, seVeHasta);
+      if (falta > 0 && m.current.teclado)
+        caja.scrollTo({ y: m.current.corrido + falta, animated: true });
     }, 80);
   }, []);
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -121,44 +133,38 @@ export function useBotonALaVista(): {
   const corrio = useCallback((y: number) => {
     m.current.corrido = y;
   }, []);
-  const midio = useCallback(
-    (alto: number) => {
-      m.current.alto = alto;
-      acomodar();
-    },
-    [acomodar],
-  );
   const alMover = useCallback(
-    (fin: number) => {
-      m.current.fin = fin;
+    (boton: Caja | null) => {
+      m.current.boton = boton;
       acomodar();
     },
     [acomodar],
   );
-  return { lista, corrio, midio, alMover, escribiendo: teclado > 0 };
+  return { lista, corrio, midio: acomodar, alMover, escribiendo: teclado !== null };
 }
 
-/** Dónde termina el botón de una carga dentro de la lista; solo avisa la carga en la que se escribe. */
-export function useFinDelBoton(alMover: (fin: number) => void) {
-  const p = useRef({ tarjeta: 0, boton: 0, escribe: false });
-  const avisar = () => {
-    if (p.current.escribe) alMover(p.current.tarjeta + p.current.boton);
+/**
+ * El botón de una carga dentro de la lista; solo avisa la carga en la que se escribe. `cambio` va en la
+ * tarjeta entera: al salir la ganancia crece, y eso sí lo avisan el teléfono y el navegador.
+ */
+export function useFinDelBoton(alMover: (boton: Caja | null) => void) {
+  const pieza = useRef<View>(null);
+  const boton = useCallback((v: View | null) => {
+    pieza.current = v;
+  }, []);
+  const escribe = useRef(false);
+  const cambio = () => {
+    if (escribe.current) alMover(pieza.current);
   };
   return {
-    tarjeta: (e: LayoutChangeEvent) => {
-      p.current.tarjeta = e.nativeEvent.layout.y;
-      avisar();
-    },
-    boton: (e: LayoutChangeEvent) => {
-      p.current.boton = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
-      avisar();
-    },
+    boton,
+    cambio,
     alEntrar: () => {
-      p.current.escribe = true;
-      avisar();
+      escribe.current = true;
+      cambio();
     },
     alSalir: () => {
-      p.current.escribe = false;
+      escribe.current = false;
     },
   };
 }

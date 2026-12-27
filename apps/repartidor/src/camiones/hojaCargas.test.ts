@@ -413,26 +413,28 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
 
   it('al salir la ganancia, la lista baja lo justo para que se vea el botón; sin teclado no se mueve', async () => {
     const espera = () => act(() => new Promise((r) => setTimeout(r, 120)));
-    expect(loQueFaltaBajar(500, 0, 600)).toBe(0);
-    expect(loQueFaltaBajar(700, 0, 600)).toBe(112);
-    expect(loQueFaltaBajar(700, 112, 600)).toBe(0);
+    expect(loQueFaltaBajar(500, 600)).toBe(0);
+    expect(loQueFaltaBajar(700, 600)).toBe(112);
     const { result } = renderHook(() => useBotonALaVista());
     const scrollTo = vi.fn();
-    result.current.lista.current = { scrollTo } as never;
-    act(() => result.current.midio(400));
-    act(() => result.current.alMover(380));
+    // Una pieza que termina en `y`, para medirla en el momento.
+    const hasta = (y: number) =>
+      ({ measureInWindow: (f: (...n: number[]) => void) => f(0, 0, 400, y) }) as never;
+    result.current.lista.current = { scrollTo, ...(hasta(400) as object) } as never;
+    act(() => result.current.alMover(hasta(380)));
     act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
     expect(result.current.escribiendo).toBe(true);
     await espera();
     expect(scrollTo).not.toHaveBeenCalled();
     // Aparece la tarjeta verde y empuja el botón debajo de lo que se ve: baja una vez, con lo último.
-    act(() => result.current.alMover(900));
-    act(() => result.current.alMover(600));
+    act(() => result.current.corrio(50));
+    act(() => result.current.alMover(hasta(900)));
+    act(() => result.current.alMover(hasta(600)));
     await espera();
-    expect(scrollTo.mock.calls).toEqual([[{ y: 212, animated: true }]]);
+    expect(scrollTo.mock.calls).toEqual([[{ y: 262, animated: true }]]);
     act(() => teclado.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } }));
     scrollTo.mockClear();
-    act(() => result.current.alMover(900));
+    act(() => result.current.alMover(hasta(900)));
     await espera();
     expect(scrollTo).not.toHaveBeenCalled();
   });

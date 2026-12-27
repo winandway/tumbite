@@ -205,6 +205,26 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     expect((await catalogo()).camiones).toBeUndefined();
   });
 
+  it('si falla la lectura de Camiones, el inicio sale igual, sin Camiones', async () => {
+    const s = await escena();
+    await s.encender();
+    const real = s.m.DB.prepare.bind(s.m.DB);
+    const roto = vi.spyOn(s.m.DB, 'prepare').mockImplementation((sql: string) => {
+      if (sql.includes("WHERE clave = 'camiones') AS ajustes"))
+        return real('SELECT ?1, ?2, ?3 FROM no_existe');
+      return real(sql);
+    });
+    const aviso = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await s.m.llamar('GET', '/datos/servicios');
+    roto.mockRestore();
+    expect(r.estado).toBe(200);
+    const ids = (r.datos.servicios as Array<{ id: string }>).map((x) => x.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).not.toContain('camiones');
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('camiones:'), expect.any(String));
+    aviso.mockRestore();
+  });
+
   it('C-CAMIONES-BANNER-EN-SU-PAIS: el banner sale solo en una zona de Venezuela; el cuadro, a todos', async () => {
     const s = await escena();
     await s.encender();
