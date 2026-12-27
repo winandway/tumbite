@@ -12,7 +12,6 @@ import { conciliarPedidos, pedidosCreadosDesde } from '../conciliacion';
 import { cancelarConReembolso } from '../manager';
 import { entornoDeHost } from '@tumbite/compartido';
 import { entornoDe } from '../entorno';
-import { cambiarAutorizado } from '../destinosDePruebas';
 import { serviciosImplementados } from '../esquema';
 import {
   esEntregaRepetida,
@@ -1285,48 +1284,6 @@ diagnostico.post('/interno/diagnostico/vivo', async (c) => {
 // =====================================================================================
 // Recorrido de Comida y conciliación EN EL SITIO DE PRUEBAS con Stripe en MODO PRUEBA.
 // =====================================================================================
-
-/**
- * C-PRUEBAS-SOLO-AUTORIZADOS (27 dic 2026): la lista de a quién le puede sonar algo desde el sitio de
- * pruebas. Un destino exacto por pedido; se guarda su huella y nunca se devuelve. Un teléfono se
- * autoriza por su registro (token de Expo o suscripción del navegador), no por su cuenta.
- */
-diagnostico.post('/interno/diagnostico/avisos-autorizados', async (c) => {
-  if (entornoDeHost(new URL(c.req.url).host) !== 'pruebas')
-    throw new ErrorDatos('No encontrado.', undefined, 404);
-  const accion = z.enum(['autorizar', 'retirar']);
-  const cambio = await leerCuerpo(
-    c,
-    z.union([
-      z.object({ accion: z.literal('vaciar') }).strict(),
-      z
-        .object({
-          accion,
-          tipo: z.literal('expo'),
-          destino: z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,100}\]$/),
-        })
-        .strict(),
-      z
-        .object({
-          accion,
-          tipo: z.literal('web'),
-          destino: z.string().url().startsWith('https://').max(1000),
-        })
-        .strict(),
-      z
-        .object({
-          accion,
-          tipo: z.literal('numero'),
-          destino: z.string().regex(/^\+[1-9]\d{7,14}$/),
-        })
-        .strict(),
-    ]),
-  );
-  const destinos = await cambiarAutorizado(c.env, cambio);
-  return destinos === null
-    ? c.json({ ok: false, lista: 'ilegible' }, 409)
-    : c.json({ ok: true, destinos });
-});
 
 /** Consulta a la base del sitio de pruebas (el recorrido la usa como en local). */
 diagnostico.post('/interno/diagnostico/sql', async (c) => {

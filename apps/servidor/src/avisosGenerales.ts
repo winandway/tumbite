@@ -15,7 +15,6 @@ import { ZONA_REAL_SQL } from './cuentaPais';
 import { problemasDeTexto } from './marketing';
 import { NOVEDADES_CONDUCTORES, type NovedadConductores } from './novedadesConductores';
 import { bajaDelRegistro, enviarALosTelefonos, idiomaAviso } from './notificaciones';
-import { OMITIDO_EN_PRUEBAS } from './destinosDePruebas';
 import { guardarTickets } from './recibosAvisos';
 import { nuevoId } from './cripto';
 
@@ -473,8 +472,6 @@ async function mandarPendientes(
   );
   const bien = new Set<Decision>();
   const muertos = new Set<string>();
-  // C-PRUEBAS-SOLO-AUTORIZADOS: en el sitio de pruebas, los que no pueden recibir (siguen activos).
-  const omitidos = new Set<string>();
   const motivo = new Map<Decision, string>();
   const registros = new Map([...telefonos.values()].flat().map((t) => [t.token, t]));
   const tickets = new Map<
@@ -489,7 +486,6 @@ async function mandarPendientes(
     );
     const tomados = new Set(res.tickets.map((t) => t.token));
     for (const t of res.noRegistrados) muertos.add(t);
-    for (const t of res.omitidos ?? []) omitidos.add(t);
     for (const x of lote) {
       if (tomados.has(x.mensaje.to)) bien.add(x.d);
       else if (!res.noRegistrados.includes(x.mensaje.to) && !motivo.has(x.d))
@@ -513,11 +509,9 @@ async function mandarPendientes(
       d.estado = 'enviado';
       continue;
     }
-    const suyos = telefonos.get(p.usuario_id) ?? [];
-    const vivos = suyos.filter((t) => !muertos.has(t.token) && !omitidos.has(t.token));
+    const vivos = (telefonos.get(p.usuario_id) ?? []).filter((t) => !muertos.has(t.token));
     if (!vivos.length) {
       d.estado = 'sin_telefono';
-      if (suyos.some((t) => omitidos.has(t.token))) d.error = OMITIDO_EN_PRUEBAS;
       continue;
     }
     d.error = motivo.get(d) ?? 'sin respuesta';

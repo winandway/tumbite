@@ -1234,7 +1234,6 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PRUEBAS-SIN-CARRERA](docs/candados/C-PRUEBAS-SIN-CARRERA.md) · C-PRUEBAS-SIN-CARRERA y C-PRUEBAS-TIEMPO-NUBE (panel) · Dos falsos fallos de la nube (12 dic 2026, plan CI/CD) — todos los países · pruebas
 - [C-PRUEBAS-SIN-HUERFANAS](docs/candados/C-PRUEBAS-SIN-HUERFANAS.md) · C-PRUEBAS-SIN-HUERFANAS (ETP-3x, 3 nov 2026). Todos los países.
 - [C-PRUEBAS-SIN-INDEXAR](docs/candados/C-PRUEBAS-SIN-INDEXAR.md) · C-PRUEBAS-SIN-INDEXAR: el sitio de pruebas no sale en Google (8 nov 2026, Richard) — todos los países
-- [C-PRUEBAS-SOLO-AUTORIZADOS](docs/candados/C-PRUEBAS-SOLO-AUTORIZADOS.md) · C-PRUEBAS-SOLO-AUTORIZADOS · El sitio de pruebas y las vistas previas solo mandan avisos a destinos autorizados (27 dic 2026, Gerencia) — todos los países; producción no cambia
 - [C-PRUEBAS-TIEMPO-NUBE](docs/candados/C-PRUEBAS-TIEMPO-NUBE.md) · C-PRUEBAS-TIEMPO-NUBE · las pruebas del servidor no se caen por una máquina lenta de la nube (9 dic 2026) — todos los países · servidor (solo pruebas)
 - [C-PUBLICAR-REVISA-ANTES](docs/candados/C-PUBLICAR-REVISA-ANTES.md) · C-PUBLICAR-REVISA-ANTES · los dos paquetes se revisan antes de publicar nada (12 dic 2026) — todos los países · flujo «publicar»
 - [C-PUBLICAR-SE-RECUPERA](docs/candados/C-PUBLICAR-SE-RECUPERA.md) · C-PUBLICAR-SE-RECUPERA (3 nov 2026). Todos los países.

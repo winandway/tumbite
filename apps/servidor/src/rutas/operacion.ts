@@ -1,5 +1,4 @@
 import { despacharRevisiones } from '../segundaRevision';
-import { puedeSalir } from '../destinosDePruebas';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { conductoresConAppVieja, debeActualizarParaConectarse, mensajeAppVieja } from '../appVieja';
@@ -5808,9 +5807,7 @@ operacion.post('/restaurante/pedidos/:id/entregado-local', async (c) => {
 // F9: la llamada pide GET, pero se acepta también POST (el método por defecto de Twilio).
 operacion.on(['GET', 'POST'], '/twilio/puente', async (c) => {
   const a = await abrirPase(c.env, c.req.query('t') ?? '');
-  // C-PRUEBAS-SOLO-AUTORIZADOS: en el sitio de pruebas el puente no marca a quien no está autorizado.
-  if (!a || !c.env.TWILIO_FROM || !(await puedeSalir(c.env, 'numero', a)))
-    throw new ErrorDatos('No encontrado.', undefined, 404);
+  if (!a || !c.env.TWILIO_FROM) throw new ErrorDatos('No encontrado.', undefined, 404);
   return c.body(twimlPuente(a, c.env.TWILIO_FROM), 200, { 'content-type': 'text/xml' });
 });
 
