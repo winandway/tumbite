@@ -1017,6 +1017,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MONEDA-LOCAL](docs/candados/C-MONEDA-LOCAL.md) · C-MONEDA-LOCAL: formato de montos por moneda (19 oct 2026)
 - [C-MONEDA-RECORRIDO](docs/candados/C-MONEDA-RECORRIDO.md) · C-MONEDA-RECORRIDO: la moneda del pedido de punta a punta (19 oct 2026)
 - [C-MONITOREO-SERVICIOS](docs/candados/C-MONITOREO-SERVICIOS.md) · C-MONITOREO-SERVICIOS: «Pedidos en curso» separa comida, tiendas, viajes en auto, en moto y envíos (15 nov 2026, pedido de Richard) — todos los países
+- [C-MOTIVO-CODIGO-RECARGA](docs/candados/C-MOTIVO-CODIGO-RECARGA.md) · C-MOTIVO-CODIGO-RECARGA · la casilla del código de recarga dice por qué no entró (27 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-MOTIVO-SIN-DOBLE-PUNTO](docs/candados/C-MOTIVO-SIN-DOBLE-PUNTO.md) · C-MOTIVO-SIN-DOBLE-PUNTO · el motivo escrito a mano dentro de una frase lleva un solo cierre (23 dic 2026, Gerencia) — todos los países · servidor (avisos de Driver: recarga rechazada y documento por reenviar)
 - [C-MOTO-CIUDAD](docs/candados/C-MOTO-CIUDAD.md) · C-MOTO-CIUDAD (30 oct 2026) — todos los países (Moto, solo en pruebas)
 - [C-MOTO-PANTALLAS](docs/candados/C-MOTO-PANTALLAS.md) · C-MOTO-PANTALLAS · Pantallas de Moto en las apps y en el panel (13 nov 2026) — Venezuela y todos los países

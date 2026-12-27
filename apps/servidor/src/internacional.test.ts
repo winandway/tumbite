@@ -1296,6 +1296,68 @@ describe('recargas por punto de venta (C-COBRO-DIRECTO)', () => {
     void punto;
   });
 
+  it('C-MOTIVO-CODIGO-RECARGA: dice por qué no entró, sin contar nada del código ajeno', async () => {
+    const e = await escenario();
+    const rep = await e.repartidor('Rafa Rep');
+    const { punto, duenoPunto, codigo } = await e.recargar(rep, 1000);
+    const canjear = (c: string, idioma = 'es') =>
+      e.m.llamar('POST', '/datos/repartidor/recargar', { codigo: c }, rep.token, {
+        'accept-language': idioma,
+      });
+    const emitir = async () =>
+      (await e.m.llamar('POST', '/datos/punto-venta/codigos', { monto: 500 }, duenoPunto.token))
+        .datos as { id: string; codigo: string };
+    const sql = (q: string, ...v: string[]) =>
+      e.m.DB.prepare(q)
+        .bind(...v)
+        .run();
+    const anulado = await emitir();
+    await e.m.llamar(
+      'POST',
+      `/datos/punto-venta/codigos/${anulado.id}/anular`,
+      {},
+      duenoPunto.token,
+    );
+    const deOtra = await emitir();
+    await sql("UPDATE codigos_recarga SET moneda = 'COP' WHERE id = ?", deOtra.id);
+    const deOtroPais = await emitir();
+    await sql("UPDATE codigos_recarga SET pais = 'XX' WHERE id = ?", deOtroPais.id);
+    const usado = 'Ese código no sirve o ya se usó.';
+    for (const [c, dice] of [
+      ['EQUIPO2026', /esta casilla es solo para los códigos de un punto de venta/],
+      [anulado.codigo, /fue anulado/],
+      [deOtra.codigo, /es de otra moneda/],
+      // Ya usado, o de otro país: el mensaje de siempre, que es verdad en los dos.
+      [codigo.codigo, usado],
+      [deOtroPais.codigo, usado],
+    ] as const) {
+      const r = await canjear(c);
+      expect(r.estado, c).toBe(409);
+      expect(r.datos.error).toMatch(dice);
+      expect(r.datos.campo).toBe('codigo');
+      // Ni la otra moneda, ni el monto, ni el punto.
+      expect(JSON.stringify(r.datos)).not.toMatch(/COP|500|XX/);
+      expect(JSON.stringify(r.datos)).not.toContain(punto.id);
+    }
+    // Cada uno contó como intento fallido: el tope por hora no cambió.
+    const n = await e.m.DB.prepare('SELECT fallidos FROM intentos_canje WHERE usuario_id = ?')
+      .bind(rep.id)
+      .first<{ fallidos: number }>();
+    expect(n?.fallidos).toBe(5);
+    expect((await canjear('EQUIPO2026', 'en')).datos.error).toMatch(/only for codes from a point/);
+    // Nada se movió: ni su saldo, ni los códigos.
+    const saldo = await e.m.llamar('GET', '/datos/repartidor/saldo-prepago', undefined, rep.token);
+    expect(saldo.datos.disponible).toBe(1000);
+    const estados = await e.m.DB.prepare(
+      'SELECT estado, COUNT(*) AS n FROM codigos_recarga GROUP BY estado ORDER BY estado',
+    ).all<{ estado: string; n: number }>();
+    expect(estados.results).toEqual([
+      { estado: 'anulado', n: 1 },
+      { estado: 'canjeado', n: 1 },
+      { estado: 'emitido', n: 2 },
+    ]);
+  });
+
   it('dos canjes simultáneos del mismo código: solo uno acredita', async () => {
     const e = await escenario();
     const rep = await e.repartidor('Rafa Rep');
