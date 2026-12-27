@@ -74,3 +74,13 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         en `apps/servidor/src/rutas/llamadaApp.ts` (`servicio_id` en la consulta, en el tipo y en `datos`).
         Lo pidió Gerencia; los dos dueños (jefe-operaciones y guardia-produccion) contestaron que puede esperar.
         Leído en el código, sin probar en un teléfono. Se reabre con un caso real de un pasajero afectado.
+24. [ ] 27 dic · `viajes` · Que «Contestar» sobre una llamada ya colgada entre a la nueva, si la hizo la misma
+        cuenta y sigue sonando. Hoy el servidor responde 409; con la red muy lenta la app se rinde antes de
+        que llegue la nueva (0 de 2; con red normal, 3 de 3). El dueño (jefe-operaciones) dijo «No, por ahora»
+        y Gerencia lo aceptó. Conteo en producción desde el 18 dic: 27 veces alguien volvió a llamar tras
+        colgar, ninguna antes de 15 segundos. Se reabre con casos reales.
+        Borrador probado y SIN empujar: servidor en `fase-llamada-contesta-la-nueva-27dic` (93f4ec6fb0f) y app
+        en `fase-llamada-app-cuelga-la-nueva-27dic` (9d0f496dcad). Van juntos: sin la parte de la app, si falla
+        el audio la llamada nueva queda «en curso» y quien llama espera sin fin. Antes de subirlo: saltar solo
+        si la tocada quedó «colgada» (el borrador solo excluye la rechazada). Flex y Camiones tienen su propia
+        ruta con el mismo 409.
