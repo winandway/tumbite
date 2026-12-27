@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · las dos pruebas en rojo de la nube (1b04bd94ca16) APROBADO: la de privacidad no quedó más floja y faltaba la traducción; queda al día el candado de soporte, que todavía nombra el resumen viejo · ok · 1b04bd94ca16
 2026-12-27 · revisor-calidad · C-QUIEN-ABRIO-ARCHIVO (4d91b0f45740) APROBADO como dueño de camila; la pieza aparte de accesoInterno no esquiva el candado; tickets y casos de soporte quedan sin anotar · ok · 4d91b0f45740
 2026-12-27 · revisor-calidad · C-CAMILA-AUDIO-CON-CASO (6e1f63988f46) APROBADO como dueño de camila; falta la nube y verlo en producción · ok · 6e1f63988f46
 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): cada problema anotado avisa al momento, se recuerda a diario hasta cerrarlo y cuenta en el menú · a medias, falta revisor, firma de Gerencia y nube
