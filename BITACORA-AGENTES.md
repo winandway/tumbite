@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · 81f962c5dd2 en vivo (staging 20:02:32 UTC, producción 20:07:45 UTC): la dirección larga ya no da error, pero una real con referencias dio 0 sugerencias; se quitan las referencias antes de buscar (C-DIRECCION-LARGA, todos los países) · a la nube · fase-tren-27dic-direccion-referencias
 2026-12-27 · sesión de trenes · entra el guion de Camiones 077b01577de (Venezuela, solo sitio de pruebas; revisor APROBADO según su autor), ya con saludDelGuion · fase-tren-27dic-simulador
 2026-12-27 · sesión de trenes · guion del simulador al día: la entrega se cierra deslizando y el viaje empieza sin código (todos los países) · sin correr todavía contra el sitio de pruebas · fase-tren-27dic-simulador
 2026-12-27 · revisor · dirección larga (C-DIRECCION-LARGA), leído sin pruebas · ok, APROBADO con menores; los menores (emoji partido y recorte de Divoox One) se cierran en el commit siguiente · 14926d77b23
