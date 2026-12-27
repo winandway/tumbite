@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type ReactNode, type Ref, createElement, useImperativeHandle, useRef } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * C-CAMIONES-LEVES-ANDROID (27 dic 2026) — Venezuela. Las pantallas de verdad con el teclado abierto:
+ * «Enviar mi precio» queda a la vista aunque la ganancia lo empuje. Aquí las piezas se comportan como en
+ * el navegador: avisan si cambian de TAMAÑO, nunca si solo cambian de sitio.
+ */
+type P = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
+type Nodo = HTMLElement & { p?: P };
+const { teclado, pedir, bajar, sistema } = vi.hoisted(() => ({
+  teclado: new Set<(e: unknown) => void>(),
+  pedir: vi.fn(),
+  bajar: vi.fn(),
+  sistema: { OS: 'android' },
+}));
+vi.mock('react-native', () => {
+  /** Dónde termina: el botón, más abajo cuando ya salió la ganancia; lo demás, sobre las pestañas. */
+  const termina = (n: Nodo | null) =>
+    n?.firstElementChild?.getAttribute('data-testid')?.includes('enviar')
+      ? document.querySelector('[data-testid="camiones-ganancia-monto"]')
+        ? 590
+        : 380
+      : 826;
+  const pieza = (fija?: number) =>
+    function Pieza(p: P) {
+      const nodo = useRef<Nodo | null>(null);
+      useImperativeHandle(p.ref, () => ({
+        measureInWindow: (f: (...n: number[]) => void) =>
+          f(0, 0, 411, fija ?? termina(nodo.current)),
+        scrollTo: bajar,
+        scrollToEnd: () => undefined,
+      }));
+      return createElement(
+        'div',
+        {
+          'data-testid': p.testID,
+          ref: (n: Nodo | null) => {
+            if (n) nodo.current = n;
+            if (n) n.p = p;
+          },
+        },
+        p.children,
+      );
+    };
+  return {
+    Platform: sistema,
+    Keyboard: {
+      addListener: (n: string, f: never) => {
+        if (n === 'keyboardDidShow') teclado.add(f);
+        return { remove: () => teclado.delete(f) };
+      },
+    },
+    View: pieza(),
+    ScrollView: pieza(450),
+    Pressable: pieza(),
+    TextInput: (p: P) => createElement('textarea', { 'data-testid': p.testID, readOnly: true }),
+  };
+});
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+vi.mock('@tumbite/movil', async () => {
+  const { useEffect } = await import('react');
+  const pieza = (p: P) =>
+    createElement('div', { 'data-testid': p.testID }, (p.texto as string) ?? p.children);
+  const api = { pedir };
+  const usuario = { id: 'u1' };
+  const piezas: Record<string, unknown> = {
+    useSesion: () => ({ api, idioma: 'es', usuario }),
+    almacenTelefono: {
+      leer: () => Promise.resolve(null),
+      guardar: () => Promise.resolve(),
+      borrar: () => Promise.resolve(),
+    },
+    alSalirTelefono: () => () => undefined,
+    useSondeo: (f: () => unknown) => useEffect(() => void f(), [f]),
+    mensajeError: (x: unknown) => String(x),
+    Campo: (p: P) =>
+      createElement('input', {
+        'data-testid': p.testID,
+        value: p.value,
+        onFocus: p.onFocus,
+        onBlur: p.onBlur,
+        onChange: (x: { target: { value: string } }) =>
+          (p.onChangeText as (v: string) => void)(x.target.value),
+      }),
+  };
+  return new Proxy(piezas, {
+    has: () => true,
+    get: (o, k) =>
+      typeof k !== 'string' || k === 'then'
+        ? undefined
+        : (o[k] ??
+          (/^[A-Z][a-z]/.test(k)
+            ? pieza
+            : new Proxy({}, { get: (_, c) => (c === Symbol.toPrimitive ? () => '' : undefined) }))),
+  });
+});
+vi.mock('./FormularioAcuerdo', () => ({ FormularioAcuerdo: () => null }));
+import { CargasPublicadas } from './CargasPublicadas';
+import { ChatCarga } from './ChatCarga';
+import { CuerpoHojaCargas } from './HojaCargas';
+
+const CARGA = {
+  id: 'c1',
+  queLleva: 'Una nevera',
+  recoger: 'Avenida Uno',
+  entregar: 'Avenida Dos',
+  dia: '2026-12-28',
+  ciudad: 'Valencia',
+  cliente: 'Ana',
+  paraMi: false,
+  moneda: 'USD',
+  creadaEn: '',
+  sinLeer: 0,
+  miRespuesta: null,
+};
+const datos = { abierto: true, camion: {}, cargas: [CARGA], perdidas: [] };
+const nada = () => undefined;
+const espera = (ms = 120) => act(() => new Promise((r) => setTimeout(r, ms)));
+const abreTeclado = () =>
+  act(() => teclado.forEach((f) => f({ endCoordinates: { height: 270, screenY: 450 } })));
+/** Las piezas que envuelven a esta, de adentro hacia afuera. */
+const envolturas = (id: string) => {
+  const lista: P[] = [];
+  for (let n: Nodo | null = screen.getByTestId(id); n; n = n.parentElement)
+    if (n.p) lista.push(n.p);
+  return lista;
+};
+const seEncoge = (id: string) =>
+  envolturas(id).some((p) => (p.style as { paddingBottom?: number })?.paddingBottom === 376);
+
+beforeEach(() => {
+  cleanup();
+  bajar.mockClear();
+  sistema.OS = 'android';
+  pedir
+    .mockReset()
+    .mockImplementation(async (_m: string, ruta: string) =>
+      ruta.includes('/reparto')
+        ? { moneda: 'USD', precio: 18_000, comision: 2_700, ganancia: 15_300 }
+        : ruta.endsWith('/chat')
+          ? { cliente: 'Ana', bloqueaste: false, acuerdo: null, carga: CARGA, mensajes: [] }
+          : {},
+    );
+});
+
+const PANTALLAS = [
+  [
+    'la lista de cargas',
+    'camiones-precio-c1',
+    () =>
+      createElement(CargasPublicadas, {
+        datos,
+        camiones: [],
+        fallo: null,
+        recargar: async () => true,
+        alEscribir: nada,
+        alAviso: nada,
+      } as never),
+  ],
+  [
+    'la hoja «Cargas para tu camión»',
+    'camiones-hoja-precio-c1',
+    () =>
+      createElement(CuerpoHojaCargas, {
+        uid: 'u1',
+        datos,
+        camiones: [],
+        alQuitar: nada,
+        alContestar: nada,
+        alCerrar: nada,
+        alRecargar: nada,
+      } as never),
+  ],
+] as const;
+
+describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', () => {
+  it.each(PANTALLAS)(
+    '%s: al salir la ganancia baja hasta ver «Enviar mi precio»',
+    async (_n, id, pantalla) => {
+      render(pantalla());
+      await espera(20);
+      const casilla = screen.getByTestId(id);
+      fireEvent.focus(casilla);
+      abreTeclado();
+      await espera();
+      expect(bajar).not.toHaveBeenCalled();
+      fireEvent.change(casilla, { target: { value: '180' } });
+      await screen.findByTestId('camiones-ganancia-monto', {}, { timeout: 3_000 });
+      bajar.mockClear();
+      // Como el navegador: solo avisan las que crecieron, que son las que tienen la ganancia dentro.
+      act(() => {
+        const crecieron = envolturas('camiones-ganancia-monto');
+        for (const p of crecieron)
+          if (!('scrollEventThrottle' in p)) (p.onLayout as (() => void) | undefined)?.();
+      });
+      await espera();
+      expect(bajar.mock.calls).toEqual([[{ y: 152, animated: true }]]);
+    },
+  );
+
+  it('la lista de cargas se encoge con el teclado', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    act(() =>
+      envolturas('camiones-cargas').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),
+    );
+    abreTeclado();
+    expect(seEncoge('camiones-cargas')).toBe(true);
+  });
+
+  it.each(['android', 'ios'])('en %s la casilla del chat sube con el teclado', async (so) => {
+    sistema.OS = so;
+    render(
+      createElement(ChatCarga, {
+        cargaId: 'c1',
+        moneda: 'USD',
+        miPrecio: null,
+        enAcuerdo: false,
+        alAcuerdo: nada,
+        alCambiar: nada,
+        alVerFlete: nada,
+        alRecargar: nada,
+      } as never),
+    );
+    await espera(20);
+    act(() =>
+      envolturas('camiones-chat').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),
+    );
+    abreTeclado();
+    expect(seEncoge('camiones-chat')).toBe(true);
+  });
+});

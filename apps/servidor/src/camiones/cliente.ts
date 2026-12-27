@@ -12,7 +12,6 @@ import {
   PISO_MAXIMO,
   type RespuestaDeCamion,
   cargaVigente,
-  estadoDeCiudad,
   formatearMonto,
   nombreDeCamion,
   precioDeReferencia,
@@ -38,6 +37,7 @@ import {
   ciudadDeEntrega,
   ciudadesCercanas,
   ciudadesComo,
+  estadoSiSeSabe,
   puntoDe,
 } from './anillos';
 import { avisarA, avisarCarga } from './avisos';
@@ -134,11 +134,14 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
   return c.json({
     // La pantalla de publicar lo usa para decir, antes de publicar, que puede pagar un familiar.
     desdeFuera: desdeFuera(c),
-    ciudades: abiertas.map((zona) => ({
-      ...zona,
-      estado: estadoDeCiudad(zona, idioma).nombre,
-      camiones: cuantos.get(zona.id) ?? 0,
-    })),
+    // Primero donde hay camiones, de más a menos; empatadas, por nombre (así vienen de la consulta).
+    ciudades: abiertas
+      .map((zona) => ({
+        ...zona,
+        estado: estadoSiSeSabe(zona, idioma),
+        camiones: cuantos.get(zona.id) ?? 0,
+      }))
+      .sort((a, b) => b.camiones - a.camiones),
   });
 });
 
@@ -1413,6 +1416,7 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
       cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. You were not charged anything.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
+    { cerrado: true },
   );
   return c.json({ ok: true });
 });

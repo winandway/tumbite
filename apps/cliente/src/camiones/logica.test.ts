@@ -154,7 +154,7 @@ describe('casos 16 y 23 · nada desaparece de la portada', () => {
   });
   it('las cargas y los fletes se leen y se pintan sin ciudad escogida ni ciudades abiertas', () => {
     const f = leer('PantallaCamiones.tsx');
-    expect(f).toContain('useSondeo(cargarMias, 30_000, Boolean(usuario))');
+    expect(f).toContain('useSondeo(cargarMias, 30_000, aLaVista && Boolean(usuario))');
     const mias = f.slice(f.indexOf('const cargarMias'), f.indexOf('const cargar = '));
     expect(mias).toContain('/datos/camiones/contratos/vivo');
     expect(mias).not.toContain('zona');

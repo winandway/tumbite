@@ -7978,6 +7978,44 @@ a.enlace-boton:visited,
   color: #2a2a2a;
   overflow-wrap: anywhere;
 }
+/* C-CAMILA-AUDITOR: los siete estados, dos por fila en un celular. */
+.camila-auditor-estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* El nombre del estado parte renglón: en un celular «Resuelto por una persona» se salía de su casilla. */
+.camila-auditor-estados .camila-fila {
+  min-width: 0;
+}
+.camila-auditor-estados .camila-fila .insignia {
+  max-width: 100%;
+  white-space: normal;
+  border-radius: 12px;
+}
+ul.camila-auditor-estados {
+  padding: 0;
+  list-style: none;
+}
+ul.camila-auditor-estados > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+/* Los tres números llevan su desglose debajo: uno por fila si no caben. */
+ul.camila-auditor-tres {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.camila-auditor-numero {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.camila-auditor-abrir {
+  font-weight: 700;
+  text-decoration: underline;
+}
 .camila-conversaciones {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);

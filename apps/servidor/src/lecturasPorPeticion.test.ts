@@ -396,10 +396,11 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
 /** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
 const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
 const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
-// C-RELOJ-CON-HOLGURA (27 dic 2026, Gerencia): de 82.200 a 78.500. MEDIDO ese día: 76.209 en el minuto 56,
-// el peor de los que se volvieron a medir (75.094 a las 12:30). Quedan 2.291 filas libres para lo que viene en
-// la fila. Cuando se ahorre más, se vuelve a medir y el tope BAJA otra vez; nunca sube. De los 76.209, 12.644
-// son de la prueba F2 al borrar su propio pedido.
+// C-RELOJ-CON-HOLGURA (27 dic 2026, Gerencia): de 82.200 a 78.500. MEDIDO ese día EN LA NUBE: 76.225 en el
+// minuto 56, el peor de los que se volvieron a medir. Quedan 2.275 filas libres para lo que viene en la fila.
+// Cuando se ahorre más, se vuelve a medir y el tope BAJA otra vez; nunca sube. De esas filas, 12.644 son de la
+// prueba F2 al borrar su propio pedido. OJO: la Mac lee 16 menos con el mismo código (76.209), porque la
+// consulta del regalo a conductores (activacion.ts) toma allá otro camino. El margen se cuenta desde la NUBE.
 const TOPE_F2 = 78_500;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada

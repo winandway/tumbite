@@ -251,6 +251,8 @@ export function rutaInternaDeEnlace(app: AppEnlace, enlace: string): string {
 
 /** Datos del aviso «Abrir en la app» de la web para una ruta (null si la ruta es solo de la web). */
 export function aperturaEnApp(ruta: string) {
+  // C-CAMIONES-AVISO-DICE-DONDE: la app instalada puede no traer Camiones; aquí no se ofrece.
+  if (cargaDeEnlace(ruta)) return null;
   const app = appDeRuta(ruta);
   if (!app) return null;
   const d = datosDe(app);
@@ -293,4 +295,25 @@ export function pantallaDeEnlaceDriver(
   if (ruta === '/driver/equipo' || ruta === '/driver/team') return 'miEquipo';
   if (ruta === '/driver/camion' || ruta === '/driver/truck') return 'agregarCarga';
   return null;
+}
+
+/**
+ * C-CAMIONES-AVISO-DICE-DONDE (27 dic 2026) — Venezuela. El enlace del correo de una carga
+ * (`divoox.com/carga/<id>`) y el sitio que nombran los avisos (`divoox.com/cargas`): Driver en la web,
+ * directo en Camiones. NO son de la app instalada (no están en sus reglas): una Driver sin Camiones se
+ * los quedaría y no abriría nada. Ya dentro, la web les pone /driver delante. `null`: no es de cargas.
+ */
+export function cargaDeEnlace(enlace: string | null | undefined): { cargaId?: string } | null {
+  if (!enlace) return null;
+  let ruta: string;
+  try {
+    const u = new URL(enlace, 'https://divoox.com');
+    if (!/^https?:$/.test(u.protocol)) return null;
+    ruta = u.pathname.replace(/\/+$/, '').replace(/^\/driver(?=\/)/, '');
+  } catch {
+    return null;
+  }
+  if (ruta === '/cargas' || ruta === '/carga') return {};
+  const id = /^\/carga\/([\w-]{1,64})$/.exec(ruta)?.[1];
+  return id ? { cargaId: id } : null;
 }

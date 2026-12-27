@@ -267,6 +267,9 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'avisosGenerales',
   // C-PANICO-SIEMPRE-CON-DESTINO: sin nadie del equipo que reciba un pánico, rojo y aviso; el sitio sigue.
   'panicoDestino',
+  // C-BUSCADOR-CUOTA: el buscador de direcciones rechazado avisa al equipo; queda marcar el punto en el
+  // mapa, y un 503 frenaría justo la publicación que lo arregle.
+  'buscadorDirecciones',
   // C-MEDIDOR-BASES: una base al 70 % de un tope avisa al equipo; no es una caída del sitio. Va antes
   // de la otra pieza de la base, y no al final, para que la rama se una sola con las que suman al final.
   'capacidad',

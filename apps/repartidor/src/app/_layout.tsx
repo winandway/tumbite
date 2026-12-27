@@ -4,6 +4,7 @@
 import '../ubicacionFondo';
 import { type ErrorBoundaryProps, Stack, router } from 'expo-router';
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -22,10 +23,11 @@ import {
   TemaApp,
   HojaFoto,
   fijarMedidorMeta,
+  useEnlaceEntrante,
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
-import { situacionSegunSesion } from '@tumbite/compartido';
+import { cargaDeEnlace, situacionSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -82,9 +84,12 @@ const PERMISOS = {
 
 function Permisos() {
   const { permisosPorExplicar, aceptarPermisos, idioma } = useSesion();
+  // C-CAMIONES-AVISO-DICE-DONDE: quien llega a la web por el enlace de una carga viene a poner su precio, y
+  // para eso no hace falta ningún permiso. Los ve cuando entre a trabajar por divoox.com/driver.
+  const porUnaCarga = Boolean(cargaDeEnlace(useEnlaceEntrante())) && Platform.OS === 'web';
   return (
     <PantallaPermisos
-      visible={permisosPorExplicar}
+      visible={permisosPorExplicar && !porUnaCarga}
       idioma={idioma}
       permisos={PERMISOS[idioma === 'en' ? 'en' : 'es']}
       alAceptar={() => {

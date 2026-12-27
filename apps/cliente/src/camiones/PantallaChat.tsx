@@ -120,7 +120,7 @@ export function PantallaChat() {
       await api.pedir('POST', `/datos/camiones/acuerdos/${a.id}/${clave}`, cuerpo);
       setPidiendo(false);
       setNota('');
-      if (clave === 'aceptar') router.replace(`/haul/${carga}`);
+      if (clave === 'aceptar') router.dismissTo(`/haul/${carga}`);
       else await cargar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : t.sinRed);
@@ -323,7 +323,7 @@ export function PantallaChat() {
                 </Text>
                 <Boton
                   texto={t.verFlete}
-                  alTocar={() => router.replace(`/haul/${carga}`)}
+                  alTocar={() => router.dismissTo(`/haul/${carga}`)}
                   testID="camiones-ver-flete"
                 />
               </Caja>

@@ -126,6 +126,12 @@ export const esquemaEnv = z.object({
     .string()
     .regex(/^\d{1,6}$/)
     .optional(),
+  /** C-BUSCADOR-CUOTA: tope diario de sugerencias puesto en Google Cloud (por defecto o vacía, 8000; 0 = sin aviso). */
+  TOPE_SUGERENCIAS_DIA: z
+    .string()
+    .trim()
+    .regex(/^\d{0,6}$/)
+    .optional(),
   /** Secreto del reloj externo (GitHub Actions llama a /datos/reloj con él cada 5 min). */
   RELOJ_SECRETO: z.string().min(24).optional(),
   /**

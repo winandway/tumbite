@@ -186,15 +186,15 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     }
     await s.encender();
     for (const q of ['', '?lat=42.4806&lng=-83.4755'])
-      expect(await catalogo(q)).toEqual({
+      expect(await catalogo(q)).toMatchObject({
         accion: 'abrir',
-        camiones: { banner: true, desdeFuera: false },
+        camiones: { desdeFuera: false },
       });
     // El equipo apaga el banner del carrusel sin compilar; el cuadro sigue.
     expect(
       (await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false })).estado,
     ).toBe(200);
-    expect(await catalogo()).toEqual({
+    expect(await catalogo(`?lat=${CCS.lat}&lng=${CCS.lng}`)).toEqual({
       accion: 'abrir',
       camiones: { banner: false, desdeFuera: false },
     });
@@ -203,6 +203,72 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
       (await s.equipo('PUT', `/datos/admin/camiones/zonas/${CCS.id}`, { activo: false })).estado,
     ).toBe(200);
     expect((await catalogo()).camiones).toBeUndefined();
+  });
+
+  it('si falla la lectura de Camiones, el inicio sale igual, sin Camiones', async () => {
+    const s = await escena();
+    await s.encender();
+    const real = s.m.DB.prepare.bind(s.m.DB);
+    const roto = vi.spyOn(s.m.DB, 'prepare').mockImplementation((sql: string) => {
+      if (sql.includes("WHERE clave = 'camiones') AS ajustes"))
+        return real('SELECT ?1, ?2, ?3 FROM no_existe');
+      return real(sql);
+    });
+    const aviso = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await s.m.llamar('GET', '/datos/servicios');
+    roto.mockRestore();
+    expect(r.estado).toBe(200);
+    const ids = (r.datos.servicios as Array<{ id: string }>).map((x) => x.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).not.toContain('camiones');
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('camiones:'), expect.any(String));
+    aviso.mockRestore();
+  });
+
+  it('C-CAMIONES-BANNER-EN-SU-PAIS: el banner sale solo en una zona de Venezuela; el cuadro, a todos', async () => {
+    const s = await escena();
+    await s.encender();
+    const VALENCIA = { lat: 10.162, lng: -68.0077 };
+    await s.m.DB.prepare(
+      `INSERT OR REPLACE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+       VALUES ('ve-valencia-prueba', 'Valencia', 'VE', 'USD', 'America/Caracas', ?, ?, 30, 1),
+              ('pe-ica-prueba', 'Ica', 'PE', 'PEN', 'America/Lima', -14.0678, -75.7286, 30, 1),
+              ('us-novi-prueba', 'Novi', 'US', 'USD', 'America/Detroit', 42.4806, -83.4755, 30, 1)`,
+    )
+      .bind(VALENCIA.lat, VALENCIA.lng)
+      .run();
+    const inicio = async (q: string) => {
+      const r = await s.m.llamar('GET', `/datos/servicios${q}`);
+      const camion = (r.datos.servicios as Array<{ id: string; accion: string }>).find(
+        (x) => x.id === 'camiones',
+      );
+      return {
+        zona: r.datos.zona?.nombre ?? null,
+        cuadro: camion?.accion,
+        banner: r.datos.camiones?.banner,
+        cache: r.res.headers.get('cache-control'),
+      };
+    };
+    const en = (lat: number, lng: number) => `?lat=${lat}&lng=${lng}`;
+    const casos = [
+      [en(VALENCIA.lat, VALENCIA.lng), 'Valencia', true],
+      [en(42.4806, -83.4755), 'Novi', false],
+      [en(-14.0678, -75.7286), 'Ica', false],
+      [en(0, 0), null, false],
+    ] as const;
+    // Dos vueltas: lo guardado un minuto de una ciudad no se le cuela a otra.
+    for (let vuelta = 0; vuelta < 2; vuelta++)
+      for (const [q, zona, banner] of casos)
+        expect(await inicio(q)).toEqual({
+          zona,
+          cuadro: 'abrir',
+          banner,
+          // La guarda solo ese teléfono, por dirección con su punto: nunca una caché de todos.
+          cache: 'private, max-age=60',
+        });
+    expect(await inicio('')).toMatchObject({ cuadro: 'abrir', banner: false });
+    await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false });
+    for (const [q] of casos) expect((await inicio(q)).banner).toBe(false);
   });
 
   it('Camiones solo se enciende en Venezuela', async () => {
@@ -370,6 +436,27 @@ describe('C-CAMIONES-CLASIFICADOS (c): avisarle a un camión que no está conect
       ).estado,
     ).toBe(201);
   });
+
+  it.each([
+    ['0.1.200', 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
+    ['0.1.201', 'Abre la app y ponle tu precio.', 'divoox.com'],
+  ])(
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el mensaje de texto dice dónde contestar',
+    async (version, dice, noDice) => {
+      const { s, beto, enviados } = await conDesconectado();
+      await s.m.DB.prepare(
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
+         VALUES ('ExponentPushToken[beto]', ?, 'android', 'repartidor', ?)`,
+      )
+        .bind(beto.id, version)
+        .run();
+      await s.publicar({ camionId: beto.camion });
+      const textos = await enviados();
+      expect(textos).toHaveLength(1);
+      expect(textos[0]?.texto).toContain(dice);
+      expect(textos[0]?.texto).not.toContain(noDice);
+    },
+  );
 
   it('tope por camión y día: el segundo aviso del día ya no manda mensaje de texto', async () => {
     const { s, beto, sms } = await conDesconectado();
@@ -1470,10 +1557,18 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     expect(es.subject).toBe(`Carga nueva en ${CCS.nombre}`);
     for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, diaLegible(MANANA, 'es')])
       expect(es.text).toContain(dato);
-    expect(es.text).toContain('Abre Divoox Driver y pon tu precio');
+    // Con una Driver que no trae Camiones (o no se sabe): dónde se contesta, y el enlace de ESA carga.
+    const [{ id: carga }] = (
+      await s.m.DB.prepare('SELECT id FROM camiones_cargas').all<{ id: string }>()
+    ).results as [{ id: string }];
+    expect(es.text).toContain('Entra con tu misma cuenta de Divoox Driver y pon tu precio');
+    for (const c of [es, correos.find((x) => x.to === correoEn)!]) {
+      expect(c.text).toContain(`https://divoox.com/carga/${carga}`);
+      expect(c.html).toContain(`href="https://divoox.com/carga/${carga}"`);
+    }
     const en = correos.find((c) => c.to === correoEn)!;
     expect(en.subject).toBe(`New load in ${CCS.nombre}`);
-    expect(en.text).toContain('Open Divoox Driver and send your price');
+    expect(en.text).toContain('Sign in with your Divoox Driver account and send your price');
     // Nada del cliente, ni un enlace o un correo que haya escrito él.
     for (const c of correos)
       expect(c.text + c.html).not.toMatch(/Contratante|Pérez|5550101|otra-pagina|paula@/);

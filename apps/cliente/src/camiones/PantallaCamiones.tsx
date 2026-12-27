@@ -18,6 +18,7 @@ import { Caja, EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Arm
 import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
 import { EstadoConexion, FotoCamion } from './piezas';
 import { tusCargas } from './logica';
+import { useALaVista } from './useALaVista';
 import { cargaConPeso, diaLargo, textosCamiones } from './textos';
 
 type Ciudad = { id: string; nombre: string; pais: string; estado?: string; camiones?: number };
@@ -96,7 +97,9 @@ export function PantallaCamiones() {
     setCargas(tusCargas(mias.cargas));
     setContratos(vivos.contratos);
   }, [api]);
-  useSondeo(cargarMias, 30_000, Boolean(usuario));
+  // Al volver de una carga (cerrada, cambiada o contratada) la lista se lee ya, sin esperar el sondeo.
+  const aLaVista = useALaVista();
+  useSondeo(cargarMias, 30_000, aLaVista && Boolean(usuario));
 
   const cargar = useCallback(async () => {
     if (!zona) return;

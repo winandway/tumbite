@@ -1031,6 +1031,33 @@ describe('Bloque 2: a quién le llega una carga', () => {
     expect((await contestar(deValencia, directo.datos.id)).estado).toBe(200);
   });
 
+  it('13 · las ciudades con camiones van primero, de más a menos; las demás, después y por nombre', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, CIUDADES.maturin);
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINA', nombre: 'Acarigua' } as never);
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINB', nombre: 'Zaraza' } as never);
+    await camioneroEn(s, CIUDADES.maturin, 'Beto Maturín');
+    const { ciudades } = (await s.yo('GET', '/datos/camiones/ciudades')).datos;
+    expect(ciudades.map((x: { nombre: string }) => x.nombre)).toEqual([
+      CIUDADES.maturin.nombre,
+      'Acarigua',
+      CCS.nombre,
+      'Zaraza',
+    ]);
+  });
+
+  it('13 · una ciudad cuyo código no dice el estado (VE-CARACAS) nunca sale como «Sin estado»', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINESTADO', nombre: 'Caripito' } as never);
+    for (const idioma of ['es', 'en']) {
+      const r = await s.yo('GET', `/datos/camiones/ciudades?idioma=${idioma}`);
+      const suya = r.datos.ciudades.find((x: { id: string }) => x.id === 'VE-SINESTADO');
+      expect(suya).toMatchObject({ nombre: 'Caripito', estado: '' });
+    }
+  });
+
   it('13 · las ciudades llevan su estado y cuántos camiones tienen', async () => {
     const s = await escena();
     await s.encender();
@@ -1038,6 +1065,15 @@ describe('Bloque 2: a quién le llega una carga', () => {
     await camioneroEn(s, CIUDADES.maturin, 'Beto Maturín');
     await s.camionero('Nino Nuevo', 0, 'camion_cerrado', false);
     expect((await s.yo('GET', '/datos/camiones/ciudades')).datos.ciudades).toEqual([
+      {
+        id: CIUDADES.maturin.id,
+        nombre: CIUDADES.maturin.nombre,
+        pais: 'VE',
+        lat: CIUDADES.maturin.lat,
+        lng: CIUDADES.maturin.lng,
+        estado: 'Monagas',
+        camiones: 1,
+      },
       {
         id: CCS.id,
         nombre: CCS.nombre,
@@ -1047,15 +1083,6 @@ describe('Bloque 2: a quién le llega una carga', () => {
         lng: CCS.lng,
         estado: 'Distrito Capital',
         camiones: 0,
-      },
-      {
-        id: CIUDADES.maturin.id,
-        nombre: CIUDADES.maturin.nombre,
-        pais: 'VE',
-        lat: CIUDADES.maturin.lat,
-        lng: CIUDADES.maturin.lng,
-        estado: 'Monagas',
-        camiones: 1,
       },
     ]);
   });
@@ -1425,11 +1452,11 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
         .replace(/^(\p{L}+), (\d)/u, '$1 $2');
     expect(a?.titulo_es).toBe(`Carga nueva en ${CCS.nombre}`);
     expect(a?.cuerpo_es).toBe(
-      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}.`,
+      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}. Entra a divoox.com/cargas y pon tu precio.`,
     );
     expect(a?.titulo_en).toBe(`New load in ${CCS.nombre}`);
     expect(a?.cuerpo_en).toBe(
-      `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}.`,
+      `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}. Go to divoox.com/cargas and send your price.`,
     );
     expect(JSON.stringify(a)).not.toContain(CELULAR_CAMION);
   });

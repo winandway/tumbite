@@ -9377,6 +9377,63 @@ CREATE TABLE IF NOT EXISTS casos_soporte_soluciones (
   UNIQUE (tema, pais)
 );
 CREATE INDEX IF NOT EXISTS casos_soporte_soluciones_vivas ON casos_soporte_soluciones(estado, pais);
+-- C-CAMILA-AUDITOR (26 dic 2026) — todos los países. El auditor que mide si lo que se le contestó a una
+-- persona sirvió (docs/CAMILA-AUDITOR.md). Solo escribe `apps/servidor/src/auditor/`; Camila no puede.
+-- Un asunto por fila, con su estado de hoy. La evidencia es clase de señal, tabla y hora: nunca el
+-- texto de la persona, su nombre ni su contacto. Se borra con la cuenta.
+CREATE TABLE IF NOT EXISTS auditor_asuntos (
+  -- El id del primer mensaje de la persona en ese asunto (camila_mensajes).
+  id TEXT PRIMARY KEY,
+  persona_id TEXT NOT NULL,
+  canal TEXT NOT NULL,
+  tema TEXT NOT NULL,
+  temas TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('resuelto_confirmado', 'resuelto_persona', 'parcial', 'pendiente', 'sin_evidencia', 'reabierto', 'fallido')),
+  razon TEXT NOT NULL,
+  evidencia TEXT NOT NULL DEFAULT '[]',
+  comprobable INTEGER NOT NULL DEFAULT 0,
+  contesto TEXT NOT NULL,
+  inicio_en TEXT NOT NULL,
+  fin_en TEXT NOT NULL,
+  respuesta_en TEXT,
+  -- Hasta qué mensaje de la persona se leyó en este asunto.
+  ultimo_id TEXT NOT NULL,
+  ultimo_en TEXT NOT NULL,
+  -- Hasta cuándo se sigue mirando. Vacío = cerrado: ya no se recalcula.
+  revisar_hasta TEXT,
+  reglas INTEGER NOT NULL,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Cuándo pasó de un estado a otro. Vacía = sigue en el primero (también en COLUMNAS, con su índice).
+  estado_en TEXT
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS auditor_asuntos_persona ON auditor_asuntos(persona_id, inicio_en);
+CREATE INDEX IF NOT EXISTS auditor_asuntos_inicio ON auditor_asuntos(inicio_en, estado);
+CREATE INDEX IF NOT EXISTS auditor_asuntos_vivos ON auditor_asuntos(revisar_hasta) WHERE revisar_hasta IS NOT NULL;
+-- Cada cambio de estado, de solo agregar: el disparador `auditor_historial_solo_agregar`
+-- (esquemaRastro.ts) impide cambiar una fila. Solo se borran con la cuenta.
+CREATE TABLE IF NOT EXISTS auditor_historial (
+  asunto_id TEXT NOT NULL,
+  en TEXT NOT NULL,
+  antes TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL,
+  razon TEXT NOT NULL,
+  evidencia TEXT NOT NULL DEFAULT '[]',
+  reglas INTEGER NOT NULL,
+  PRIMARY KEY (asunto_id, en, estado)
+) WITHOUT ROWID;
+-- Hasta qué mensaje leyó el auditor (una sola fila). Sube solo cuando una vuelta terminó entera: si se
+-- corta a la mitad, la siguiente vuelve a leer el mismo tramo.
+CREATE TABLE IF NOT EXISTS auditor_avance (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  ultimo_id TEXT NOT NULL,
+  ultimo_en TEXT NOT NULL,
+  -- En qué lugar de la tabla estaba. Si cambió, detrás pudo quedar algo sin leer (también en COLUMNAS).
+  ultimo_r INTEGER,
+  en TEXT NOT NULL,
+  -- La primera vuelta en esta base: desde ahí hay historia de los papeles del conductor (también en COLUMNAS).
+  primera_en TEXT
+);
+
 
 -- =====================================================================================
 -- C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
