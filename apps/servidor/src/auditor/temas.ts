@@ -234,7 +234,7 @@ const SIGUE_IGUAL: readonly RegExp[] = [
   /\bno (esta |fue |quedo |ha sido )?(resuelto|solucionado)/,
   /\b(still not|still the same|still can|not working|not fixed)\b|(doesn.?t|didn.?t) work/,
 ];
-/** «Sigue igual», «todavía no», «no pude». Gana si el mismo mensaje trae las dos cosas. */
+/** «Sigue igual», «todavía no», «no pude». */
 export const diceQueSigue = (texto: string) => alguno(normal(texto), SIGUE_IGUAL);
 /** «Ya pude», «ya funcionó». «Gracias» no lo es, una pregunta tampoco y nada que diga algo más. */
 export const diceQueYa = (texto: string) => !/[?¿]/.test(texto) && YA_QUEDO.has(sinCortesia(texto));

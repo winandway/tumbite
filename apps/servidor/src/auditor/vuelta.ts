@@ -214,11 +214,17 @@ async function tanda(
   ]);
   const ficha = new Map(fichas.results.map((f) => [f.id, f]));
   const usuarios = fichas.results.flatMap((f) => (f.usuario_id ? [f.usuario_id] : []));
-  const correos = fichas.results.flatMap((f) => (!f.usuario_id && f.correo ? [f.correo] : []));
-  const [cuentas, ticketsCuenta, ticketsCorreo] = await Promise.all([
-    leerCuentas(db, usuarios),
+  const cuentas = await leerCuentas(db, usuarios);
+  /** Por dónde pudo entrar un ticket suyo: su cuenta, el correo de su cuenta o el de su ficha. */
+  const llavesDe = (f: Persona | undefined) =>
+    [f?.usuario_id, cuentas.get(f?.usuario_id ?? '')?.correo, f?.correo].flatMap((x) =>
+      x ? [x.toLowerCase()] : [],
+    );
+  const [ticketsCuenta, ticketsCorreo] = await Promise.all([
     ticketsAbiertos(db, 'usuario_id', usuarios),
-    ticketsAbiertos(db, 'correo', correos),
+    ticketsAbiertos(db, 'correo', [
+      ...new Set(fichas.results.flatMap(llavesDe).filter((x) => x.includes('@'))),
+    ]),
   ]);
   const casosDe = agrupar(casos.results, (c) => c.de);
   const ticketsDe = agrupar([...ticketsCuenta, ...ticketsCorreo], (t) => t.de.toLowerCase());
@@ -267,7 +273,7 @@ async function tanda(
       p.hasta = Math.max(p.hasta, hasta);
     } else pedidos.set(m.cuenta.id, { cuenta: m.cuenta, temas: new Set(temas), desde, hasta });
   }
-  const hechos = await leerHechos(db, [...pedidos.values()]);
+  const hechos = await leerHechos(db, [...pedidos.values()], ahora);
 
   const finales = new Map<string, Fila>();
   for (const m of mirados) {
@@ -291,8 +297,8 @@ async function tanda(
       return (t >= a.inicio - HORA && t <= a.fin + HORA) || (esUltimo && t < a.inicio);
     });
     const margen = HORAS_ENTRE_ASUNTOS * HORA;
-    const llave = suya?.usuario_id ?? suya?.correo ?? '';
-    const ticketAbierto = (ticketsDe.get(llave.toLowerCase()) ?? []).some((k) => {
+    const suyosAbiertos = llavesDe(suya).flatMap((llave) => ticketsDe.get(llave) ?? []);
+    const ticketAbierto = suyosAbiertos.some((k) => {
       const t = ms(k.creado_en) ?? 0;
       return t >= a.inicio - margen && t <= a.fin + margen;
     });

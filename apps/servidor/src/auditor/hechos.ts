@@ -10,7 +10,8 @@ import type { Evento } from './senales';
 export type Cuenta = {
   id: string;
   conductor: boolean;
-  app: string;
+  /** El correo de la cuenta: hay tickets que entran solo por él. */
+  correo: string;
   correoConfirmado: number | null;
 };
 
@@ -25,6 +26,7 @@ export type Pedido = {
 type FilaCuenta = {
   id: string;
   rol: string;
+  correo: string | null;
   correo_confirmado_en: string | null;
   conduce: number;
 };
@@ -37,7 +39,7 @@ export async function leerCuentas(
   if (!ids.length) return new Map();
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.rol, u.correo_confirmado_en,
+      `SELECT u.id, u.rol, u.correo, u.correo_confirmado_en,
               EXISTS (SELECT 1 FROM repartidores r WHERE r.usuario_id = u.id) AS conduce
          FROM usuarios u WHERE u.id IN (SELECT value FROM json_each(?1))`,
     )
@@ -46,8 +48,15 @@ export async function leerCuentas(
   return new Map(
     results.map((f) => {
       const conductor = f.rol === 'repartidor' || Number(f.conduce) === 1;
-      const app = conductor ? 'repartidor' : f.rol === 'restaurante' ? 'restaurante' : 'cliente';
-      return [f.id, { id: f.id, conductor, app, correoConfirmado: ms(f.correo_confirmado_en) }];
+      return [
+        f.id,
+        {
+          id: f.id,
+          conductor,
+          correo: f.correo ?? '',
+          correoConfirmado: ms(f.correo_confirmado_en),
+        },
+      ];
     }),
   );
 }
@@ -56,20 +65,13 @@ type FilaTramo = { cuenta: string; clase: Clase; en: string; desde: string | nul
 type FilaDocumento = {
   cuenta: string;
   llave: string;
+  /** Con qué nombre lo anota la bitácora del equipo. */
+  objeto: string;
   estado: string;
   con_motivo: number;
   creado_en: string;
   revisado_en: string | null;
 };
-type FilaEquipo = {
-  cuenta: string;
-  app: string;
-  version: string;
-  minima: string;
-  creado_en: string;
-  visto_en: string;
-};
-
 /** Las filas de una tabla para muchas cuentas, cada una en su tramo («?1» es la lista). */
 const enSuTramo = (campos: string, tabla: string, cuenta: string, hora: string, ademas = '') =>
   `SELECT x.${cuenta} AS cuenta, ${campos}
@@ -77,19 +79,16 @@ const enSuTramo = (campos: string, tabla: string, cuenta: string, hora: string, 
        ON x.${cuenta} = json_extract(j.value, '$.c')
       AND x.${hora} >= json_extract(j.value, '$.d') AND x.${hora} <= json_extract(j.value, '$.h')${ademas}`;
 
-/** «1.2.10» es más que «1.2.9». */
-export function menorVersion(a: string, b: string): boolean {
-  const x = a.split('.').map(Number);
-  const y = b.split('.').map(Number);
-  for (const i of [0, 1, 2]) {
-    const d = (x.at(i) ?? 0) - (y.at(i) ?? 0);
-    if (d) return d < 0;
-  }
-  return false;
-}
-
-/** Los documentos de una cuenta, dichos como señales. */
-export function eventosDeDocumentos(filas: readonly FilaDocumento[], tabla: string) {
+/**
+ * Los documentos de una cuenta, dichos como señales. Decidir otra vez sobre un documento ya aprobado
+ * reescribe su `revisado_en`: por eso la aprobación sale de la bitácora del equipo, y solo si ahí consta
+ * que antes no estaba aprobado (`aprobaciones`). Sin constancia no es una señal.
+ */
+export function eventosDeDocumentos(
+  filas: readonly FilaDocumento[],
+  tabla: string,
+  aprobaciones: ReadonlyMap<string, readonly number[]>,
+) {
   const salida: { cuenta: string; evento: Evento }[] = [];
   for (const f of filas) {
     const creado = ms(f.creado_en);
@@ -114,13 +113,45 @@ export function eventosDeDocumentos(filas: readonly FilaDocumento[], tabla: stri
       )
       .flatMap((o) => {
         const t = ms(o.revisado_en);
-        return t !== null && t < revisado ? [t] : [];
+        return t === null ? [] : [t];
       });
-    poner({
-      clase: 'documento_aprobado',
-      en: revisado,
-      desde: Math.min(creado ?? revisado, rechazos.length ? Math.max(...rechazos) : revisado),
-    });
+    const constan = aprobaciones.get(f.objeto) ?? [];
+    if (!constan.length) poner({ clase: 'documento_sin_constancia', en: revisado });
+    for (const en of constan) {
+      const antes = rechazos.filter((r) => r < en);
+      poner({
+        clase: 'documento_aprobado',
+        en,
+        desde: Math.min(creado ?? en, antes.length ? Math.max(...antes) : en),
+      });
+    }
+  }
+  return salida;
+}
+
+/** De cada documento aprobado, las horas en que la bitácora del equipo dice que pasó a estarlo. */
+async function aprobacionesQueConstan(
+  db: D1Database,
+  filas: readonly FilaDocumento[],
+  desde: string,
+): Promise<Map<string, number[]>> {
+  const objetos = filas
+    .filter((f) => ['aprobado', 'vencido'].includes(f.estado) && (f.revisado_en ?? '') >= desde)
+    .map((f) => f.objeto);
+  const salida = new Map<string, number[]>();
+  if (!objetos.length) return salida;
+  const { results } = await db
+    .prepare(
+      `SELECT a.objeto, a.creado_en FROM json_each(?1) j CROSS JOIN auditoria_admin a ON a.objeto = j.value
+        WHERE a.accion IN ('conductor.documento', 'vehiculo.documento')
+          AND json_extract(a.despues_json, '$.estado') = 'aprobado'
+          AND json_extract(a.antes_json, '$.estado') <> 'aprobado'`,
+    )
+    .bind(JSON.stringify(objetos))
+    .all<{ objeto: string; creado_en: string }>();
+  for (const f of results) {
+    const en = ms(f.creado_en);
+    if (en !== null) salida.set(f.objeto, [...(salida.get(f.objeto) ?? []), en]);
   }
   return salida;
 }
@@ -129,6 +160,7 @@ export function eventosDeDocumentos(filas: readonly FilaDocumento[], tabla: stri
 export async function leerHechos(
   db: D1Database,
   pedidos: readonly Pedido[],
+  ahora: number,
 ): Promise<Map<string, Evento[]>> {
   const porCuenta = new Map<string, Evento[]>();
   const poner = (cuenta: string, e: Evento) => {
@@ -162,7 +194,9 @@ export async function leerHechos(
     simple(
       'ofertas_operacion',
       enSuTramo(
-        "'oferta' AS clase, x.creada_en AS en, NULL AS desde",
+        // La que venció o se retiró sola también lleva `respondida_en`: esa hora no es de la persona.
+        `'oferta' AS clase, NULL AS desde,
+         COALESCE(x.vista_en, CASE WHEN x.estado IN ('aceptada', 'rechazada') THEN x.respondida_en END) AS en`,
         'ofertas_operacion',
         'conductor_id',
         'creada_en',
@@ -194,37 +228,30 @@ export async function leerHechos(
       tramos(saldo),
     );
   }
-  const acceso = con('acceso_codigo');
-  if (acceso.length)
-    simple(
-      'sesiones',
-      enSuTramo(
-        "'sesion' AS clase, x.creada_en AS en, NULL AS desde",
-        'sesiones',
-        'usuario_id',
-        'creada_en',
-      ),
-      tramos(acceso),
-    );
   const documentos = con('documentos_aprobacion');
   if (documentos.length) {
+    // `vehiculos.aprobado_en` se reescribe al aprobar de nuevo. El historial de estados no: guarda una
+    // fila solo cuando el estado cambió de verdad, con el de antes.
     simple(
-      'vehiculos',
-      enSuTramo(
-        "'vehiculo_aprobado' AS clase, x.aprobado_en AS en, x.creado_en AS desde",
-        'vehiculos',
-        'conductor_id',
-        'aprobado_en',
-      ),
+      'vehiculo_revisiones',
+      `SELECT v.conductor_id AS cuenta, 'vehiculo_aprobado' AS clase, x.creado_en AS en, v.creado_en AS desde
+         FROM json_each(?1) j CROSS JOIN vehiculos v ON v.conductor_id = json_extract(j.value, '$.c')
+         CROSS JOIN vehiculo_revisiones x ON x.vehiculo_id = v.id
+          AND x.creado_en >= json_extract(j.value, '$.d') AND x.creado_en <= json_extract(j.value, '$.h')
+        WHERE x.estado_nuevo = 'aprobado' AND x.estado_anterior <> 'aprobado'`,
       tramos(documentos),
     );
     simple(
       'conductor_bloqueos',
-      `SELECT conductor_id AS cuenta, 'bloqueo_levantado' AS clase, levantado_en AS en, desde
-         FROM conductor_bloqueos
-        WHERE levantado_en >= ?1 AND conductor_id IN (SELECT value FROM json_each(?2))`,
+      // Levantado de verdad: si hoy le queda cualquier otro puesto, sigue frenado.
+      `SELECT b.conductor_id AS cuenta, 'bloqueo_levantado' AS clase, b.levantado_en AS en, b.desde
+         FROM conductor_bloqueos b
+        WHERE b.levantado_en >= ?1 AND b.conductor_id IN (SELECT value FROM json_each(?2))
+          AND NOT EXISTS (SELECT 1 FROM conductor_bloqueos o WHERE o.conductor_id = b.conductor_id
+                 AND o.levantado_en IS NULL AND (o.hasta IS NULL OR o.hasta > ?3))`,
       aSql(Math.min(...documentos.map((p) => p.desde))),
       ids(documentos),
+      aSql(ahora),
     );
   }
   if (simples.length) {
@@ -243,64 +270,56 @@ export async function leerHechos(
     const [propios, delVehiculo] = await db.batch<FilaDocumento>([
       db
         .prepare(
-          `SELECT d.conductor_id AS cuenta, d.tipo AS llave, d.estado, d.motivo <> '' AS con_motivo,
-                  d.creado_en, d.revisado_en
+          `SELECT d.conductor_id AS cuenta, d.tipo AS llave,
+                  'conductor:' || d.conductor_id || ':' || d.id AS objeto, d.estado,
+                  d.motivo <> '' AS con_motivo, d.creado_en, d.revisado_en
              FROM conductor_documentos d WHERE d.conductor_id IN (SELECT value FROM json_each(?1))`,
         )
         .bind(ids(documentos)),
       db
         .prepare(
-          `SELECT v.conductor_id AS cuenta, d.vehiculo_id || ':' || d.tipo AS llave, d.estado,
+          `SELECT v.conductor_id AS cuenta, d.vehiculo_id || ':' || d.tipo AS llave,
+                  'vehiculo:' || d.vehiculo_id || ':' || d.id AS objeto, d.estado,
                   d.motivo <> '' AS con_motivo, d.creado_en, d.revisado_en
              FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
             WHERE v.conductor_id IN (SELECT value FROM json_each(?1))`,
         )
         .bind(ids(documentos)),
     ]);
+    const suyos = propios?.results ?? [];
+    const delCarro = delVehiculo?.results ?? [];
+    const constan = await aprobacionesQueConstan(
+      db,
+      [...suyos, ...delCarro],
+      aSql(Math.min(...documentos.map((p) => p.desde))),
+    );
     for (const x of [
-      ...eventosDeDocumentos(propios?.results ?? [], 'conductor_documentos'),
-      ...eventosDeDocumentos(delVehiculo?.results ?? [], 'vehiculo_documentos'),
+      ...eventosDeDocumentos(suyos, 'conductor_documentos', constan),
+      ...eventosDeDocumentos(delCarro, 'vehiculo_documentos', constan),
     ])
       poner(x.cuenta, x.evento);
   }
 
-  const equipos = con('actualizar_instalar');
-  if (equipos.length) {
+  const acceso = con('acceso_codigo').filter((p) => p.cuenta.correoConfirmado !== null);
+  if (acceso.length) {
+    // Tocar otro enlace reescribe la hora: si ya había usado uno para ese mismo correo, no es nuevo.
     const { results } = await db
       .prepare(
-        `SELECT d.usuario_id AS cuenta, d.app, d.version, v.minima, d.creado_en, d.visto_en
-           FROM dispositivos d JOIN versiones_app v ON v.app = d.app
-          WHERE d.usuario_id IN (SELECT value FROM json_each(?1)) AND d.activo = 1
-            AND d.version IS NOT NULL AND v.minima IS NOT NULL`,
+        `SELECT DISTINCT u.id FROM json_each(?1) j CROSS JOIN usuarios u ON u.id = j.value
+           CROSS JOIN confirmaciones c ON c.usuario_id = u.id
+          WHERE c.usada_en < u.correo_confirmado_en
+            AND (c.correo IS NULL OR c.correo = lower(u.correo))`,
       )
-      .bind(ids(equipos))
-      .all<FilaEquipo>();
-    for (const p of equipos) {
-      // Su equipo de hoy en la app que usa: el último que se vio.
-      const suyo = results
-        .filter((f) => f.cuenta === p.cuenta.id && f.app === p.cuenta.app)
-        .reduce<FilaEquipo | undefined>(
-          (a, b) => (!a || b.visto_en > a.visto_en ? b : a),
-          undefined,
-        );
-      const en = ms(suyo?.visto_en);
-      if (!suyo || en === null) continue;
-      const nace = ms(suyo.creado_en);
-      poner(p.cuenta.id, {
-        clase: menorVersion(suyo.version, suyo.minima) ? 'equipo_viejo' : 'equipo_al_dia',
-        tabla: 'dispositivos',
-        en,
-        ...(nace === null ? {} : { nace }),
-      });
-    }
+      .bind(ids(acceso))
+      .all<{ id: string }>();
+    const yaEstaba = new Set(results.map((f) => f.id));
+    for (const { cuenta } of acceso)
+      if (cuenta.correoConfirmado !== null && !yaEstaba.has(cuenta.id))
+        poner(cuenta.id, {
+          clase: 'correo_confirmado',
+          tabla: 'usuarios',
+          en: cuenta.correoConfirmado,
+        });
   }
-
-  for (const p of acceso)
-    if (p.cuenta.correoConfirmado !== null)
-      poner(p.cuenta.id, {
-        clase: 'correo_confirmado',
-        tabla: 'usuarios',
-        en: p.cuenta.correoConfirmado,
-      });
   return porCuenta;
 }

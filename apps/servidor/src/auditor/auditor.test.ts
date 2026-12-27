@@ -115,8 +115,8 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     await e.vuelta();
     expect(await e.asunto(a)).toMatchObject({ estado: 'reabierto', razon: 'volvio_mismo_tema' });
     expect(await e.historial(a)).toEqual([
-      { antes: '', estado: 'resuelto_confirmado', reglas: 1 },
-      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 1 },
+      { antes: '', estado: 'resuelto_confirmado', reglas: 2 },
+      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 2 },
     ]);
   });
 
@@ -472,7 +472,7 @@ describe('C-CAMILA-AUDITOR · armar un asunto y reconocer el tema', () => {
     expect(con(null)).toMatchObject({ equipo: false, camila: true });
   });
 
-  it('reconoce los seis temas que se pueden comprobar', () => {
+  it('reconoce los temas que se pueden comprobar, y actualizar la app, que no', () => {
     expect(temasDe([NO_CONECTA])[0]).toBe('conectarse');
     expect(temasDe(['No me llega ninguna carrera'])[0]).toBe('carreras_viajes');
     expect(temasDe(['Me rechazaron la cédula'])[0]).toBe('documentos_aprobacion');

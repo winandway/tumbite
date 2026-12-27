@@ -6,7 +6,7 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 1;
+export const VERSION_REGLAS = 2;
 
 export const HORA = 3_600_000;
 export const DIA = 24 * HORA;
@@ -65,15 +65,13 @@ export type Clase =
   | 'documento_rechazado'
   | 'documento_subido'
   | 'documento_reemplazado'
+  | 'documento_sin_constancia'
   | 'vehiculo_aprobado'
   | 'bloqueo_levantado'
   | 'recarga_aprobada'
   | 'recarga_rechazada'
   | 'carga_equipo'
-  | 'sesion'
   | 'correo_confirmado'
-  | 'equipo_al_dia'
-  | 'equipo_viejo'
   | 'palabras';
 
 /**

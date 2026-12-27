@@ -7,8 +7,6 @@ export type Evento = {
   en: number;
   /** Desde cuándo esperaba (se subió, se pidió, se bloqueó). Si ya esperaba al escribir, responde a su reclamo. */
   desde?: number;
-  /** Un equipo que apareció por primera vez a esta hora. */
-  nace?: number;
   /** Una vuelta anterior ya comprobó que era nueva (la tabla de origen pudo borrar lo de antes). */
   comprobada?: boolean;
   /** Una vuelta anterior la guardó como lo que hace nueva a la buena. */
@@ -27,7 +25,10 @@ type Regla = {
 };
 const buena = (horas: number, ...clases: Clase[]) => clases.map((clase) => ({ clase, horas }));
 
-/** Los seis temas que hoy se pueden comprobar. Los demás no tienen señal. */
+/**
+ * Los cinco temas que hoy se pueden comprobar. Los demás no tienen señal. Actualizar la app tampoco: su
+ * tabla solo dice cómo está hoy el celular, no cuándo cambió.
+ */
 export const REGLAS_DE_TEMA: ReadonlyMap<string, Regla> = new Map<string, Regla>([
   [
     'conectarse',
@@ -69,17 +70,8 @@ export const REGLAS_DE_TEMA: ReadonlyMap<string, Regla> = new Map<string, Regla>
     {
       deConductor: false,
       horas: 24,
-      buenas: [...buena(1, 'sesion'), ...buena(24, 'correo_confirmado')],
-      contrarias: [],
-      pasos: [],
-    },
-  ],
-  [
-    'actualizar_instalar',
-    {
-      deConductor: false,
-      horas: 48,
-      buenas: buena(48, 'equipo_al_dia'),
+      // Entrar no es señal: las sesiones cerradas se borran, y una más puede parecer la primera.
+      buenas: buena(24, 'correo_confirmado'),
       contrarias: [],
       pasos: [],
     },
@@ -106,39 +98,44 @@ type Novedad =
   | { nueva: true; antes?: Evento | undefined }
   | { nueva: false; razon: Razon; previa?: Evento | undefined };
 
-/** ¿Es nueva? Un tramo igual de largo antes del primer mensaje no la tenía, o responde al reclamo. */
-function novedad(b: Evento, horas: number, inicio: number, eventos: readonly Evento[]): Novedad {
+/** Las dos maneras de recibir saldo son la misma señal. */
+const DE_SALDO: ReadonlySet<Clase> = new Set(['recarga_aprobada', 'carga_equipo']);
+/** De estos documentos no consta cómo estaban: no se sabe, así que cuentan como que ya estaba. */
+const SIN_SABER: ReadonlySet<Clase> = new Set([
+  'documento_reemplazado',
+  'documento_sin_constancia',
+]);
+const mismaSenal = (b: Evento, e: Evento) =>
+  e.clase === b.clase ||
+  (DE_SALDO.has(b.clase) && DE_SALDO.has(e.clase)) ||
+  (b.clase === 'documento_aprobado' && SIN_SABER.has(e.clase));
+
+/**
+ * ¿Es nueva? No lo es si la misma señal ya había ocurrido entre el primer mensaje y la última respuesta:
+ * no fue la respuesta la que la trajo. Tampoco si estaba en un tramo igual de largo antes de escribir,
+ * salvo que responda al reclamo concreto (lo que ya esperaba al escribir).
+ */
+function novedad(
+  b: Evento,
+  horas: number,
+  { inicio, respuesta }: { inicio: number; respuesta: number },
+  eventos: readonly Evento[],
+): Novedad {
   if (b.comprobada) return { nueva: true, antes: eventos.find((e) => e.explica) };
+  const iguales = eventos.filter((e) => mismaSenal(b, e));
+  const enMedio = ultimoDe(iguales.filter((e) => e.en >= inicio && e.en <= respuesta));
+  if (enMedio) return { nueva: false, razon: 'ya_estaba', previa: enMedio };
   if (b.desde !== undefined && b.desde <= inicio) return { nueva: true };
   const desde = inicio - horas * HORA;
-  if (b.clase === 'equipo_al_dia') {
-    if (b.nace !== undefined && b.nace > inicio) return { nueva: true };
-    // De un equipo solo se guarda cómo está hoy: es nuevo si antes se vio por debajo de la mínima.
-    const viejo = primeroDe(
-      eventos.filter((e) => e.clase === 'equipo_viejo' && e.en >= desde && e.en < b.en),
-    );
-    return viejo ? { nueva: true, antes: viejo } : { nueva: false, razon: 'sin_historia' };
-  }
   if (b.clase === 'conexion') {
     // Lo venían rechazando y por fin se conectó: eso es lo que reclamaba.
     const rechazo = ultimoDe(
       eventos.filter((e) => e.clase === 'rechazo_conexion' && e.en >= desde && e.en < b.en),
     );
-    const entreMedio = eventos.some(
-      (e) => rechazo && e.clase === 'conexion' && e.en >= rechazo.en && e.en < b.en,
-    );
+    const entreMedio = iguales.some((e) => rechazo && e.en >= rechazo.en && e.en < b.en);
     if (rechazo && !entreMedio) return { nueva: true, antes: rechazo };
   }
-  const previa = ultimoDe(
-    eventos.filter(
-      (e) =>
-        e.en >= desde &&
-        e.en < inicio &&
-        // Un documento ya reemplazado no dice si estuvo aprobado: no se sabe, así que cuenta como previo.
-        (e.clase === b.clase ||
-          (b.clase === 'documento_aprobado' && e.clase === 'documento_reemplazado')),
-    ),
-  );
+  const previa = ultimoDe(iguales.filter((e) => e.en >= desde && e.en < inicio));
   if (previa) return { nueva: false, razon: 'ya_estaba', previa };
   if (b.clase === 'conexion' && desde < INICIO_CONEXIONES)
     return { nueva: false, razon: 'sin_historia' };
@@ -155,23 +152,12 @@ export function leerSenal(
 ): Lectura {
   const anotar = (uso: Evidencia['uso'], e: Evento | undefined): Evidencia[] =>
     e ? [{ tema, uso, clase: e.clase, tabla: e.tabla, en: aSql(e.en) }] : [];
-  // El equipo visto con una versión vieja se guarda desde ya: su tabla solo dice cómo está hoy.
-  const equipoViejo = regla.buenas.some((b) => b.clase === 'equipo_al_dia')
-    ? anotar(
-        'antes',
-        primeroDe(
-          eventos.filter(
-            (e) => e.clase === 'equipo_viejo' && e.en >= a.inicio - regla.horas * HORA,
-          ),
-        ),
-      )
-    : [];
   const nada = (razon: Razon, evidencia: Evidencia[] = []): Lectura => ({
     tema,
     resultado: 'nada',
     en: null,
     razon,
-    evidencia: evidencia.length ? evidencia : equipoViejo,
+    evidencia,
   });
   const { inicio, respuesta } = a;
   if (respuesta === null) return nada('sin_respuesta');
@@ -189,7 +175,7 @@ export function leerSenal(
   let razon: Razon = 'sin_senal';
   let descartada: Evidencia[] = [];
   for (const { e, horas } of buenas) {
-    const n = novedad(e, horas, inicio, eventos);
+    const n = novedad(e, horas, { inicio, respuesta }, eventos);
     if (n.nueva)
       return {
         tema,
@@ -203,13 +189,14 @@ export function leerSenal(
       descartada = [...anotar('previa', n.previa), ...anotar('no_cuenta', e)];
     }
   }
-  if (contraria && !buenas.length)
+  // Ninguna buena posterior era nueva: lo último que se sabe de verdad es lo contrario.
+  if (contraria)
     return {
       tema,
       resultado: 'contraria',
       en: contraria.en,
       razon: 'senal_contraria',
-      evidencia: anotar('contraria', contraria),
+      evidencia: [...anotar('contraria', contraria), ...descartada],
     };
   if (ahora < respuesta + regla.horas * HORA)
     return { ...nada('plazo_corre', descartada), resultado: 'corre' };
@@ -227,7 +214,10 @@ export function leerSenal(
   return nada(razon, descartada);
 }
 
-/** Lo guardado en vueltas anteriores vuelve a contar: su tabla de origen pudo borrarlo. */
+/**
+ * Lo guardado en vueltas anteriores vuelve a contar: su tabla de origen pudo borrarlo. Un bloqueo
+ * levantado no: hay que mirar otra vez si le pusieron otro.
+ */
 export function eventosGuardados(
   evidencia: readonly Evidencia[],
   tema: string,
@@ -235,7 +225,8 @@ export function eventosGuardados(
 ): Evento[] {
   return evidencia.flatMap((x) => {
     const en = aMs(x.en);
-    if (en === null || x.tema !== tema || x.clase === 'palabras') return [];
+    if (en === null || x.tema !== tema) return [];
+    if (x.clase === 'palabras' || x.clase === 'bloqueo_levantado') return [];
     return [
       {
         clase: x.clase,
