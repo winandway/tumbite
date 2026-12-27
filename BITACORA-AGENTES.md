@@ -779,3 +779,4 @@
   2026-12-27 · revisor de calidad · Camiones d3b1c74b385, 42c6a87a5c0 y 285971c4bb6, letra al doble en teléfono pequeño (Venezuela, visible desde cualquier país): APROBADO, 210/210; leves raros
 - 2026-12-27 · revisor de calidad · guía «Ofrecer tu camión» 285971c4bb6..d7980a0268d (Venezuela): DEVUELTO, promete llamadas que la web bloquea · falló · d7980a0268d
 - 2026-12-27 · revisor de calidad · llamada en la web y guía de Camiones d7980a0268d..9f23b6b54e8: DEVUELTO, cabeceras bien pero la web no reproduce el audio del otro · falló · 9f23b6b54e8
+- 2026-12-27 · revisor de calidad · voz de la llamada en la web y candados de casilla 9f23b6b54e8..e3e367a3054: DEVUELTO, micrófono vivo al colgar o salir mientras conecta, y otra tarjeta apaga la voz · falló · e3e367a3054

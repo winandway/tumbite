@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RoomEvent } from 'livekit-client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { escucharAlOtro, terminarAudio } from './audioLlamada.web';
+import { describe, expect, it, vi } from 'vitest';
+import { escucharAlOtro } from './audioLlamada.web';
 
 /**
  * C-LLAMADA-WEB (27 dic 2026, todos los países): en la web la llamada conectaba y el otro no se oía,
@@ -25,17 +25,15 @@ function pistaDeVoz(kind = 'audio') {
 }
 const audios = () => document.querySelectorAll('audio').length;
 
-afterEach(() => terminarAudio());
-
 describe('C-LLAMADA-WEB · el otro se oye en el navegador', () => {
-  it('la voz que llega se engancha a la página, y al colgar se suelta', async () => {
+  it('la voz que llega se engancha a la página, y al colgar se suelta', () => {
     const { sala, avisa } = salaDeMentira();
-    escucharAlOtro(sala as never);
+    const soltar = escucharAlOtro(sala as never);
     const voz = pistaDeVoz();
     avisa(RoomEvent.TrackSubscribed, voz);
     expect(voz.attach).toHaveBeenCalled();
     expect(audios()).toBe(1);
-    await terminarAudio();
+    soltar();
     expect(audios()).toBe(0);
   });
 
@@ -51,16 +49,16 @@ describe('C-LLAMADA-WEB · el otro se oye en el navegador', () => {
     expect(video.attach).not.toHaveBeenCalled();
   });
 
-  it('si el navegador pide un toque para sonar, suena con el siguiente; después de colgar, no', async () => {
+  it('si el navegador pide un toque para sonar, suena con el siguiente; después de colgar, no', () => {
     const { sala, avisa } = salaDeMentira();
-    escucharAlOtro(sala as never);
+    const soltar = escucharAlOtro(sala as never);
     document.body.click();
     expect(sala.startAudio).not.toHaveBeenCalled();
     sala.canPlaybackAudio = false;
     avisa(RoomEvent.AudioPlaybackStatusChanged);
     document.body.click();
     expect(sala.startAudio).toHaveBeenCalledTimes(1);
-    await terminarAudio();
+    soltar();
     document.body.click();
     expect(sala.startAudio).toHaveBeenCalledTimes(1);
   });
