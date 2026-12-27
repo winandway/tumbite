@@ -21,13 +21,18 @@ Mueve dinero: decide quién cobra un bono. Lo ya cobrado no se toca. Al guardar 
 
 Corregido el 27 dic tras el primer NO del tesorero: los viajes de la pareja le contaban a cualquiera, también al registrado en otra ciudad, y con tres ciudades en cadena un viaje podía dar dos bonos. En el segundo repaso apareció un pago de menos: a quien, registrado en otra ciudad, cumplía en las dos se le pagaba una sola. También quedó corregido.
 
+Hueco conocido, sin corregir: un viaje podría pagar en las dos ciudades si el conductor cambia dos veces de ciudad registrada (por ejemplo Valencia, Guacara, Valencia) dentro de las fechas de tres metas repartidas entre las dos. El conductor puede cambiarla él mismo, desconectado y sin viaje en curso, una vez cada 24 horas. Se evita no poniendo metas con fechas cruzadas en dos ciudades unidas.
+
 ## Cómo se vuelve atrás
 
 Se revierte el commit. No hay tablas nuevas ni datos que deshacer. Apagar la pareja deja de compartir viajes, pero no cambia esta regla.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tesorero, dueño del módulo promociones (27 dic 2026). ACEPTO el commit bfa861cde63daf74dd6ba962a34ba1b47bc31cba. Leí el cambio y sus pruebas, corrí ciudades vecinas, metas, cobro en revisión y reloj (85 en verde), repetí mis casos en una copia y miré el plan de la consulta; no comprobé producción, la app, el costo de las consultas ni la batería completa.
+
+Qué gana: cada conductor de dos ciudades unidas cobra la meta de su ciudad y le cuentan los viajes de ambos lados; quien no es de ninguna sigue cobrando como hoy.
+
+Qué puede romper: en casos raros un viaje puede pagar dos veces (dos cambios de ciudad registrada dentro de las fechas de las metas, un cobro resuelto después o un viaje sobrante al cambiar de ciudad); quedan anotados.
+
+¿Puede esperar a la 1.0?: No, si se van a unir ciudades: sin este ajuste se pagarían bonos a quien no toca. Los casos raros sí pueden esperar.

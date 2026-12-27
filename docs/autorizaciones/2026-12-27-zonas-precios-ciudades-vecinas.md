@@ -21,11 +21,14 @@ Una pareja mal elegida (dos ciudades lejanas) cambia poco, porque el radio no cr
 
 ## Cómo se vuelve atrás
 
-Se apaga el interruptor de la pareja y vale en la siguiente vuelta, sin publicar. Si fallara apagado, se revierte el commit. No hay tablas ni datos que deshacer.
+Se apaga el interruptor de la pareja y vale en la siguiente vuelta, sin publicar. Si fallara apagado, se revierte el commit. No hay tablas ni datos que deshacer. La regla de los bonos por meta sigue mirando la pareja aunque esté apagada (papel de promociones).
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: investigador, dueño del módulo zonas-precios (27 dic 2026). ACEPTO. Leí el papel, el candado, la pieza de ciudades vecinas y el diff; corrí su prueba suelta (23 de 23 en verde); no comprobé producción, la pantalla, las otras pruebas ni las monedas de las ciudades reales.
+
+Qué gana: en Moto y Carro, el conductor cercano de la ciudad vecina puede tomar el viaje, sin cambiar precio, tarifas, zonas ni distancia máxima.
+
+Qué puede romper: una pareja mal elegida sigue contando para los bonos aunque se apague, y la tarifa dinámica no cuenta a los conductores de al lado.
+
+¿Puede esperar a la 1.0?: No. Richard ya lo autorizó, nace apagado y se enciende pareja por pareja.
