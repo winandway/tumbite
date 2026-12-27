@@ -1,3 +1,5 @@
+2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA, segunda vuelta (todos los países): solo actúa sobre la ciudad o los viajes, parte por parte; las frases de la revisión quedaron como prueba, vistas en rojo · a medias, falta el visto del revisor
+2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA (todos los países) DEVUELTO: cambia respuestas correctas sobre la cuenta, otros servicios y varias ciudades, y deja pasar negaciones corrientes · falló · 0c261017cef
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): lo que Camila dice de una ciudad se compara con la base a la salida y en el historial; probado en rojo y en seco · a medias, falta el visto del revisor, la autorización de Richard y la nube
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
 2026-12-27 · sesión de trenes · tren Camiones (9145c65f073), encima del chat y Cuba tres; nace apagado en todas las ciudades · en curso · fase-tren-27dic-camiones-b

@@ -103,43 +103,63 @@ const indiceDe = (m: MapaDeCiudades) => {
 
 // En la frase ya sin acentos cada lugar va como «@3@».
 const L = '@\\d+@';
+/** Una o varias ciudades juntas: «Valencia», «Valencia y Guacara», «la ciudad de Valencia». */
+const LS = `(?:la ciudad de )?${L}(?:(?:,| y| e| o| ni| and| or)(?: en| in)? ${L})*`;
 const ADV =
-  '(?:(?:todavia|aun|por ahora|hoy|ya|ahora|si|tambien|actualmente|de momento|en este momento|still|yet|currently|now|already|also),? )*';
-const SUJ = `(?:${L}|divoox|el servicio|la ciudad|la plataforma|la app|tu ciudad|tu zona|esa ciudad|esa zona|alla|ahi|the service|the city|your city|that city)`;
+  '(?:(?:todavia|aun|por ahora|hoy|ya|ahora|si|tambien|actualmente|de momento|en este momento|por el momento|still|yet|currently|now|already|also|today),? )*';
+const AQUI = '(?:tu ciudad|tu zona|esa ciudad|esa zona|la ciudad|your city|that city|the city)';
+const DIVOOX =
+  '(?:divoox|el servicio|la app|la plataforma|el servicio de divoox|the service|the app)';
+/** De quién se habla: la ciudad, Divoox o los dos. Nunca «tu cuenta», «tu documento», «Divoox Plus». */
+const SUJ = `(?:(?:en |in )?(?:${LS}|${AQUI}|alla|ahi),? ${ADV}(?:${DIVOOX},? )?|\\b${DIVOOX} (?:(?:en|in) ${LS},? )?)${ADV}`;
 const ABIERTA =
-  '(?:abiert[oa]s?|operando|operativ[oa]s?|activ[oa]s?|disponibles?|habilitad[oa]s?|lanzad[oa]s?|funcionando|en servicio|entre (?:las|ellas)|en la lista)';
-const CERCA = `(?:${L}|alla|aca|ahi|tu ciudad|tu zona|esa ciudad|esa zona)`;
+  '(?:abiert[oa]s?|operando|operativ[oa]s?|activ[oa]s?|disponibles?|habilitad[oa]s?|lanzad[oa]s?|funcionando|trabajando|en servicio|entre (?:las|ellas)|en la lista)';
+/** Después de «abierta» o «servicio» no viene otra cosa («servicio de delivery», «activa tu promoción»). */
+const Y_YA =
+  '(?! (?:de|del|para) (?!divoox|transporte|viajes|momento)| (?:tu|su|la promo|el cupon)\\b| (?:en|on) (?:el |tu |your )?(?:iphone|ipad|android|telefono|phone))';
+const DONDE = `(?:${LS}|alla|aca|ahi|${AQUI})`;
 const SERVICIO = '(?:motos?|carros?|comida|envios|carga|motocarga|camiones)';
+const CARRERAS = '(?:carreras|viajes|clientes|pedidos|solicitudes)';
+const TRABAJAMOS =
+  '(?:estamos|trabajamos|operamos|funcionamos|llegamos|prestamos servicio|damos servicio|abrimos|arrancamos)';
+const FIN = '(?=\\s*(?:$|[.,;:!?)]))';
+const lista = (rs: string[]) => rs.map((r) => new RegExp(r));
 
-/** Niega que ahí funcione. */
-const NIEGA = [
-  '\\bno (?:hay|tenemos|tiene|tienen|cuenta con|contamos con|ofrecemos|existe) (?:\\w+ ){0,2}?(?:servicios?|cobertura|operacion(?:es)?)\\b',
-  `${L}[^.]{0,30} sin servicio\\b`,
-  `${SUJ},? (?:\\w+,? ){0,3}?no (?:esta|estan|se encuentra) (?:\\w+ ){0,3}?${ABIERTA}`,
-  `${SUJ},? (?:\\w+,? ){0,3}?no es una (?:ciudad|zona) (?:con|activa|abierta)`,
-  `\\bno estamos (?:\\w+ ){0,3}?(?:en ${L}|${ABIERTA})`,
-  `(?:divoox|el servicio|la plataforma|la app),? ${ADV}no (?:esta|opera|funciona|llega|abre) (?:\\w+ ){0,2}?(?:en|a|por) ${CERCA}`,
-  `${SUJ},? (?:\\w+,? ){0,3}?no (?:ha|han) (?:abierto|llegado|arrancado|empezado|lanzado|iniciado)`,
-  '\\bno hemos (?:abierto|llegado|arrancado|empezado|lanzado)',
-  '\\b(?:todavia|aun) no (?:llegamos|operamos|funcionamos|abrimos|arrancamos)',
-  `(?:divoox|el servicio) (?:arranca|abre|empieza|llega) (?:en ${L} )?(?:el|en|para el) (?:\\w+ )?\\d`,
-  '\\b(?:no|not have|doesn t have|don t have|without) (?:\\w+ ){0,2}?(?:service|coverage)\\b',
-  `(?:${SUJ}|\\bwe) (?:\\w+ )?(?:is not|isn t|are not|aren t|has not|hasn t|have not|haven t) (?:\\w+ ){0,2}?(?:available|open|opened|operating|active|live|launched|started|arrived)`,
-  `(?:${SUJ}|\\bwe) (?:does not|doesn t|do not|don t) (?:\\w+ )?(?:operate|work|cover|serve)`,
-].map((r) => new RegExp(r));
+/** Niega que ahí funcione. En positivo: solo cuenta lo que habla de la ciudad, de Divoox o de los viajes. */
+const NIEGA = lista([
+  `\\bno (?:hay|tenemos|tiene|tienen|cuenta con|cuentan con|contamos con|ofrecemos|existe) (?:\\w+ ni )?(?:ningun |nuestro |el |con )?(?:servicios?|cobertura|operacion(?:es)?)\\b${Y_YA}`,
+  `${L},? (?:\\w+ ){0,2}?sin (?:servicio\\b${Y_YA}|estar ${ABIERTA})`,
+  `${SUJ}no (?:esta|estan|se encuentra|se encuentran) (?:\\w+ )?${ABIERTA}${Y_YA}`,
+  `${SUJ}no es una (?:ciudad|zona) (?:con servicio|activa|abierta)`,
+  `\\bno estamos (?:${ADV})(?:operando |trabajando |activos |disponibles |abiertos )?(?:en|por) ${DONDE}`,
+  `\\bno (?:trabajamos|operamos|funcionamos|llegamos|prestamos servicio|damos servicio|abrimos|arrancamos) ${ADV}(?:en|a|por) ${DONDE}`,
+  `\\ben ${LS},? ${ADV}(?:divoox )?${ADV}no ${TRABAJAMOS}(?: todavia| aun)?${FIN}`,
+  `\\b${DIVOOX},? ${ADV}no (?:esta|opera|funciona|llega|abre|trabaja) ${ADV}(?:en|a|por) ${DONDE}(?! desde)`,
+  `${SUJ}no (?:ha|han) (?:abierto|llegado|arrancado|empezado|iniciado)\\b(?! tu)`,
+  `\\bno hemos (?:abierto|llegado|arrancado|empezado) (?:en |a |por )?${DONDE}`,
+  `\\b(?:divoox|el servicio) (?:arranca|abre|empieza|llega) (?:en ${L} )?(?:el|para el) (?:\\w+ )?\\d`,
+  `\\bestamos (?:por|a punto de) (?:abrir|llegar|arrancar|empezar) (?:en |a )?${DONDE}`,
+  `${L}[,:]? (?:muy )?(?:proximamente|pronto)${FIN}|\\b(?:proximamente|muy pronto|pronto)(?: estaremos| llegamos| abrimos)? (?:en|a) ${L}`,
+  `\\b(?:no|not have|doesn t have|don t have|does not have|do not have) (?:any )?(?:service|coverage)\\b(?! fee)`,
+  `${SUJ}(?:is not|isn t|are not|aren t|has not|hasn t) ${ADV}(?:been )?(?:available|open|opened|operating|active|live|launched|started|arrived)${Y_YA}`,
+  `\\bwe (?:are not|aren t|re not|have not|haven t|do not|don t) ${ADV}(?:available |open |opened |operating |operate |work |launched |started |arrived )?(?:in|at) ${DONDE}`,
+  `${L} (?:is )?coming soon|\\bcoming soon to ${L}`,
+]);
 
 /** Habla de ella como de algo que está por abrir. */
-const POR_ABRIR = [
-  '\\b(?:cuando|apenas|en cuanto|hasta que|a que|el dia que) (?:ya )?(?:abramos|lleguemos|arranquemos|empecemos|tengamos servicio|haya servicio)\\b',
-  `\\b(?:cuando|apenas|en cuanto|hasta que|a que|el dia que) (?:divoox|el servicio|la app|la plataforma|${L}) (?:ya )?(?:abra|llegue|arranque|empiece|funcione|opere|tenga servicio|este ${ABIERTA})`,
-  `\\b(?:cuando|apenas|en cuanto|hasta que|a que|el dia que) (?:ya )?(?:abra|llegue|arranque|empiece)(?: divoox| el servicio)?(?: en| a| por)? ${CERCA}`,
-  `\\b(?:when|once|as soon as|until) (?:we|divoox|the service|it|${L}) (?:\\w+ )?(?:opens?|arrives?|launch(?:es)?|starts?|gets? there|reach(?:es)?)\\b`,
-].map((r) => new RegExp(r));
+const CUANDO = '\\b(?:cuando|apenas|en cuanto|hasta que|a que|el dia que|es que)';
+const POR_ABRIR = lista([
+  `${CUANDO} (?:ya )?(?:abramos|lleguemos|arranquemos|empecemos|tengamos servicio|haya servicio)(?: (?:en |a |por )?${DONDE}|${FIN})`,
+  `${CUANDO} (?:${DIVOOX}|${LS}) (?:ya )?(?:abra|llegue|arranque|empiece|funcione|opere|tenga servicio|este ${ABIERTA})`,
+  `${CUANDO} (?:ya )?(?:abra|llegue|arranque|empiece)(?: divoox| el servicio)?(?: en| a| por)? ${DONDE}`,
+  `\\b(?:when|once|as soon as|until) (?:we|divoox|the service|it|${L}) (?:opens?|arrives?|launch(?:es)?|gets? there|reach(?:es)?)\\b`,
+]);
 const AVISAME = /avisame cuando llegue|notify me when it arrives/;
 /** «Todavía no hay carreras en Valencia»; «ahora mismo no hay pedidos cerca» es otra cosa. */
-const SIN_CARRERAS =
-  /\b(?:todavia|aun) no (?:hay|tenemos) (?:carreras|viajes|clientes|pedidos|solicitudes)\b/;
-const DE_ESTE_RATO = /\b(?:cerca|en este momento|ahora mismo|a esta hora)\b/;
+const SIN_CARRERAS = new RegExp(
+  `\\b(?:todavia|aun) no (?:hay|tenemos) ${CARRERAS}\\b|\\bno (?:rides|trips) (?:in ${L} )?yet\\b|\\bno (?:rides|trips) in ${L} yet`,
+);
+const DE_ESTE_RATO = /\b(?:cerca|en este momento|ahora mismo|a esta hora|nearby|right now)\b/;
 /** Lo que colgaba de la frase falsa («por eso no te salen carreras», «con ese botón…», «Todavía no, Ana.»). */
 const COLGABA = [
   /\b(?:por eso|eso significa)\b.*\bno (?:te|les?) (?:llega|sale|suena|cae|aparece|va a (?:sonar|llegar|salir|mandar|mostrar))/,
@@ -149,22 +169,31 @@ const COLGABA = [
 ];
 const CONDICION = /(?:^|[\s,;:(¿])(?:si|aunque|if|even if|although) /;
 
+/** Lo que es de la persona, o de otra cosa: no habla de si la ciudad funciona. */
+const DE_OTRA_COSA =
+  /\b(?:cuentas?(?! con\b)|documentos?|papeles|licencia|rcv|poliza|seguro|solicitud|registro|perfil|vehiculos?|placa|fotos?|saldo|recargas?|pagos?|retiros?|promocion(?:es)?|cupon(?:es)?|regalos?|bonos?|plus|flex|delivery|restaurantes?|tiendas?|farmacias?|oficina|gerente|taxi|account|documents?|license|insurance|application|vehicle|balance|payments?|promotions?|coupons?)\b/;
+const DE_OTRA_COSA_ZH =
+  /账户|帐户|賬戶|文件|证件|保险|保險|申请|申請|外卖|外賣|促销|优惠|车辆|余额/;
+
 /** «Divoox está arrancando en El Vigía y Tucaní»: la lista vieja, como si no hubiera más. */
 const LISTA_CORTA = new RegExp(
-  `(?:arranc\\w+|operando|solo|unicamente|por ahora(?: es)?|starting|operating|only)(?: \\w+){0,2}? (?:en |in )?(${L}(?:(?:,| y| e| and| en| in|\\(|\\)|\\s)+${L})*)`,
+  `(?:^|\\b(?:divoox|servicio|app|plataforma|estamos|que|hoy|por ahora|actualmente|we|it) )(?:\\w+ ){0,3}?(?:arranc\\w+|operando|solo|unicamente|por ahora es|divoox esta|starting|operating|only)(?: \\w+){0,2}? (?:en |in )?(${L}(?:(?:,| y| e| and| en| in|\\(|\\)|\\s)+${L})*)`,
 );
 const NO_ES_TODO = /\b(?:entre otras|por ejemplo|tambien|y mas|among others|for example|also)\b/;
 
 /** Dice que ahí ya funciona. */
-const AFIRMA = [
-  `\\b(?:hay|tenemos|tiene|tienen|cuenta con) (?:\\w+ ){0,2}?(?:servicios?|carreras|viajes|${SERVICIO})\\b`,
-  `${SUJ},? ${ADV}(?:esta|estan) (?:\\w+ )?${ABIERTA}`,
-  `\\bestamos (?:\\w+ ){0,2}?en ${L}`,
-  `\\b(?:funciona|funcionan|opera|operan|operamos|funcionamos)\\b`,
-  '\\bpuedes (?:\\w+ )?(?:pedir|usar|trabajar|conectarte|recibir|mandar|enviar)\\b',
-  '\\b(?:is|are) (?:\\w+ )?(?:available|open|operating|active|live)\\b',
-  '\\byou can (?:\\w+ )?(?:order|request|use|work|receive|send)\\b',
-].map((r) => new RegExp(r));
+const AFIRMA = lista([
+  `\\b(?:hay|tenemos|tiene|tienen|cuenta con) (?:servicios?\\b${Y_YA}|${CARRERAS}\\b|(?:el )?servicio de ${SERVICIO}|${SERVICIO}\\b)`,
+  `${SUJ}(?:esta|estan|estamos) (?:\\w+ )?${ABIERTA}${Y_YA}`,
+  `\\b(?:ya |hoy |tambien )?estamos (?:operando |trabajando |funcionando )?en ${L}`,
+  `\\bya (?:llegamos|abrimos|arrancamos|operamos|trabajamos) (?:en|a) ${L}`,
+  `${SUJ}(?:funciona|funcionan|opera|operan|operamos|trabajamos)(?: (?:divoox|el servicio|${SERVICIO})|${FIN})`,
+  `\\b(?:${SERVICIO}|divoox|el servicio) ${ADV}(?:funciona|funcionan|opera|operan) ${ADV}en ${L}`,
+  `\\bpuedes (?:\\w+ )?(?:pedir|recibir|tomar|hacer|usar|mandar|enviar) (?:un |una |tus? )?(?:${CARRERAS}|viaje|carrera|${SERVICIO})\\b`,
+  `\\bpuedes (?:\\w+ )?(?:trabajar|conectarte y (?:trabajar|recibir))\\b`,
+  `\\bte (?:pueden |van a |ya )?(?:salen|llegan|salir|llegar) ${CARRERAS}\\b`,
+  `${L} is ${ADV}(?:available|open|operating|active|live)\\b|\\bwe are ${ADV}in ${L}`,
+]);
 
 const PALABRAS: [string, RegExp][] = [
   ['moto', /\bmotos?\b/],
@@ -184,12 +213,15 @@ const UN_SERVICIO = new RegExp(
   `servicio de ${SERVICIO}|\\b${SERVICIO}(?: y ${SERVICIO})?,? ${ADV}no\\b|\\bno (?:hay|tenemos|tiene|funciona|funcionan) (?:el |la |los )?${SERVICIO}\\b`,
 );
 
-const NIEGA_ZH =
-  /(?:还没|還沒|尚未|没有|沒有|暂未|暫未|未)(?:有|被)?.{0,6}(?:开通|開通|服务|服務|运营|營運|开放|開放|上线|上線)/;
+const TODAVIA_NO_ZH = '(?:还没有?|還沒有?|尚未|没有|沒有|暂未|暫未|未)';
+const DA_SERVICIO_ZH = '(?:开通|開通|服务|服務|运营|營運|开放|開放|上线|上線)';
+const NIEGA_ZH = new RegExp(
+  `${L}[^，。]{0,8}${TODAVIA_NO_ZH}[^，。]{0,4}${DA_SERVICIO_ZH}|${TODAVIA_NO_ZH}\\s*在\\s*${L}\\s*[^，。]{0,4}${DA_SERVICIO_ZH}`,
+);
 
 /** Solo lo que puede hablar de dónde funciona se mira (lo demás no lee ni la memoria). */
 const PUEDE_SER =
-  /servicio|cobertura|abr|abiert|arranc|oper|funcion|lleg|disponib|activ|estamos|puedes|tenemos|\bhay\b|servic|open|available|launch|coverage|you can|[没沒未]/;
+  /servicio|cobertura|abr|abiert|arranc|oper|funcion|trabaj|lleg|disponib|habilit|lanzad|activ|estamos|puedes|tenemos|pronto|proximamente|carreras|\bsin\b|\bhay\b|servic|open|available|launch|coverage|soon|rides|\bwe\b|[没沒未]/;
 
 const enLista = (xs: string[], idioma: IdiomaCamila) =>
   xs.length < 2
@@ -238,7 +270,29 @@ type Mirada =
 
 const BIEN: Mirada = { que: 'bien' };
 
-function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | null): Mirada {
+/** Las partes de una frase: «tu cuenta está lista, pero en Valencia no hay servicio» son dos. */
+const PARTES =
+  /\s*[;:]\s+|,\s+(?!(?:muy )?(?:pr[oó]ximamente|pronto)\b)|\s+(?=(?:pero|porque|mientras|así que|asi que|but|because|so)\s)/;
+
+type Negacion = 'ciudad' | 'viajes' | 'por_abrir' | 'un_servicio';
+
+/** Qué niega esta parte de la frase. Lo de su cuenta, sus papeles u otra cosa no niega la ciudad. */
+function queNiega(parte: string): Negacion | null {
+  const antes = (r: RegExp) => {
+    const m = r.exec(parte);
+    // El patrón puede empezar en la ciudad: se mira hasta donde termina lo negado.
+    return m && !DE_OTRA_COSA.test(parte.slice(0, m.index + m[0].length)) ? m : null;
+  };
+  const niega = NIEGA.some((r) => antes(r));
+  // «Cuando abramos en Valencia» da la ciudad por cerrada, se hable de lo que se hable antes.
+  const porAbrir = POR_ABRIR.some((r) => r.test(parte));
+  const carreras = !DE_ESTE_RATO.test(parte) && Boolean(antes(SIN_CARRERAS));
+  if ((niega || porAbrir || carreras || /\bno\b/.test(parte)) && UN_SERVICIO.test(parte))
+    return 'un_servicio';
+  return niega ? 'ciudad' : carreras ? 'viajes' : porAbrir ? 'por_abrir' : null;
+}
+
+function marcar(frase: string, ix: Indice): string {
   let t = sinAcentos(frase);
   if (ix.busca)
     t = t.replace(ix.busca, (f) => {
@@ -247,22 +301,32 @@ function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | nu
     });
   // «Valencia, Carabobo» y «Valencia (Carabobo)» son un solo lugar: el primero.
   const estado = (i: string) => Boolean(ix.lugares[Number(i)]?.ciudades);
-  t = t.replace(/@(\d+)@(?:, | \(|, estado |, en )@(\d+)@\)?/g, (todo, a: string, b: string) =>
+  return t.replace(/@(\d+)@(?:, | \(|, estado |, en )@(\d+)@\)?/g, (todo, a: string, b: string) =>
     !estado(a) && estado(b) ? `@${a}@` : todo,
   );
+}
+
+function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | null): Mirada {
+  let t = marcar(frase, ix);
   const lugaresDe = (x: string) =>
     [...new Set([...x.matchAll(/@(\d+)@/g)].map((m) => Number(m[1])))].map((i) => ix.lugares[i]!);
 
-  if (NIEGA_ZH.test(t)) {
+  if (/[\u4e00-\u9fff]/.test(t)) {
+    if (DE_OTRA_COSA_ZH.test(t) || !NIEGA_ZH.test(t)) return BIEN;
     const l = lugaresDe(t).find((x) => x.servicios.length);
     return l ? { que: 'falsa', lugar: l } : BIEN;
   }
 
-  const nombrados = serviciosNombrados(t, frase);
   // 1. La lista vieja, dicha como si no hubiera más ciudades.
   const corta = LISTA_CORTA.exec(t);
   let listaVieja = false;
-  if (corta && !NO_ES_TODO.test(t) && !nombrados.length) {
+  if (
+    corta &&
+    !NO_ES_TODO.test(t) &&
+    !DE_OTRA_COSA.test(corta[0]!) &&
+    !DE_OTRA_COSA.test(t.slice(0, corta.index)) &&
+    !serviciosNombrados(corta[0]!, '').length
+  ) {
     const dichas = lugaresDe(corta[1]!).filter((l) => !l.ciudades);
     const abiertas = ix.lugares.filter((l) => !l.ciudades && conViajes(l)).length;
     const sola = /\b(?:solo|unicamente|por ahora|only)\b/.test(corta[0]!);
@@ -272,51 +336,93 @@ function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | nu
     }
   }
   const lugares = lugaresDe(t);
-  const deAqui = /\b(?:tu|esa) (?:ciudad|zona)\b|\byour city\b/.test(t);
-  const deAlla = /\b(?:alla|ahi)\b/.test(t);
   const condicion = CONDICION.test(` ${t}`);
 
-  const niega = NIEGA.some((r) => r.test(t));
-  const porAbrir = POR_ABRIR.some((r) => r.test(t));
-  const avisame = AVISAME.test(t);
-  const sinCarreras = SIN_CARRERAS.test(t) && !DE_ESTE_RATO.test(t);
-
-  if (niega || porAbrir || avisame || sinCarreras) {
-    if (lugares.length) {
-      if (UN_SERVICIO.test(t)) {
-        const falsa = lugares.find((l) => l.servicios.some((s) => nombrados.includes(s.id)));
-        return falsa ? { que: 'falsa', lugar: falsa } : BIEN;
-      }
-      // Donde solo hay Camiones, negar «el servicio» se precisa; «cuando abramos» sigue siendo verdad.
-      const falsa = lugares.find((l) => (niega ? l.servicios.length > 0 : conViajes(l)));
+  // 2. Niega una ciudad, parte por parte: la que nombra esa parte o, si no nombra, la de antes.
+  let deAntes: Lugar[] = [];
+  let suelta = false;
+  for (const parte of t.split(PARTES)) {
+    const aqui = lugaresDe(parte);
+    if (aqui.length) deAntes = aqui;
+    const niega = queNiega(parte);
+    if (!niega) continue;
+    const de = aqui.length ? aqui : deAntes.length ? deAntes : lugares.length === 1 ? lugares : [];
+    if (niega === 'un_servicio') {
+      const ids = serviciosNombrados(parte, parte);
+      const falsa = de.find((l) => ids.some((id) => l.servicios.some((s) => s.id === id)));
       if (falsa) return { que: 'falsa', lugar: falsa };
-      return listaVieja ? { que: 'falsa', lugar: lugares[0]! } : BIEN;
+      continue;
     }
-    if (listaVieja) return { que: 'falsa', lugar: suya };
-    if (UN_SERVICIO.test(t)) return BIEN;
+    // Donde solo hay Camiones, negar «el servicio» se precisa; «cuando abramos» sigue siendo verdad.
+    const abierta = (l: Lugar) => (niega === 'ciudad' ? l.servicios.length > 0 : conViajes(l));
+    if (de.length) {
+      const falsa = de.find(abierta);
+      if (falsa) return { que: 'falsa', lugar: falsa };
+      continue;
+    }
     // «Tu ciudad» es la de su cuenta; «allá», la que se venía nombrando. Una condición no afirma nada.
-    const l = deAqui ? suya : deAlla ? (previo ?? suya) : null;
-    if (l && conViajes(l) && !condicion && (niega || porAbrir)) return { que: 'falsa', lugar: l };
-    return { que: 'arrastre' };
+    const l = /\b(?:tu|esa) (?:ciudad|zona)\b|\byour city\b/.test(parte)
+      ? suya
+      : /\b(?:alla|ahi)\b/.test(parte)
+        ? (previo ?? suya)
+        : null;
+    if (l && conViajes(l) && !condicion && niega !== 'viajes') return { que: 'falsa', lugar: l };
+    suelta = true;
   }
-  if (listaVieja) return { que: 'falsa', lugar: lugares.find(conViajes) ?? suya };
-  if (COLGABA.some((r) => r.test(t.trim()))) return { que: 'arrastre' };
+  if (AVISAME.test(t)) {
+    if (lugares.length === 1 && conViajes(lugares[0]!)) return { que: 'falsa', lugar: lugares[0]! };
+    suelta ||= !lugares.length;
+  }
+  if (listaVieja) return { que: 'falsa', lugar: lugares.find(conViajes) ?? lugares[0] ?? suya };
+  if (suelta || COLGABA.some((r) => r.test(t.trim()))) return { que: 'arrastre' };
 
-  // 2. Afirma algo que la base no tiene.
-  if (
-    condicion ||
-    /[?¿]/.test(t) ||
-    /\b(?:no|tampoco|cuando(?! quieras)|not|when(?!ever))\b/.test(t)
-  )
-    return BIEN;
-  const enCuestion = lugares.length ? lugares : deAqui && suya ? [suya] : [];
-  if (!enCuestion.length || !AFIRMA.some((r) => r.test(t))) return BIEN;
-  const falsa = enCuestion.find((l) =>
-    nombrados.length
-      ? nombrados.some((id) => !l.servicios.some((s) => s.id === id))
-      : !conViajes(l),
-  );
-  return falsa ? { que: 'falsa', lugar: falsa } : BIEN;
+  // 3. Afirma algo que la base no tiene en NINGUNO de los lugares que nombra.
+  if (condicion || /[?¿]/.test(t)) return BIEN;
+  for (const tramo of t.split(/;\s+|\s+(?=pero\s)/)) {
+    if (/\b(?:no|sin|tampoco|cuando(?! quieras)|not|when(?!ever))\b/.test(tramo)) continue;
+    if (!AFIRMA.some((r) => r.test(tramo))) continue;
+    const aqui = lugaresDe(tramo);
+    const de = aqui.length ? aqui : /\btu (?:ciudad|zona)\b/.test(tramo) && suya ? [suya] : [];
+    if (!de.length) continue;
+    const ids = serviciosNombrados(tramo, frase);
+    const mal = ids.length
+      ? ids.some((id) => !de.some((l) => l.servicios.some((s) => s.id === id)))
+      : !de.some(conViajes);
+    if (mal) return { que: 'falsa', lugar: de[0]! };
+  }
+  return BIEN;
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/**
+ * Lo de su cuenta que venía en la misma frase se queda: «Tu cuenta está lista, pero en Valencia no hay
+ * servicio» sale «Tu cuenta está lista. En Valencia ya funcionan…».
+ */
+function loSuyo(frase: string, ix: Indice): { antes: string; despues: string } {
+  const partes = frase.trim().split(PARTES);
+  const marcadas = partes.map((p) => marcar(p, ix));
+  const falsa = (t: string) =>
+    Boolean(queNiega(t)) || AVISAME.test(t) || LISTA_CORTA.test(t) || NIEGA_ZH.test(t);
+  // Si lo falso era una afirmación, la frase entera es lo que se cambia.
+  if (!marcadas.some(falsa)) return { antes: '', despues: '' };
+  const suyas = marcadas.map((t) => {
+    return DE_OTRA_COSA.test(t) && !falsa(t);
+  });
+  const limpiar = (xs: string[]) =>
+    mayuscula(
+      xs
+        .join(', ')
+        .replace(/^(?:pero|y|porque|así que|además|but|and|so|because)\s+/i, '')
+        .replace(/\s+(?:y|e|pero|and|but)$/i, '')
+        .replace(/[.!…]+$/, '')
+        .trim(),
+    );
+  const corte = suyas.indexOf(false);
+  if (corte < 0) return { antes: '', despues: '' };
+  const fin = suyas.lastIndexOf(false);
+  const antes = limpiar(partes.slice(0, corte));
+  const despues = limpiar(partes.slice(fin + 1));
+  return { antes: antes && `${antes}. `, despues: despues && ` ${despues}.` };
 }
 
 /** Las frases con lo que las separa, para que lo que no se toca quede igual. */
@@ -372,9 +478,11 @@ export function comprobarConMapa(
       : zh
         ? VARIAS_CIUDADES.zh
         : VARIAS_CIUDADES[idioma];
-    if (dichas.has(dice)) return quitar(i);
+    const { antes, despues } = zh ? { antes: '', despues: '' } : loSuyo(p, ix);
+    const nueva = dichas.has(dice) ? '' : dice;
+    if (!`${antes}${nueva}${despues}`.replace(/ {2,}/g, ' ').trim()) return quitar(i);
     dichas.add(dice);
-    sale += `${VINETA.exec(p)?.[0] ?? ''}${dice}${/\s*$/.exec(p)?.[0] ?? ''}`;
+    sale += `${VINETA.exec(p)?.[0] ?? ''}${`${antes}${nueva}${despues}`.replace(/ {2,}/g, ' ').trim()}${/\s*$/.exec(p)?.[0] ?? ''}`;
   });
   return {
     texto: sale
@@ -422,8 +530,9 @@ export function sinDato(texto: string, idioma: IdiomaCamila): string {
       ).replace(/^(\s*)[a-zñ]+(?= (?:todavia|aun) no)/, '$1@0@');
       const falsa =
         !CONDICION.test(` ${marcada}`) &&
-        /@0@|tu ciudad|your city/.test(marcada) &&
-        [...NIEGA, ...POR_ABRIR].some((r) => r.test(marcada));
+        marcada
+          .split(PARTES)
+          .some((x) => /@0@|tu ciudad|your city/.test(x) && Boolean(queNiega(x)));
       if (!falsa) return p;
       cambio = true;
       if (dicha) return '';

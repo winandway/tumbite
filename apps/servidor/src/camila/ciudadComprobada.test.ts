@@ -71,12 +71,26 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     'Lo que pasa es que Divoox todavía no está operando en Valencia, Carabobo.',
     'Claro, en Valencia todavía no hay carreras porque la ciudad aún no está abierta.',
     'Con la moto ya puedes arrancar cuando el servicio abra en Valencia.',
-    'Cuando Divoox llegue a Valencia, tu cuenta queda lista para conectarte.',
+    'Cuando Divoox llegue a Valencia, vas a poder conectarte.',
+    '¿Te aviso cómo funciona el saldo para cuando llegue el servicio a Valencia?',
     'Así es, en Valencia toca esperar a que abramos la ciudad.',
     'El servicio arranca el 18 en Valencia.',
     'Entra a Divoox Driver, elige Valencia y toca «Avísame cuando llegue».',
     '¿Quieres que te diga cómo avisarte cuando llegue a Valencia?',
     'Divoox está arrancando en El Vigía y Tucaní (Mérida), y abre ciudad por ciudad.',
+    'En Valencia no estamos todavía.',
+    'Todavía no trabajamos en Valencia.',
+    'Todavía no prestamos servicio en Valencia.',
+    'Valencia, próximamente.',
+    'Valencia aún no está habilitada.',
+    'Valencia no cuenta con servicio todavía.',
+    'Aún no hay conductores ni servicio en Valencia.',
+    'Por ahora no estamos en Valencia.',
+    'Solo estamos en El Vigía y Tucaní.',
+    'Valencia sigue sin estar activa.',
+    'Aún estamos por abrir en Valencia.',
+    'En Valencia Divoox todavía no tiene servicio.',
+    'Valencia y Coro todavía no tienen servicio.',
     'Cuando Divoox abra en tu ciudad, las carreras te van a llegar.',
   ])('«%s» no sale', (frase) => {
     expect(dice(frase)).toBe(VERDAD);
@@ -110,7 +124,26 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
     expect(dice('Divoox isn’t available in Valencia yet.', null, 'en')).toBe(
       'In Valencia you can already use Moto and Car.',
     );
-    expect(dice('Valencia 目前还没有开通服务。', null, 'en')).toMatch(/Valencia 目前可用的服务/);
+    for (const t of [
+      'We’re not in Valencia yet.',
+      'Valencia is coming soon.',
+      'There are no rides in Valencia yet.',
+    ])
+      expect(dice(t, null, 'en'), t).toBe('In Valencia you can already use Moto and Car.');
+    for (const t of ['Valencia 目前还没有开通服务。', '我们还没有在 Valencia 提供服务。'])
+      expect(dice(t, null, 'en'), t).toMatch(/Valencia 目前可用的服务/);
+  });
+
+  it('lo de su cuenta que venía en la misma frase no se pierde', () => {
+    expect(
+      dice('Tu cuenta está activada para Moto, pero Divoox todavía no está operando en Valencia.'),
+    ).toBe(`Tu cuenta está activada para Moto. ${VERDAD}`);
+    expect(dice('Cuando Divoox llegue a Valencia, tu cuenta queda lista para conectarte.')).toBe(
+      `${VERDAD} Tu cuenta queda lista para conectarte.`,
+    );
+    expect(dice('En Valencia todavía no hay servicio, y además te falta la licencia.')).toBe(
+      `${VERDAD} Además te falta la licencia.`,
+    );
   });
 });
 
@@ -122,6 +155,9 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: el caso contrario', () => {
     'Ya estamos en Coro.',
     'En Coro ya puedes pedir Moto.',
     'En Coro ya puedes conectarte y recibir carreras.',
+    'Sí, en Coro ya estamos operando.',
+    'En Coro ya te pueden salir carreras.',
+    'Ya llegamos a Coro.',
   ])('ciudad cerrada: «%s» no sale', (frase) => {
     expect(dice(frase, null)).toMatch(NEUTRA);
   });
@@ -152,6 +188,38 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: lo correcto sale idéntico', () => {
     'En Tucaní y El Vigía ya funcionan Envíos.',
     'Puedes crear tu cuenta desde cualquier lugar: si tu ciudad todavía no tiene servicio, la app te lo dice y te ofrece «Avísame cuando llegue».',
     '¿Estás en Valencia o en Coro?',
+    'En Valencia tu cuenta todavía no está activa porque falta aprobar el RCV.',
+    'En Valencia tu documento todavía no está disponible para revisión.',
+    'No estás conectado. En Valencia tu solicitud todavía no está activa.',
+    'Ana, tu cuenta en Valencia todavía no está activa.\nPor eso no te salen carreras.',
+    'Your account in Valencia is not active yet because the insurance is missing.',
+    '在 Valencia，您的账户尚未开通，因为缺少保险。',
+    'En Valencia el servicio de delivery todavía no está disponible.',
+    'En Valencia todavía no hay cobertura de restaurantes.',
+    'En Valencia todavía no tenemos el servicio de taxi ejecutivo.',
+    'En Valencia Divoox Plus todavía no está disponible.',
+    'Esa promoción está funcionando solo en El Vigía y Tucaní.',
+    'Cuando abramos comida en Valencia, te avisamos.',
+    'En Valencia hoy no hay fallas del servicio.',
+    'Valencia 的外卖服务还没有开通。',
+    'En Valencia tienes Moto y Carro; en El Vigía además funcionan Envíos.',
+    'Estamos en Valencia, Maracay y en Caracas, donde hay Camiones.',
+    'Puedes pedir Moto en Valencia y también hay Camiones en Caracas.',
+    'En Valencia ya hay servicio, pero en Coro todavía no hay servicio.',
+    'En Coro ya puedes enviar tus documentos para que el equipo los revise.',
+    'En Coro puedes usar la app para dejar tu cuenta lista.',
+    'La app funciona en iPhone y Android; en Coro regístrate desde ya.',
+    'En Caracas puedes pedir que te avisen apenas abran los viajes.',
+    'En Valencia tu saldo todavía no está disponible.',
+    'El pago móvil no está disponible en Valencia por ahora.',
+    'En Valencia no hay un horario fijo.',
+    'Cuando llegue el pasajero en Valencia, pídele el código.',
+    'Divoox no llega a Valencia desde Coro en un solo viaje.',
+    'The app is not available on iPad in Valencia.',
+    'En Valencia hoy hay pocas carreras, pero ya hay servicio.',
+    'El servicio no está disponible para menores de edad en Valencia.',
+    'En Valencia el conductor no ha llegado todavía.',
+    'En Valencia el restaurante no está abierto a esta hora.',
     '1. Abre Divoox Driver.\n2. Toca «Conectarme».\n\nMira https://divoox.com/es/city/valencia/prices',
   ])('«%s»', (frase) => {
     expect(comprobarConMapa(frase, MAPA, 'es', VAL)).toEqual({ texto: frase, cambio: false });
@@ -275,6 +343,10 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: las dos barreras, por la puerta real', () 
     expect(r).toMatch(/La app te muestra lo que hay en tu dirección/);
     expect(r).not.toMatch(/no hay servicio/);
     expect(error).toHaveBeenCalled();
-    expect(sinDato('Hola, ¿en qué te ayudo?', 'es')).toBe('Hola, ¿en qué te ayudo?');
+    for (const t of [
+      'Hola, ¿en qué te ayudo?',
+      'En Valencia tu cuenta todavía no está activa porque falta el RCV.',
+    ])
+      expect(sinDato(t, 'es')).toBe(t);
   });
 });
