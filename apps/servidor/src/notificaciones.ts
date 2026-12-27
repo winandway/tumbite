@@ -13,7 +13,6 @@ import type { Env } from './env';
 import { notificarWeb } from './avisosWeb';
 import { guardarAviso } from './avisosGuardados';
 import { contarFalloAviso } from './avisosFallos';
-import { puedenSalir } from './destinosDePruebas';
 
 /** C-AVISOS-CONTADOS: cuenta el fallo en la base; si no se puede, lo dice en el registro y sigue. */
 async function contar(
@@ -129,34 +128,7 @@ async function mandarAExpo(
   return { status: 200, data, codigo: null };
 }
 
-/**
- * C-PRUEBAS-SOLO-AUTORIZADOS: la única salida de avisos a Expo. En el sitio de pruebas solo pasan los
- * teléfonos autorizados; los demás vuelven con el boleto «omitido» en su misma posición, que no es ni
- * un éxito ni un fallo (no se apaga el teléfono ni se reintenta).
- */
 async function enviarTandaExpo(
-  env: Env,
-  cuerpo: { to: string }[],
-): Promise<{ status: number; data: BoletoExpo[] | null; codigo: string | null }> {
-  const pasan = await puedenSalir(
-    env,
-    'expo',
-    cuerpo.map((m) => m.to),
-  );
-  if (!pasan.includes(false)) return pedirTandaExpo(env, cuerpo);
-  const elegidos = cuerpo.filter((_m, i) => pasan.at(i));
-  const r = elegidos.length
-    ? await pedirTandaExpo(env, elegidos)
-    : { status: 200, data: [], codigo: null };
-  if (!r.data) return r;
-  const boletos = r.data[Symbol.iterator]();
-  return {
-    ...r,
-    data: pasan.map((si): BoletoExpo => (si ? boletos.next().value! : { status: 'omitido' })),
-  };
-}
-
-async function pedirTandaExpo(
   env: Env,
   cuerpo: { to: string }[],
 ): Promise<{ status: number; data: BoletoExpo[] | null; codigo: string | null }> {
@@ -266,8 +238,6 @@ export type MensajeAviso = {
 
 export type ResultadoLote = {
   rechazados?: string[];
-  /** C-PRUEBAS-SOLO-AUTORIZADOS: no salieron por no estar autorizados en el sitio de pruebas. */
-  omitidos?: string[];
   ok: number;
   fallos: number;
   /** Teléfonos que ya no existen (app borrada): se apagan para no insistir. */
@@ -315,7 +285,6 @@ export async function enviarALosTelefonos(
       };
     }
     const noRegistrados: string[] = [];
-    const omitidos: string[] = [];
     const fallos: string[] = [];
     const codigos: string[] = [];
     const tickets: { token: string; id: string }[] = [];
@@ -323,10 +292,6 @@ export async function enviarALosTelefonos(
       if (d.status === 'ok') {
         const token = mensajes.at(i)?.to;
         if (d.id && token) tickets.push({ token, id: d.id });
-        continue;
-      }
-      if (d.status === 'omitido') {
-        omitidos.push(mensajes.at(i)!.to);
         continue;
       }
       if (d.details?.error === 'DeviceNotRegistered') noRegistrados.push(mensajes.at(i)?.to ?? '');
@@ -349,7 +314,6 @@ export async function enviarALosTelefonos(
             ),
           }
         : {}),
-      ...(omitidos.length ? { omitidos } : {}),
       fallos: fallos.length,
       noRegistrados: noRegistrados.filter(Boolean),
       motivo: fallos[0] ?? null,
@@ -652,9 +616,7 @@ async function notificarExpo(
         ? [{ token, id: d.id, visto_en: results.at(i)!.visto_en }]
         : [];
     });
-    // C-PRUEBAS-SOLO-AUTORIZADOS: un teléfono omitido es como si no estuviera: nada que reintentar.
-    const omitidos = r.data.filter((d) => d.status === 'omitido').length;
-    return { enviados, tickets, telefonos: results.length - omitidos };
+    return { enviados, tickets, telefonos: results.length };
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
