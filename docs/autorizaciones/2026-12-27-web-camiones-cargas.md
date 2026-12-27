@@ -26,7 +26,7 @@ Revertir el commit por el tren, alrededor de una hora. No toca datos, cobros ni 
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Revisado (27 de diciembre de 2026, agente revisor como dueño del módulo web): 05ac107c7e87fae349d0d6937a6a6dd9b2caf04e.
-Qué gana: la política de privacidad cuenta qué se guarda de una carga publicada en Camiones, quién la ve, qué llega por correo y qué queda después de borrar la cuenta. Destraba la condición del auditor de tiendas para enviar Divoox con Camiones a Google Play.
+Revisado (27 de diciembre de 2026, agente revisor como dueño del módulo web): 5d86ec6da872baa7716c5b37a6474df8195967e2.
+Qué gana: la política de privacidad cuenta qué se guarda de una carga publicada en Camiones, quién la ve, qué llega por correo y qué se borra y qué se conserva al borrar la cuenta. Cumple los dos cambios que pidió el auditor de tiendas.
 Qué puede romper: ninguna función, dato ni cobro, porque solo cambia texto público y su prueba. El riesgo es que la política deje de ser cierta si cambia lo que se comparte con el conductor, el correo de cargas, el borrado de cuenta o el plazo de 30 días de los avisos.
-¿Puede esperar a la 1.0?: no. Camiones ya está encendido en Venezuela, la política no contaba la carga misma y el auditor lo exige para enviar la versión.
+¿Puede esperar a la 1.0?: no. Camiones ya está encendido en Venezuela y el auditor exige este texto para enviar la versión.
