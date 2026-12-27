@@ -184,6 +184,18 @@
       "texto": "Tengo un problema con este flete",
       "despuesDe": "Luis también te calificó a ti: 5 estrellas.",
       "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "conductorOferta",
+      "texto": "Ayudantes y pisos",
+      "despuesDe": "Una sala, una nevera y diez cajas",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 (preguntas de mudanza). Está en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "conductorOferta",
+      "texto": "Que lleves ayudantes · de planta baja al 2",
+      "despuesDe": "Ayudantes y pisos",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 (preguntas de mudanza). Está en la demostración ampliada del mismo día (novedad 3)."
     }
   ],
   "pantallas": {
@@ -1478,6 +1490,18 @@
           "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
         }
       ]
+    },
+    "documentos": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Documentos del viaje",
+        "Son opcionales. Solo los ve tu conductor contratado.",
+        "Adjuntar PDF o foto (2 de 5)",
+        "Listo"
+      ],
+      "piezas": ["titular", "texto gris", "tarjeta", "linea", "boton borde", "boton rojo"],
+      "fuera": []
     }
   }
 }

@@ -379,7 +379,7 @@ export function textoMudanza(
     r != null && e != null
       ? en
         ? `from ${piso(r)} to ${piso(e)}`
-        : `de ${piso(r)} a ${piso(e)}`
+        : `${r <= 0 ? 'de planta baja' : `del ${nombreDePiso(r, 'es')}`} ${e <= 0 ? 'a planta baja' : `al ${nombreDePiso(e, 'es')}`}`
       : r != null
         ? `${en ? 'pickup:' : 'se recoge en'} ${piso(r)}`
         : e != null
@@ -492,8 +492,18 @@ export interface AcuerdoDeCamion extends Mudanza {
   calificacionRecibida?: number | null;
   /** El problema abierto que contó uno de los dos. No cambia el paso del flete. */
   problema?: ProblemaDeFlete | null;
+  /** Los papeles que subió el cliente (C-CAMIONES-DOCUMENTOS). */
+  documentos?: DocumentoDeFlete[];
   /** El equipo de Divoox lo está revisando: nadie más lo cancela mientras tanto. */
   enDisputa?: boolean;
+}
+
+/** Un papel del flete que subió el cliente: lo ven solo él y el conductor contratado. */
+export interface DocumentoDeFlete {
+  id: string;
+  nombre: string;
+  /** El tipo real del archivo: «application/pdf» o una foto. */
+  tipo: string;
 }
 
 export interface ProblemaDeFlete {
@@ -548,6 +558,12 @@ export const MARCA_VERIFICADO = {
 
 /** C-CAMIONES-GALERIA (Richard, 26 dic 2026): «hasta 10 fotos» por camión. */
 export const FOTOS_POR_CAMION = 10;
+/** C-CAMIONES-DOCUMENTOS (Richard, 26 dic 2026): «que suba 5 documentos en PDF». */
+export const DOCUMENTOS_POR_FLETE = 5;
+export const MAX_DOCUMENTO_BYTES = 10 * 1024 * 1024;
+export const LARGO_NOMBRE_DOCUMENTO = 60;
+/** A los cuántos días se borran solos: tras entregar, tras cancelarse y, pase lo que pase, de subidos. */
+export const DIAS_DOCUMENTOS = { entregado: 30, cancelado: 7, maximo: 90 } as const;
 export const LARGO_QUE_LLEVA = 200;
 export const LARGO_LUGAR = 160;
 export const LARGO_MENSAJE = 300;

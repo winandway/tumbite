@@ -92,3 +92,4 @@ export * from './PantallaTutorial';
 export * from './PantallaGuia';
 export * from './PreguntaPanico';
 export * from './ventanaPrecision';
+export * from './Documentos';

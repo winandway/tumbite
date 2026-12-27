@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Idioma } from '@tumbite/compartido';
 import { Icono, Text } from './diseno';
 import { Modal } from './Hoja';
@@ -194,6 +195,7 @@ export function FotosEnGrande({
   alCerrar: () => void;
 }) {
   const { height } = useWindowDimensions();
+  const arriba = Math.max(useSafeAreaInsets().top, 20);
   const t = T[idioma === 'en' ? 'en' : 'es'];
   return (
     <Modal
@@ -220,7 +222,7 @@ export function FotosEnGrande({
           testID="fotos-en-grande-cerrar"
           style={{
             position: 'absolute',
-            top: 48,
+            top: arriba + 4,
             right: 14,
             width: 44,
             height: 44,

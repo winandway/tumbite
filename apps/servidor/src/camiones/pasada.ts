@@ -11,6 +11,7 @@ import {
   leerConfig,
   relojDe,
 } from './comun';
+import { borrarDocumentosViejos } from './documentos';
 import { cuadrarReservas } from './trato';
 
 /**
@@ -23,6 +24,7 @@ import { cuadrarReservas } from './trato';
  * - Un flete que nadie recogió siete días después de su día: se cierra solo, la comisión apartada vuelve
  *   al conductor y se les dice a los dos (C-CAMIONES-RESERVA-COMISION). El día antes se les avisa, y sin ese
  *   aviso no se cierra. Uno ya recogido no se cierra solo.
+ * - Los documentos de un flete se borran cuando pasa su plazo (C-CAMIONES-DOCUMENTOS).
  * - La comisión que quedó a medias (la base ocupada al cobrar o al devolver) se termina.
  *
  * Cada aviso sale UNA vez (la marca se aparta antes de enviar) y el día se cuenta en la hora de la
@@ -46,6 +48,7 @@ export async function pasadaCamiones(
   porCerrar: number;
   vencidas: number;
   comisiones: number;
+  documentos: number;
 } | null> {
   // Cada paso por su lado: si uno falla, los demás corren igual (sobre todo el del dinero) y el equipo lo ve.
   const intentar = async (paso: string, hacer: () => Promise<number>) => {
@@ -65,6 +68,7 @@ export async function pasadaCamiones(
     atrasados: await intentar('atrasados', () => avisarAtrasados(env, db)),
     vencidas: await intentar('vencidas', () => avisarVencidas(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
+    documentos: await intentar('documentos', () => borrarDocumentosViejos(env, db, ahora)),
   };
   return Object.values(hecho).some((n) => n > 0) ? hecho : null;
 }

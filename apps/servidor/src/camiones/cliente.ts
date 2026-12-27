@@ -35,6 +35,14 @@ import {
 } from './anillos';
 import { avisarA, avisarCarga } from './avisos';
 import {
+  agregarDocumento,
+  documentosDe,
+  enlaceDeDocumento,
+  quitarDocumento,
+  verConEnlace,
+  verDocumento,
+} from './documentos';
+import {
   type FilaAcuerdo,
   type Idioma,
   SQL_ACUERDO,
@@ -1116,6 +1124,13 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
           WHERE carga_id = ? AND id != ? AND estado IN ('propuesto', 'cambio_pedido')`,
       )
       .bind(a.carga_id, a.id),
+    // Los papeles que ya había subido para el conductor que canceló pasan al nuevo: no los sube otra vez.
+    db
+      .prepare(
+        `UPDATE camiones_documentos SET acuerdo_id = ?2 WHERE acuerdo_id IN
+           (SELECT id FROM camiones_acuerdos WHERE carga_id = ?1 AND estado = 'cancelado')`,
+      )
+      .bind(a.carga_id, a.id),
   ]);
   await avisarA(
     c.env,
@@ -1384,6 +1399,63 @@ camionesCliente.post('/camiones/acuerdos/:id/problema', limiteIntentos(10, 60_00
     abierto ? 201 : 200,
   );
 });
+
+/** C-CAMIONES-DOCUMENTOS: los papeles del flete, después de contratar. */
+camionesCliente.get('/camiones/acuerdos/:id/documentos', async (c) => {
+  const db = base(c);
+  const a = await acuerdoDelCliente(db, c.req.param('id'), exigir(c).id);
+  sinCache(c);
+  return c.json({ conductor: primerNombre(a.conductor), documentos: await documentosDe(db, a.id) });
+});
+
+camionesCliente.post('/camiones/acuerdos/:id/documentos', limiteIntentos(30, 60_000), async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
+  const nuevo = await agregarDocumento(c, db, a, {
+    nombre: c.req.query('nombre'),
+    subida: c.req.query('subida'),
+  });
+  const documentos = await documentosDe(db, a.id);
+  // Solo por el primero: cinco papeles no son cinco avisos.
+  if (nuevo && documentos.length === 1)
+    await avisarA(
+      c.env,
+      db,
+      { id: a.conductor_id, app: 'repartidor' },
+      {
+        titulo: `${primerNombre(u.nombre)} te dejó los papeles del flete`,
+        cuerpo: 'Ábrelos en Camiones, dentro de tu flete contratado.',
+      },
+      {
+        titulo: `${primerNombre(u.nombre)} left you the haul paperwork`,
+        cuerpo: 'Open it in Trucks, inside your hired haul.',
+      },
+      { tipo: 'camiones_acuerdo', acuerdoId: a.id, cargaId: a.carga_id },
+    );
+  return c.json({ documentos }, nuevo ? 201 : 200);
+});
+
+camionesCliente.delete('/camiones/documentos/:id', async (c) => {
+  const u = exigir(c);
+  await quitarDocumento(c.env, base(c), c.req.param('id'), u.id);
+  return c.json({ ok: true });
+});
+
+/** El archivo, con la sesión de uno de los dos (las fotos se ven dentro de la app). */
+camionesCliente.get('/camiones/documentos/:id', async (c) =>
+  verDocumento(c.env, base(c), c.req.param('id'), exigir(c).id),
+);
+
+camionesCliente.post('/camiones/documentos/:id/abrir', async (c) => {
+  sinCache(c);
+  return c.json({ url: await enlaceDeDocumento(base(c), c.req.param('id'), exigir(c).id) });
+});
+
+/** Sin sesión: el visor de PDF del teléfono no la tiene. Lo abre la firma, que dura cinco minutos. */
+camionesCliente.get('/camiones/documentos/:id/ver', limiteIntentos(60, 60_000), async (c) =>
+  verConEnlace(c.env, base(c), c.req.param('id'), c.req.query()),
+);
 
 const CuerpoCalificar = z
   .object({

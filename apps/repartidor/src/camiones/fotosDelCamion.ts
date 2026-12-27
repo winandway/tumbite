@@ -1,6 +1,12 @@
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { type Api, ErrorApi, type Idioma } from '@tumbite/compartido';
+import {
+  type Api,
+  type Idioma,
+  type PorSubir,
+  marcaDeSubida,
+  subirEnFila,
+} from '@tumbite/compartido';
 import { achicarFotoEvidencia, fotoConOrigen, selectorDeCapturas } from '@tumbite/movil';
 import { CAMARA, deArchivos } from '../viajes/AltaPasajeros';
 
@@ -8,10 +14,8 @@ import { CAMARA, deArchivos } from '../viajes/AltaPasajeros';
  * C-CAMIONES-GALERIA — Venezuela. Las fotos que faltan por subir. Cada una lleva su marca desde que se
  * elige: si la señal se cae a mitad, se reintenta con la misma y el servidor no la repite.
  */
-export type FotoPorSubir = { uri: string; subida: string };
-
-const marca = () =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10).padEnd(8, '0')}`;
+export type FotoPorSubir = PorSubir;
+export const subirFotos = subirEnFila;
 
 const galeria = selectorDeCapturas(
   ImagePicker.launchImageLibraryAsync,
@@ -25,34 +29,9 @@ export async function escogerFotos(
   caben: number,
 ): Promise<FotoPorSubir[]> {
   if (origen === 'archivos')
-    return (await galeria(caben)).map((f) => ({ uri: f.uri, subida: marca() }));
+    return (await galeria(caben)).map((f) => ({ uri: f.uri, subida: marcaDeSubida() }));
   const foto = await fotoConOrigen(idioma, CAMARA, deArchivos, 'camara');
-  return foto ? [{ uri: foto.uri, subida: marca() }] : [];
-}
-
-/**
- * Las sube una por una y dice cuáles quedaron. Una foto que el servidor no acepta se salta; si se cae la
- * señal, se para ahí y las demás quedan para reintentar.
- */
-export async function subirFotos(
-  fotos: readonly FotoPorSubir[],
-  subir: (f: FotoPorSubir) => Promise<unknown>,
-  alSubir: (n: number) => void = () => undefined,
-): Promise<{ faltan: FotoPorSubir[]; error: unknown }> {
-  let error: unknown = null;
-  for (const [i, f] of fotos.entries()) {
-    alSubir(i + 1);
-    try {
-      await subir(f);
-    } catch (x) {
-      error = x;
-      const rechazada = x instanceof ErrorApi && x.estado >= 400 && x.estado < 500;
-      if (!rechazada || x.estado === 401) return { faltan: fotos.slice(i), error };
-      // Ya no cabe otra: las que siguen tampoco entran.
-      if (x.estado === 409) return { faltan: [], error };
-    }
-  }
-  return { faltan: [], error };
+  return foto ? [{ uri: foto.uri, subida: marcaDeSubida() }] : [];
 }
 
 /** Achica la foto en el teléfono y la manda. */

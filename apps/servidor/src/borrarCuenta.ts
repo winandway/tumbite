@@ -445,6 +445,11 @@ export async function borrarCuenta(
           WHERE (a.cliente_id = ?1 AND p.de = 'cliente') OR (a.conductor_id = ?1 AND p.de = 'conductor'))`,
       )
       .bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM camiones_documentos WHERE acuerdo_id IN (SELECT id FROM camiones_acuerdos WHERE cliente_id = ?1)',
+      )
+      .bind(u.id),
     db.prepare("UPDATE camiones_calificaciones SET comentario = '' WHERE autor_id = ?1").bind(u.id),
     db
       .prepare(
@@ -941,7 +946,7 @@ export async function borrarCuenta(
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
       // C-FIADO-RECIBO: las capturas de sus pagos de fiado. La fila del pago se conserva (dinero).
       `fiado-pago/${u.id}/`,
-      // C-CAMIONES-CLASIFICADOS: la foto de su aviso de camión y las de las cargas que recogió.
+      // C-CAMIONES-CLASIFICADOS: las fotos de su aviso de camión, las de las cargas que recogió y los documentos de sus fletes.
       `camiones/${u.id}/`,
     ])
       // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.

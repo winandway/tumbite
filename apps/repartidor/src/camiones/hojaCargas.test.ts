@@ -9,9 +9,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * botones y con dos camiones manda con cuál.
  */
 type P = Record<string, unknown> & { children?: ReactNode };
-const { pedir, disco, avisos, quien, teclado } = vi.hoisted(() => ({
+const { abrirPapel, pedir, disco, avisos, quien, teclado } = vi.hoisted(() => ({
   teclado: new Map<string, (e: { endCoordinates: { height: number } }) => void>(),
   quien: { n: 0 },
+  abrirPapel: vi.fn(),
   pedir: vi.fn(),
   disco: new Map<string, string>(),
   avisos: new Set<(n: unknown) => void>(),
@@ -67,6 +68,19 @@ vi.mock('@tumbite/movil', () => {
     BloqueDriver: caja,
     Text: texto,
     Icono: () => null,
+    useAbrirDocumento: () => ({ abrir: abrirPapel, error: '', vista: null }),
+    FilasDeDocumentos: (p: P) =>
+      createElement(
+        'div',
+        null,
+        (p.documentos as { id: string }[]).map((d) =>
+          createElement('button', {
+            key: d.id,
+            'data-testid': `papel-${d.id}`,
+            onClick: () => (p.alTocar as (x: unknown) => void)(d),
+          }),
+        ),
+      ),
     AvisoBorrador: () => null,
     RutaDriver: () => null,
     CifraDriver: (p: P) =>
@@ -475,6 +489,16 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
       }),
     );
     await waitFor(() => expect(screen.queryByTestId('camiones-hoja-problema')).toBeNull());
+  });
+
+  it('abre los papeles que le dejó el cliente; sin papeles no sale nada', async () => {
+    const papel = { id: 'd1', nombre: 'Inventario', tipo: 'application/pdf' };
+    await verFletes({ paso: 'contratado', documentos: [papel] });
+    fireEvent.click(screen.getByTestId('papel-d1'));
+    expect(abrirPapel).toHaveBeenCalledWith(papel);
+    cleanup();
+    await verFletes({ paso: 'contratado', documentos: [] });
+    expect(screen.queryByTestId('papel-d1')).toBeNull();
   });
 
   it('con su reporte abierto o en disputa lo dice, y ya no ofrece contarlo', async () => {

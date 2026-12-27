@@ -55,6 +55,33 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Tus fotos cambiaron. Míralas de nuevo y ordénalas.',
     'Your photos changed. Take another look and reorder them.',
   ],
+  ['Ese documento ya no está disponible.', 'That document is no longer available.'],
+  [
+    'No pudimos guardar tu documento en este momento. Intenta más tarde.',
+    'We couldn’t save your document right now. Try again later.',
+  ],
+  [
+    'No pudimos recibir ese documento. Vuelve a elegirlo.',
+    'We couldn’t receive that document. Choose it again.',
+  ],
+  ['Ese archivo está vacío. Elige otro.', 'That file is empty. Choose another one.'],
+  [
+    'Ese archivo pesa demasiado. El máximo es 10 MB.',
+    'That file is too large. The maximum is 10 MB.',
+  ],
+  ['Sube un PDF o una foto.', 'Upload a PDF or a photo.'],
+  [
+    'Ya subiste 5 documentos. Quita uno para agregar otro.',
+    'You already uploaded 5 documents. Remove one to add another.',
+  ],
+  [
+    'Ese flete ya terminó: no se le agregan documentos.',
+    'That haul is finished: documents can’t be added.',
+  ],
+  [
+    'Ese enlace ya venció. Ábrelo otra vez desde la app.',
+    'That link expired. Open it again from the app.',
+  ],
   ['Ese vehículo no sale en Camiones.', 'That vehicle doesn’t show in Trucks.'],
   [
     'Contesta la carga con tu precio y podrás escribirle al cliente.',

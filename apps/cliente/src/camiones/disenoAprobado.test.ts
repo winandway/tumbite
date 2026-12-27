@@ -152,6 +152,7 @@ const APP = new Map<string, string[]>([
       t.publicarBoton,
     ],
   ],
+  ['documentos', [t.tuCamion, t.documentosTitulo, t.documentosSub, t.adjuntar(2), t.listo]],
   [
     'publicada',
     [
@@ -374,6 +375,17 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<CampoFecha',
       't.diaEnHora(',
       'testID="camiones-a-quien"',
+    ]);
+  });
+
+  it('los documentos: título, para quién son, los que hay, adjuntar y «Listo»', () => {
+    const f = leer('PantallaDocumentos.tsx');
+    expect(f).toContain('texto={t.listo}');
+    enOrden(trozo(f, '{t.documentosTitulo}'), [
+      '{t.documentosSub}',
+      '<FilasDeDocumentos',
+      'secundario',
+      'texto={t.adjuntar(hay)}',
     ]);
   });
 

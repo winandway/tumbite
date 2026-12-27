@@ -61,6 +61,7 @@ vi.mock('@tumbite/movil', () => {
       }, [leer]),
   };
 });
+vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
 vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
 vi.mock('./Armazon', () => ({
   PantallaDeCamiones: (p: P) => createElement('main', null, p.children, p.pie as ReactNode),

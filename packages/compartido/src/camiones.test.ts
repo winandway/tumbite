@@ -191,13 +191,14 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
 describe('C-CAMIONES-MUDANZA · quién carga, en qué piso y los metros cúbicos', () => {
   it('dice lo que contestó el cliente, a cada uno en sus palabras; sin contestar, nada', () => {
     const m = { quienCarga: 'conductor', pisoRecoger: 0, pisoEntregar: 2 } as const;
-    expect(textoMudanza(m, 'conductor', 'es')).toBe(
-      'Que lleves ayudantes · de planta baja a piso 2',
-    );
+    expect(textoMudanza(m, 'conductor', 'es')).toBe('Que lleves ayudantes · de planta baja al 2');
     expect(textoMudanza(m, 'cliente', 'es')).toBe(
-      'El conductor lleva ayudantes · de planta baja a piso 2',
+      'El conductor lleva ayudantes · de planta baja al 2',
     );
     expect(textoMudanza(m, 'conductor', 'en')).toBe('Bring helpers · from ground floor to floor 2');
+    expect(textoMudanza({ pisoRecoger: 3, pisoEntregar: 4 }, 'conductor', 'es')).toBe(
+      'Del 3 al 4 o más',
+    );
     expect(textoMudanza({ pisoRecoger: 4 }, 'conductor', 'es')).toBe('Se recoge en piso 4 o más');
     expect(textoMudanza({ pisoEntregar: 0 }, 'conductor', 'es')).toBe('Se entrega en planta baja');
     expect(textoMudanza({ quienCarga: 'cliente' }, 'conductor', 'es')).toBe(

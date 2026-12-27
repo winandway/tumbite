@@ -25,6 +25,7 @@ import {
 } from '@tumbite/movil';
 import { HojaAbajo } from '../inicio/HojaAbajo';
 import { PantallaDeCamiones } from './Armazon';
+import { EntradaDocumentos } from './PantallaDocumentos';
 import {
   AvisoVerde,
   DiasQueFaltan,
@@ -296,6 +297,16 @@ export function PantallaFlete({
             }
           />
         )}
+
+        {(paso !== 'entregado' && paso !== 'pagado') || contrato.documentos?.length ? (
+          <EntradaDocumentos
+            hay={contrato.documentos?.length ?? 0}
+            idioma={idioma === 'en' ? 'en' : 'es'}
+            alTocar={() =>
+              router.push({ pathname: '/haul/documents', params: { id: contrato.id } })
+            }
+          />
+        ) : null}
 
         {contrato.enDisputa ? null : paso === 'contratado' ? (
           cancelando ? (

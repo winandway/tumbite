@@ -398,6 +398,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
       atrasados: 1,
       vencidas: 1,
       comisiones: 0,
+      documentos: 0,
     });
     expect(await pasadaCamiones(env, s.m.DB)).toBeNull();
     const atraso = await avisosDe(s, s.cliente.id, 'camiones_atraso');

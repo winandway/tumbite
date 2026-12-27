@@ -19,6 +19,8 @@ import {
   confirmarConSistema,
   useSesion,
   useSondeo,
+  FilasDeDocumentos,
+  useAbrirDocumento,
 } from '@tumbite/movil';
 import { subirFotoDeCamion } from './foto';
 import { HojaProblema } from './HojaProblema';
@@ -151,6 +153,7 @@ function TarjetaFlete({
   const { api } = useSesion();
   const t = useTextos(idioma);
   const mudanza = textoMudanza(a, 'conductor', idioma);
+  const papeles = useAbrirDocumento(idioma);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [opciones, setOpciones] = useState(false);
@@ -248,6 +251,22 @@ function TarjetaFlete({
           estiloEtiqueta={[LETRA.secundario, { color: COLOR.texto }]}
           estiloMonto={[LETRA.secundario, { color: COLOR.texto }]}
         />
+      ) : null}
+      {a.documentos?.length ? (
+        <>
+          <FilasDeDocumentos
+            documentos={a.documentos}
+            idioma={idioma}
+            conAbrir
+            alTocar={(d) => void papeles.abrir(d)}
+          />
+          {papeles.error ? (
+            <Text style={[LETRA.secundario, { color: COLOR.error }]} accessibilityRole="alert">
+              {papeles.error}
+            </Text>
+          ) : null}
+          {papeles.vista}
+        </>
       ) : null}
       {sinSaldo && a.estado === 'propuesto' ? (
         <View style={{ gap: 8 }} testID="camiones-saldo-corto">

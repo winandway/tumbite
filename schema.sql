@@ -9439,6 +9439,21 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-CAMIONES-DOCUMENTOS: hasta cinco por flete, en PDF o foto; los ven solo el cliente y el conductor contratado.
+CREATE TABLE IF NOT EXISTS camiones_documentos (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  -- La marca que le puso la app al elegirlo: si lo manda otra vez, es el mismo.
+  subida TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  clave TEXT NOT NULL,
+  -- Firma el enlace de cinco minutos que abre el visor del teléfono.
+  secreto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (acuerdo_id, subida)
+);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_recoger ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cerrados_solos ON camiones_acuerdos(conductor_id) WHERE estado = 'cancelado' AND cancelado_por = 'equipo';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;

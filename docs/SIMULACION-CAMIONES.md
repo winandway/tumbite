@@ -805,7 +805,9 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 ## E. Fotos del camión, preguntas de mudanza y documentos
 
-Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). Venezuela. Cada caso dice cómo tiene que quedar; el estado se marca al medirlo.
+Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). Venezuela. Cada caso dice cómo tiene que quedar.
+
+**Estado (26 dic, noche):** construidos los casos 27 a 35 y comprobados con pruebas automáticas del servidor y de las pantallas (`galeria.test.ts`, `mudanza.test.ts`, `documentos.test.ts`, `fotosDelCamion.test.ts`). **Sin medir en un teléfono:** elegir varias fotos, elegir y abrir un PDF, y subir con mala señal real.
 
 ### 27. Camión sin ninguna foto
 
@@ -857,12 +859,12 @@ Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). 
 
 ### 34. Los documentos del flete
 
-1. Hasta cinco, en PDF o foto, opcionales. Los sube el cliente al publicar o después.
+1. Hasta cinco, en PDF o foto, opcionales. Los sube el cliente **después de contratar**, desde «Tu camión» (así quedó en la demostración).
 2. Los ven el cliente y el conductor **contratado**. Quien solo cotiza no los ve ni sabe que existen.
 3. El archivo se revisa por dentro: un archivo con nombre de PDF que no es PDF no entra. Tope de peso por archivo.
-4. Nunca pasan por una caché pública. La dirección no abre sin la sesión de uno de los dos.
+4. Nunca pasan por una caché pública. Se abren con la sesión de uno de los dos. El visor de PDF del teléfono no tiene sesión: recibe una dirección firmada que dura cinco minutos.
 5. Si el flete se cancela, ese conductor deja de verlos en el momento. Si se contrata a otro, los ve el nuevo.
-6. Se borran solos 30 días después de terminar el flete, o 7 días después de cerrarse o vencer una carga sin contratar. Con una disputa o un problema abierto, se guardan hasta resolverlo.
+6. Se borran solos 30 días después de entregar, 7 días después de cancelarse sin contratar a otro, y como mucho a los 90 días de subidos. Con una disputa o un problema abierto, se guardan hasta resolverlo.
 7. Si alguien borra su cuenta, sus documentos se borran con ella.
 
 ### 35. El cliente contrata desde fuera de Venezuela

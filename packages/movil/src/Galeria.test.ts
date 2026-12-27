@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({}));
+vi.mock('react-native-safe-area-context', () => ({}));
 vi.mock('./diseno', () => ({}));
 vi.mock('./Hoja', () => ({}));
 vi.mock('./fotoPrivada', () => ({}));

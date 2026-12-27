@@ -11,6 +11,7 @@ import {
   calificacionPublicada,
   capacidadDeCamion,
   capacidadKgDeCamion,
+  type DocumentoDeFlete,
   type Mudanza,
   volumenDeCamion,
   configCamiones,
@@ -334,6 +335,8 @@ export type FilaAcuerdo = {
   peso_kg?: number | null;
   /** Quién carga y en qué pisos, en JSON (C-CAMIONES-MUDANZA). */
   mudanza?: string | null;
+  /** Los papeles del flete, en JSON. */
+  documentos?: string | null;
   zona_horaria?: string;
   /** La clave de la portada del camión, si tiene una foto que se puede mostrar. */
   foto_camion?: string | null;
@@ -373,6 +376,8 @@ export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
         (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar)
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
+        (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
+          (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT json_extract(f.fotos, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
@@ -439,6 +444,10 @@ export function acuerdoPublico(
     fotoCamion: a.foto_camion ? rutaDeFoto(a.vehiculo_id, a.foto_camion) : '',
     pesoKg: a.peso_kg ?? null,
     ...(a.mudanza ? (JSON.parse(a.mudanza) as Mudanza) : {}),
+    documentos:
+      a.estado === 'aceptado' && a.documentos
+        ? (JSON.parse(a.documentos) as DocumentoDeFlete[])
+        : [],
     miCalificacion: mia ?? null,
     calificacionRecibida: seVe ? recibida : null,
     problema: a.problema ? (JSON.parse(a.problema) as ProblemaDeFlete) : null,

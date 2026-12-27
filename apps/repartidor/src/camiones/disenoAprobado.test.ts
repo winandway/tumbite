@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { textoMudanza } from '@tumbite/compartido';
 import {
   botonDelPaso,
   diaLargo,
@@ -49,6 +50,8 @@ const APP = new Map<string, string[]>([
       t.cargaNueva('El Vigía'),
       t.queLleva,
       LLEVA,
+      t.ayudantesYPisos,
+      textoMudanza({ quienCarga: 'conductor', pisoRecoger: 0, pisoEntregar: 2 }, 'conductor', 'es'),
       t.ruta,
       t.deA('El Vigía', 'Valencia'),
       t.dia,
@@ -161,6 +164,7 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
       '<RutaDriver',
       '<DatosDeCarga',
       '[t.queLleva,',
+      '[t.ayudantesYPisos,',
       '[t.ruta,',
       '[t.dia,',
       'etiqueta={t.tuPrecio}',
@@ -179,6 +183,7 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
       '<FranjaPasos',
       'testID="camiones-dias"',
       '<TarjetaGanancia',
+      '<FilasDeDocumentos',
       'testID={`camiones-avanzar-${a.id}`}',
       't.escribirle(a.cliente)',
       'texto={t.problema}',
