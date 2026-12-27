@@ -1093,6 +1093,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAPELES-SOLO-PASAJEROS](docs/candados/C-PAPELES-SOLO-PASAJEROS.md) · C-PAPELES-SOLO-PASAJEROS · El papel venezolano cumple solo lo de pasajeros (13 nov 2026) — Venezuela y todos los países
 - [C-PAPELES-TRAS-CIUDAD](docs/candados/C-PAPELES-TRAS-CIUDAD.md) · C-PAPELES-TRAS-CIUDAD: al fijarse la ciudad por la ubicación, Driver vuelve a leer los papeles (22 nov 2026, Gerencia) — Venezuela y todo país con asistente
 - [C-PAPELES-VEHICULO](docs/candados/C-PAPELES-VEHICULO.md) · C-PAPELES-VEHICULO (2 nov 2026, bloque G, punto G4b) — todos los países
+- [C-PAQUETE-A-SU-SERVIDOR](docs/candados/C-PAQUETE-A-SU-SERVIDOR.md) · C-PAQUETE-A-SU-SERVIDOR — ningún paquete sale hablándole al servidor de otro (26 dic 2026, Gerencia) — todos los países
 - [C-PAQUETE-DIETA](docs/candados/C-PAQUETE-DIETA.md) · C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países
 - [C-PAQUETE-EN-VERIFY](docs/candados/C-PAQUETE-EN-VERIFY.md) · C-PAQUETE-EN-VERIFY · Un paquete que no se puede publicar sale en rojo en la rama, no después de main (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-PAQUETE-ILUSTRACIONES-WEBP](docs/candados/C-PAQUETE-ILUSTRACIONES-WEBP.md) · C-PAQUETE-ILUSTRACIONES-WEBP · Las ilustraciones de las apps van en WebP (12 dic 2026) — todos los países · apps web y paquete

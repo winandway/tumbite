@@ -3,6 +3,7 @@
 // cliente, la 42 de Driver y la 18 de Restaurants se publicaron pintando la franja «PRUEBAS».
 // Sin salida de emergencia: si el emulador no está, se enciende; no se salta.
 import { execFileSync } from 'node:child_process';
+import { DIRECCION_TIENDA, exigirDireccion } from './direccionesDelPaquete.mjs';
 import { faltasDelPaquete } from './guardia-nube.mjs';
 
 export const APP_DE_PAQUETE = {
@@ -37,6 +38,13 @@ export function exigirSinFranja(paquete, aab) {
         : `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
             'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
     );
+    process.exit(4);
+  }
+  // C-PAQUETE-A-SU-SERVIDOR: a Google Play solo sube lo que le habla a producción, y a nada más.
+  try {
+    exigirDireccion(aab, DIRECCION_TIENDA);
+  } catch (e) {
+    console.error(`NO SE SUBE ${paquete}: ${e.message}`);
     process.exit(4);
   }
   try {
