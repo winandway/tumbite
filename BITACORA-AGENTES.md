@@ -565,3 +565,4 @@
   2026-12-26 · revisor de calidad · Camiones 10c58cb3b06..957cf45f7ad (Venezuela): DEVUELTO; fallan los módulos congelados por dos papeles sin respuesta válida, el papel de billetera no coincide con el código y el orden de «Se cerró solo» no tiene prueba que falle · falló · 957cf45f7ad
   2026-12-26 · tesorero · cuarta pasada de Camiones (0e4facaaf77): corte de flota e historial corregidos · ok: CUADRA · sin commit
   2026-12-26 · revisor de calidad · Camiones 957cf45f7ad..0e4facaaf77 (Venezuela): DEVUELTO; código bien, fallan módulos congelados por el papel de web sin respuesta y el de billetera sin sí o no · falló · 0e4facaaf77
+  2026-12-26 · revisor de calidad · Camiones 0e4facaaf77..81e8a8c0cdf (Venezuela): APROBADO; faltan las firmas de billetera y web y la nube · ok · 81e8a8c0cdf

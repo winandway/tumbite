@@ -32,7 +32,7 @@ import {
   cargaConPeso,
   diaLargo,
   enMinuscula,
-  hoyLocal,
+  hoyEnCiudad,
   seCancela,
   textoDias,
 } from './logica';
@@ -167,7 +167,7 @@ function TarjetaFlete({
   // La cuenta de días vale hasta que sale de viaje; después manda el paso.
   const dias =
     a.estado !== 'aceptado' || a.paso === 'contratado' || a.paso === 'recogida'
-      ? textoDias(a.dia, hoyLocal(), idioma)
+      ? textoDias(a.dia, hoyEnCiudad(a.zonaHoraria), idioma)
       : '';
 
   async function hacer(orden: () => Promise<unknown>) {

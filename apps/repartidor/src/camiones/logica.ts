@@ -182,6 +182,25 @@ export function hoyLocal(ahora = new Date()): string {
   return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
 }
 
+/** El día de hoy donde se recoge la carga: es el que manda, aunque el teléfono tenga otra hora. */
+export function hoyEnCiudad(zonaHoraria: string | undefined, ahora = new Date()): string {
+  if (!zonaHoraria) return hoyLocal(ahora);
+  try {
+    const m = new Intl.DateTimeFormat('en-US', {
+      timeZone: zonaHoraria,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+      .format(ahora)
+      .match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[1]}-${m[2]}` : hoyLocal(ahora);
+  } catch {
+    // El teléfono no conoce esa zona.
+    return hoyLocal(ahora);
+  }
+}
+
 const DIAS = {
   es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],

@@ -26,6 +26,7 @@ import {
   fleteElMismoDia,
   franja,
   hojaPuedeSaltar,
+  hoyEnCiudad,
   hoyLocal,
   juntarHoja,
   leerVistas,
@@ -101,6 +102,11 @@ describe('C-CAMIONES-CLASIFICADOS: la franja y los días', () => {
     expect(diaLargo('2026-12-28', 'es')).toBe('lunes 28 de diciembre');
     expect(diaLargo('2026-12-28', 'en')).toBe('Monday, December 28');
     expect(hoyLocal(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+    // Manda la ciudad de recogida: en Caracas todavía es el día 5.
+    const noche = new Date('2026-01-06T03:30:00Z');
+    expect(hoyEnCiudad('America/Caracas', noche)).toBe('2026-01-05');
+    expect(hoyEnCiudad('Europe/Madrid', noche)).toBe('2026-01-06');
+    expect(hoyEnCiudad('No/Existe', noche)).toBe(hoyLocal(noche));
   });
 });
 

@@ -1526,7 +1526,7 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
       `${SQL_ACUERDO} WHERE a.cliente_id = ? AND a.estado = 'aceptado'
          AND (${SQL_FLETE_VIVO} OR (a.pagado_en > datetime('now', '-7 days')
            AND NOT EXISTS (SELECT 1 FROM camiones_calificaciones q WHERE q.acuerdo_id = a.id AND q.de = 'cliente')))
-       ORDER BY a.aceptado_en DESC LIMIT 5`,
+       ORDER BY a.aceptado_en DESC LIMIT 20`,
     )
     .bind(u.id)
     .all<FilaAcuerdo>();
