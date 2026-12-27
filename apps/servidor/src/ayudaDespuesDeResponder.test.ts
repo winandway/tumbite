@@ -36,8 +36,9 @@ async function conViaje() {
   const expo: { to: string; title: string }[] = [];
   const correos: string[] = [];
   /** Nada sale: ni el SMS ni el aviso al celular. */
-  const red = { caida: false };
+  const red = { caida: false, demoraMs: 0 };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (red.demoraMs) await new Promise((listo) => setTimeout(listo, red.demoraMs));
     if (red.caida) return new Response('{}', { status: 500 });
     if (String(url).includes('api.twilio.com')) {
       const b = new URLSearchParams(String(init?.body));
@@ -557,6 +558,8 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · muchas respuestas a la vez', () => {
   it.each(PUERTAS)('%s: un solo juego de avisos, y a todas se les dice que sí', async (puerta) => {
     const e = await conViaje();
     const { caso, contestar } = await tocar(e, puerta);
+    // El proveedor tarda, como en la calle: todas llegan antes de que salga el primer aviso.
+    e.red.demoraMs = 250;
     const todas = () => Promise.all(Array.from({ length: ALAVEZ }, () => contestar('ayuda')));
     expect(await todas()).toHaveLength(ALAVEZ);
     expect(e.sms).toHaveLength(1);
