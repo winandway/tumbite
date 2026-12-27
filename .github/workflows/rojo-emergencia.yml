@@ -1,0 +1,16 @@
+# TEMPORAL, solo en esta rama gemela: enseña en rojo las pruebas de C-EMERGENCIA-SIN-FRENO con el
+# servidor de antes del arreglo. Nunca va a main.
+name: rojo-emergencia
+on:
+  push:
+    branches: ['prueba-rojo-emergencia-sin-freno-27dic']
+permissions:
+  contents: read
+jobs:
+  rojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project servidor apps/servidor/src/emergenciaSinFreno.test.ts --reporter=default
