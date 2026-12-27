@@ -1,4 +1,5 @@
 import { correoCanonico, type Idioma } from '@tumbite/compartido';
+import { exigirAutorizado } from './destinosDePruebas';
 import type { Env } from './env';
 import { nuevoId, sha256 } from './cripto';
 import { DOMINIO_CORREO, dominioCorreo, enviarCorreo } from './correo';
@@ -143,6 +144,7 @@ async function porWhatsapp(
     textoParaPlantilla(texto),
   ];
   try {
+    await exigirAutorizado(env, 'numero', para);
     const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
       ? env.META_WHATSAPP_VERSION!
       : 'v25.0';

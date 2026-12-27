@@ -120,7 +120,8 @@ export async function resolverLugar(
     };
   if (cual) return { tipo: 'falta', cual };
   // La búsqueda de siempre de la app: lista propia de la ciudad, sectores y buscador de mapas.
-  const q = new URLSearchParams({ q: lugarParaBuscar(texto).slice(0, 120) });
+  // C-DIRECCION-LARGA: va entero; la ruta recorta, y necesita el final para ver el país.
+  const q = new URLSearchParams({ q: lugarParaBuscar(texto) });
   if (ubicacion) {
     q.set('lat', String(ubicacion.lat));
     q.set('lng', String(ubicacion.lng));

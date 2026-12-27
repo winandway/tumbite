@@ -719,7 +719,7 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
       };
     });
     const r = await enviarALosTelefonos(env, mensajes);
-    if (mensajes.length && r.ok === 0 && !r.rechazados) continue;
+    if (mensajes.length && r.ok === 0 && !r.rechazados && !r.omitidos) continue;
     enviados += r.ok;
     const rechazados = new Set(r.rechazados);
     const marcar = telefonos

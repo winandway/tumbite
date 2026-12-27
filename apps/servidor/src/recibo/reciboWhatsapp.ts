@@ -1,4 +1,5 @@
 import { datosPais } from '@tumbite/compartido';
+import { esOmitido, exigirAutorizado } from '../destinosDePruebas';
 import { z } from 'zod';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -245,7 +246,9 @@ export async function mandarReciboPorMeta(
   let estado: ResultadoMeta['estado'] = 'sin_respuesta';
   let wamid: string | null = null;
   let motivo = '';
+  let omitido = false;
   try {
+    await exigirAutorizado(env, 'numero', p.canal.para);
     const res = await fetch(
       `${baseMeta(env)}/${version}/${encodeURIComponent(env.META_WHATSAPP_PHONE_ID ?? '')}/messages`,
       {
@@ -271,9 +274,13 @@ export async function mandarReciboPorMeta(
       motivo = `${j?.error?.code ?? res.status} ${j?.error?.message ?? 'sin id'}`;
     }
   } catch (e) {
+    // C-PRUEBAS-SOLO-AUTORIZADOS: no salió seguro, así que no gasta el tope del día.
+    omitido = esOmitido(e);
+    if (omitido) estado = 'fallido';
     motivo = String(e instanceof Error ? e.message : e);
   }
-  if (estado !== 'enviado') console.error('recibo por WhatsApp: no salió', p.operacionId, motivo);
+  if (estado !== 'enviado' && !omitido)
+    console.error('recibo por WhatsApp: no salió', p.operacionId, motivo);
   const id = nuevoId();
   await db
     .prepare(
@@ -286,7 +293,7 @@ export async function mandarReciboPorMeta(
       AVISO.reciboViaje,
       // Con el intento: un rechazo que se vuelve a pedir deja las dos filas.
       `recibo:${p.operacionId}:${id.slice(0, 8)}`,
-      estado === 'enviado' ? 'enviado' : 'fallido',
+      estado === 'enviado' ? 'enviado' : omitido ? 'sin_destino' : 'fallido',
       wamid,
       JSON.stringify({
         operacion: p.operacionId,

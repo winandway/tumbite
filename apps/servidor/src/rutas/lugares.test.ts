@@ -14,6 +14,55 @@ describe('búsqueda de direcciones (C-FLEX-UBICACION)', () => {
     expect(r.estado).toBe(503);
   });
 
+  // C-DIRECCION-LARGA (27 dic 2026): en producción, más de 120 letras daba error y ninguna sugerencia.
+  it('una dirección larga se busca por su comienzo, con el país del final, y no da error', async () => {
+    const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
+    const cuerpos: { input: string; includedRegionCodes?: string[] }[] = [];
+    vi.stubGlobal('fetch', async (_u: RequestInfo | URL, init?: RequestInit) => {
+      cuerpos.push(JSON.parse(String(init?.body)));
+      return Response.json({
+        suggestions: [
+          { placePrediction: { placeId: 'ChIJ_prueba_123', text: { text: 'Avenida Bolívar' } } },
+        ],
+      });
+    });
+    const larga = `Avenida Bolívar, ${'frente a la plaza, '.repeat(10)}Venezuela`;
+    const r = await m.llamar('GET', `/datos/lugares/sugerencias?q=${encodeURIComponent(larga)}`);
+    expect(r.estado).toBe(200);
+    expect(r.datos.sugerencias).toHaveLength(1);
+    expect(cuerpos[0]?.input.length).toBeLessThanOrEqual(120);
+    expect(larga.startsWith(cuerpos[0]?.input ?? 'x')).toBe(true);
+    expect(cuerpos[0]?.includedRegionCodes).toEqual(['ve']);
+  });
+
+  it('si el corte cae en medio de un emoji, a Google no le llega la mitad suelta', async () => {
+    const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
+    const buscado: string[] = [];
+    vi.stubGlobal('fetch', async (_u: RequestInfo | URL, init?: RequestInit) => {
+      buscado.push((JSON.parse(String(init?.body)) as { input: string }).input);
+      return Response.json({ suggestions: [] });
+    });
+    const comienzo = 'Chacao '.repeat(17); // 119 letras: el emoji ocupa la 120 y la 121.
+    await m.llamar(
+      'GET',
+      `/datos/lugares/sugerencias?q=${encodeURIComponent(`${comienzo}📍 frente a la plaza`)}`,
+    );
+    expect(buscado[0]).toBe(comienzo.trim());
+  });
+
+  it('una dirección larga que termina en un país bloqueado no busca nada', async () => {
+    const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
+    const llamadas: string[] = [];
+    vi.stubGlobal('fetch', async (u: RequestInfo | URL) => {
+      llamadas.push(String(u));
+      return Response.json({ suggestions: [] });
+    });
+    const larga = `Calle 23, ${'al lado del parque, '.repeat(10)}La Habana, Cuba`;
+    const r = await m.llamar('GET', `/datos/lugares/sugerencias?q=${encodeURIComponent(larga)}`);
+    expect(r.datos).toEqual({ sugerencias: [], sinServicio: true });
+    expect(llamadas).toEqual([]);
+  });
+
   it('con la llave sugiere direcciones de ese país y da el punto exacto, sin mostrar la llave', async () => {
     const llave = 'llave-de-prueba-de-google-places-123';
     const m = mundo({ GOOGLE_PLACES_KEY: llave });

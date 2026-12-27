@@ -1,5 +1,6 @@
 /* eslint-disable security/detect-object-injection -- las claves son pasos, idiomas y zonas de listas propias, validadas con zod */
 import { momentoEn } from '@tumbite/compartido';
+import { OMITIDO_EN_PRUEBAS, todosOmitidos } from './destinosDePruebas';
 import { z } from 'zod';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -1109,7 +1110,10 @@ export async function enviarMensajeRegistro(env: Env, db: D1Database, e: Envio) 
           telefono: e.telefono,
           texto: e.sms,
         });
-        if (!ok) {
+        if (!ok && (await todosOmitidos(env, [telefonoE164(e.telefono)]))) {
+          estado = 'sin_destino';
+          detalle = OMITIDO_EN_PRUEBAS;
+        } else if (!ok) {
           estado = 'fallido';
           detalle = 'el_proveedor_no_lo_acepto';
         } else {

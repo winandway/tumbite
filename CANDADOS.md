@@ -488,6 +488,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DINERO-SIN-REFLEJOS](docs/candados/C-DINERO-SIN-REFLEJOS.md) · C-DINERO-SIN-REFLEJOS · ninguna base acepta dinero nuevo a nombre de una cuenta que se mudó a otra (18 dic 2026, requisito 4 de la orden del modo visitante: «una sola fuente de verdad para el saldo») — Venezuela y todos · servidor
 - [C-DIRECCION-APTO](docs/candados/C-DIRECCION-APTO.md) · C-DIRECCION-APTO (30 oct 2026) — todos los países
 - [C-DIRECCION-CERCA](docs/candados/C-DIRECCION-CERCA.md) · C-DIRECCION-CERCA (29 oct 2026) — todos los países
+- [C-DIRECCION-LARGA](docs/candados/C-DIRECCION-LARGA.md) · C-DIRECCION-LARGA · una dirección larga se busca por su comienzo; el largo del texto ya no da error (27 dic 2026) — todos los países
 - [C-DIRECCION-OTRO-PAIS](docs/candados/C-DIRECCION-OTRO-PAIS.md) · C-DIRECCION-OTRO-PAIS · una dirección de otro país se encuentra escribiendo el país (1 dic 2026, revisión de Apple 5.6) — todos los países · servidor
 - [C-DIRECCION-REAUTORIZA](docs/candados/C-DIRECCION-REAUTORIZA.md) · C-DIRECCION-REAUTORIZA y C-PROPINA-DESPUES-CONCILIADA (LAN-2, 3 nov 2026). EE. UU. (todo pago con tarjeta).
 - [C-DIRECCION-SIN-RELOJ-SUELTO](docs/candados/C-DIRECCION-SIN-RELOJ-SUELTO.md) · C-DIRECCION-SIN-RELOJ-SUELTO · la casilla de dirección no deja un reloj vivo al cerrar la pantalla (8 dic 2026) — todos los países · panel y web
@@ -1236,6 +1237,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PRUEBAS-SIN-CARRERA](docs/candados/C-PRUEBAS-SIN-CARRERA.md) · C-PRUEBAS-SIN-CARRERA y C-PRUEBAS-TIEMPO-NUBE (panel) · Dos falsos fallos de la nube (12 dic 2026, plan CI/CD) — todos los países · pruebas
 - [C-PRUEBAS-SIN-HUERFANAS](docs/candados/C-PRUEBAS-SIN-HUERFANAS.md) · C-PRUEBAS-SIN-HUERFANAS (ETP-3x, 3 nov 2026). Todos los países.
 - [C-PRUEBAS-SIN-INDEXAR](docs/candados/C-PRUEBAS-SIN-INDEXAR.md) · C-PRUEBAS-SIN-INDEXAR: el sitio de pruebas no sale en Google (8 nov 2026, Richard) — todos los países
+- [C-PRUEBAS-SOLO-AUTORIZADOS](docs/candados/C-PRUEBAS-SOLO-AUTORIZADOS.md) · C-PRUEBAS-SOLO-AUTORIZADOS · El sitio de pruebas y las vistas previas solo mandan avisos a destinos autorizados (27 dic 2026, Gerencia) — todos los países; producción no cambia
 - [C-PRUEBAS-TIEMPO-NUBE](docs/candados/C-PRUEBAS-TIEMPO-NUBE.md) · C-PRUEBAS-TIEMPO-NUBE · las pruebas del servidor no se caen por una máquina lenta de la nube (9 dic 2026) — todos los países · servidor (solo pruebas)
 - [C-PUBLICAR-REVISA-ANTES](docs/candados/C-PUBLICAR-REVISA-ANTES.md) · C-PUBLICAR-REVISA-ANTES · los dos paquetes se revisan antes de publicar nada (12 dic 2026) — todos los países · flujo «publicar»
 - [C-PUBLICAR-SE-RECUPERA](docs/candados/C-PUBLICAR-SE-RECUPERA.md) · C-PUBLICAR-SE-RECUPERA (3 nov 2026). Todos los países.
