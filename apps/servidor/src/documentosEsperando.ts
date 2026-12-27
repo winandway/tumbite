@@ -59,16 +59,13 @@ type Subida = { id: string; que: string; en: string; nueva: number };
  * orden: primero lo que espera y después cada persona por su clave. Con un JOIN suelto la base empezaba
  * por todos los conductores y los recorría en cada vuelta del reloj (C-LECTURAS-RELOJ-FIJO, C-CAMIONES-ROTC).
  */
-async function subidasViejas(db: D1Database): Promise<Subida[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
+export const SUBIDAS_VIEJAS_SQL = `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
          FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
         WHERE s.en <= datetime('now', '-${HORAS_DOCUMENTO_ESPERANDO} hours')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
-        ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`,
-    )
-    .all<Subida>();
+        ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`;
+async function subidasViejas(db: D1Database): Promise<Subida[]> {
+  const { results } = await db.prepare(SUBIDAS_VIEJAS_SQL).all<Subida>();
   return results;
 }
 

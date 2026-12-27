@@ -296,27 +296,32 @@ export const ACCION_REPONER = 'kyc.pedido_repuesto';
 /**
  * Las fotos «por repetir» sin pedido abierto y sin nada que haya llegado después de pedirlas. Una vez por
  * foto: si el pedido que abrió el reloj se cierra sin foto nueva, no lo vuelve a abrir cada hora.
+ *
+ * Cada parte se arma UNA vez (MATERIALIZED): la fecha en que se pidió se usa ocho veces más abajo y, sin
+ * eso, la base la recalculaba cada vez, con todos los pedidos y la auditoría (117.050 filas con 112 fotos
+ * por repetir; así, 15.096).
  */
-export const REPETIR_SIN_PEDIDO_SQL = (
-  soloFotos = '',
-) => `SELECT p.conductor_id, p.clave, p.motivo, p.foto, p.creado_en AS pedido_en FROM (
-         SELECT f.id AS foto, f.conductor_id, f.motivo, f.clave_pedido AS clave,
-                COALESCE((SELECT MAX(q.creado_en) FROM pedidos_reemplazo q
-                           WHERE q.conductor_id = f.conductor_id AND q.clave = f.clave_pedido),
-                         (SELECT MAX(a.creado_en) FROM auditoria_admin a
-                           WHERE a.objeto = 'conductor:' || f.conductor_id AND a.accion = 'verificacion.pedir_foto'
-                             AND json_extract(a.despues_json, '$.paso') = f.paso),
-                         f.creado_en) AS creado_en
-           FROM (SELECT id, conductor_id, motivo, paso, creado_en,
-                        CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia'
-                          ELSE paso END AS clave_pedido
-                   FROM verificacion_fotos
-                  WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')${soloFotos}) f
-          WHERE NOT EXISTS (SELECT 1 FROM pedidos_reemplazo o WHERE o.conductor_id = f.conductor_id
-                             AND o.clave = f.clave_pedido AND o.resuelto_en IS NULL)
-            AND NOT EXISTS (SELECT 1 FROM auditoria_admin a WHERE a.objeto = 'conductor:' || f.conductor_id
-                             AND a.accion = '${ACCION_REPONER}' AND json_extract(a.despues_json, '$.foto') = f.id)) p
-         JOIN usuarios u ON u.id = p.conductor_id AND u.activo = 1
+export const REPETIR_SIN_PEDIDO_SQL = (soloFotos = '') => `WITH f AS MATERIALIZED (
+         SELECT id, conductor_id, motivo, paso, creado_en,
+                CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia' ELSE paso END AS clave
+           FROM verificacion_fotos
+          WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')${soloFotos}),
+       ult AS MATERIALIZED (
+         SELECT conductor_id, clave, MAX(creado_en) AS en, MAX(resuelto_en IS NULL) AS abierto
+           FROM pedidos_reemplazo WHERE conductor_id IN (SELECT conductor_id FROM f) GROUP BY conductor_id, clave),
+       aud AS MATERIALIZED (
+         SELECT f.id AS foto,
+                MAX(CASE WHEN a.accion = 'verificacion.pedir_foto' AND json_extract(a.despues_json, '$.paso') = f.paso
+                      THEN a.creado_en END) AS en,
+                MAX(a.accion = '${ACCION_REPONER}' AND json_extract(a.despues_json, '$.foto') = f.id) AS repuesto
+           FROM f CROSS JOIN auditoria_admin a ON a.objeto = 'conductor:' || f.conductor_id GROUP BY f.id),
+       p AS MATERIALIZED (
+         SELECT f.id AS foto, f.conductor_id, f.motivo, f.clave, COALESCE(ult.en, aud.en, f.creado_en) AS creado_en
+           FROM f LEFT JOIN ult ON ult.conductor_id = f.conductor_id AND ult.clave = f.clave
+           LEFT JOIN aud ON aud.foto = f.id
+          WHERE COALESCE(ult.abierto, 0) = 0 AND COALESCE(aud.repuesto, 0) = 0)
+       SELECT p.conductor_id, p.clave, p.motivo, p.foto, p.creado_en AS pedido_en
+         FROM p CROSS JOIN usuarios u ON u.id = p.conductor_id AND u.activo = 1
         WHERE NOT ${LO_PEDIDO_YA_LLEGO}
           AND (p.clave IN ('cedula', 'cara') OR EXISTS (SELECT 1 FROM vehiculos v
                 WHERE v.conductor_id = p.conductor_id AND v.tipo IN ('moto', 'carro')
