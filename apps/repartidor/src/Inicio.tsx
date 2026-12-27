@@ -145,6 +145,7 @@ import {
   llamadaDelToque,
   sePuedeVolverALlamar,
 } from '@tumbite/movil/src/llamadaTocada';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { CabeceraBilletera, TarjetaFondos, Accion, Nota } from './billetera/Portada';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -1284,6 +1285,8 @@ export function Inicio() {
     (d: Record<string, unknown>) => {
       // C-VEHICULO-SIN-FOTOS: vino por un aviso; en esta apertura no se le abren las fotos solas.
       fotosSolasVistas.current = true;
+      // C-LLAMADA-SUENA: el timbre de la app no se suma al del aviso que tocó.
+      alTocarAvisoDeLlamada(d);
       // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
       // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
       // la hoja de la oferta ya la muestra (el sondeo la trae).

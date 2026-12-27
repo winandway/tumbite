@@ -9,6 +9,15 @@ export const TIMBRE_PROPIO = 'app';
 
 const timbrando = new Set<string>();
 const calladas = new Set<string>();
+/** Las que la persona ya atendió (tocó su aviso, contestó o rechazó): no vuelven a sonar, tampoco si la
+ *  pantalla se abre después o se dibuja de nuevo con el viaje todavía sin leer. */
+const atendidas = new Set<string>();
+
+// Solo importan las de hace un momento.
+const recordar = (en: Set<string>, id: string) => {
+  en.add(id);
+  if (en.size > 20) for (const vieja of [...en].slice(0, -20)) en.delete(vieja);
+};
 
 export function empezarTimbre(id: string) {
   calladas.delete(id);
@@ -16,11 +25,15 @@ export function empezarTimbre(id: string) {
 }
 export function terminarTimbre(id: string) {
   timbrando.delete(id);
-  calladas.add(id);
-  // Solo importan las de hace un momento.
-  if (calladas.size > 20) for (const vieja of [...calladas].slice(0, -20)) calladas.delete(vieja);
+  recordar(calladas, id);
 }
 export const estaTimbrando = (id: string) => timbrando.has(id);
+export const yaAtendida = (id: string) => atendidas.has(id);
+/** Desde aquí esa llamada no suena más en este teléfono. */
+export function marcarAtendida(id: string) {
+  timbrando.delete(id);
+  recordar(atendidas, id);
+}
 
 /** La llamada de un aviso, o null si no es de una llamada que entra. */
 export function llamadaDelAviso(datos: Record<string, unknown> | null | undefined): string | null {
@@ -37,6 +50,7 @@ export function queHacerConElTimbre(
 ): 'suena' | 'nada' | null {
   const id = llamadaDelAviso(datos);
   if (!id) return null;
+  if (yaAtendida(id)) return 'nada';
   if (datos?.timbre === TIMBRE_PROPIO) return timbrando.has(id) ? 'suena' : 'nada';
   return timbrando.has(id) || calladas.has(id) ? 'nada' : null;
 }

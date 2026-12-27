@@ -5,7 +5,9 @@ import {
   empezarTimbre,
   estaTimbrando,
   llamadaDelAviso,
+  marcarAtendida,
   terminarTimbre,
+  yaAtendida,
 } from './timbreLlamadaRegla';
 
 /**
@@ -18,9 +20,53 @@ import {
 /** Un aviso que ya venía en camino puede aparecer justo después de callar: se vuelve a mirar. */
 const REPASO_MS = 1000;
 
+/** Cómo callar lo que esté sonando por cada llamada (dos pantallas pueden mostrar la misma). */
+const sonando = new Set<{ id: string; callar: () => void }>();
+
+/**
+ * En curso, rechazada o tocada: calla ya y no vuelve a sonar. Se calla por su id aunque aquí nunca haya
+ * timbrado: el aviso del servidor puede estar sonando solo.
+ */
+export function callarLlamada(id: string) {
+  marcarAtendida(id);
+  for (const s of [...sonando]) if (s.id === id) s.callar();
+  if (Platform.OS !== 'web') barrer(id);
+}
+
+/** Quita los avisos de esa llamada, ahora y en un segundo. */
+function barrer(id: string) {
+  const quitar = () =>
+    void quitarAvisos(id).catch((e: unknown) =>
+      console.warn('llamada: no se pudo quitar el aviso', e),
+    );
+  quitar();
+  setTimeout(quitar, REPASO_MS);
+}
+
+/**
+ * Tocó el aviso de una llamada: el teléfono ya lo quitó y dejó de sonar. Al abrirse el viaje quedan la
+ * pantalla con «Contestar» y la vibración, sin un segundo timbre. Con otro aviso no hace nada.
+ */
+export function alTocarAvisoDeLlamada(datos: Record<string, unknown>) {
+  const id = llamadaDelAviso(datos);
+  if (id) callarLlamada(id);
+}
+
 /** Empieza a timbrar por esa llamada. Devuelve cómo callarla (al instante, y las veces que sea). */
 export function sonarLlamada(id: string, texto: { titulo: string; cuerpo: string }): () => void {
-  if (Platform.OS === 'web') return timbreWeb();
+  if (yaAtendida(id)) return () => undefined;
+  const parar = Platform.OS === 'web' ? timbreWeb() : timbreTelefono(id, texto);
+  const este = {
+    id,
+    callar: () => {
+      if (sonando.delete(este)) parar();
+    },
+  };
+  sonando.add(este);
+  return este.callar;
+}
+
+function timbreTelefono(id: string, texto: { titulo: string; cuerpo: string }): () => void {
   empezarTimbre(id);
   let espera: { remove(): void } | null = null;
   const poner = () =>
@@ -36,18 +82,10 @@ export function sonarLlamada(id: string, texto: { titulo: string; cuerpo: string
       espera = null;
       poner();
     });
-  let callada = false;
   return () => {
-    if (callada) return;
-    callada = true;
     espera?.remove();
     terminarTimbre(id);
-    const quitar = () =>
-      void quitarAvisos(id).catch((e: unknown) =>
-        console.warn('llamada: no se pudo quitar el aviso', e),
-      );
-    quitar();
-    setTimeout(quitar, REPASO_MS);
+    barrer(id);
   };
 }
 

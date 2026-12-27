@@ -35,7 +35,7 @@ import {
   telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
-import { sonarLlamada } from './timbreLlamada';
+import { callarLlamada, sonarLlamada } from './timbreLlamada';
 
 /**
  * C-LLAMADA-WEB: lo último que se le pidió al servidor por cada viaje o flete. Mientras una llamada suena,
@@ -305,7 +305,10 @@ export function LlamadaPorApp({
 
   const colgar = useCallback(async () => {
     const f = faseRef.current;
-    if (f.tipo === 'entrante') atendidas.current.add(f.id);
+    if (f.tipo === 'entrante') {
+      atendidas.current.add(f.id);
+      callarLlamada(f.id);
+    }
     // Primero se corta de este lado: el micrófono no espera a que conteste el servidor.
     const corte = salirDeSala();
     const mio = turno.current;
@@ -357,6 +360,13 @@ export function LlamadaPorApp({
       callar();
     };
   }, [sonando]);
+
+  // Toda llamada que pasa a «en curso» calla por su id, haya timbrado aquí o no: la nueva que se contesta
+  // sola, o la del otro cuando los dos se llaman a la vez. Su aviso no suena encima de la conversación.
+  const enCurso = fase.tipo === 'en_curso' ? fase.id : null;
+  useEffect(() => {
+    if (enCurso) callarLlamada(enCurso);
+  }, [enCurso]);
 
   // Quien llama pregunta cada 2 s si le contestaron, rechazaron o se venció el timbre.
   useEffect(() => {

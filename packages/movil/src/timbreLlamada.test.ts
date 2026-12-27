@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+import { globSync, readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { type ReactNode, createElement } from 'react';
+import { Vibration } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorApi } from '@tumbite/compartido';
 import { LlamadaPorApp } from './LlamadaPorApp';
 import { comoMostrarEnPrimerPlano } from './avisosPrimerPlanoRegla';
+import { alTocarAvisoDeLlamada } from './timbreLlamada';
 
 /**
  * C-LLAMADA-SUENA (27 dic 2026: 79 de 158 llamadas las colgó quien llamaba sin respuesta) — todos los
@@ -247,6 +251,101 @@ describe('C-LLAMADA-SUENA · con la app abierta', () => {
   });
 });
 
+describe('C-LLAMADA-SUENA · la app se abre desde el aviso de la llamada', () => {
+  /** El aviso del servidor sonó con la app detrás o cerrada; al tocarlo, el teléfono lo quita. */
+  const tocarElAviso = () => {
+    bandeja.length = 0;
+    alTocarAvisoDeLlamada(delServidor(L));
+  };
+  const alFrente = async () => {
+    h.estado = 'active';
+    for (const f of [...h.oyentes]) f('active');
+    await pasa();
+  };
+  const seContesta = () => screen.queryByTestId('llamada-app-contestar') !== null;
+
+  it('estaba cerrada: el viaje se abre después del toque y no suena un segundo timbre', async () => {
+    tocarElAviso();
+    render(pantalla(L));
+    await pasa(1500);
+    expect(h.pedidos).toHaveLength(0);
+    expect(seContesta()).toBe(true);
+    expect(Vibration.vibrate).toHaveBeenCalled();
+  });
+
+  it('estaba detrás, con el viaje abierto: el toque avisa antes de volver al frente', async () => {
+    h.estado = 'background';
+    render(pantalla(L));
+    await pasa();
+    tocarElAviso();
+    await alFrente();
+    expect(h.pedidos).toHaveLength(0);
+    expect(seContesta()).toBe(true);
+  });
+
+  it.each([
+    ['ya sonaba', 0],
+    ['venía en camino', 200],
+  ])('volvió al frente y el toque avisó después: el timbre que %s se calla', async (_n, tarda) => {
+    h.estado = 'background';
+    render(pantalla(L));
+    h.tarda = tarda;
+    await alFrente();
+    expect(bandeja).toHaveLength(tarda ? 0 : 1);
+    alTocarAvisoDeLlamada(delServidor(L));
+    await pasa(1500);
+    expect(bandeja).toHaveLength(0);
+    expect(seContesta()).toBe(true);
+  });
+
+  it('después de contestar no vuelve a sonar, ni al ir y volver ni al abrirse otra vez', async () => {
+    tocarElAviso();
+    const v = render(pantalla(L));
+    await pasa();
+    await tocar('llamada-app-contestar');
+    h.estado = 'background';
+    await alFrente();
+    v.unmount();
+    // El viaje todavía trae la llamada como si sonara.
+    render(pantalla(L));
+    await pasa(1500);
+    expect(h.pedidos).toHaveLength(0);
+  });
+
+  it('contestó sin tocar el aviso: la pantalla que se abre de nuevo tampoco la hace sonar', async () => {
+    const v = render(pantalla(L));
+    await pasa();
+    await tocar('llamada-app-contestar');
+    v.unmount();
+    h.pedidos.length = 0;
+    render(pantalla(L));
+    await pasa(1500);
+    expect(h.pedidos).toHaveLength(0);
+    expect(bandeja).toHaveLength(0);
+  });
+
+  it('salió del viaje sin contestar y volvió: esa sí sigue sonando', async () => {
+    const v = render(pantalla(L));
+    await pasa();
+    v.unmount();
+    await pasa();
+    render(pantalla(L));
+    await pasa();
+    expect(bandeja).toHaveLength(1);
+  });
+
+  it('tocó el aviso y el otro cuelga y vuelve a llamar: la nueva sí suena', async () => {
+    tocarElAviso();
+    const v = render(pantalla(L));
+    await pasa();
+    v.rerender(pantalla(null));
+    await pasa();
+    v.rerender(pantalla(`${L}-otra`));
+    await pasa();
+    expect(bandeja).toHaveLength(1);
+  });
+});
+
 describe('C-LLAMADA-SUENA · quien llama y cuelga sin respuesta', () => {
   const llamarYColgar = async (telefono: string | null) => {
     render(pantalla(null, telefono));
@@ -272,5 +371,57 @@ describe('C-LLAMADA-SUENA · quien llama y cuelga sin respuesta', () => {
     expect(screen.queryByTestId('llamada-app-estado')).not.toBeNull();
     expect(screen.queryByTestId('llamada-app-llamar-numero')).toBeNull();
     expect(screen.queryByTestId('llamada-app-whatsapp')).toBeNull();
+  });
+});
+
+describe('C-LLAMADA-SUENA · en plena llamada no suena nada, aunque aquí nunca haya timbrado', () => {
+  const casos = ['antes', 'después'] as const;
+
+  it.each(casos)(
+    'contestó la vieja y la app contesta sola la nueva; su aviso llega %s',
+    async (c) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const nueva = `${L}-nueva`;
+      const responder = h.pedir.getMockImplementation()!;
+      h.pedir.mockImplementation((m: string, ruta: string) =>
+        ruta === `/r/${L}/contestar`
+          ? Promise.reject(new ErrorApi('Esa llamada ya terminó.', 409))
+          : ruta === `/r/${nueva}/contestar`
+            ? Promise.resolve({ llamada: { id: nueva, estado: 'en_curso', url: 'u', token: 't' } })
+            : (responder(m, ruta) as Promise<unknown>),
+      );
+      const v = render(pantalla(L));
+      await pasa();
+      await tocar('llamada-app-contestar');
+      if (c === 'antes') expect(llega('remoto', delServidor(nueva)).shouldPlaySound).toBe(true);
+      v.rerender(pantalla(nueva));
+      await pasa(300);
+      expect(h.pedir).toHaveBeenCalledWith('POST', `/r/${nueva}/contestar`, {});
+      if (c === 'después') expect(llega('remoto', delServidor(nueva)).shouldPlaySound).toBe(false);
+      expect(bandeja).toHaveLength(0);
+      vi.mocked(console.warn).mockRestore();
+    },
+  );
+
+  it.each(casos)('tocó «Llamar» y el otro ya lo llamaba; su aviso llega %s', async (c) => {
+    h.pedir.mockResolvedValue({ llamada: { id: L, estado: 'en_curso', url: 'u', token: 't' } });
+    render(pantalla(null));
+    if (c === 'antes') expect(llega('remoto', delServidor(L)).shouldPlaySound).toBe(true);
+    await tocar('viaje-llamar-app');
+    await pasa();
+    expect(screen.queryByTestId('llamada-app-colgar')).not.toBeNull();
+    if (c === 'después') expect(llega('remoto', delServidor(L)).shouldPlaySound).toBe(false);
+    expect(bandeja).toHaveLength(0);
+  });
+});
+
+describe('C-LLAMADA-SUENA · barrido', () => {
+  it('toda pantalla que atiende avisos tocados avisa al timbre', () => {
+    const conToque = globSync('apps/*/src/**/*.{ts,tsx}').filter(
+      (f) => !f.includes('.test.') && /useToqueAviso\(/.test(readFileSync(f, 'utf8')),
+    );
+    expect(conToque.length).toBeGreaterThanOrEqual(3);
+    for (const f of conToque)
+      expect(readFileSync(f, 'utf8'), f).toMatch(/alTocarAvisoDeLlamada\((datos|d)\)/);
   });
 });
