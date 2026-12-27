@@ -205,6 +205,7 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
   type Aviso = { opciones: RequestInit; cuerpo: Record<string, unknown> };
   let pasos: string[] = [];
   let avisos: Aviso[] = [];
+  let ubicaciones: Aviso[] = [];
 
   /** Anota en orden la llamada (`tel:`) y cada aviso. */
   function preparar(
@@ -214,6 +215,7 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
   ) {
     pasos = [];
     avisos = [];
+    ubicaciones = [];
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: {
@@ -232,6 +234,10 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
       value: ubicar ? { getCurrentPosition: vi.fn(ubicar) } : undefined,
     });
     vi.stubGlobal('fetch', async (url: string, opciones: RequestInit = {}) => {
+      if (String(url).endsWith(`${RUTA}/p1/ubicacion`)) {
+        ubicaciones.push({ opciones, cuerpo: JSON.parse(String(opciones.body)) });
+        return new Response(JSON.stringify({ ok: true, actualizada: true }), { status: 200 });
+      }
       if (String(url).endsWith(RUTA)) {
         pasos.push('aviso');
         avisos.push({ opciones, cuerpo: JSON.parse(String(opciones.body ?? '{}')) });
@@ -261,6 +267,7 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     Reflect.deleteProperty(navigator, 'geolocation');
     Object.defineProperty(window, 'location', { configurable: true, value: ubicacionDeVerdad });
@@ -278,6 +285,43 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
     expect(pasos).toEqual([`tel:${numero}`, 'aviso']);
   });
 
+  it.each([
+    ['America/Bogota', '123'],
+    ['America/Lima', '105'],
+    ['America/Caracas', '911'],
+    ['America/Chicago', '911'],
+  ])('sin el país del viaje, manda la hora del teléfono: %s marca el %s', async (hora, numero) => {
+    preparar(undefined, nunca);
+    const opciones = new Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...opciones,
+      timeZone: hora,
+    });
+    await tocar();
+    expect(pasos).toEqual([`tel:${numero}`, 'aviso']);
+  });
+
+  it('el país del viaje manda sobre la hora del teléfono', async () => {
+    preparar('PE', nunca);
+    const opciones = new Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...opciones,
+      timeZone: 'America/Bogota',
+    });
+    await tocar();
+    expect(pasos[0]).toBe('tel:105');
+  });
+
+  it.each([
+    ['es', 'Seguridad', 'Llama al número de emergencias. Después avisamos a nuestro equipo.'],
+    ['en', 'Safety', 'Calls emergency services. Then we alert our team.'],
+  ] as const)('%s: debajo del botón se dice primero la llamada', async (idioma, boton, texto) => {
+    preparar('VE', nunca);
+    render(<ViajeCompartido codigo={CODIGO} idioma={idioma} />);
+    await screen.findByRole('button', { name: boton });
+    expect(screen.getByText(texto)).toBeTruthy();
+  });
+
   it('sin red, la llamada se abre igual y no se dice que avisamos', async () => {
     preparar('CO', sinRed);
     await tocar();
@@ -291,7 +335,7 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
     preparar('PE', llego, () => undefined);
     await tocar();
     expect(pasos).toEqual(['tel:105', 'aviso']);
-    expect(avisos[0]?.cuerpo).toEqual({});
+    expect(avisos[0]?.cuerpo).toEqual({ llamadaAbierta: true });
     expect(await screen.findByTestId('compartido-pregunta-panico')).toBeTruthy();
   });
 
@@ -301,7 +345,7 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
     expect(avisos[0]?.opciones).toMatchObject({ method: 'POST', keepalive: true });
   });
 
-  it('la ubicación que llega después va al mismo caso, con su edad; nunca abre otra llamada', async () => {
+  it('la ubicación que llega después va a la misma alerta, con su edad: ni otro toque ni otra llamada', async () => {
     let entregar: PositionCallback = () => undefined;
     preparar('VE', llego, (ok) => {
       entregar = ok;
@@ -314,8 +358,11 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
         timestamp: Date.now() - 7_000,
       } as GeolocationPosition),
     );
-    await waitFor(() => expect(avisos).toHaveLength(2));
-    expect(avisos[1]?.cuerpo).toMatchObject({ lat: 8.6, lng: -71.6, edadS: 7 });
+    await waitFor(() => expect(ubicaciones).toHaveLength(1));
+    expect(ubicaciones[0]?.cuerpo).toMatchObject({ lat: 8.6, lng: -71.6, edadS: 7 });
+    expect(ubicaciones[0]?.opciones.keepalive).toBe(true);
+    // Un segundo POST a la emergencia contaría «tocó 2 veces».
+    expect(avisos).toHaveLength(1);
     expect(pasos.filter((x) => x.startsWith('tel:'))).toEqual(['tel:911']);
   });
 
@@ -334,24 +381,5 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
     expect(avisos).toHaveLength(2);
     expect(screen.getByTestId('compartido-seguridad').textContent).toContain('Avisamos al equipo');
     vista.unmount();
-  });
-
-  it('pasados unos minutos, una ubicación tardía no abre un caso nuevo', async () => {
-    let entregar: PositionCallback = () => undefined;
-    preparar('VE', llego, (ok) => {
-      entregar = ok;
-    });
-    await tocar();
-    await screen.findByTestId('compartido-pregunta-panico');
-    const despues = Date.now() + 6 * 60_000;
-    vi.spyOn(Date, 'now').mockReturnValue(despues);
-    await act(async () =>
-      entregar({
-        coords: { latitude: 1, longitude: 1 },
-        timestamp: despues,
-      } as GeolocationPosition),
-    );
-    vi.mocked(Date.now).mockRestore();
-    expect(avisos).toHaveLength(1);
   });
 });

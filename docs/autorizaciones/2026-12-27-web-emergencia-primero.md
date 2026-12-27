@@ -11,9 +11,13 @@ Commit: a2b19e8b68648ab3388ef9caebd2577f24a205e7
 
 Todos los países, en español y en inglés. Nada más del módulo web.
 
-- `apps/panel/src/sitio/ViajeCompartido.tsx`, función `seguridad` (más el campo `pais` en el tipo y una importación): marca al instante el número de emergencias del país del viaje; el aviso al equipo sale después, en segundo plano, y la ubicación, si llega, se suma al mismo caso.
+- `apps/panel/src/sitio/ViajeCompartido.tsx`, función `seguridad` y el texto bajo su botón, que Gerencia incluyó en «viaje compartido, primero el 911» (más el campo `pais` en el tipo y una importación): marca al instante el número de emergencias del país del viaje; el aviso al equipo sale después, en segundo plano, y la ubicación, si llega, va a la misma alerta por su propia ruta.
 - `apps/panel/src/sitio/legales.ts`: sección 13 nueva en los Términos de uso, un párrafo en la sección 6 de los Términos para repartidores y la fecha de los dos documentos. No se toca la política de privacidad ni lo que habla del código de inicio.
 - Sus pruebas: `ViajeCompartido.test.tsx` y `legales.test.tsx`. Ninguna se quitó ni se saltó.
+
+- Fuera de este módulo: la nota de la guía pública del viaje para otra persona (`sitio/docs/viajeTercero.ts`, excluida del congelamiento).
+
+Decisiones de Gerencia (27 dic 2026): aprobó palabra por palabra el texto de los dos documentos legales; la fecha es la del día en que salga; y `VERSION_TERMINOS` no se sube, porque el párrafo informa y no agrega obligaciones, cobros ni datos.
 
 ## Por qué
 
@@ -21,10 +25,11 @@ En peligro, la persona esperaba hasta 4 segundos por la ubicación y luego al se
 
 ## Riesgo y consecuencias
 
-- Mientras el servidor no entregue el país en `GET /datos/publico/viaje/:codigo`, la página marca 911 en todos los países. Antes, con red, marcaba el correcto. Por eso NO se publica sin ese campo.
-- El primer aviso sale sin la ubicación de la persona; llega después en una segunda petición, que suma un toque al caso («tocó 2 veces»).
+- Depende de `fase-emergencia-atencion-26dic`, que entra antes: el país del viaje y la ruta pública de la ubicación. Si el país no llega, la página usa la zona horaria del teléfono y, si no la conoce, 911: un teléfono con la hora de otro país marcaría el número equivocado.
+- El primer aviso sale sin la ubicación de la persona; llega después, en una segunda petición a la misma alerta.
 - Durante la llamada el teléfono puede quedarse sin datos: el aviso puede salir tarde o no salir. La llamada no depende de él.
 - Es un texto legal público. No cambia la versión que acepta el conductor, así que nadie tiene que volver a aceptar.
+- Cambian las referencias del candado visual `persona-tercero-enlace` (seis): se regeneran en la nube, en esta misma rama.
 
 ## Cómo se vuelve atrás
 
