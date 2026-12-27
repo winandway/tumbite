@@ -208,6 +208,21 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
     ]);
   });
 
+  it('C-CAMIONES-LEVES-ANDROID: con la letra grande el dato baja de renglón, nunca una letra por línea', () => {
+    for (const [app, pieza] of [
+      ['repartidor', 'export function DatosDeCarga'],
+      ['cliente', 'export function Renglones'],
+    ] as const) {
+      const p = readFileSync(
+        join(__dirname, '..', '..', '..', app, 'src/camiones/piezas.tsx'),
+        'utf8',
+      );
+      const renglon = p.slice(p.indexOf(pieza)).split('\n}\n')[0];
+      expect(renglon, app).toContain("flexWrap: 'wrap'");
+      expect(renglon, app).toContain("minWidth: '35%'");
+    }
+  });
+
   it('una sola tarjeta verde con lo que gana; la comisión, dentro y en rojo', () => {
     const p = leer('piezas.tsx');
     const g = p.slice(p.indexOf('export function TarjetaGanancia'), p.indexOf('DatosDeCarga({'));

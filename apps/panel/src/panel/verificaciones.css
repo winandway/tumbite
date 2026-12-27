@@ -207,6 +207,8 @@
 .kyc-comparar td {
   overflow-wrap: anywhere;
 }
+/* Con `.pd .pd-contenido` gana a la regla de las tablas del panel, que deja el nombre del renglón sin fondo. */
+.pd .pd-contenido .kyc-comparar tr.kyc-no-coincide th,
 .kyc-comparar tr.kyc-no-coincide td,
 .kyc-comparar tr.kyc-no-coincide th {
   background: var(--pd-pendiente-fondo, #fff3d4);

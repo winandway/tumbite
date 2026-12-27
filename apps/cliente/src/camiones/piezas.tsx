@@ -362,7 +362,9 @@ export function Renglones({
         <View
           key={nombre}
           style={[
+            // Con la letra grande, el dato que no cabe junto a su nombre baja entero a otro renglón.
             LINEA,
+            { flexWrap: 'wrap', rowGap: 0 },
             suelta ? { paddingVertical: 7 } : { paddingVertical: 11, paddingHorizontal: 14 },
             i ? { borderTopWidth: 1, borderTopColor: COLOR.borde } : null,
           ]}
@@ -373,6 +375,7 @@ export function Renglones({
             testID={id}
             style={{
               flex: 1,
+              minWidth: '35%',
               fontSize: 14,
               lineHeight: 20,
               fontWeight: '700',
