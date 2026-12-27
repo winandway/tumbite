@@ -47,13 +47,12 @@ import { abrirIncidencia } from '../internacional/bandeja';
 import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
-  cuerpoEmergencia,
   cuerpoRespuestaPanico,
   esquemaCalificacionViaje,
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
-import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
 import {
@@ -2313,7 +2312,7 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   await miOperacion(c, id, u.id);
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
       operacionId: id,
@@ -2327,7 +2326,7 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
 viajes.post('/conductor/operaciones/:id/emergencia/:panico/ubicacion', async (c) => {
   const u = exigir(c, 'repartidor');
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await ubicacionNuevaDePanico(c, {
       tipo: 'viaje',
