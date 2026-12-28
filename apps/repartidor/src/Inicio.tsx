@@ -81,6 +81,7 @@ import {
   AvisoWebSegundoPlano,
   usePantallaEncendidaWeb,
 } from './piezas/AvisoDesconectado';
+import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -5947,6 +5948,8 @@ export function Inicio() {
           alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
         />
       ) : null}
+      {/* C-SERVICIO-NO-TUMBA: Android no deja el servicio de ubicación; el motivo y su botón. */}
+      {estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null}
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}

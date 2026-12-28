@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { URL_SERVIDOR, leerTokenConEstado, leerTokenGuardado, versionApp } from '@tumbite/movil';
 import {
   accionPermisoFondo,
+  anterioresDelLote,
   colaPuntos,
   crearApi,
   conCorte,
@@ -23,9 +24,11 @@ import {
   marcarRecibida,
   modoGuardadoAlArrancar,
   paraEnviarUbicacion,
+  pausaTrasNegativa,
   necesitaExplicacionPrevia,
   tocaMandarSegunModo,
   tocaVaciarFilaDesdeFondo,
+  ubicacionAdmisible,
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
@@ -38,6 +41,13 @@ import {
 import { crearEsperaDeTarea } from './viajes/recordatorioLogica';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
+import {
+  confirmarServicio,
+  estadoDelServicio,
+  negativasSeguidas,
+  olvidarNegativas,
+  tocaIntentar,
+} from './servicioUbicacion';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
 
 /**
@@ -89,6 +99,8 @@ let viajeRastreado: string | null = null;
  */
 let armadaEnEsteProceso = false;
 let ultimaLecturaTarea: number | null = null;
+/** C-SERVICIO-NO-TUMBA: la hora de la lectura más nueva ya usada (la tarea o la pantalla). */
+let ultimaUsada: number | null = null;
 export function fijarViajeRastreado(id: string | null) {
   viajeRastreado = id;
 }
@@ -136,6 +148,7 @@ export function fijarModoRastreo(modo: ModoRastreo) {
   void AsyncStorage.setItem(LLAVE_MODO, modo).catch(() => undefined);
   // C-ESTADO-DEL-TELEFONO: desconectado no hay cortes que medir; la cuenta empieza de cero.
   if (modo === 'apagado') void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch(() => undefined);
+  if (modo === 'apagado') olvidarNegativas();
 }
 
 /**
@@ -183,8 +196,21 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
   // La tarea lo ESPERA, con tope: al terminar ella, Android congela la app y el aviso se quedaba a medio salir.
   const recordatorio = Promise.all(locations.map((l) => lecturaParaRecordatorio(l)));
-  const ultima = locations.at(-1);
-  if (!ultima) return;
+  // C-SERVICIO-NO-TUMBA: una lectura con un dato imposible haría que el servidor rechace el lote entero.
+  const buenas = locations.filter((l) => ubicacionAdmisible(cuerpoUbicacion(l)));
+  const ultima = buenas.at(-1);
+  if (!ultima) {
+    await recordatorio;
+    return;
+  }
+  // C-SERVICIO-NO-TUMBA: con el teléfono reteniendo lecturas llegan varias juntas. En un viaje son el
+  // camino que se cobra: las de antes van a la cola, en orden, y salen con la última.
+  const anteriores = modo === 'activo' ? anterioresDelLote(buenas, ultimaUsada) : [];
+  if (anteriores.length) {
+    await leerCola();
+    for (const l of anteriores) cola.agregar(cuerpoUbicacion(marcarLectura(l)));
+    guardarCola();
+  }
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
   const envio = enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo);
   await esperarTarea(envio, recordatorio);
@@ -202,6 +228,9 @@ export async function enviarUbicacionConCola(
   modo: ModoRastreo,
   forzar = false,
 ): Promise<void> {
+  // C-SERVICIO-NO-TUMBA: ni sola ni en la cola. El servidor la rechazaría, y con ella todo su lote.
+  if (!ubicacionAdmisible(cuerpo)) return;
+  if (cuerpo.leidaEn != null) ultimaUsada = Math.max(ultimaUsada ?? 0, cuerpo.leidaEn);
   await leerCola();
   const pendientes = cola.tamano() > 0;
   if (!pendientes && !forzar && !tocaMandarSegunModo(modo, ultimoEnvio, cuerpo)) return;
@@ -405,6 +434,9 @@ function explicar(t: { titulo: string; cuerpo: string; seguir: string; ahoraNo: 
  */
 async function servicioVisible(titulo: string): Promise<boolean | null> {
   if (Platform.OS !== 'android') return null;
+  // C-SERVICIO-NO-TUMBA: el servicio dice él mismo si vive; la notificación es para lo ya instalado.
+  const propio = estadoDelServicio();
+  if (propio) return propio.vivo;
   try {
     if (!(await Notifications.getPermissionsAsync()).granted) return null;
     const activas = await Notifications.getPresentedNotificationsAsync();
@@ -517,6 +549,34 @@ const reintentarDelante = (textos: TextosRastreo) =>
     () => void iniciarUbicacionFondo({ titulo: textos.titulo, cuerpo: textos.cuerpo }),
   );
 
+/**
+ * C-SERVICIO-NO-TUMBA: Android negó el servicio. La app sigue con el GPS de la pantalla y se intenta otra
+ * vez pasada la pausa, con la app delante. Un solo reintento en espera.
+ */
+let reintento: ReturnType<typeof setTimeout> | null = null;
+function reintentarConPausa(textos: TextosRastreo) {
+  if (reintento) return;
+  reintento = setTimeout(() => {
+    reintento = null;
+    if (modoActual === 'apagado' || negativasSeguidas() === 0) return;
+    if (AppState.currentState !== 'active') return reintentarDelante(textos);
+    void iniciarUbicacionFondo({ titulo: textos.titulo, cuerpo: textos.cuerpo });
+  }, pausaTrasNegativa(negativasSeguidas()));
+}
+const permisoDeFondo = () =>
+  Location.getBackgroundPermissionsAsync().then(
+    (p) => p.granted,
+    () => false,
+  );
+
+/** El conductor tocó el botón del aviso y ya volvió: se intenta ahora, sin esperar la pausa. */
+export async function reintentarServicioYa(): Promise<void> {
+  const guardados = await AsyncStorage.getItem(LLAVE_TEXTOS).catch(() => null);
+  if (!guardados || modoActual === 'apagado') return;
+  olvidarNegativas();
+  await iniciarUbicacionFondo(JSON.parse(guardados) as TextosRastreo);
+}
+
 async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   try {
     void AsyncStorage.setItem(
@@ -554,6 +614,19 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
           );
         return true;
       }
+      // C-SERVICIO-NO-TUMBA: si Android acaba de decir que no, no se insiste hasta que pase la pausa o
+      // cambie el permiso. Si contestó tarde y ya vive, no se toca.
+      if (negativasSeguidas() > 0) {
+        if (estadoDelServicio()?.vivo) {
+          armadaEnEsteProceso = true;
+          olvidarNegativas();
+          return true;
+        }
+        if (!tocaIntentar(await permisoDeFondo())) {
+          reintentarConPausa(textos);
+          return true;
+        }
+      }
       // C-SERVICIO-SE-REARMA: registrada pero sin servicio en primer plano. Volver a arrancarla no
       // hace nada (la librería solo actualiza opciones): se apaga y se arma de nuevo, con la app delante.
       // C-ARRANQUE-NO-APAGA: entre la primera mirada y este punto hubo esperas; si la app ya pasó
@@ -564,9 +637,12 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
       }
       await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
     }
+    const intentoEn = Date.now();
     await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
-    armadaEnEsteProceso = true;
     ultimaLecturaTarea = Date.now();
+    // C-SERVICIO-NO-TUMBA: «armado» solo si Android de verdad lo dejó en primer plano.
+    armadaEnEsteProceso = await confirmarServicio(intentoEn, await permisoDeFondo());
+    if (!armadaEnEsteProceso) reintentarConPausa(textos);
     return true;
   } catch (e) {
     console.warn('ubicación en segundo plano: no se pudo iniciar', e);
@@ -617,13 +693,16 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
   } catch {
     // guardado roto: la notificación sale con el nombre de la app
   }
+  // C-SERVICIO-NO-TUMBA: si la pantalla lo está armando ahora mismo, se la espera: nunca dos a la vez.
+  if (iniciando) await iniciando;
+  let intentoEn: number | null = null;
   try {
     // C-DESPERTAR-NO-APAGA (24 dic 2026): desde atrás NUNCA se detiene la tarea. La librería no deja
     // arrancarla de nuevo con la app detrás, y detenerla dejaba al conductor sin rastreo hasta abrir
     // la app. Si sigue registrada, el servicio lo levantan el pulso y el arranque nativos.
     if (!(await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))) {
+      intentoEn = Date.now();
       await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
-      armadaEnEsteProceso = true;
       ultimaLecturaTarea = Date.now();
     }
   } catch (e) {
@@ -635,6 +714,8 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     requiredAccuracy: 100,
   }).catch(() => null);
   if (p && !p.mocked) await enviarUbicacionConCola(cuerpoUbicacion(p), modo, true);
+  // Primero la posición; después, si el servicio de verdad quedó armado.
+  if (intentoEn !== null) armadaEnEsteProceso = await confirmarServicio(intentoEn, fondo.granted);
   return true;
 }
 

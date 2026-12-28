@@ -31,6 +31,16 @@ type OfertaBloqueoNativo = {
    * acomoda sola); con false vuelve el modo de `app.json` (`pan`). Falta en las compilaciones anteriores.
    */
   ventanaQuietaConTeclado?(quieta: boolean): boolean;
+  /**
+   * C-SERVICIO-NO-TUMBA (28 dic 2026): si el servicio de ubicación vive en este proceso y, si Android
+   * lo negó, por qué. null = nunca arrancó. Falta en las compilaciones anteriores.
+   */
+  servicioUbicacion?(): {
+    vivo: boolean;
+    motivo: string | null;
+    detalle: string | null;
+    en: number;
+  } | null;
 };
 
 export const OfertaBloqueo = requireOptionalNativeModule<OfertaBloqueoNativo>('OfertaBloqueo');

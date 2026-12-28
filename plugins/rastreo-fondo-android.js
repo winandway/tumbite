@@ -21,6 +21,10 @@ const {
   AndroidConfig,
 } = require('expo/config-plugins');
 const { aplicarParche } = require('../scripts/parches/expoLocationRastreo.cjs');
+const {
+  aplicarParcheServicio,
+  exigirDesdeElCodigo,
+} = require('../scripts/parches/expoServicioNoTumba.cjs');
 
 const TAREA = 'tumbite-ubicacion-fondo';
 const PREFS = 'divoox.rastreo';
@@ -202,6 +206,11 @@ module.exports = function rastreoFondoAndroid(config) {
       // El parche de la librería, aquí también: ninguna compilación sale sin él.
       const raiz = path.resolve(c.modRequest.projectRoot, '../..');
       aplicarParche(raiz);
+      // C-SERVICIO-NO-TUMBA: encima del anterior, y solo vale si las dos librerías se compilan aquí.
+      exigirDesdeElCodigo(
+        JSON.parse(fs.readFileSync(path.join(c.modRequest.projectRoot, 'package.json'), 'utf8')),
+      );
+      aplicarParcheServicio(raiz);
       const carpeta = path.join(
         c.modRequest.platformProjectRoot,
         'app/src/main/java',
