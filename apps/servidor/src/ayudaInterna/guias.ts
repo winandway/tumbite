@@ -55,6 +55,7 @@ import { medidorBasesAyuda } from './medidorBases';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
+import { despertarRastreoAyuda } from './despertarRastreo';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
@@ -4885,6 +4886,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(copiaBaseAyuda),
         // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
         de(repartoTurnosAyuda),
+        // C-DESPERTAR-NO-APAGA: el aviso que revive la ubicación de Driver, por ciudades.
+        de(despertarRastreoAyuda),
         // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
         de(ofertaSegundosAyuda),
         // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.

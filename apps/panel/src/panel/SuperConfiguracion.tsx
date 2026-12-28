@@ -30,6 +30,7 @@ import { RecordatorioFotoVehiculo } from './RecordatorioFotoVehiculo';
 import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
+import { DespertarRastreo } from './DespertarRastreo';
 import { OfertaSegundos } from './OfertaSegundos';
 import { OfertaRadio } from './OfertaRadio';
 import { EmergenciaEnCurso } from './EmergenciaEnCurso';
@@ -249,6 +250,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <CopiaBase idioma={idioma} /> : null}
       {/* C-TURNO-REPARTO: el orden del reparto (viajes y comida), con su interruptor. */}
       {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
+      {/* C-DESPERTAR-NO-APAGA: el aviso que revive la ubicación de Driver (apagado de fábrica). */}
+      {base && puedeVer('config.ver') ? <DespertarRastreo idioma={idioma} /> : null}
       {/* C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío (de fábrica 35). */}
       {base && puedeVer('config.ver') ? <OfertaSegundos idioma={idioma} /> : null}
       {/* C-RADIO-OFERTA-PRECIO: hasta qué distancia se ofrece un viaje, junto a sus segundos. */}

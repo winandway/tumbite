@@ -101,6 +101,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['ConductorFundador.tsx', 'divoox-aguinaldo'],
   // C-TURNO-REPARTO: la tarjeta «Orden del reparto» de Configuración.
   ['RepartoTurnos.tsx', 'dispatch-order'],
+  // C-DESPERTAR-NO-APAGA: la tarjeta «Aviso que revive la ubicación de Driver» de Configuración.
+  ['DespertarRastreo.tsx', 'location-restore-alert'],
   // C-OFERTA-SEGUNDOS-PANEL
   ['OfertaSegundos.tsx', 'ride-offer-seconds'],
   // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida» de Configuración.

@@ -3,6 +3,8 @@
 ## 28 dic 2026 · C-DESPERTAR-NO-APAGA, el aviso que revive el rastreo (todos los países, Driver Android)
 
 - [ ] [para: revisor-calidad] `fase-despertar-por-version-28dic`: el aviso sale solo a la 0.1.200 o más nueva, con interruptor de tres estados (apagado, ciudades, todos), apagado de fábrica, y como mucho 30 teléfonos por vuelta. Sin empujar.
+- [ ] [para: revisor-calidad] `fase-despertar-tarjeta-28dic`: la tarjeta del interruptor en Configuración, con su «?». Sin empujar.
+- [ ] [para: desarrollador] Con la tarjeta ya servida, rehacer su captura de la ayuda interna en los dos idiomas (`despertar-rastreo-tarjeta-es` y `-en`) y subirla con `node scripts/docs/subir-ayuda-interna.mjs`; hasta entonces la guía sale sin foto.
 - [!] Encenderlo espera la prueba en teléfono real con la 0.1.200; los pasos están en el candado. Sigue apagado desde el 24 dic.
 - [ ] [para: desarrollador] Driver nueva: con la app viva detrás y el servicio muerto, `rearmarDesdeFondo` no lo levanta (la tarea sigue registrada); que el despertar llame al mismo arranque nativo del pulso.
 
