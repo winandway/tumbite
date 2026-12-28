@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)
+
+- [ ] [para: revisor-calidad] `fase-recargas-aviso-operaciones-28dic` (C-RECARGA-AVISO-OPERACIONES, Venezuela): falta la «Respuesta del dueño» (tesorero o revisor) en `docs/autorizaciones/2026-12-28-recargas-avisos-operaciones.md`, el visto del revisor y la verificación completa en la nube. No entra a main sin eso.
+
 ## Política de privacidad: la bitácora de cortes de Driver (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-politica-bitacora-28dic`, sin empujar: un párrafo en «Datos técnicos» de la política, en los dos idiomas. Falta la «Respuesta del dueño» en `docs/autorizaciones/2026-12-28-web-politica-bitacora.md` y la firma en un commit aparte (módulo web, riesgo medio).
