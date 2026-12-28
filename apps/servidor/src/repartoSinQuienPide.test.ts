@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AJUSTES_AGENTE_DE_FABRICA, candidatosAgente } from './agenteOferta';
-import { repartirOperaciones } from './operaciones';
+import { candidatosParaOperacion, repartirOperaciones } from './operaciones';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { olvidarRadioOferta } from './radioOferta';
@@ -32,13 +32,18 @@ async function escenario() {
   olvidarRadioOferta(m.DB);
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const quienPide = await m.cuenta('cliente', 'Paula Pasajera');
-  for (const ruta of ['', `/zonas/${MIAMI}`])
-    await m.llamar(
-      'PUT',
-      `/datos/admin/servicios/moto${ruta}`,
-      { estado: 'disponible' },
-      admin.token,
-    );
+  const abrir = async (servicio: string) => {
+    for (const ruta of ['', `/zonas/${MIAMI}`]) {
+      const r = await m.llamar(
+        'PUT',
+        `/datos/admin/servicios/${servicio}${ruta}`,
+        { estado: 'disponible' },
+        admin.token,
+      );
+      expect(r.estado, `${servicio}: ${JSON.stringify(r.datos)}`).toBe(200);
+    }
+  };
+  await abrir('moto');
   await m.llamar(
     'POST',
     '/datos/admin/viajes/tarifas',
@@ -127,6 +132,7 @@ async function escenario() {
   const repartir = () => repartirOperaciones({ DB: m.DB, ...m.extra } as never, m.DB);
   return {
     m,
+    abrir,
     quienPide,
     conductorA,
     tambienConduce,
@@ -147,6 +153,32 @@ describe('C-REPARTO-SIN-QUIEN-PIDE: quien pide el viaje no es candidato de su pr
     expect(await e.ofertas(id)).toEqual([otro.id]);
     expect(await e.motivos(id)).toEqual([]);
   });
+
+  it.each(['moto', 'carro', 'envios', 'carga'] as const)(
+    'en %s: quien pide no sale entre los candidatos de lo suyo; con otro cliente, sí',
+    async (servicio) => {
+      const e = await escenario();
+      await e.abrir(servicio);
+      const yo = await conductorDeMoto(e.m, alNorte(0), MIAMI, servicio);
+      const otro = await conductorDeMoto(e.m, alNorte(1), MIAMI, servicio);
+      // C-CARGA: Carga solo va a un vehículo de carga.
+      if (servicio === 'carga')
+        await e.m.DB.prepare("UPDATE vehiculos SET carroceria = 'pickup'").run();
+      const candidatos = async (clienteId: string) =>
+        (
+          await candidatosParaOperacion(undefined, e.m.DB, {
+            id: 'viaje-de-prueba',
+            servicioId: servicio,
+            zonaId: MIAMI,
+            lat: ORIGEN.lat,
+            lng: ORIGEN.lng,
+            clienteId,
+          })
+        ).candidatos.map((c) => c.conductorId);
+      expect(await candidatos(e.quienPide.id)).toEqual([yo.id, otro.id]);
+      expect(await candidatos(yo.id)).toEqual([otro.id]);
+    },
+  );
 
   it('si es la única conectada, queda escrito que no hay nadie', async () => {
     const e = await escenario();

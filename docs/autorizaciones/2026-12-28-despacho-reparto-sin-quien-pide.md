@@ -22,7 +22,7 @@ Una persona con los dos papeles pedía un viaje estando conectada como conductor
 
 ## Riesgo y consecuencias
 
-Es la consulta por la que pasan todos los viajes: un error de SQL ahí dejaría el reparto parado. Por eso se corrieron en esta máquina las pruebas del reparto, de visitantes, de viaje directo, de confianza, de envíos, de carga y de lecturas, y falta la nube completa antes de subir. En el camino normal no hay ninguna consulta nueva. Solo cuando una oferta no se crea hay una lectura más, por clave, y hasta cuatro intentos más. Lo que cambia para un conductor: puede recibir en la primera vuelta un viaje que antes le llegaba minutos después.
+Es la consulta por la que pasan todos los viajes: un error de SQL ahí dejaría el reparto parado. Por eso se corrieron en esta máquina las pruebas del reparto, de visitantes, de viaje directo, de confianza, de envíos, de carga y de lecturas, y falta la nube completa antes de subir. En el camino normal no hay ninguna consulta nueva. Solo cuando una oferta no se crea hay una comprobación por clave por cada intento fallido, y hasta cuatro intentos más. Lo que cambia para un conductor: puede recibir en la primera vuelta un viaje que antes le llegaba minutos después.
 
 ## Cómo se vuelve atrás
 
@@ -30,7 +30,7 @@ Revertir el commit y publicar por el tren (unos minutos). No hay datos que desha
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: jefe-operaciones
+Qué gana: Quien pide un viaje y también conduce ya no sale candidato de su propio viaje. Una oferta que la base no guarda ya no pierde la vuelta: se prueba hasta con cinco conductores. Un viaje no queda ofrecido a dos a la vez.
+Qué puede romper: Es el camino de todas las ofertas (viajes, envíos y carga): un error en la consulta de candidatos o en la inserción deja el reparto parado. Cuando una oferta falla hay más trabajo por vuelta (hasta cinco inserciones y cinco comprobaciones, más la lectura de flota y la copia del conductor de visita si tocan). Si los mismos cinco fallaran siempre, el sexto no la recibiría ni se llamaría a los desconectados.
+¿Puede esperar a la 1.0?: No. Es un fallo en vivo que deja viajes sin ofrecer a nadie; el arreglo no toca tablas ni dinero y se revierte con un commit.

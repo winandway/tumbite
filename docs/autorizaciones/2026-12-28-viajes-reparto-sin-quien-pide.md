@@ -22,7 +22,7 @@ Una persona con los dos papeles pedía un viaje estando conectada como conductor
 
 ## Riesgo y consecuencias
 
-Es la consulta por la que pasan todos los viajes: un error de SQL ahí dejaría el reparto parado. Por eso se corrieron en esta máquina las pruebas del reparto, de visitantes, de viaje directo, de confianza, de envíos, de carga y de lecturas, y falta la nube completa antes de subir. En el camino normal no hay ninguna consulta nueva. Solo cuando una oferta no se crea hay una lectura más, por clave, y hasta cuatro intentos más. Lo que cambia para un conductor: puede recibir en la primera vuelta un viaje que antes le llegaba minutos después.
+Es la consulta por la que pasan todos los viajes: un error de SQL ahí dejaría el reparto parado. Por eso se corrieron en esta máquina las pruebas del reparto, de visitantes, de viaje directo, de confianza, de envíos, de carga y de lecturas, y falta la nube completa antes de subir. En el camino normal no hay ninguna consulta nueva. Solo cuando una oferta no se crea hay una comprobación por clave por cada intento fallido, y hasta cuatro intentos más. Lo que cambia para un conductor: puede recibir en la primera vuelta un viaje que antes le llegaba minutos después.
 
 ## Cómo se vuelve atrás
 
@@ -30,7 +30,7 @@ Revertir el commit y publicar por el tren (unos minutos). No hay datos que desha
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: jefe-operaciones
+Qué gana: El pasajero que además es conductor recibe conductores desde la primera vuelta, también con conductor de confianza, viaje directo o visitantes. No se le avisa ni se le llama por su propio viaje.
+Qué puede romper: El sondeo del conductor libre y el turno de confianza o directo de Moto y Carro. Un programado que tuviera como preferido a quien lo pide ya no se guarda para él y pasa a los demás, que es lo correcto. Queda fuera de este cambio que la cotización todavía puede contar a quien pide como conductor cercano o con Pago Móvil.
+¿Puede esperar a la 1.0?: No. Hay pasajeros que esperan y cancelan sin que ningún conductor haya visto su viaje.
