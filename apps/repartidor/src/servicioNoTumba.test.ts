@@ -69,4 +69,23 @@ describe('C-SERVICIO-NO-TUMBA en Driver', () => {
     expect(aviso).toContain('asegurarUbicacionFondo()');
     expect(aviso).toContain('Linking.openSettings()');
   });
+
+  it('una librería que se compila desde su código trae también las que su código pide', () => {
+    const raiz = join(__dirname, '../../..');
+    const app = JSON.parse(readFileSync(join(raiz, 'apps/repartidor/package.json'), 'utf8')) as {
+      expo: { autolinking: { android: { buildFromSource: string[] } } };
+    };
+    const lista = app.expo.autolinking.android.buildFromSource;
+    // Sin esto Gradle para antes del Kotlin: «Project with path ':unimodules-app-loader' could not be found».
+    for (const libreria of lista) {
+      const gradle = readFileSync(
+        join(raiz, 'node_modules', libreria, 'android/build.gradle'),
+        'utf8',
+      );
+      for (const [, pedida] of gradle.matchAll(
+        /^\s*(?:implementation|api) project\(['"]:([\w-]+)['"]\)/gm,
+      ))
+        expect(lista, `${libreria} pide ${pedida}`).toContain(pedida);
+    }
+  });
 });
