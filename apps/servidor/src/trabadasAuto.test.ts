@@ -473,7 +473,7 @@ describe('C-TRABADAS-AUTO · topes y ajustes', () => {
     ).toMatchObject({ persona: persona.id });
     expect(
       (await m.llamar('GET', ruta + '/' + persona.id, undefined, admin.token)).datos,
-    ).toMatchObject({ esperandoDriver: true });
+    ).not.toHaveProperty('esperandoDriver');
     expect(
       (
         await m.llamar(
@@ -483,7 +483,8 @@ describe('C-TRABADAS-AUTO · topes y ajustes', () => {
           admin.token,
         )
       ).estado,
-    ).toBe(409);
+      // C-CAMILA-NADIE-SIN-RESPUESTA: un aviso automático no le quita al equipo la palabra.
+    ).toBe(200);
     const lista = await m.llamar('GET', '/datos/admin/cuentas-trabadas', undefined, admin.token);
     expect(lista.estado).toBe(200);
     const cuerpo = lista.datos as {

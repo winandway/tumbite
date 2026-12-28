@@ -693,20 +693,13 @@ camila.get('/admin/camila/hilos', async (c) => {
 
 /** C-CAMILA-FOTO-NO-ES-PAPEL: el equipo abre desde el hilo lo que la persona mandó por WhatsApp. */
 camila.get('/admin/camila/hilos/:persona/media/:mensaje', limiteIntentos(60, 60_000), async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   const p = await personaEnAlcance(c, c.req.param('persona'));
-  return abrirMedioSoporte(c.env, base(c), p.id, c.req.param('mensaje'));
+  return abrirMedioSoporte(c.env, base(c), p.id, c.req.param('mensaje'), {
+    id: yo.id,
+    permiso: 'tickets.ver',
+  });
 });
-
-async function esperandoDriver(db: D1Database, persona: string) {
-  const ultimo = await db
-    .prepare(
-      "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND coalesce(herramienta,'') NOT GLOB 'permiso_driver_v1:*' AND coalesce(herramienta,'')<>'acuse_driver' ORDER BY creado_en DESC,rowid DESC LIMIT 1",
-    )
-    .bind(persona)
-    .first<{ herramienta: string | null }>();
-  return ultimo?.herramienta === 'aviso_trabada';
-}
 
 camila.get('/admin/camila/hilos/:persona', async (c) => {
   exigir(c, 'admin');
@@ -715,7 +708,7 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
   const [mensajes, casos] = await Promise.all([
     db
       .prepare(
-        `SELECT m.id, m.canal, m.autor, m.texto, m.creado_en,
+        `SELECT m.id, m.canal, m.autor, m.texto, m.creado_en, m.salio_por,
            -- C-SOPORTE-GERENTE: si respondió un gerente de operaciones (sin cuenta), su nombre de la ficha.
            COALESCE(replace(u.nombre, 'Tumbite', 'Divoox'), (SELECT o.nombre FROM gerentes_operaciones o
              WHERE m.herramienta = 'gerencia:operaciones:' || o.id)) AS autor_nombre,
@@ -759,7 +752,6 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
         }
       : null,
     mensajes: mensajes.results.reverse(),
-    esperandoDriver: await esperandoDriver(db, p.id),
     // C-CAMILA-REPORTA-CON-CASO: el mismo número que Camila le dio a la persona.
     casos: casos.results.map((k) => ({ ...k, numero: numeroDeCaso(String(k.id)) })),
     correo: correo ? { asunto: correo.asunto, de: correo.para } : null,
@@ -779,8 +771,7 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
   const p = await personaEnAlcance(c, c.req.param('persona'));
   // C-RESPUESTA-FUERA-DE-VENTANA: sale por su canal y, si no se puede (WhatsApp de hace más de
   // 24 horas), por la plantilla de respuesta, el aviso al celular y el correo de su cuenta.
-  if (await esperandoDriver(base(c), p.id))
-    throw new ErrorDatos('Espera la respuesta del conductor al aviso de Camila.', undefined, 409);
+  // C-CAMILA-NADIE-SIN-RESPUESTA: también si lo último del hilo fue un aviso automático de Camila.
   const r = await responderComoEquipo(c.env, base(c), p, d.texto, yo.id);
   return c.json({ ok: true, enviado: r.enviado, por: r.por, motivo: r.motivo });
 });

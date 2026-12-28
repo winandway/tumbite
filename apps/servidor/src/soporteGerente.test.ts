@@ -158,6 +158,22 @@ describe('C-SOPORTE-GERENTE: la bandeja', () => {
       expect(r.headers.get('content-type')).toContain('audio/ogg');
       expect(r.headers.get('cache-control')).toContain('no-store');
       expect(Array.from(new Uint8Array(await r.arrayBuffer()))).toEqual([1, 2]);
+      // C-QUIEN-ABRIO-ARCHIVO: queda con su nombre en el registro del equipo; nunca el archivo.
+      const visto = await m.DB.prepare('SELECT usuario_id, objeto FROM accesos_sensibles').all();
+      expect(visto.results).toEqual([
+        { usuario_id: `gerente:${a.id}`, objeto: `mensaje:${persona}-m1` },
+      ]);
+      const jefe = await m.e.m.cuenta('admin', 'Soporte Total');
+      const accesos = await m.e.m.llamar(
+        'GET',
+        '/datos/admin/equipo/registro?tipo=accesos',
+        undefined,
+        jefe.token,
+      );
+      expect(accesos.datos.registro[0]).toMatchObject({
+        nombre: expect.stringMatching(/./),
+        que: 'archivo_conversacion',
+      });
       archivo.mockResolvedValueOnce({ mime: 'text/html', bytes: new Uint8Array([1]) });
       expect((await abrir(persona)).status).toBe(415);
       archivo.mockResolvedValueOnce(null);

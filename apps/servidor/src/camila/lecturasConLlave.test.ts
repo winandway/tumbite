@@ -560,13 +560,16 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     }
     expect(await cuantos(marcada.de, 't-Zafiro')).toBe(0);
     expect(await abiertos()).toBe(3);
-    // A ella no le llega nada, ni a nadie de fuera algo que la nombre. Al equipo sí: es su resumen diario de fallos,
-    // que arma el código y leen personas.
+    // A ella no le llega nada, ni a nadie de fuera algo que la nombre. Al equipo sí, y solo estos dos
+    // (C-CAMILA-AVISA-PROBLEMAS): el aviso del problema y el recordatorio del día, que arma el código y leen personas.
     const salieron = e.correos.slice(antes);
     const alEquipo = salieron.filter((c) => c.para === EQUIPO);
     expect(salieron.filter((c) => c.para !== EQUIPO)).toEqual([]);
     const nombran = alEquipo.filter((c) => /zafiro/i.test(c.texto));
-    expect(nombran.map((c) => /Fallos que reportaron los usuarios/.test(c.texto))).toEqual([true]);
+    expect(nombran.map((c) => c.texto.split('\n')[0]).sort()).toEqual([
+      'Lo que contaron los usuarios:',
+      expect.stringMatching(/^Siguen abiertos \d+ problema\(s\) que contaron los usuarios:$/),
+    ]);
     expect(e.whatsapps).toEqual([]);
     // A la otra sí se le contesta: la prueba mide algo.
     expect((await hilo(libre.de)).status).toBe(200);

@@ -4112,7 +4112,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto",
     "herramienta",
     "reportado_en",
-    "creado_en"
+    "creado_en",
+    "salio_por"
   ],
   "soporte_medios_wa": [
     "mensaje_id",
@@ -4267,7 +4268,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "entregados",
     "arreglado_en",
     "arreglado_por",
-    "nota_arreglo"
+    "nota_arreglo",
+    "avisado_en",
+    "cerrado_sin_arreglo"
   ],
   "camila_reportes_fallo": [
     "id",

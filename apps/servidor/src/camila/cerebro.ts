@@ -39,6 +39,7 @@ import {
   anteriorDeLaPersona,
   esperarRafaga,
   llegoOtro,
+  MARCA_AVISO,
   MINUTOS_JUNTOS_RETOMADO,
   pendientesJuntos,
   yaLoDije,
@@ -81,6 +82,7 @@ import {
   respuestaRegalo,
 } from './regaloCliente';
 import { correosEquipo } from '../avisosEquipo';
+import { avisarFallosNuevos } from './avisoFallos';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
 import {
@@ -517,7 +519,7 @@ function fichaDeLaPersona(
     casos_reportados: casos.map((k) => ({
       numero: k.codigo,
       ...(k.resumen ? { de_que_trata: k.resumen } : {}),
-      estado: k.arreglado ? 'arreglado' : 'en revisión',
+      estado: k.arreglado ? 'arreglado' : k.cerrado ? 'revisado y cerrado' : 'en revisión',
     })),
   };
   return [
@@ -1228,9 +1230,15 @@ export async function recibirMensaje(
     }
   }
   if (porWhatsapp && soloAudios(escrito)) {
+    // C-CAMILA-AUDIO-CON-CASO: si ya había contado un problema, queda su caso desde este primer audio, con lo
+    // que contó. La frase es la de siempre: no se le promete nada.
+    const venia = await deQueVenia(db, persona.id);
+    const de = { env, db, persona, idioma, ajustes, pregunta: venia.conto || escrito } as Contexto;
+    if (venia.problema) await abrirCaso(de, venia.conto, 'ayuda');
     // C-CAMILA-ESCUCHA: cada causa tiene su frase (no llegó, no se pudo abrir, no se oye, mucho ruido).
     const respuesta = await conCaso(
       formatoDeChat(await respuestaAudioSinEntender(db, persona.id, idioma)),
+      de,
     );
     if (!respuesta || (await yaLoDije(db, persona.id, respuesta, 60))) return callar('repetido');
     await sentenciaMensaje(db, {
@@ -1393,7 +1401,7 @@ export async function recibirMensaje(
     for (const m of historial)
       if (m.autor === 'camila')
         m.texto = await comprobarCiudades(db, env, m.texto, idioma, persona.zona_id ?? null);
-    return turnoDeReporte(
+    const vuelta = await turnoDeReporte(
       db,
       persona,
       adjunto && !r.captura_clave ? { ...r, captura_clave: adjunto.clave } : r,
@@ -1421,6 +1429,12 @@ export async function recibirMensaje(
           : null,
       },
     );
+    // C-CAMILA-AVISA-PROBLEMAS: el equipo se entera al momento. Si falla, lo intenta la vuelta de la hora.
+    if (vuelta.estado === 'cerrado')
+      await avisarFallosNuevos(env, db, { alMomento: true }).catch((e: unknown) =>
+        console.error('camila: aviso del problema', String(e)),
+      );
+    return vuelta;
   };
 
   let respuesta: string;
@@ -1706,7 +1720,8 @@ export async function recibirMensaje(
     respuesta = respuestaFrecuente('identificacion', idioma);
   } else {
     const candidata =
-      !sinCuenta && !retomar && !turno && !molesta && previa?.herramienta !== 'no_supo'
+      // C-CAMILA-NADIE-SIN-RESPUESTA: haber dicho «no entendí» antes no la deja sin buscar en las guías.
+      !sinCuenta && !retomar && !turno && !molesta
         ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
     // C-CAMILA-CIUDAD-COMPROBADA: no se manda a conectarse a quien no tiene nada que conectar en su ciudad.
@@ -1721,13 +1736,7 @@ export async function recibirMensaje(
     // C-CAMILA-PROBLEMAS: sin guía que encaje, la solución que el equipo aprobó para ESE problema,
     // solo a personas de ese país y de ese tipo de usuario (y nunca dos veces seguidas la misma).
     const solucion =
-      !guia &&
-      !chino &&
-      !sinCuenta &&
-      !retomar &&
-      !turno &&
-      !molesta &&
-      previa?.herramienta !== 'no_supo'
+      !guia && !chino && !sinCuenta && !retomar && !turno && !molesta
         ? await solucionAprendida(db, consulta, idioma, {
             pais: persona.pais,
             // Una empresa de Flex lo es aunque hoy no escriba de Flex ni por su correo.
@@ -2007,6 +2016,7 @@ export async function mensajeDeCamila(
     canal: canales[0] ?? 'app',
     autor: 'camila',
     texto,
+    herramienta: MARCA_AVISO,
   }).run();
   for (const canal of canales)
     await enviarPorCanal(env, db, persona, canal, texto, { asunto, aviso: true }).catch(

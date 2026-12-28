@@ -6335,7 +6335,9 @@ CREATE TABLE IF NOT EXISTS camila_mensajes (
   herramienta TEXT,
   -- C-CAMILA-REPORTAR: la persona reportó esta respuesta de Camila (contenido generado por IA).
   reportado_en TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió una respuesta del equipo («canal», «plantilla,correo»…).
+  salio_por TEXT
 );
 -- Solo referencias de soporte. Las verificaciones siguen su circuito privado.
 CREATE TABLE IF NOT EXISTS soporte_medios_wa (
@@ -6535,7 +6537,11 @@ CREATE TABLE IF NOT EXISTS camila_fallos (
   entregados INTEGER NOT NULL DEFAULT 0,
   arreglado_en TEXT,
   arreglado_por TEXT,
-  nota_arreglo TEXT NOT NULL DEFAULT ''
+  nota_arreglo TEXT NOT NULL DEFAULT '',
+  -- C-CAMILA-AVISA-PROBLEMAS: cuándo se le avisó al equipo (vacío: falta avisar), y si se cerró sin que
+  -- hubiera arreglo (a nadie se le dice que ya está arreglado).
+  avisado_en TEXT,
+  cerrado_sin_arreglo INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS camila_fallos_recientes ON camila_fallos(estado, ultima_vez);
 CREATE TABLE IF NOT EXISTS camila_reportes_fallo (

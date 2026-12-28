@@ -1169,9 +1169,17 @@ equipoInterno.get('/admin/equipo/registro', async (c) => {
       : tipo === 'accesos'
         ? "x.tipo AS que, x.objeto || ' · ' || x.permiso AS detalle"
         : 'x.accion AS que, x.objeto AS detalle';
+  // C-QUIEN-ABRIO-ARCHIVO: un Gerente no tiene fila en `usuarios`; su nombre sale de su propia tabla.
+  const nombre =
+    tipo === 'accesos'
+      ? `COALESCE(u.nombre, CASE
+           WHEN x.usuario_id LIKE 'gerente:%' THEN (SELECT nombre FROM agentes WHERE id = substr(x.usuario_id, 9))
+           WHEN x.usuario_id LIKE 'operaciones:%' THEN (SELECT nombre FROM gerentes_operaciones WHERE id = substr(x.usuario_id, 13))
+         END) AS nombre`
+      : 'u.nombre';
   const { results } = await db
     .prepare(
-      `SELECT x.id, ${tabla.quien} AS usuarioId, u.nombre, ${columnas}, x.creado_en AS creadoEn
+      `SELECT x.id, ${tabla.quien} AS usuarioId, ${nombre}, ${columnas}, x.creado_en AS creadoEn
          FROM ${tabla.t} x LEFT JOIN usuarios u ON u.id = ${tabla.quien}
         ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
         ORDER BY x.id DESC LIMIT ${tope + 1}`,

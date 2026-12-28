@@ -5,10 +5,6 @@
 export const MENSAJES_EN_CAMILA: [string, string][] = [
   ['Identificador inválido.', 'Invalid ID.'],
   [
-    'Espera la respuesta del conductor al aviso de Camila.',
-    'Wait for the driver to reply to Camila’s alert.',
-  ],
-  [
     'Actualiza el panel. Completa un análisis y activa el piloto antes de ampliar.',
     'Refresh the dashboard. Complete an analysis and start the pilot before expanding access.',
   ],
@@ -41,6 +37,7 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
   ],
   ['No encontramos esa conversación.', 'We couldn’t find that conversation.'],
   ['Ese caso ya estaba cerrado.', 'That case was already closed.'],
+  ['Ese fallo ya estaba cerrado.', 'That problem was already closed.'],
   ['Escribe tu mensaje.', 'Write your message.'],
   ['El código tiene 6 números.', 'The code has 6 digits.'],
   ['Escribe la respuesta.', 'Write the reply.'],

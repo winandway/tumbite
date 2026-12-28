@@ -8091,6 +8091,11 @@ ul.camila-auditor-tres {
 .camila-texto {
   white-space: pre-wrap;
 }
+/* C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió la respuesta del equipo. */
+.camila-salio {
+  font-size: 12px;
+  color: #666b73;
+}
 /* C-CAMILA-CORREO-HILO: los mensajes que entraron o salieron por correo llevan su marca. */
 .camila-marca-correo {
   display: inline-block;

@@ -1,3 +1,4 @@
+import { alcanceEsTotal } from '@tumbite/compartido';
 import { DIAS_AUTORIZACION_TARJETA } from '../cobroRetenido';
 import { Hono } from 'hono';
 import type { Env } from '../env';
@@ -198,6 +199,7 @@ export async function pendientesDelMenu(
 ): Promise<PendienteMenu[]> {
   // C-VERIFICACIONES-VEHICULOS: un pendiente por PERSONA con algo por decidir (su identidad, un vehículo
   // en revisión o un papel), tenga o no su verificación de identidad empezada. Baja al decidirlo.
+  const total = !acceso || alcanceEsTotal(acceso.alcance);
   const conductor = alcanceObjetoSql(acceso, 'repartidor', 'p.id');
   const conductorD = alcanceObjetoSql(acceso, 'repartidor', 'u.id');
   const cambioFotoAlcance = alcanceObjetoSql(acceso, 'repartidor', 'p.usuario_id');
@@ -216,6 +218,19 @@ export async function pendientesDelMenu(
         (SELECT COUNT(*) FROM tickets t WHERE ${SQL_TICKET_ABIERTO}${ticket.sql}) AS tickets,
         (SELECT COUNT(*) FROM camila_casos cc JOIN camila_personas cp ON cp.id = cc.persona_id
            WHERE cc.estado = 'abierto' AND (cp.usuario_id IS NULL OR ${REAL('cp.usuario_id')})) AS camila,
+        -- C-CAMILA-AVISA-PROBLEMAS: los problemas que Camila anotó y nadie ha cerrado (en rojo, los de
+        -- más de un día). Son de toda la empresa: solo los cuenta quien los puede abrir.
+        ${
+          total
+            ? `(SELECT COUNT(*) FROM camila_fallos WHERE estado = 'nuevo' AND reportes > 0)`
+            : '0'
+        } AS problemas,
+        ${
+          total
+            ? `(SELECT COUNT(*) FROM camila_fallos WHERE estado = 'nuevo' AND reportes > 0
+           AND primera_vez <= datetime('now', '-1 day'))`
+            : '0'
+        } AS problemas_viejos,
         (SELECT COUNT(*) FROM reportes_contenido rc WHERE rc.estado = 'abierto') AS moderacion,
         (SELECT COUNT(*) FROM aprobaciones_dinero a WHERE a.estado = 'pendiente') AS aprobaciones,
         (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}) AS verificaciones,
@@ -276,7 +291,12 @@ export async function pendientesDelMenu(
   const n = (k: string) => Number(cuentas.get(k) ?? 0);
   const lista: PendienteMenu[] = [
     { clave: 'tickets', cantidad: n('tickets'), tono: 'trabajo' },
-    { clave: 'camila', cantidad: n('camila'), tono: 'trabajo' },
+    {
+      clave: 'camila',
+      cantidad: n('camila') + n('problemas'),
+      tono: n('problemas_viejos') > 0 ? 'urgente' : 'trabajo',
+      urgentes: n('problemas_viejos'),
+    },
     { clave: 'moderation', cantidad: n('moderacion'), tono: 'trabajo' },
     { clave: 'approvals', cantidad: n('aprobaciones'), tono: 'trabajo' },
     {

@@ -698,6 +698,37 @@ describe('C-CAMILA-CONTESTA-TODO: por WhatsApp, con el tope del día alcanzado C
     expect((await casos(s)).results.map((c) => c.estado)).toEqual(['abierto']);
   });
 
+  it('C-CAMILA-AUDIO-CON-CASO: contó un problema y su audio no se entendió: un caso, una sola frase', async () => {
+    const s = await escenario();
+    const { salidas } = conLlamadas();
+    const audio = (id: string) => ({
+      id: `wamid.${id}`,
+      type: 'audio',
+      audio: { id: `m-${id}`, mime_type: 'audio/ogg' },
+    });
+    // Lo contó hace un rato y Camila ya le había contestado.
+    await s.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) SELECT 'm-problema', id, 'whatsapp', 'persona', 'no me aparece mi vehículo en la aplicación', datetime('now', '-20 minutes') FROM camila_personas WHERE usuario_id = ?",
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.entra([audio('b1')]);
+    expect(salidas.map((x) => x.texto)).toEqual([expect.stringMatching(/no lo pude abrir/)]);
+    const abiertos = () =>
+      s.m.DB.prepare('SELECT motivo, estado, resumen FROM camila_casos').all<{
+        motivo: string;
+        estado: string;
+        resumen: string;
+      }>();
+    expect((await abiertos()).results).toMatchObject([
+      { motivo: 'ayuda', estado: 'abierto', resumen: expect.stringContaining('no me aparece') },
+    ]);
+    // Insiste: ni otra frase ni otro caso.
+    await s.entra([audio('b2')]);
+    expect(salidas).toHaveLength(1);
+    expect((await abiertos()).results).toHaveLength(1);
+  });
+
   it('C-CAMILA-CIERRA-SOLA: el caso que se abrió porque no podía se cierra cuando contesta; el de dinero no', async () => {
     const s = await escenario();
     conLlamadas();

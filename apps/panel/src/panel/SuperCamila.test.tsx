@@ -214,6 +214,45 @@ describe('C-CAMILA-BUZON: el buzón de Camila', () => {
     expect(llamadas.some((l) => l.url.endsWith('/casos/caso-1/cerrar'))).toBe(true);
   });
 
+  it('C-CAMILA-NADIE-SIN-RESPUESTA: el hilo y el aviso dicen por dónde salió, y advierten si fue solo por correo', async () => {
+    const equipo = { ...HILO.mensajes[0]!, autor: 'equipo', canal: 'whatsapp' };
+    HILO.mensajes.push(
+      { ...equipo, id: 's1', salio_por: 'plantilla,correo' } as (typeof HILO.mensajes)[number],
+      { ...equipo, id: 's2', salio_por: 'correo' } as (typeof HILO.mensajes)[number],
+      { ...equipo, id: 's3', salio_por: 'no_salio' } as (typeof HILO.mensajes)[number],
+      { ...equipo, id: 's4', salio_por: 'canal' } as (typeof HILO.mensajes)[number],
+    );
+    try {
+      servidor({
+        'POST /datos/admin/camila/hilos/per-1/responder': {
+          ok: true,
+          enviado: true,
+          por: ['correo'],
+        },
+      });
+      render(<SuperCamila idioma="es" />);
+      await userEvent.click(await screen.findByText('Quiere saber por qué no le llegan carreras.'));
+      const hilo = await screen.findByTestId('camila-hilo');
+      const soloCorreo =
+        'Salió por correo electrónico. No le llegó por WhatsApp ni al celular: solo la verá si abre su correo.';
+      expect(
+        within(hilo)
+          .getAllByTestId('camila-salio')
+          .map((x) => x.textContent),
+      ).toEqual([
+        'Salió por WhatsApp, como aviso de Divoox y correo electrónico.',
+        soloCorreo,
+        'No salió por ningún lado. Solo la verá si vuelve a abrir el chat.',
+        'Salió por WhatsApp.',
+      ]);
+      await userEvent.type(within(hilo).getByLabelText('Responder en el mismo hilo'), 'Hola');
+      await userEvent.click(within(hilo).getByRole('button', { name: 'Enviar respuesta' }));
+      await screen.findByText(`Respuesta enviada. ${soloCorreo}`);
+    } finally {
+      HILO.mensajes.splice(-4);
+    }
+  });
+
   it('C-CAMILA-FOTO-NO-ES-PAPEL: el equipo abre desde el hilo la foto que la persona mandó por WhatsApp', async () => {
     const con = {
       ...HILO.mensajes[0]!,
