@@ -5,9 +5,10 @@ import { RUTAS_PRIVADAS, raizDeApp } from '../app';
 import { usarTransporteCorreo } from '../correo';
 import { seMide } from '../medicionMeta';
 import { usarTransporteAvisos } from '../notificaciones';
-import { WEB_DE_CARGAS, conSitio, sinCamionesEnSuApp, traeCamiones } from './dondeContestar';
+import { WEB_DE_CARGAS, conSitio, sinCamionesEnSuApp } from './dondeContestar';
 import { avisarA } from './avisos';
-import { type Escena, contratar, escena } from '../pruebas/camiones';
+import { diaLegible } from '@tumbite/compartido';
+import { CARGA, type Escena, contratar, escena } from '../pruebas/camiones';
 
 /**
  * C-CAMIONES-AVISO-DICE-DONDE (27 dic 2026) — Venezuela. Un aviso de Camiones a una Driver que no trae
@@ -18,12 +19,12 @@ afterEach(() => {
   usarTransporteCorreo(null);
 });
 
-const telefono = (s: Escena, id: string, version: string | null, plataforma = 'android') =>
+const telefono = (s: Escena, id: string, version: string | null, capacidades = 'ofertas-bucle') =>
   s.m.DB.prepare(
-    `INSERT OR REPLACE INTO dispositivos (token, usuario_id, plataforma, app, version, idioma)
-     VALUES (?, ?, ?, 'repartidor', ?, 'es')`,
+    `INSERT OR REPLACE INTO dispositivos (token, usuario_id, plataforma, app, version, idioma, capacidades)
+     VALUES (?, ?, 'android', 'repartidor', ?, 'es', ?)`,
   )
-    .bind(`ExponentPushToken[${id}-${version}]`, id, plataforma, version)
+    .bind(`ExponentPushToken[${id}-${version}]`, id, version, capacidades)
     .run();
 
 function celular() {
@@ -37,29 +38,55 @@ function celular() {
 }
 
 describe('C-CAMIONES-AVISO-DICE-DONDE · qué Driver trae Camiones', () => {
-  it('desde la 0.1.201 de Android; antes, sin saber y en iPhone, no', () => {
-    expect(traeCamiones('android', '0.1.201')).toBe(true);
-    expect(traeCamiones('android', '0.2.0')).toBe(true);
-    for (const v of ['0.1.200', '0.1.115', '', null, 'x'])
-      expect(traeCamiones('android', v)).toBe(false);
-    expect(traeCamiones('ios', '0.1.300')).toBe(false);
-    expect(traeCamiones(null, '0.1.300')).toBe(false);
+  it('la que lo declara al registrar el teléfono; el número de versión no dice nada', async () => {
+    const s = await escena();
+    const ana = await s.camionero('Ana Fletes');
+    // Como lo manda Driver: el mismo teléfono cambia de copia y vuelve a registrarse.
+    const abrir = (version: string, camiones: boolean) =>
+      s.m.llamar(
+        'POST',
+        '/datos/cuentas/dispositivo',
+        {
+          token: 'ExponentPushToken[deAna]',
+          plataforma: 'android',
+          capacidades: ['ofertas-bucle', ...(camiones ? ['camiones'] : [])],
+        },
+        ana.rep.token,
+        { 'x-tumbite-app': `repartidor/${version} android` },
+      );
+    const sinApp = async () => (await sinCamionesEnSuApp(s.m.DB, [ana.id])).has(ana.id);
+    expect(await sinApp()).toBe(true);
+    for (const [version, camiones] of [
+      ['0.1.200', false],
+      ['0.1.227', false],
+      ['0.1.300', true],
+      ['0.1.301', false],
+    ] as const) {
+      expect((await abrir(version, camiones)).estado).toBe(200);
+      expect(await sinApp(), version).toBe(!camiones);
+    }
   });
 });
 
 describe('C-CAMIONES-AVISO-DICE-DONDE · lo que le llega al camionero', () => {
-  it('carga nueva: la 0.1.200 y quien no se sabe leen la web; la que la trae, el texto de siempre', async () => {
+  it('carga nueva: la 0.1.200 lee lo mismo de siempre, una más nueva sin Camiones también; la que lo trae, su app', async () => {
     const s = await escena();
     await s.encender();
     const vieja = await s.camionero('Ana Fletes');
     const nueva = await s.camionero('Beto Fletes');
     const nadie = await s.camionero('Caro Fletes');
+    const tienda = await s.camionero('Dina Fletes');
     await telefono(s, vieja.id, '0.1.200');
-    await telefono(s, nueva.id, '0.1.201');
+    await telefono(s, nueva.id, '0.1.230', 'ofertas-bucle,camiones');
+    await telefono(s, tienda.id, '0.1.230');
     const llegaron = celular();
     await s.publicar();
     const a = (id: string) => llegaron.find((m) => m.to.includes(id))?.body ?? '';
-    expect(a(vieja.id)).toContain(`Entra a ${WEB_DE_CARGAS} y pon tu precio.`);
+    // Letra por letra lo que se manda desde el 27 dic a la 0.1.200.
+    expect(a(vieja.id)).toBe(
+      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${diaLegible(CARGA.dia, 'es')}. Entra a divoox.com/cargas y pon tu precio.`,
+    );
+    expect(a(tienda.id)).toBe(a(vieja.id));
     expect(a(nueva.id)).not.toBe('');
     expect(a(nueva.id)).not.toContain('divoox.com');
     const campana = await s.m.DB.prepare(
@@ -86,7 +113,7 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · lo que le llega al camionero', () => {
     expect(llegaron).toHaveLength(tipos.length);
     for (const m of llegaron) expect(m.body).toContain(WEB_DE_CARGAS);
     // Con la versión que sí la trae, ninguno.
-    await telefono(s, ana.id, '0.1.205');
+    await telefono(s, ana.id, '0.1.205', 'ofertas-bucle,camiones');
     await s.m.DB.prepare("UPDATE dispositivos SET activo = 0 WHERE version = '0.1.200'").run();
     llegaron.length = 0;
     await avisarA(env, s.m.DB, { id: ana.id, app: 'repartidor' }, t, t, {
@@ -155,7 +182,7 @@ describe('C-CAMIONES-AVISO-DICE-DONDE · lo que le llega al camionero', () => {
     const s = await escena();
     const ana = await s.camionero('Ana Fletes');
     await telefono(s, ana.id, '0.1.200');
-    await telefono(s, ana.id, '0.1.202');
+    await telefono(s, ana.id, '0.1.202', 'camiones');
     await s.m.DB.prepare(
       "UPDATE dispositivos SET visto_en = datetime('now', '-2 days') WHERE version = '0.1.200'",
     ).run();

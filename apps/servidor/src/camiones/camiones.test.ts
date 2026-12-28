@@ -486,17 +486,18 @@ describe('C-CAMIONES-CLASIFICADOS (c): avisarle a un camión que no está conect
   });
 
   it.each([
-    ['0.1.200', 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
-    ['0.1.201', 'Abre la app y ponle tu precio.', 'divoox.com'],
+    ['0.1.200', null, 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
+    ['0.1.230', 'ofertas-bucle', 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
+    ['0.1.230', 'ofertas-bucle,camiones', 'Abre la app y ponle tu precio.', 'divoox.com'],
   ])(
-    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el mensaje de texto dice dónde contestar',
-    async (version, dice, noDice) => {
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s (%s) el mensaje de texto dice dónde contestar',
+    async (version, capacidades, dice, noDice) => {
       const { s, beto, enviados } = await conDesconectado();
       await s.m.DB.prepare(
-        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
-         VALUES ('ExponentPushToken[beto]', ?, 'android', 'repartidor', ?)`,
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version, capacidades)
+         VALUES ('ExponentPushToken[beto]', ?, 'android', 'repartidor', ?, ?)`,
       )
-        .bind(beto.id, version)
+        .bind(beto.id, version, capacidades)
         .run();
       await s.publicar({ camionId: beto.camion });
       const textos = await enviados();
