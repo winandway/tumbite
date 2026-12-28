@@ -121,10 +121,16 @@ export type AvisoAceptar = {
  */
 export function avisoTrasLectura(
   aviso: AvisoAceptar | null,
-  lectura: { de: Trabajo; suyos: readonly string[]; ahora: number },
+  lectura: {
+    de: Trabajo;
+    suyos: readonly string[];
+    ahora: number;
+    /** El viaje que dejó de ser suyo: su pantalla lo dice todo, pero solo de ESE viaje. */
+    perdidoId?: string | undefined;
+  },
 ): AvisoAceptar | null {
   if (!aviso || aviso.de !== lectura.de) return aviso;
-  if (lectura.suyos.includes(aviso.id)) return null;
+  if (lectura.suyos.includes(aviso.id) || lectura.perdidoId === aviso.id) return null;
   // El «Aceptar» puede seguir procesándose en el servidor: decir que no antes de tiempo sería mentira.
   if (
     (aviso.tipo === 'duda' || aviso.tipo === 'confirmado') &&

@@ -71,6 +71,7 @@ vi.mock('expo-notifications', () => ({
 }));
 
 import { useAlarmaOferta } from '../sonidoOferta';
+import { avisoTrasLectura, type AvisoAceptar } from './aceptarOferta';
 import {
   ViajePerdidoConOfertas,
   perdidoLeido,
@@ -157,6 +158,18 @@ describe('C-OFERTA-SOBRE-PERDIDA', () => {
     expect(perdidoALaVista({ ...base, viajeId: 'b' })).toBe(false);
     expect(perdidoALaVista({ ...base, conOtroTrabajo: true })).toBe(false);
     expect(perdidoALaVista({ ...base, sinLeer: false })).toBe(false);
+  });
+
+  it('la cancelación de otro viaje no borra la duda del Aceptar; la del mismo, sí', () => {
+    const duda: AvisoAceptar = { tipo: 'duda', de: 'viaje', id: 'v2', en: 1_000 };
+    const lectura = { de: 'viaje' as const, suyos: [], ahora: 2_000 };
+    expect(avisoTrasLectura(duda, { ...lectura, perdidoId: 'a1' })).toBe(duda);
+    expect(avisoTrasLectura(duda, { ...lectura, perdidoId: 'v2' })).toBeNull();
+    expect(avisoTrasLectura(duda, lectura)).toBe(duda);
+    const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+    expect(inicio).toMatch(
+      /setAvisoAceptar\(\(a\) =>\s*avisoTrasLectura\(a, \{\s*de: 'viaje',[^}]*perdidoId: v\.perdido\?\.id,\s*\}\),\s*\);/,
+    );
   });
 
   it('Inicio le pasa las hojas de oferta y no borra lo no leído por ningún camino', () => {

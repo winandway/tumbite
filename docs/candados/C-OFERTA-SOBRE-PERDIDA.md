@@ -6,6 +6,7 @@
   - `ViajePerdidoConOfertas` pinta la pantalla y, encima, las hojas de oferta. Al rechazar o vencer, la pantalla sigue ahí.
   - Si acepta la nueva sin haber leído, la pantalla no tapa ese viaje (su «No vayas» parecería del nuevo) y vuelve al terminarlo. Antes, la lectura del viaje nuevo la borraba (`viajePerdidoLogica.ts`).
   - Solo «Entendido» la da por leída. Lo guardado vive en memoria: si la app se cierra, depende de que el servidor todavía lo mande.
+- **La duda del Aceptar (leído en el código):** tras una cancelación reciente, cada lectura borraba el «no sabemos si quedó contigo» de la oferta nueva. Ahora solo lo quita la cancelación de ese mismo viaje.
 - **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/viajes/ofertaSobrePerdida.test.ts`. Visto en ROJO quitando cinco piezas, una por una. En el emulador: cancelar como pasajero, no tocar «Entendido» y mandar otra oferta: debe verse y sonar; al vencer, sigue la pantalla.
 - **SIN MEDIR** en emulador ni teléfono con este arreglo.
 - **Qué NO tocar:** ninguna pantalla que salga con el conductor libre se devuelve sin `hojasVisibles`; no volver a borrar el viaje perdido sin leer.

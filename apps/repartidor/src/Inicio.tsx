@@ -1658,15 +1658,13 @@ export function Inicio() {
             // ya estaba se queda hasta «Entendido».
             setViajePerdido((antes) => perdidoTrasLectura(antes, v, perdidoLeido));
             if (v.operacion && v.operacion.id === avisoAceptarRef.current?.id) irAlInicio();
-            // Con la pantalla roja de «ya no es tuya», el aviso sobra: ella lo dice todo.
             setAvisoAceptar((a) =>
-              v.perdido && a?.de === 'viaje'
-                ? null
-                : avisoTrasLectura(a, {
-                    de: 'viaje',
-                    suyos: v.operacion ? [v.operacion.id] : [],
-                    ahora: Date.now(),
-                  }),
+              avisoTrasLectura(a, {
+                de: 'viaje',
+                suyos: v.operacion ? [v.operacion.id] : [],
+                ahora: Date.now(),
+                perdidoId: v.perdido?.id,
+              }),
             );
           },
           alOfertasViaje: (o) => {
