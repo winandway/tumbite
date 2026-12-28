@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-28T03:48:00Z",
+  "actualizado": "2026-12-28T05:15:00Z",
   "version": "3e6bf90",
   "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
-  "proximo": "Medir si a más conductores les llegan ofertas, publicar la segunda parte del arreglo del reparto y terminar el estudio de por qué se pierde la ubicación. Lo demás está en pausa.",
+  "proximo": "Medir si a más conductores les llegan ofertas con las dos partes del arreglo del reparto, y terminar el estudio de por qué se pierde la ubicación. Lo demás está en pausa.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-28",
+      "titulo": "En vivo, midiéndose: la oferta que vence pasa enseguida al siguiente conductor",
+      "texto": "Todos los países, en viajes, envíos y carga. Antes podía esperar hasta la vuelta del minuto siguiente. Desde las 12:07 a. m. de Michigan pasa al vencer, un viaje que falla no frena a los demás y queda escrito por qué nadie recibió la oferta. Pasó todas las pruebas; falta medir cuánto mejora."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo, midiéndose: el viaje ya no se le ofrece a quien lo pide",
