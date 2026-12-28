@@ -181,50 +181,6 @@ describe('C-DESPACHO-POR-RONDAS · el reparto llega al que tiene la app en el fo
   });
 });
 
-/** Hace `seg` segundos que el conductor dio su última señal de vida (el latido del servicio nativo). */
-const vivoHace = (m: Awaited<ReturnType<typeof escenario>>['m'], id: string, seg: number) =>
-  m.DB.prepare("UPDATE repartidores SET senal_en = datetime('now', ?) WHERE usuario_id = ?")
-    .bind(`-${seg} seconds`, id)
-    .run();
-
-describe('C-SENAL-DE-VIDA · vivo y quieto cuenta como ubicado hasta 5 minutos', () => {
-  it('con su posición de 4 minutos y señal de vida reciente va primero, aunque otro con la app en el fondo esté más cerca', async () => {
-    const { m, conductorA, pedir, ofertas, repartir } = await escenario('carro');
-    const enElFondo = await conductorA(0.5);
-    await ubicadoHace(m, enElFondo.id, 4 * 60);
-    const vivoYQuieto = await conductorA(2.5);
-    await ubicadoHace(m, vivoYQuieto.id, 4 * 60);
-    await vivoHace(m, vivoYQuieto.id, 30);
-    const id = await pedir(CORTO);
-    await repartir();
-    expect((await ofertas(id)).map((o) => o.conductor_id)[0]).toBe(vivoYQuieto.id);
-  });
-
-  it('pasados los 5 minutos de su posición entra detrás, como quien tiene la app en el fondo, por cercanía', async () => {
-    const { m, conductorA, pedir, ofertas, repartir } = await escenario('carro');
-    const enElFondo = await conductorA(0.5);
-    await ubicadoHace(m, enElFondo.id, 6 * 60);
-    const vivoPeroViejo = await conductorA(2.5);
-    await ubicadoHace(m, vivoPeroViejo.id, 6 * 60);
-    await vivoHace(m, vivoPeroViejo.id, 30);
-    const id = await pedir(CORTO);
-    await repartir();
-    expect((await ofertas(id)).map((o) => o.conductor_id)[0]).toBe(enElFondo.id);
-  });
-
-  it('una señal de vida vieja no cuenta: con posición de 4 minutos y señal de hace 4, va detrás', async () => {
-    const { m, conductorA, pedir, ofertas, repartir } = await escenario('carro');
-    const enElFondo = await conductorA(0.5);
-    await ubicadoHace(m, enElFondo.id, 4 * 60);
-    const calladoHaceRato = await conductorA(2.5);
-    await ubicadoHace(m, calladoHaceRato.id, 4 * 60);
-    await vivoHace(m, calladoHaceRato.id, 4 * 60);
-    const id = await pedir(CORTO);
-    await repartir();
-    expect((await ofertas(id)).map((o) => o.conductor_id)[0]).toBe(enElFondo.id);
-  });
-});
-
 describe('C-DESPACHO-POR-RONDAS · el radio se amplía por rondas hasta el techo', () => {
   it('la regla: tope del viaje al empezar; pasados 2 minutos crece por minuto; nunca pasa del techo', () => {
     const v = { servicio: 'carro', pais: 'VE', kmViaje: 1.5 };

@@ -135,7 +135,6 @@ import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra'
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
-import { anotarSenalDeVida } from '../senalDeVida';
 import {
   CLAVE_REPARTO_TURNOS,
   type EnEspera,
@@ -344,8 +343,6 @@ const puntoConPrecision = punto.extend({
   enviadaEn: z.number().int().min(0).optional(),
   /** Revisión 2: edad de la lectura medida con un solo reloj del celular (puede venir negativa). */
   edadMs: z.number().int().optional(),
-  /** C-SENAL-DE-VIDA: «sigo vivo, sin lectura nueva». La posición que trae es la última, con su edad. */
-  latido: z.boolean().optional(),
 });
 
 /**
@@ -2589,18 +2586,12 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS) {
-    // C-SENAL-DE-VIDA: si es un latido, queda la señal de vida (y solo ella): la hora de la posición
-    // no se toca. Sin la marca, como siempre: no cuenta para nada.
-    if (d.latido) await anotarSenalDeVida(db, u.id, ficha);
-    return { ok: true, lecturaVieja: true };
-  }
+  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
     // Repetición del mismo punto: confirmar sin renovar la señal.
-    if (d.latido) await anotarSenalDeVida(db, u.id, ficha);
     return ficha.lat === d.lat && ficha.lng === d.lng
       ? { ok: true }
       : { ok: true, lecturaVieja: true };
