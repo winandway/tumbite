@@ -1279,6 +1279,92 @@ CREATE TABLE IF NOT EXISTS ubicaciones_recientes (
 );
 CREATE INDEX IF NOT EXISTS ubicaciones_recientes_idx ON ubicaciones_recientes(usuario_id, id);
 
+-- C-BITACORA-CORTES (28 dic 2026; todos los países, Driver Android): la HISTORIA de los cortes de
+-- ubicación con su causa. Una fila por cada hueco de tres minutos o más entre dos envíos recibidos:
+-- cuánto duró, quién lo revivió, qué pasó en el tramo (lecturas que llegaron, envíos fallidos por
+-- clase), cómo estaba el teléfono al volver y antes, por qué murió el proceso, y con qué teléfono y qué
+-- motor de rastreo. Sin ubicación ni datos de la persona. El id lo pone el teléfono: repetir el envío
+-- no escribe. Presupuesto: una escritura por corte, con tope por conductor y día.
+CREATE TABLE IF NOT EXISTS ubicacion_cortes (
+  -- Sin llave foránea a propósito: borrar una cuenta no tiene que pasar por aquí (ni fallar por aquí).
+  usuario_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  sesion_id TEXT,
+  inicio_en TEXT NOT NULL,
+  fin_en TEXT NOT NULL,
+  duracion_s INTEGER NOT NULL,
+  origen TEXT NOT NULL,
+  causa TEXT,
+  motor TEXT NOT NULL,
+  con_viaje INTEGER NOT NULL DEFAULT 0,
+  lecturas INTEGER NOT NULL DEFAULT 0,
+  envios_buenos INTEGER NOT NULL DEFAULT 0,
+  f_sin_red INTEGER NOT NULL DEFAULT 0,
+  f_tiempo INTEGER NOT NULL DEFAULT 0,
+  f_5xx INTEGER NOT NULL DEFAULT 0,
+  f_429 INTEGER NOT NULL DEFAULT 0,
+  f_4xx INTEGER NOT NULL DEFAULT 0,
+  ultima_lectura_en TEXT,
+  v_pantalla INTEGER,
+  v_reposo INTEGER,
+  v_reposo_ligero INTEGER,
+  v_cargando INTEGER,
+  v_red TEXT,
+  v_bateria INTEGER,
+  v_ahorro INTEGER,
+  v_exenta INTEGER,
+  v_permiso_fondo INTEGER,
+  v_grupo_uso INTEGER,
+  -- Batería «Restringida», si había un servicio corriendo y si Android lo tenía DE VERDAD en primer
+  -- plano al volver (v_) y en el último envío bueno antes del corte (a_).
+  v_restringida INTEGER,
+  v_servicio INTEGER,
+  v_primer_plano INTEGER,
+  a_primer_plano INTEGER,
+  antes TEXT,
+  muerte_razon TEXT,
+  muerte_importancia INTEGER,
+  muerte_en TEXT,
+  muerte_detalle TEXT,
+  muerte_senal INTEGER,
+  marca TEXT,
+  modelo TEXT,
+  android TEXT,
+  version TEXT,
+  recibido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, id)
+);
+CREATE INDEX IF NOT EXISTS ubicacion_cortes_recibido ON ubicacion_cortes(usuario_id, recibido_en);
+
+-- C-BITACORA-CORTES: una fila por CONEXIÓN de un conductor (de conectarse a desconectarse), con sus
+-- horas y sus totales. Con ella se calculan los cortes por cada cien horas de conexión. Una escritura
+-- por conexión, al cerrarse.
+CREATE TABLE IF NOT EXISTS conexion_sesiones (
+  -- Sin llave foránea a propósito: borrar una cuenta no tiene que pasar por aquí (ni fallar por aquí).
+  usuario_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  conectado_en TEXT NOT NULL,
+  desconectado_en TEXT,
+  ultima_actividad_en TEXT,
+  cierre TEXT NOT NULL,
+  motor TEXT NOT NULL,
+  lecturas INTEGER NOT NULL DEFAULT 0,
+  envios_buenos INTEGER NOT NULL DEFAULT 0,
+  f_sin_red INTEGER NOT NULL DEFAULT 0,
+  f_tiempo INTEGER NOT NULL DEFAULT 0,
+  f_5xx INTEGER NOT NULL DEFAULT 0,
+  f_429 INTEGER NOT NULL DEFAULT 0,
+  f_4xx INTEGER NOT NULL DEFAULT 0,
+  cortes INTEGER NOT NULL DEFAULT 0,
+  marca TEXT,
+  modelo TEXT,
+  android TEXT,
+  version TEXT,
+  recibido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, id)
+);
+CREATE INDEX IF NOT EXISTS conexion_sesiones_recibido ON conexion_sesiones(usuario_id, recibido_en);
+
 -- «No puedo confirmar mi ubicación»: el repartidor lo pide con motivo y soporte lo autoriza
 -- (queda quién y cuándo). Solo entonces se puede entregar sin la comprobación del GPS.
 CREATE TABLE IF NOT EXISTS excepciones_ubicacion (

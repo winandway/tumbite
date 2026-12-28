@@ -1,0 +1,30 @@
+## C-BITACORA-CORTES · La bitácora de cortes de ubicación con causa (28 dic 2026, Gerencia por orden de Richard) — todos los países · Driver Android y servidor
+
+- **Para qué:** ver A DISTANCIA, en teléfonos que no tendremos en la mano, por qué se corta el rastreo de Driver. Sirve primero para el motor de siempre; el motor nativo (C-RASTREO-NATIVO) mandará lo suyo con el mismo formato y será la comparación.
+- **Qué guarda, una fila por corte de tres minutos o más:**
+  - inicio, fin, duración, origen (tarea, pantalla, arranque) y causa (lista cerrada `CAUSAS_BITACORA`);
+  - lo que pasó en el tramo: lecturas que recibió la tarea, envíos buenos y envíos fallidos por clase (sin red, tiempo agotado a los 9 segundos, 5xx, 429, 4xx descartado), y la hora de la última lectura ANTES de volver. Eso separa «no llegaban lecturas» de «llegaban y no salían»;
+  - el teléfono al volver y, si se leyó, en el último envío bueno antes del corte: pantalla, reposo profundo y ligero, cargando, wifi o datos, batería, ahorro de energía, exención de batería, batería «Restringida», permiso de fondo, grupo de uso, y si el servicio estaba DE VERDAD en primer plano (se le pregunta a Android);
+  - por qué murió el proceso la última vez según Android 11 o más (razón, importancia, hora);
+  - con viaje o libre; marca, modelo, Android, versión y motor (viejo o nuevo).
+- **Y una fila por conexión** (de conectarse a desconectarse), con sus horas y sus totales: con ella se calculan los cortes por cada cien horas.
+- **Sin ubicación y sin datos de la persona:** solo su id. Las tablas no tienen dónde guardar una coordenada.
+- **Dónde vive:**
+  - la cuenta, sin disco ni red: `packages/compartido/src/bitacoraCortes.ts`;
+  - Driver: `apps/repartidor/src/bitacoraCortes.ts` (disco y envío) y los enganches en `ubicacionFondo.ts`;
+  - lo que se lee de Android: `packages/rastreo-nativo/android/.../Telefono.kt`, por tres funciones del módulo que solo leen (`telefono`, `aparato`, `ultimaMuerte`) y que sirven con el motor apagado;
+  - servidor: `apps/servidor/src/bitacoraCortes.ts`, ruta `POST /datos/repartidor/bitacora-cortes`, tablas `ubicacion_cortes` y `conexion_sesiones` en `schema.sql`.
+- **La cuenta vive en el disco.** Con la app detrás, Android destruye el motor de JavaScript a los pocos segundos de cada lote. Para cuidar la batería no se escribe en cada lectura si todo va bien: se guarda enseguida un fallo, un corte o una sesión; cada lote de lecturas cuando ya pasaron dos minutos y medio sin un envío bueno; y, si no hay novedad, como mucho cada 90 segundos. Por eso la cuenta de lecturas de los primeros dos minutos y medio de un corte es un piso, y después es exacta.
+- **Presupuesto de escrituras del servidor:** una fila por corte y una por conexión. La ruta es idempotente (el id lo pone el teléfono). Como mucho 10 cortes y 5 conexiones por envío, y 150 cortes y 40 conexiones por conductor y día; lo que pase del tope se da por recibido y no se guarda. El informe de siempre (`/cuentas/dispositivo/estado`) sigue saliendo igual: la bitácora suma un envío por corte.
+- **Ninguna marca propia de «estoy en primer plano».** Medido en el motor de siempre: Android le quita el primer plano al servicio con la batería «Restringida» y una marca propia sigue diciendo que sí. El servicio nativo pide el primer plano en cada arranque y, para informar, le pregunta a Android (`Telefono.enPrimerPlano`). Causa nueva: `primer_plano_quitado`.
+- **Las tablas llegan con la publicación** (`schema.sql` corre en cada una, con «IF NOT EXISTS»). No llevan llave foránea a `usuarios`: borrar una cuenta las limpia a mano (`borrarCuenta.ts`) y no puede fallar por ellas.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/bitacoraCortes.test.ts apps/repartidor/src/servicioRevive.test.ts apps/servidor/src/bitacoraCortes.test.ts packages/compartido/src/rastreoNativoManifiesto.test.ts` y `bash scripts/rastreo-nativo/casos-kotlin.sh --todo`.
+- **Vistas en rojo el 28 dic 2026, una por una:** el fallo sin red no se anota; el fallo no llega al disco enseguida; desconectarse no cierra la sesión; la bitácora no viaja; lo enviado no sale de lo pendiente; el tramo cuenta la lectura que lo cierra; se escribe el disco en cada lectura; repetir el envío vuelve a escribir; sin tope del día; el tope cuenta a todos; cualquier cuenta escribe; sin tope por envío; lista de causas vieja; una marca propia de primer plano en el motor nuevo.
+- **Sin medir:** nada corrió en un teléfono ni contra el sitio de pruebas. `Telefono.kt` compila contra el SDK de Android; `PuenteModule.kt` nunca pasó por un compilador. Falta ver en la primera compilación: que las tres lecturas devuelven datos, que la última muerte del proceso llega, cuánto tarda el envío de la bitácora dentro del trabajo de la tarea y que la fila aparece en la base.
+- **No hecho todavía:** el motor nativo no arma sus filas (su bitácora nativa es el paso siguiente); no hay limpieza de filas viejas; no hay pantalla que las muestre (se leen con consultas, en un documento privado).
+- **Qué NO tocar:**
+  - No agregar ubicación, nombre, teléfono ni correo a estas tablas ni a lo que manda el teléfono.
+  - No escribir la libreta en cada lectura, ni dejar de guardarla en un fallo o un corte.
+  - No esperar la bitácora sin tope dentro de la tarea de fondo: Android corta el trabajo a los 15 segundos.
+  - No guardar una marca propia de primer plano en el servicio nativo.
+  - No cambiar un id de causa ya publicado: las consultas agrupan por él.

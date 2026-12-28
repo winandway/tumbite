@@ -32,6 +32,7 @@ export * from './servicioUbicacion';
 export * from './diaDelTelefono';
 export * from './colaPuntosGps';
 export * from './rastreoNativo';
+export * from './bitacoraCortes';
 export * from './decisionesMercado';
 export * from './huellaPedido';
 export * from './cuerpoPedido';

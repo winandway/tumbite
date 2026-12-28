@@ -32,7 +32,6 @@ import java.util.concurrent.RejectedExecutionException
  * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
  */
 class ServicioRastreo : Service() {
-  private var enPrimerPlano = false
   private var fuente: FuenteUbicacion? = null
   private var hiloEnvio: ExecutorService? = null
   private var envio: Envio? = null
@@ -66,7 +65,6 @@ class ServicioRastreo : Service() {
   override fun onDestroy() {
     if (instancia === this) instancia = null
     desarmarNucleo()
-    enPrimerPlano = false
     Bitacora.anotar(Bitacora.SERVICIO_DESTRUIDO)
     super.onDestroy()
   }
@@ -198,9 +196,13 @@ class ServicioRastreo : Service() {
     Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
   }
 
-  /** Pasa a primer plano o deja dicho por qué no. Nunca lanza y nunca apaga el servicio. */
+  /**
+   * Pasa a primer plano o deja dicho por qué no. Nunca lanza y nunca apaga el servicio. Se llama SIEMPRE
+   * (en onCreate y en cada onStartCommand), esté o no ya en primer plano: Android puede habérselo
+   * quitado sin avisar. Si estaba o no, se le pregunta a Android (`Telefono`), nunca a una marca propia.
+   */
   private fun ponerEnPrimerPlano(causa: String): Boolean {
-    val estaba = enPrimerPlano
+    val estaba = Telefono.enPrimerPlano(this, ServicioRastreo::class.java)
     return try {
       val aviso = Avisos.fijo(this)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -208,7 +210,6 @@ class ServicioRastreo : Service() {
       } else {
         startForeground(Avisos.ID_FIJO, aviso)
       }
-      enPrimerPlano = true
       if (!estaba) {
         Bitacora.anotar(Bitacora.PRIMER_PLANO, causa)
         Avisos.quitarAbreDriver(this)
@@ -216,7 +217,6 @@ class ServicioRastreo : Service() {
       true
     } catch (e: RuntimeException) {
       // ForegroundServiceStartNotAllowedException (la app iba detrás) o SecurityException (un permiso).
-      enPrimerPlano = false
       Bitacora.anotar(Bitacora.PRIMER_PLANO_NEGADO, "$causa · ${e.javaClass.simpleName}: ${e.message}")
       Avisos.abreDriver(this)
       false
@@ -227,7 +227,6 @@ class ServicioRastreo : Service() {
   private fun apagar(motivo: String) {
     Bitacora.anotar(Bitacora.SERVICIO_APAGADO, motivo)
     desarmarNucleo()
-    enPrimerPlano = false
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       stopForeground(STOP_FOREGROUND_REMOVE)
     } else {
@@ -253,8 +252,8 @@ class ServicioRastreo : Service() {
     val enCola: Int get() = instancia?.envio?.enCola ?: 0
     val fallosSeguidos: Int get() = instancia?.envio?.fallosSeguidos ?: 0
 
-    /** ¿El servicio corre en este proceso y está en primer plano? */
-    fun vivo(): Boolean = instancia?.enPrimerPlano == true
+    /** ¿El servicio corre en este proceso y Android lo tiene, de verdad, en primer plano? */
+    fun vivo(): Boolean = instancia?.let { Telefono.enPrimerPlano(it, ServicioRastreo::class.java) } == true
 
     /**
      * Pide levantar el servicio. Devuelve «apagado» (motor apagado), «sin_sesion», «pedido» o «negado».

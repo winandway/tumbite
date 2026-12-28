@@ -28,7 +28,7 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
 
   it('la tarea de ubicación marca sin red cuando el envío no llega y con red con cualquier respuesta', () => {
     const f = leer('ubicacionFondo.ts');
-    expect(f).toMatch(/\} catch \{\s*marcarRed\(false\);/);
+    expect(f).toMatch(/\} catch \(e\) \{\s*marcarRed\(false\);/);
     expect(f).toContain('marcarRed(true);');
   });
 

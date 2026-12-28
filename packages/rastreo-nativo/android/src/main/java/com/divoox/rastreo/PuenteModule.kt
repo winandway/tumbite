@@ -65,5 +65,18 @@ class PuenteModule : Module() {
       val c = contexto ?: return@Function null
       Puente.estado(c)
     }
+
+    // C-BITACORA-CORTES: solo leen. Sirven con cualquiera de los dos motores, también con este apagado.
+    Function("telefono") {
+      val c = contexto ?: return@Function null
+      Telefono.estado(c)
+    }
+
+    Function("aparato") { Telefono.aparato() }
+
+    Function("ultimaMuerte") {
+      val c = contexto ?: return@Function null
+      Telefono.ultimaMuerte(c)
+    }
   }
 }

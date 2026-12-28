@@ -47,6 +47,30 @@ export type PuntoRastreoNativo = {
   leidaEn: number;
 };
 
+export type TelefonoNativo = {
+  pantalla?: boolean;
+  reposo?: boolean;
+  reposoLigero?: boolean;
+  cargando?: boolean;
+  red?: 'wifi' | 'datos' | 'otra' | 'ninguna';
+  bateria?: number;
+  ahorro?: boolean;
+  exenta?: boolean;
+  permisoFondo?: boolean;
+  grupoUso?: number;
+  restringida?: boolean;
+  /** Hay algún servicio de la app corriendo y, si lo hay, si Android lo tiene de verdad en primer plano. */
+  servicio?: boolean;
+  primerPlano?: boolean;
+};
+export type MuerteNativa = {
+  razon: string;
+  importancia: number;
+  en: number;
+  detalle?: string | null;
+  senal?: number | null;
+};
+
 type RastreoNativo = {
   /** Al conectarse. `causa` queda anotada: quién lo levantó. */
   iniciar(causa: string): RespuestaInicio;
@@ -57,6 +81,15 @@ type RastreoNativo = {
   /** El viaje en curso (o null) y el modo. */
   ponerViaje(viajeId: string | null, modo: ModoRastreoNativo): boolean;
   estado(): EstadoRastreoNativo | null;
+  /**
+   * C-BITACORA-CORTES: cómo está el teléfono ahora, leído de Android. Solo lee; sirve con cualquiera de
+   * los dos motores. Lo que no se pudo leer, falta.
+   */
+  telefono(): TelefonoNativo | null;
+  /** Marca y modelo del aparato (no de la persona). */
+  aparato(): { marca?: string | null; modelo?: string | null } | null;
+  /** La última muerte del proceso según Android 11 o más (null si no hay o no se puede leer). */
+  ultimaMuerte(): MuerteNativa | null;
   addListener(evento: 'punto', f: (p: PuntoRastreoNativo) => void): { remove(): void };
   /** El servidor dijo que ese viaje ya no es de este conductor (al vaciar la cola o en un latido). */
   addListener(evento: 'viajePerdido', f: (d: { viajeId: string }) => void): { remove(): void };

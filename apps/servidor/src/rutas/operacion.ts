@@ -259,6 +259,7 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { esquemaBitacoraCortes, guardarBitacoraCortes } from '../bitacoraCortes';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -2431,6 +2432,16 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
   return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+});
+
+/**
+ * C-BITACORA-CORTES: la historia de cortes de ubicación con su causa y las sesiones de conexión, tal
+ * como las armó el teléfono. Idempotente y con tope por conductor y día. Sin ubicación.
+ */
+operacion.post('/repartidor/bitacora-cortes', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(c, esquemaBitacoraCortes);
+  return c.json({ ok: true, ...(await guardarBitacoraCortes(base(c), u.id, d)) });
 });
 
 /**

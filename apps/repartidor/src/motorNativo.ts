@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { RastreoNativo, type RespuestaInicio } from '@tumbite/rastreo-nativo';
-import type { ModoRastreo } from '@tumbite/compartido';
+import type { EstadoTelefonoCorte, ModoRastreo, MuerteDelProceso } from '@tumbite/compartido';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026) — todos los países · Driver Android. El ÚNICO archivo de Driver que
@@ -87,5 +87,50 @@ export function alPerderViajeNativo(avisar: (viajeId: string) => void): (() => v
   } catch (e) {
     console.warn('motor nativo: no se pudo escuchar el viaje perdido', e);
     return null;
+  }
+}
+
+/**
+ * C-BITACORA-CORTES: cómo está el teléfono ahora, leído de Android por el módulo. Solo lee, así que NO
+ * mira el interruptor: sirve también con el motor de siempre. null = no se pudo leer (iPhone, web, una
+ * compilación sin el módulo).
+ */
+export function leerTelefonoNativo(): EstadoTelefonoCorte | null {
+  if (Platform.OS !== 'android' || !RastreoNativo) return null;
+  try {
+    return RastreoNativo.telefono() ?? null;
+  } catch (e) {
+    console.warn('teléfono: no se pudo leer su estado', e);
+    return null;
+  }
+}
+
+/** C-BITACORA-CORTES: por qué murió el proceso la última vez, según Android. Solo lee. */
+export function ultimaMuerteNativa(): MuerteDelProceso | null {
+  if (Platform.OS !== 'android' || !RastreoNativo) return null;
+  try {
+    const m = RastreoNativo.ultimaMuerte();
+    if (!m) return null;
+    return {
+      razon: m.razon,
+      importancia: m.importancia,
+      en: Math.round(m.en),
+      ...(m.detalle ? { detalle: m.detalle } : {}),
+      ...(m.senal == null ? {} : { senal: m.senal }),
+    };
+  } catch (e) {
+    console.warn('teléfono: no se pudo leer la última muerte del proceso', e);
+    return null;
+  }
+}
+
+/** C-BITACORA-CORTES: marca y modelo del aparato (no de la persona). Vacíos si no se pueden leer. */
+export function aparatoNativo(): { marca: string; modelo: string } {
+  try {
+    const a = Platform.OS === 'android' ? RastreoNativo?.aparato() : null;
+    return { marca: String(a?.marca ?? ''), modelo: String(a?.modelo ?? '') };
+  } catch (e) {
+    console.warn('teléfono: no se pudo leer la marca y el modelo', e);
+    return { marca: '', modelo: '' };
   }
 }

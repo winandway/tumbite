@@ -223,13 +223,20 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
 
   it('las funciones del puente son las mismas en Kotlin y en el tipo de JavaScript', () => {
     const FUNCIONES = ['iniciar', 'detener', 'actualizarSesion', 'ponerViaje', 'estado'];
+    // C-BITACORA-CORTES: tres lecturas del teléfono, que no pasan por `Puente` ni arrancan nada.
+    const LECTURAS = ['telefono', 'aparato', 'ultimaMuerte'];
     const enKotlin = [...kotlin.PuenteModule!.matchAll(/Function\("(\w+)"\)/g)].map((m) => m[1]);
-    expect(enKotlin).toEqual(FUNCIONES);
+    expect(enKotlin).toEqual([...FUNCIONES, ...LECTURAS]);
+    for (const f of LECTURAS) {
+      const desde = kotlin.PuenteModule!.indexOf(`Function("${f}")`);
+      const cuerpo = kotlin.PuenteModule!.slice(desde, kotlin.PuenteModule!.indexOf('}', desde));
+      expect(cuerpo, f).toContain('Telefono.');
+    }
     const tipo = leer(`${MODULO}/index.ts`);
     const enTs = [...tipo.slice(tipo.indexOf('type RastreoNativo = {')).matchAll(/^ {2}(\w+)\(/gm)]
       .map((m) => m[1])
       .filter((f) => f !== 'addListener');
-    expect(enTs).toEqual(FUNCIONES);
+    expect(enTs).toEqual([...FUNCIONES, ...LECTURAS]);
     for (const f of FUNCIONES) expect(kotlin.Puente, f).toContain(`fun ${f}(`);
   });
 
@@ -488,5 +495,38 @@ describe('C-RASTREO-NATIVO: en la tienda sale apagado; solo la copia de pruebas 
       expect(mira, f).toBeLessThan(cuerpo.indexOf('RastreoNativo', mira + 30));
     }
     expect(puente).toContain("RastreoNativo.estado()?.motor === 'nativo'");
+  });
+
+  it('C-BITACORA-CORTES: ninguna marca propia de «estoy en primer plano»; se le pregunta a Android', () => {
+    // Medido en el motor de siempre: Android le quita el primer plano al servicio (batería de la app
+    // «Restringida»), la marca propia sigue diciendo que sí y el servicio nunca se repone.
+    const servicio = leer(`${KOTLIN}/ServicioRastreo.kt`);
+    for (const archivo of readdirSync(join(raiz, KOTLIN)).filter((a) => a.endsWith('.kt'))) {
+      const codigo = leer(`${KOTLIN}/${archivo}`)
+        .split('\n')
+        .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+        .join('\n');
+      const marcas = codigo
+        .split('\n')
+        .filter(
+          (l) =>
+            /\bva[lr] /.test(l) && /primerPlano|foreground/i.test(l) && /= (true|false)\b/.test(l),
+        );
+      expect(marcas, archivo).toEqual([]);
+    }
+    // En onCreate y en CADA onStartCommand, sin preguntar antes si «ya estaba».
+    const arranque = servicio.slice(servicio.indexOf('override fun onStartCommand'));
+    expect(arranque.slice(0, arranque.indexOf('\n  }\n'))).toMatch(
+      /^\s*ponerEnPrimerPlano\(causa\)$/m,
+    );
+    const poner = servicio.slice(servicio.indexOf('private fun ponerEnPrimerPlano'));
+    const cuerpo = poner.slice(0, poner.indexOf('\n  }\n'));
+    expect(cuerpo).toContain('startForeground(');
+    expect(cuerpo.slice(0, cuerpo.indexOf('startForeground('))).not.toMatch(/\breturn\b(?! try)/);
+    // Lo que se informa («vivo») sale del estado real que da Android.
+    expect(servicio).toMatch(
+      /fun vivo\(\): Boolean =\s*instancia\?\.let \{ Telefono\.enPrimerPlano\(it, ServicioRastreo::class\.java\) \} == true/,
+    );
+    expect(leer(`${KOTLIN}/Telefono.kt`)).toContain('getRunningServices(');
   });
 });

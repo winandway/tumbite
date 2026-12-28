@@ -19,6 +19,7 @@ import {
   colaPuntos,
   crearApi,
   conCorte,
+  claseDeFallo,
   corteDeUbicacion,
   debeRearmarDesdeFondo,
   debeRearmarServicio,
@@ -52,6 +53,14 @@ import {
 import { crearEsperaDeTarea } from './viajes/recordatorioLogica';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
+import {
+  bitacoraConectado,
+  bitacoraDesconectado,
+  bitacoraEnvioBueno,
+  bitacoraFallo,
+  bitacoraLecturas,
+  mandarBitacora,
+} from './bitacoraCortes';
 import {
   anotarArranqueFallido,
   anotarRevision,
@@ -171,6 +180,8 @@ export function fijarModoRastreo(modo: ModoRastreo) {
   // C-ESTADO-DEL-TELEFONO: desconectado no hay cortes que medir; la cuenta empieza de cero.
   if (modo === 'apagado') void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch(() => undefined);
   if (modo === 'apagado') olvidarNegativas();
+  // C-BITACORA-CORTES: las horas de conectarse y desconectarse (una sesión por conexión).
+  void (modo === 'apagado' ? bitacoraDesconectado() : bitacoraConectado());
 }
 
 /**
@@ -180,7 +191,13 @@ export function fijarModoRastreo(modo: ModoRastreo) {
  */
 const LLAVE_ULTIMO_EXITO = 'divoox.rastreo-ultimo-exito';
 let enviosDelProceso = 0;
-async function anotarEnvioRecibido() {
+/** C-BITACORA-CORTES: lo último que se está anotando; el envío lo espera para que llegue al disco. */
+let anotando: Promise<void> = Promise.resolve();
+function anotarEnvioRecibido() {
+  anotando = anotarEnvio().catch((e: unknown) => console.warn('corte: no se pudo anotar', e));
+  return anotando;
+}
+async function anotarEnvio() {
   const ahora = Date.now();
   const primero = enviosDelProceso === 0;
   enviosDelProceso += 1;
@@ -192,7 +209,10 @@ async function anotarEnvioRecibido() {
     primerEnvioDelProceso: primero,
     appDelante: AppState.currentState === 'active',
   });
-  if (!corte) return;
+  if (!corte) {
+    await bitacoraEnvioBueno({ corte: null, conViaje: viajeRastreado != null });
+    return;
+  }
   // C-SERVICIO-REVIVE: por qué se cortó o cómo volvió, dentro del informe que ya salía.
   const causa = causaDelCorte({
     desde: antes,
@@ -203,6 +223,11 @@ async function anotarEnvioRecibido() {
     sinRedEn,
   });
   void informarEstadoTelefono({ ...corte, ...(causa ? { causa } : {}) });
+  // C-BITACORA-CORTES: la fila del corte, con lo que pasó en el tramo y cómo está el teléfono.
+  await bitacoraEnvioBueno({
+    corte: { inicio: antes, s: corte.s, origen: corte.origen, causa },
+    conViaje: viajeRastreado != null,
+  });
 }
 
 async function modoAlArrancar(): Promise<ModoRastreo> {
@@ -225,6 +250,8 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   // Nunca se rastrea a alguien desconectado: si el inicio dijo «apagado», el servicio se cierra.
   if (modo === 'apagado') return detenerUbicacionFondo();
   const { locations } = data as { locations: Location.LocationObject[] };
+  // C-BITACORA-CORTES: llegaron lecturas. Es lo que separa «no llegaban» de «llegaban y no salían».
+  const anotada = bitacoraLecturas(locations.length);
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
   // La tarea lo ESPERA, con tope: al terminar ella, Android congela la app y el aviso se quedaba a medio salir.
   const recordatorio = Promise.all(locations.map((l) => lecturaParaRecordatorio(l)));
@@ -232,7 +259,7 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   const buenas = locations.filter((l) => ubicacionAdmisible(cuerpoUbicacion(l)));
   const ultima = buenas.at(-1);
   if (!ultima) {
-    await recordatorio;
+    await Promise.all([recordatorio, anotada]);
     return;
   }
   // C-SERVICIO-NO-TUMBA: con el teléfono reteniendo lecturas llegan varias juntas. En un viaje son el
@@ -244,7 +271,9 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
     guardarCola();
   }
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
-  const envio = enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo);
+  const envio = anotada.then(() =>
+    enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo),
+  );
   await esperarTarea(envio, recordatorio);
 });
 
@@ -282,6 +311,7 @@ export async function enviarUbicacionConCola(
   // queda la notificación fija.
   if (!token) return detenerUbicacionFondo();
   const cabeceras = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+  const salioEn = Date.now();
   try {
     let r: Response;
     if (pendientes) {
@@ -332,17 +362,27 @@ export async function enviarUbicacionConCola(
       fallosEnvio = 0;
       proximoIntento = 0;
       mandarFilaDePasos(token);
+      // C-BITACORA-CORTES: la cuenta llega al disco antes de que Android congele la app, y lo pendiente
+      // viaja ahora que hay red, si el envío dejó tiempo dentro del trabajo de la tarea.
+      await anotando;
+      if (Date.now() - salioEn < TOPE_PARA_BITACORA_MS) await mandarBitacora();
     } else if (r.status === 409 && esViajeNoEsTuyo(datos)) {
       // C-UN-VIAJE-UN-CONDUCTOR: ese viaje ya no es suyo. La pantalla roja; la próxima lectura va sin
       // viaje (sigue contando como conductor conectado).
       avisarPerdido(null);
-    } else if (r.status >= 500 || r.status === 429) fallo(cuerpo, pendientes);
-    else console.warn(`ubicación: el servidor respondió ${r.status}; la lectura se descarta`);
-  } catch {
+    } else {
+      if (r.status >= 500 || r.status === 429) fallo(cuerpo, pendientes);
+      else console.warn(`ubicación: el servidor respondió ${r.status}; la lectura se descarta`);
+      // C-BITACORA-CORTES: 5xx, 429 o un 4xx que se descarta; queda en el disco enseguida.
+      await bitacoraFallo(claseDeFallo({ estado: r.status }));
+    }
+  } catch (e) {
     marcarRed(false);
     sinRedEn = Date.now();
     // Sin señal: la lectura se guarda en la cola del teléfono y se reintenta más tarde.
     fallo(cuerpo, pendientes);
+    // C-BITACORA-CORTES: sin red o tiempo agotado a los 9 segundos; queda en el disco enseguida.
+    await bitacoraFallo(claseDeFallo({ error: e }));
   }
 }
 
@@ -358,6 +398,8 @@ export async function enviarUbicacionConCola(
  * lectura que no salió queda guardada en el teléfono.
  */
 const TOPE_ENVIO_MS = 9_000;
+/** C-BITACORA-CORTES: si el envío tardó más que esto, la bitácora viaja en el próximo. */
+const TOPE_PARA_BITACORA_MS = 6_000;
 const TOPE_PREGUNTA_MS = 4_000;
 const pedirConTope = (url: string, init: RequestInit, tope = TOPE_ENVIO_MS) =>
   conCorte((signal) => fetch(url, { ...init, signal }), tope);

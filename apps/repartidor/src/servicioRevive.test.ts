@@ -143,6 +143,10 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
       tel.nativo.vivo = true;
       return 'pedido';
     },
+    // C-BITACORA-CORTES: lo que Android dice del teléfono (solo lectura; sirve con el motor de siempre).
+    telefono: () => ({ pantalla: false, restringida: true, servicio: true, primerPlano: true }),
+    ultimaMuerte: () => ({ razon: 'low_memory', importancia: 400, en: Date.now() - 60_000 }),
+    aparato: () => ({ marca: 'marca-de-prueba', modelo: 'modelo-de-prueba' }),
     addListener: (_evento: string, f: (d: { viajeId: string }) => void) => {
       tel.nativo.oyentes.push(f);
       return { remove: () => void tel.nativo.oyentes.splice(tel.nativo.oyentes.indexOf(f), 1) };
@@ -345,7 +349,9 @@ describe('C-SERVICIO-REVIVE: la causa viaja en el informe del corte que ya salí
     tel.disco['divoox.rastreo-ultimo-exito'] = HACE_10_MIN();
     await aviso(DESPERTAR);
     await vi.waitFor(() => expect(tel.corte).toMatchObject({ origen: 'arranque', causa: 'aviso' }));
-    expect(envios).toHaveLength(1);
+    // La posición y, aparte, la fila del corte para la bitácora (C-BITACORA-CORTES): nada más.
+    expect(envios.filter((e) => !e.url.endsWith('/repartidor/bitacora-cortes'))).toHaveLength(1);
+    expect(envios).toHaveLength(2);
   });
   it('sin internet: el servicio vivía y falló la red', async () => {
     tel.servicio.vivo = true;
@@ -359,6 +365,70 @@ describe('C-SERVICIO-REVIVE: la causa viaja en el informe del corte que ya salí
     await fondo.enviarUbicacionConCola(punto, 'libre', true);
     await vi.waitFor(() => expect(tel.corte).toMatchObject({ causa: 'internet' }));
     vi.mocked(Date.now).mockRestore();
+  });
+
+  it('C-BITACORA-CORTES: la fila del corte viaja con lo que pasó en el tramo y con el teléfono', async () => {
+    tel.servicio.vivo = true;
+    const { fondo } = await abrir();
+    tel.disco['divoox.rastreo-ultimo-exito'] = HACE_10_MIN();
+    const punto = { lat: 8.3, lng: -62.7, precision: 10, simulada: false };
+    red = false;
+    await fondo.enviarUbicacionConCola(punto, 'libre', true);
+    // Android destruye el motor de JavaScript: la cuenta tiene que estar en el disco.
+    const guardada = JSON.parse(tel.disco['divoox.bitacora-cortes']!) as {
+      tramo: { sinRed: number };
+    };
+    expect(guardada.tramo.sinRed).toBe(1);
+    red = true;
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 130_000);
+    await fondo.enviarUbicacionConCola(punto, 'libre', true);
+    vi.mocked(Date.now).mockRestore();
+    const bitacora = envios.filter((e) => e.url.endsWith('/repartidor/bitacora-cortes'));
+    expect(bitacora).toHaveLength(1);
+    const [fila] = bitacora[0]!.cuerpo.cortes as Record<string, unknown>[];
+    expect(fila).toMatchObject({
+      // El primer envío bueno de este proceso: lo revivió un arranque.
+      origen: 'arranque',
+      causa: 'internet',
+      motor: 'viejo',
+      conViaje: false,
+      tramo: { sinRed: 1, lecturas: 0, tiempoAgotado: 0 },
+      alVolver: { pantalla: false, restringida: true, servicio: true, primerPlano: true },
+      muerte: { razon: 'low_memory', importancia: 400 },
+      marca: 'marca-de-prueba',
+      modelo: 'modelo-de-prueba',
+    });
+    expect(fila!.s).toBeGreaterThanOrEqual(600);
+    // Sin ubicación: la fila no lleva ninguna coordenada.
+    expect(JSON.stringify(bitacora[0]!.cuerpo)).not.toMatch(/"lat"|"lng"|8\.3|-62\.7/);
+    // El servidor la recibió: sale de lo pendiente y no vuelve a viajar.
+    await fondo.enviarUbicacionConCola(punto, 'libre', true);
+    expect(envios.filter((e) => e.url.endsWith('/repartidor/bitacora-cortes'))).toHaveLength(1);
+  });
+
+  it('C-BITACORA-CORTES: desconectarse deja la conexión cerrada, con sus horas, lista para viajar', async () => {
+    const { fondo } = await abrir();
+    await fondo.enviarUbicacionConCola(
+      { lat: 8.3, lng: -62.7, precision: 10, simulada: false },
+      'libre',
+      true,
+    );
+    fondo.fijarModoRastreo('apagado');
+    await asentar();
+    const l = JSON.parse(tel.disco['divoox.bitacora-cortes']!) as {
+      sesion: unknown;
+      pendientes: { sesiones: Record<string, unknown>[] };
+    };
+    expect(l.sesion).toBeNull();
+    expect(l.pendientes.sesiones).toHaveLength(1);
+    expect(l.pendientes.sesiones[0]).toMatchObject({
+      cierre: 'desconectado',
+      motor: 'viejo',
+      total: { enviosBuenos: 1 },
+    });
+    expect(l.pendientes.sesiones[0]!.desconectadoEn).toBeGreaterThanOrEqual(
+      l.pendientes.sesiones[0]!.conectadoEn as number,
+    );
   });
 });
 
