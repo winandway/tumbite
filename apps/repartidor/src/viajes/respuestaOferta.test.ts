@@ -203,4 +203,24 @@ describe('el envío de la respuesta falla y la oferta sigue en pantalla', () => 
     for (const h of ['OfertaViaje.tsx', '../grandes/Oferta.tsx'])
       expect(leer(h), h).toMatch(/useRespuestaOferta\(\{[\s\S]{0,200}sinRespuesta,\s*\}\)/);
   });
+
+  it('Inicio le dice a cada hoja que su Aceptar se quedó sin respuesta', () => {
+    const inicio = readFileSync(join(__dirname, '../Inicio.tsx'), 'utf8');
+    /** Lo que Inicio le pasa a esa hoja, sin salirse de su etiqueta. */
+    const hojaDe = (nombre: string) => {
+      const desde = inicio.split(` <${nombre}\n`);
+      expect(desde, nombre).toHaveLength(2);
+      return desde[1]?.split(/^\s+\/>$/m)[0] ?? '';
+    };
+    expect(hojaDe('OfertaViajeModal')).toMatch(
+      /^\s+sinRespuesta=\{avisoAceptar\?\.id === ofertaViaje\.operacionId\}$/m,
+    );
+    expect(hojaDe('Oferta')).toMatch(
+      /^\s+sinRespuesta=\{avisoAceptar\?\.id === ofertaComida\.id\}$/m,
+    );
+    // Y el aviso se pone cuando no hubo respuesta: solo con «duda» la hoja se queda.
+    expect(inicio).toMatch(
+      /if \(r\.tipo !== 'duda'\) \{\s*vencer\(clave\);[\s\S]{0,500}setAvisoAceptar\(\{\s*tipo: r\.tipo,\s*de: cual\.de,\s*id,/,
+    );
+  });
 });
