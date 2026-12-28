@@ -282,8 +282,11 @@ class ServicioRastreo : Service() {
   /** El servidor dijo, con su marca, que la sesión terminó: se borra el token, se avisa y se para. */
   private fun alTerminarSesion() {
     Bitacora.anotar(Bitacora.SESION_TERMINADA)
+    // Para del todo: sin token, sin cola, sin alarma y sin servicio. Nada lo revive hasta que vuelva a
+    // entrar (la marca «sesion_terminada» queda guardada).
     envio?.olvidar()
     Sesion.borrar(this, "sesion_terminada")
+    Vigia.cancelar(this)
     Avisos.sesionTerminada(this)
     Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
   }
@@ -352,10 +355,30 @@ class ServicioRastreo : Service() {
      * Pide levantar el servicio. Devuelve «apagado» (motor apagado), «sin_sesion», «pedido» o «negado».
      * Nunca lanza: si Android dice que no, queda anotado y el conductor ve «Abre Driver».
      */
-    fun arrancar(ctx: Context, causa: String): String {
+    fun arrancar(ctx: Context, causa: String, desdeLaApp: Boolean = false): String {
       val app = ctx.applicationContext
       if (!Motor.encendido(app)) return "apagado"
-      if (!Sesion.debeRastrear(app)) return "sin_sesion"
+      // ANTES de pedir el servicio: pedirlo sin poder ponerlo en primer plano hace que Android cierre la
+      // app. Desde atrás (la alarma, un aviso, el vigilante) hace falta la ubicación «todo el tiempo».
+      val puede = Reglas.puedeArrancar(
+        desdeLaApp,
+        Sesion.debeRastrear(app),
+        Fuentes.conPermiso(app),
+        Telefono.ubicacionTodoElTiempo(app),
+      )
+      if (puede == "sin_sesion") return puede
+      if (puede != "si") {
+        Bitacora.anotar(
+          Bitacora.ARRANQUE_NEGADO,
+          "$causa · falta el permiso de ubicación${if (desdeLaApp) "" else " todo el tiempo"}: no se pide el servicio",
+        )
+        if (!desdeLaApp) {
+          // Driver lo dice al abrirse, y el aviso invita a abrirla.
+          Sesion.pedirReanudar(app, true)
+          Avisos.abreDriver(app)
+        }
+        return puede
+      }
       return try {
         val intent = Intent(app, ServicioRastreo::class.java).putExtra(EXTRA_CAUSA, causa)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object CasosReglas {
   /** Los grupos de la lista. Uno nuevo en el JSON que no esté aquí es un fallo. */
-  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardoSeguro")
+  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardoSeguro", "puedeArrancar", "latidoSirve")
 
   private fun JSONObject.largoONulo(k: String): Long? = if (isNull(k)) null else getLong(k)
   private fun JSONObject.textoONulo(k: String): String? = if (isNull(k)) null else getString(k)
@@ -108,6 +108,18 @@ object CasosReglas {
       val desde = if (c.isNull("desde")) null else c.getLong("desde")
       val dio = Reglas.guardoSeguro(Modo.de(c.getString("modo")), desde, c.getLong("ahora"))
       comparar("guardoSeguro", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("puedeArrancar").objetos()) {
+      val dio = Reglas.puedeArrancar(
+        c.getBoolean("desdeLaApp"),
+        c.getBoolean("enLinea"),
+        c.getBoolean("ubicacion"),
+        c.getBoolean("todoElTiempo"),
+      )
+      comparar("puedeArrancar", c, dio, c.getString("espera"))
+    }
+    for (c in doc.getJSONArray("latidoSirve").objetos()) {
+      comparar("latidoSirve", c, Reglas.latidoSirve(c.getLong("edadMs")), c.getBoolean("espera"))
     }
     return fallos to corridos
   }

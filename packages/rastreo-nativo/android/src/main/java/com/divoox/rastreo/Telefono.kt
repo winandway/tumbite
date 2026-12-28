@@ -88,6 +88,15 @@ object Telefono {
     }
   }
 
+  /** ¿Tiene la ubicación «todo el tiempo»? Sin ella Android no deja pasar a primer plano desde atrás. */
+  fun ubicacionTodoElTiempo(ctx: Context): Boolean = try {
+    Build.VERSION.SDK_INT < 29 ||
+      ctx.applicationContext.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+      PackageManager.PERMISSION_GRANTED
+  } catch (e: RuntimeException) {
+    false
+  }
+
   /**
    * La última muerte del proceso según Android (11 o más): SOLO la razón (de una lista cerrada), la
    * importancia y la hora. La descripción de Android es texto libre y puede nombrar otra app, y el código

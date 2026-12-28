@@ -230,6 +230,25 @@ object Reglas {
   fun guardoSeguro(modo: Modo, desde: Long?, ahora: Long): Boolean =
     desde != null && ahora - desde >= pisoGuardado(modo)
 
+  /**
+   * ¿Se puede pedir el servicio? (`puedeArrancar`). Pedirlo sin poder ponerlo en primer plano hace que
+   * Android CIERRE la app a los pocos segundos. Desde la app al frente basta el permiso de ubicación;
+   * desde atrás (la alarma, el reinicio, un aviso) hace falta «todo el tiempo». Y nunca contra quien ya
+   * no está en línea. Devuelve «si», «sin_sesion» o «sin_permiso».
+   */
+  fun puedeArrancar(desdeLaApp: Boolean, enLinea: Boolean, ubicacion: Boolean, todoElTiempo: Boolean): String = when {
+    !enLinea -> "sin_sesion"
+    !ubicacion -> "sin_permiso"
+    !desdeLaApp && !todoElTiempo -> "sin_permiso"
+    else -> "si"
+  }
+
+  /**
+   * ¿Sirve mandar el latido? (`latidoSirve`). El servidor no guarda una posición de más de
+   * `LECTURA_VIEJA_MS`: sin GPS, mandarla cada minuto son peticiones que no sirven de nada.
+   */
+  fun latidoSirve(edadMs: Long): Boolean = edadMs in 0..LECTURA_VIEJA_MS
+
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {
     if (intentos <= 0) return 0L

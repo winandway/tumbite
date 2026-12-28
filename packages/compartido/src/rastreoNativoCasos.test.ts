@@ -8,6 +8,8 @@ import {
   esperaFuente,
   cadaCuanto,
   guardoSeguro,
+  puedeArrancar,
+  latidoSirve,
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   esperaReintento,
@@ -67,6 +69,15 @@ type Casos = {
   reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
   esperaFuente: { nombre: string; intentos: number; espera: number }[];
   cadaCuanto: { nombre: string; modo: ModoRastreo; confirmado: boolean; espera: number }[];
+  puedeArrancar: {
+    nombre: string;
+    desdeLaApp: boolean;
+    enLinea: boolean;
+    ubicacion: boolean;
+    todoElTiempo: boolean;
+    espera: string;
+  }[];
+  latidoSirve: { nombre: string; edadMs: number; espera: boolean }[];
   guardoSeguro: {
     nombre: string;
     modo: ModoRastreo;
@@ -103,6 +114,8 @@ const GRUPOS = [
   'esperaFuente',
   'cadaCuanto',
   'guardoSeguro',
+  'puedeArrancar',
+  'latidoSirve',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -150,6 +163,14 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.guardoSeguro)('¿ya es seguro que el servidor guardó? $nombre', (c) => {
     expect(guardoSeguro(c.modo, c.desde, c.ahora)).toBe(c.espera);
+  });
+
+  it.each(casos.puedeArrancar)('¿se puede pedir el servicio? $nombre', (c) => {
+    expect(puedeArrancar(c.desdeLaApp, c.enLinea, c.ubicacion, c.todoElTiempo)).toBe(c.espera);
+  });
+
+  it.each(casos.latidoSirve)('¿sirve mandar el latido? $nombre', (c) => {
+    expect(latidoSirve(c.edadMs)).toBe(c.espera);
   });
 
   it('el piso del motor es el del servidor: si el servidor lo cambia, esto cae', () => {

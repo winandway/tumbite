@@ -512,6 +512,22 @@ object EnvioCasos {
       igual(m.cola.tamano(), 0, "el latido no entra en la cola")
     }
 
+    caso("sin GPS: sale UN latido mientras la posición sirve; ya vieja para el servidor, ninguno más") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura(edad = 400))
+      val salidas = mutableListOf<Envio.Resultado>()
+      repeat(60) {
+        m.reloj += Reglas.RELOJ_VIDA_MS
+        salidas.add(m.envio.alResponderFresca(null))
+      }
+      igual(salidas.first(), Envio.Resultado.LATIDO, "al minuto, con la posición todavía fresca")
+      igual(salidas.count { it == Envio.Resultado.LATIDO }, 1, "latidos en una hora sin GPS")
+      igual(m.red.pedidos.size, 2, "peticiones en una hora: el punto y un latido")
+      // Vuelve el GPS: la primera lectura sale enseguida.
+      m.reloj += 10_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "al volver el GPS")
+    }
+
     caso("una fresca que no sirve (precisión imposible) cuenta como que no llegó: latido") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura())

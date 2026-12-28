@@ -236,6 +236,27 @@ export function esperaReintento(fallosSeguidos: number, modo: ModoRastreo): numb
   return Math.min(tope, REINTENTO_BASE_MS * 2 ** (Math.min(fallosSeguidos, 20) - 1));
 }
 
+/**
+ * ¿Se puede pedir el servicio? Pedirlo sin poder ponerlo en primer plano hace que Android cierre la
+ * app. Desde la app al frente basta el permiso de ubicación; desde atrás hace falta «todo el tiempo».
+ */
+export function puedeArrancar(
+  desdeLaApp: boolean,
+  enLinea: boolean,
+  ubicacion: boolean,
+  todoElTiempo: boolean,
+): 'si' | 'sin_sesion' | 'sin_permiso' {
+  if (!enLinea) return 'sin_sesion';
+  if (!ubicacion) return 'sin_permiso';
+  if (!desdeLaApp && !todoElTiempo) return 'sin_permiso';
+  return 'si';
+}
+
+/** ¿Sirve mandar el latido? El servidor no guarda una posición más vieja que su tope. */
+export function latidoSirve(edadMs: number): boolean {
+  return edadMs >= 0 && edadMs <= LECTURA_VIEJA_MS;
+}
+
 /** Cada cuánto sale un envío aunque no se haya movido. */
 export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
   if (!confirmado) return REPETIR_SIN_CONFIRMAR_MS;

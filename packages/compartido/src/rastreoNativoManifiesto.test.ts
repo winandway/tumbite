@@ -838,6 +838,59 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     expect(leer(`${KOTLIN}/Telefono.kt`)).toContain('getRunningServices(');
   });
 
+  it('antes de pedir el servicio se miran la sesión y el permiso: desde atrás hace falta «todo el tiempo»', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desde = servicio.indexOf(
+      'fun arrancar(ctx: Context, causa: String, desdeLaApp: Boolean = false)',
+    );
+    expect(desde).toBeGreaterThan(-1);
+    const cuerpo = servicio.slice(desde, servicio.indexOf('\n    }\n', desde));
+    const regla = cuerpo.indexOf('Reglas.puedeArrancar(');
+    expect(regla).toBeGreaterThan(-1);
+    expect(cuerpo).toContain('Telefono.ubicacionTodoElTiempo(app)');
+    expect(cuerpo).toContain('Fuentes.conPermiso(app)');
+    expect(cuerpo).toContain('Sesion.debeRastrear(app)');
+    expect(cuerpo).toContain('if (puede != "si")');
+    // La comprobación va ANTES de pedirlo, y el que no puede deja su línea y la marca para la app.
+    expect(regla).toBeLessThan(cuerpo.indexOf('startForegroundService('));
+    expect(cuerpo.indexOf('Sesion.pedirReanudar(app, true)')).toBeLessThan(
+      cuerpo.indexOf('startForegroundService('),
+    );
+    expect(cuerpo).toContain('Bitacora.ARRANQUE_NEGADO');
+    // Nadie más pide el servicio, y solo el puente (la app al frente) dice «desde la app».
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      const t = sinComentarios(texto);
+      if (pieza !== 'ServicioRastreo')
+        expect(t, pieza).not.toMatch(/startForegroundService\(|startService\(/);
+      if (!['Puente', 'ServicioRastreo', 'Reglas'].includes(pieza))
+        expect(t, pieza).not.toContain('desdeLaApp');
+    }
+    expect(sinComentarios(kotlin.Telefono!)).toContain('ACCESS_BACKGROUND_LOCATION');
+  });
+
+  it('la sesión que el servidor terminó para el motor del todo: sin token, sin cola, sin alarma, sin servicio', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desde = servicio.indexOf('private fun alTerminarSesion()');
+    const cuerpo = servicio.slice(desde, servicio.indexOf('\n  }\n', desde));
+    for (const paso of [
+      'envio?.olvidar()',
+      'Sesion.borrar(this, "sesion_terminada")',
+      'Vigia.cancelar(this)',
+      'apagar("sesion_terminada")',
+    ]) {
+      expect(cuerpo, paso).toContain(paso);
+    }
+    const sesion = sinComentarios(kotlin.Sesion!);
+    const borrar = sesion.slice(sesion.indexOf('fun borrar('));
+    expect(borrar.slice(0, borrar.indexOf('\n  }\n'))).toMatch(
+      /\.clear\(\)[\s\S]*Cofre\.olvidarLlave\(\)/,
+    );
+    // Y el vigilante no revive a quien ya no tiene sesión.
+    expect(sinComentarios(kotlin.Vigia!)).toMatch(
+      /fun alDispararse[\s\S]*?if \(!Sesion\.debeRastrear\(ctx\)\)/,
+    );
+  });
+
   it('las coordenadas del conductor nunca se escriben en el registro: solo precisión y edad', () => {
     const servicio = sinComentarios(kotlin.ServicioRastreo!);
     const desde = servicio.indexOf('private fun describir(');

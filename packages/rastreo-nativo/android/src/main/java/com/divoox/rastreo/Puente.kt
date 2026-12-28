@@ -12,11 +12,11 @@ import android.content.Context
 object Puente {
   const val APAGADO = "apagado"
 
-  /** Al conectarse. Devuelve «apagado», «sin_sesion», «pedido» o «negado». */
+  /** Al conectarse. Devuelve «apagado», «sin_sesion», «sin_permiso», «pedido» o «negado». */
   fun iniciar(ctx: Context, causa: String): String {
     if (!Motor.encendido(ctx)) return APAGADO
     Vigia.programar(ctx)
-    return ServicioRastreo.arrancar(ctx, causa)
+    return ServicioRastreo.arrancar(ctx, causa, desdeLaApp = true)
   }
 
   /** Al desconectarse o cerrar sesión: borra el token nativo, apaga el servicio y los vigilantes. */

@@ -1367,5 +1367,111 @@
       "ahora": 999999995000,
       "espera": false
     }
+  ],
+  "puedeArrancar": [
+    {
+      "nombre": "desde la app, en línea y con permiso: sí",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": false,
+      "espera": "si"
+    },
+    {
+      "nombre": "desde la app con «todo el tiempo»: sí",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "si"
+    },
+    {
+      "nombre": "desde la app sin permiso de ubicación: no",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "desde la app ya desconectado: no",
+      "desdeLaApp": true,
+      "enLinea": false,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "sin_sesion"
+    },
+    {
+      "nombre": "la alarma con «todo el tiempo»: sí",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "si"
+    },
+    {
+      "nombre": "la alarma SIN «todo el tiempo»: no (Android cerraría la app)",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "la alarma sin ningún permiso: no",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "la alarma con el conductor desconectado: no, aunque tenga permiso",
+      "desdeLaApp": false,
+      "enLinea": false,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "sin_sesion"
+    },
+    {
+      "nombre": "desconectado y sin permiso: manda la sesión",
+      "desdeLaApp": false,
+      "enLinea": false,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_sesion"
+    }
+  ],
+  "latidoSirve": [
+    {
+      "nombre": "recién leída",
+      "edadMs": 400,
+      "espera": true
+    },
+    {
+      "nombre": "un minuto",
+      "edadMs": 60000,
+      "espera": true
+    },
+    {
+      "nombre": "justo en el tope del servidor",
+      "edadMs": 90000,
+      "espera": true
+    },
+    {
+      "nombre": "un milisegundo más: el servidor ya no la guarda",
+      "edadMs": 90001,
+      "espera": false
+    },
+    {
+      "nombre": "una hora sin GPS",
+      "edadMs": 3600000,
+      "espera": false
+    },
+    {
+      "nombre": "edad negativa (reloj corrido): no",
+      "edadMs": -1,
+      "espera": false
+    }
   ]
 }

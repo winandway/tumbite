@@ -13,7 +13,7 @@ import { requireOptionalNativeModule } from 'expo';
 export type ModoRastreoNativo = 'apagado' | 'libre' | 'activo';
 
 /** Lo que contesta `iniciar`. «apagado» = el motor nativo no está encendido para este conductor. */
-export type RespuestaInicio = 'apagado' | 'sin_sesion' | 'pedido' | 'negado';
+export type RespuestaInicio = 'apagado' | 'sin_sesion' | 'sin_permiso' | 'pedido' | 'negado';
 
 /**
  * «sin_cuadro» = esta compilación no lleva el cuadro directo (se usa el camino de siempre, por la lista

@@ -256,6 +256,13 @@ class Envio(
       return Resultado.NADA
     }
     val t = ahora()
+    // Sin GPS la última posición envejece: pasado el tope del servidor ya no la guarda, y mandarla cada
+    // minuto no sirve de nada. Sale mientras sirve; después, nada hasta que vuelva una lectura.
+    val edad = Reglas.edadVerdadera(u.edadAlRecibirMs, u.recibidaEn, t)
+    if (!Reglas.latidoSirve(edad)) {
+      anotar(LATIDO, "posición de $edad ms, vieja para el servidor: no se manda")
+      return Resultado.NADA
+    }
     val viaje = datos.viajeId?.takeIf { it !in rechazados }
     val cuerpo = cuerpoDe(u, viaje, t).put("latido", true)
     anotar(LATIDO, "POST $RUTA_PUNTO edad=${cuerpo.getLong("edadMs")} ms viaje=${viaje ?: "-"}")
