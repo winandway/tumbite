@@ -220,6 +220,21 @@ class OfertaBloqueoModule : Module() {
       true
     }
 
+    // C-SERVICIO-NO-TUMBA (28 dic 2026): ¿vive el servicio de ubicación en ESTE proceso, y si no, por qué
+    // lo negó Android? Lo deja escrito el servicio (scripts/parches/expoServicioNoTumba.cjs). Solo se lee.
+    Function("servicioUbicacion") {
+      val prefs = contexto?.getSharedPreferences("divoox.servicio-ubicacion", Context.MODE_PRIVATE)
+        ?: return@Function null
+      if (!prefs.contains("en")) return@Function null
+      val deEsteProceso = prefs.getInt("pid", -1) == android.os.Process.myPid()
+      mapOf(
+        "vivo" to (deEsteProceso && prefs.getBoolean("vivo", false)),
+        "motivo" to prefs.getString("motivo", null),
+        "detalle" to prefs.getString("detalle", null),
+        "en" to prefs.getLong("en", 0L).toDouble(),
+      )
+    }
+
     // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.
     Function("pedirDesbloqueo") {
       val a = EstadoBloqueo.actividad?.get() ?: return@Function false

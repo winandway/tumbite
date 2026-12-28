@@ -1,5 +1,11 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Driver Android: los cierres del servicio de ubicación (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Revisar `fase-driver-servicio-ubicacion-28dic` (C-SERVICIO-NO-TUMBA): parche nativo de Expo, reintento, puntos que llegan juntos y constancia. Falta la verificación completa en la nube.
+- [ ] [para: desarrollador] En el emulador, con la Driver compilada: negar el servicio por «app op», dejar la ubicación en «mientras se usa» y restringir la batería. Driver no se cierra, reintenta con pausa y sale el aviso.
+- [ ] [para: desarrollador] La guía de permisos para conectarse, en Docs, puede sumar este aviso con su captura cuando la Driver nueva esté en Play.
+
 ## 27 dic 2026 · C-AVISO-CON-GRUPO (todos los países, Divoox y Driver Android)
 
 - [ ] [para: desarrollador] `fase-avisos-con-grupo-apps-27dic`: correr la prueba (rojo y verde), compilar y medir en la primera edición de Android 16 con otro aviso en la bandeja: suena, sale una sola vez, abre lo mismo al tocarlo y «Llamada perdida» lo calla.

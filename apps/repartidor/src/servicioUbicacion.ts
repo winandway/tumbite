@@ -1,0 +1,157 @@
+import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { OfertaBloqueo } from '@tumbite/oferta-bloqueo';
+import { URL_SERVIDOR, versionApp } from '@tumbite/movil';
+import {
+  avisoDelServicio,
+  conCorte,
+  respuestaDelServicio,
+  textoNegativa,
+  tocaContarNegativa,
+  tocaIntentarServicio,
+  type ConstanciaServicio,
+  type EstadoServicio,
+} from '@tumbite/compartido';
+
+/**
+ * C-SERVICIO-NO-TUMBA (28 dic 2026) — todos los países · Android. Qué dijo Android del servicio de
+ * ubicación, cuántas veces seguidas dijo que no y qué ve el conductor. La regla está en
+ * `packages/compartido/src/servicioUbicacion.ts`; quien arma el servicio es `ubicacionFondo.ts`.
+ */
+let negativas = 0;
+let ultimaEn: number | null = null;
+let permisoEntonces: boolean | null = null;
+let motivo: string | null = null;
+const oyentes = new Set<() => void>();
+const avisar = () => {
+  for (const f of oyentes) f();
+};
+
+/** null = no se sabe (iPhone, web, una compilación anterior o nunca arrancó). */
+export function estadoDelServicio(): EstadoServicio | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const estado = OfertaBloqueo?.servicioUbicacion?.() ?? null;
+    // Vive, pero Android negó repetirle el primer plano (lo que antes cerraba la app): también se cuenta.
+    if (estado?.vivo && estado.detalle) void contarNegativa('repetido', estado.detalle);
+    return estado;
+  } catch {
+    return null;
+  }
+}
+
+export const tocaIntentar = (permisoFondo: boolean) =>
+  tocaIntentarServicio({
+    negativas,
+    ultimaEn,
+    ahora: Date.now(),
+    permisoCambio: permisoEntonces !== null && permisoEntonces !== permisoFondo,
+  });
+export const negativasSeguidas = () => negativas;
+
+/** Volvió a vivir, o el conductor se desconectó: la cuenta empieza de cero y el aviso se quita. */
+export function olvidarNegativas() {
+  if (negativas === 0 && !motivo) return;
+  negativas = 0;
+  ultimaEn = null;
+  permisoEntonces = null;
+  motivo = null;
+  avisar();
+}
+
+function anotarNegativa(m: string, permisoFondo: boolean) {
+  negativas += 1;
+  ultimaEn = Date.now();
+  permisoEntonces = permisoFondo;
+  motivo = m;
+  avisar();
+}
+
+const TOPE_RESPUESTA_MS = 3_000;
+const CADA_MS = 150;
+
+/**
+ * Espera a que el servicio conteste a ESTE intento. true solo si está en primer plano de verdad. Sin el
+ * módulo (compilación anterior), true como siempre. Si no contesta, tampoco se da por armado.
+ */
+export async function confirmarServicio(intentoEn: number, permisoFondo: boolean) {
+  if (Platform.OS !== 'android' || !OfertaBloqueo?.servicioUbicacion) return true;
+  for (let pasado = 0; ; pasado += CADA_MS) {
+    const estado = estadoDelServicio();
+    const respuesta = respuestaDelServicio(estado, intentoEn);
+    if (respuesta === 'vivo') {
+      olvidarNegativas();
+      return true;
+    }
+    if (respuesta === 'negado' || pasado >= TOPE_RESPUESTA_MS) {
+      const m = respuesta === 'negado' ? estado!.motivo! : 'detras';
+      anotarNegativa(m, permisoFondo);
+      if (respuesta === 'negado') void contarNegativa(m, estado!.detalle);
+      return false;
+    }
+    await new Promise((listo) => setTimeout(listo, CADA_MS));
+  }
+}
+
+const LLAVE_CONSTANCIA = 'divoox.servicio-negado';
+let contando = false;
+
+/**
+ * Le cuenta al equipo por qué lo negó Android, por el registro de errores de siempre. Sin ubicación, sin
+ * cuenta y sin sesión. Nunca frena ni lanza; se anota ANTES de salir, así un fallo no insiste el mismo día.
+ */
+async function contarNegativa(m: string, detalle: string | null) {
+  if (contando) return;
+  contando = true;
+  try {
+    const version = versionApp();
+    const dia = new Date().toISOString().slice(0, 10);
+    const guardada = await AsyncStorage.getItem(LLAVE_CONSTANCIA);
+    const antes = guardada ? (JSON.parse(guardada) as ConstanciaServicio) : null;
+    if (!tocaContarNegativa(antes, version, dia)) return;
+    const anotar = (llego: boolean) =>
+      AsyncStorage.setItem(LLAVE_CONSTANCIA, JSON.stringify({ version, dia, llego }));
+    await anotar(false);
+    const { Model, Manufacturer } = Platform.constants as {
+      Model?: string;
+      Manufacturer?: string;
+    };
+    const mensaje = textoNegativa({
+      motivo: m,
+      android: String(Platform.Version),
+      modelo: `${Manufacturer ?? ''} ${Model ?? ''}`.trim() || '?',
+      detalle,
+    });
+    const r = await conCorte(
+      (signal) =>
+        fetch(`${URL_SERVIDOR}/datos/app/error`, {
+          method: 'POST',
+          signal,
+          headers: { 'content-type': 'application/json' },
+          // La pantalla no dice «ubicación»: la página pública de estado cuenta por esa palabra.
+          body: JSON.stringify({ app: 'repartidor', pantalla: 'segundo-plano', mensaje, version }),
+        }),
+      9_000,
+    );
+    if (r.ok) await anotar(true);
+  } catch (e) {
+    console.warn('servicio de ubicación: no se pudo contar la negativa', e);
+  } finally {
+    contando = false;
+  }
+}
+
+/** Lo que ve el conductor: le falta el permiso, revisar los ajustes, o nada. */
+export function useAvisoServicio() {
+  return useSyncExternalStore(
+    (f) => {
+      oyentes.add(f);
+      return () => {
+        oyentes.delete(f);
+      };
+    },
+    () => avisoDelServicio(motivo, negativas),
+    () => null,
+  );
+}
