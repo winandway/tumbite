@@ -810,9 +810,9 @@ async function recordarAlDiaSiguiente(env: Env, db: D1Database, ahora: Date) {
   for (const suyas of porAgente.values()) {
     const usuario = suyas[0]?.usuario_id;
     if (usuario)
-      await notificar(env, db, usuario, avisoRecargas('dia_siguiente', suyas, ahora)).catch(
-        (e: unknown) => console.error('recargas: recordatorio del día siguiente', String(e)),
-      );
+      await notificar(env, db, usuario, (i) =>
+        avisoRecargas(i, 'dia_siguiente', suyas, ahora),
+      ).catch((e: unknown) => console.error('recargas: recordatorio del día siguiente', String(e)));
     await avisarOperaciones(env, db, 'dia_siguiente', suyas, ahora);
   }
 }
@@ -886,9 +886,9 @@ export async function vigilarRecargas(env: Env, db: D1Database, ahora = new Date
       if (!u.meta.changes) continue;
       recordadas++;
       if (r.usuario_id)
-        await notificar(env, db, r.usuario_id, avisoRecargas('media_hora', [r], ahora)).catch(
-          (e: unknown) => console.error('recargas: recordatorio', String(e)),
-        );
+        await notificar(env, db, r.usuario_id, (i) =>
+          avisoRecargas(i, 'media_hora', [r], ahora),
+        ).catch((e: unknown) => console.error('recargas: recordatorio', String(e)));
       await avisarOperaciones(env, db, 'media_hora', [r], ahora);
     }
   }

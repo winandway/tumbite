@@ -98,23 +98,22 @@ function titulo(momento: MomentoAviso, i: Idioma, cuantas: number) {
 
 /** El aviso al celular y a la campana. */
 export function avisoRecargas(
+  i: Idioma,
   momento: MomentoAviso,
   recargas: RecargaPorAvisar[],
   ahora = new Date(),
 ) {
-  return (i: Idioma) => {
-    const mas = recargas.length - LISTADAS;
-    const resto = mas > 0 ? (i === 'en' ? `\nAnd ${mas} more.` : `\nY ${mas} más.`) : '';
-    return {
-      titulo: titulo(momento, i, recargas.length),
-      cuerpo:
-        recargas
-          .slice(0, LISTADAS)
-          .map((r) => detalleRecarga(r, i, ahora))
-          .join('\n') + resto,
-      canal: 'dinero' as const,
-      datos: { tipo: 'recarga_pago_movil', ruta: bandeja(i) },
-    };
+  const mas = recargas.length - LISTADAS;
+  const resto = mas > 0 ? (i === 'en' ? `\nAnd ${mas} more.` : `\nY ${mas} más.`) : '';
+  return {
+    titulo: titulo(momento, i, recargas.length),
+    cuerpo:
+      recargas
+        .slice(0, LISTADAS)
+        .map((r) => detalleRecarga(r, i, ahora))
+        .join('\n') + resto,
+    canal: 'dinero' as const,
+    datos: { tipo: 'recarga_pago_movil', ruta: bandeja(i) },
   };
 }
 
@@ -159,9 +158,9 @@ export async function avisarOperaciones(
     equipo
       .filter((o) => o.usuario_id !== primera.usuario_id)
       .map(async (o) => {
-        await notificar(env, db, o.usuario_id, avisoRecargas(momento, recargas, ahora)).catch(
-          fallo('aviso a operaciones'),
-        );
+        await notificar(env, db, o.usuario_id, (i) =>
+          avisoRecargas(i, momento, recargas, ahora),
+        ).catch(fallo('aviso a operaciones'));
         // Las cuentas creadas sin correo llevan uno de relleno que nadie recibe.
         if (momento === 'nueva' || !o.correo || /\.invalid$/i.test(o.correo)) return;
         const i: Idioma = o.idioma === 'en' ? 'en' : 'es';
