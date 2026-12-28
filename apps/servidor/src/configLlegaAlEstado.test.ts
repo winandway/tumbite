@@ -99,4 +99,35 @@ describe('C-CONFIG-LLEGA-AL-ESTADO', { timeout: 120_000 }, () => {
     await poner({ modo: 'apagado' });
     expect(await leerDespertarRastreo(celda)).toEqual({ modo: 'apagado' });
   });
+
+  // Hay varios servidores y cada uno recuerda solo lo que copió ÉL. Este ve apagado → apagado, mientras
+  // otro encendió y copió en medio. Sin la hora en el valor, este cree que no cambió nada, no copia, y
+  // el estado se queda ENCENDIDO aunque el panel diga apagado.
+  it('apagado → zonas → apagado: el estado no se queda encendido aunque otro servidor copiara el encendido', async () => {
+    const central = crearBasePruebas();
+    const celda = crearBasePruebas();
+    await asegurarEsquema(central, null, 'DB');
+    await copiarEsquemaDeLaCentral(central, celda, ['table']);
+    await asegurarEsquema(celda, null, 'VE-CAR');
+    const ciudad: AjusteDespertar = { modo: 'zonas', zonas: ['valencia'] };
+    const guardar = (db: D1Database, ajuste: AjusteDespertar, minuto: number) =>
+      db
+        .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+        .bind(
+          CLAVE_DESPERTAR_RASTREO,
+          valorDespertar(ajuste, new Date(Date.UTC(2026, 11, 28, 12, minuto))),
+        )
+        .run();
+    await guardar(central, { modo: 'apagado' }, 0);
+    await replicarGlobales(central, celda);
+    expect(await leerDespertarRastreo(celda)).toEqual({ modo: 'apagado' });
+    // Otro servidor lo enciende y lo copia: este no se entera.
+    await guardar(central, ciudad, 1);
+    await guardar(celda, ciudad, 1);
+    expect(await leerDespertarRastreo(celda)).toEqual(ciudad);
+    // Este lo apaga.
+    await guardar(central, { modo: 'apagado' }, 2);
+    await replicarGlobales(central, celda);
+    expect(await leerDespertarRastreo(celda)).toEqual({ modo: 'apagado' });
+  });
 });

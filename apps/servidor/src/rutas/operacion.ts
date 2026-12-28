@@ -5008,8 +5008,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
   // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
-  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
-  // lectura por el índice parcial de los conectados; no escribe nada.
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Apagado
+  // de fábrica (C-DESPERTAR-NO-APAGA); encendido, dos lecturas por vuelta; no escribe nada.
   {
     nombre: 'despertar_sin_senal',
     critica: false,

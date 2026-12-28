@@ -19,8 +19,11 @@ import { despertarTelefonos } from './notificaciones';
  * SIN ESCRIBIR NADA (presupuesto de escrituras, coordinado con las sesiones de lecturas y de la base
  * saturada del 15 dic): no hay marca de «ya lo desperté». La vuelta del reloj es de un minuto y cada
  * conductor cae en una ventana de un minuto (5, 20, 35… minutos sin ubicación) una sola vez; si una
- * vuelta se salta, toca en la ventana siguiente. La consulta va por el índice parcial de los
- * conectados (`repartidores_conectados_ubicacion`) y lee solo a los que caen en una ventana.
+ * vuelta se salta, toca en la ventana siguiente. Con el aviso
+ * para todos, la consulta va por el índice parcial de los conectados (`repartidores_conectados_ubicacion`):
+ * recorre a los que mandaron ubicación en las últimas dos horas y se queda con los de una ventana. Por
+ * ciudades va por el índice de zona (`repartidores_zona_celda`): recorre a los conectados de esas zonas y
+ * los ordena aparte. Comprobado con EXPLAIN QUERY PLAN.
  */
 /**
  * C-DESPERTAR-NO-APAGA (24 dic 2026, emergencia; 28 dic, por versión; ficha
