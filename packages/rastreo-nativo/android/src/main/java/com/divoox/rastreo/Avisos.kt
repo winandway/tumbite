@@ -60,6 +60,8 @@ object Avisos {
       .setContentTitle(nombreApp(ctx))
       .setContentText(if (espanol()) "Estás en línea" else "You are online")
       .setOngoing(true)
+      // C-AVISO-CON-GRUPO: cada aviso en su propio grupo; Android no lo junta ni lo silencia con otros.
+      .setGroup(CANAL_FIJO)
       .setContentIntent(abrirDriver(ctx))
       .build()
   }
@@ -80,6 +82,7 @@ object Avisos {
       .setContentTitle(nombreApp(ctx))
       .setContentText(texto)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setGroup(CANAL_ALERTA)
       .setAutoCancel(true)
       .setContentIntent(abrirDriver(ctx))
       .build()
