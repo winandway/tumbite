@@ -243,3 +243,4 @@ export * from './divisiones';
 // C-PASO-GUARDADO-ANTES: el tope de una petición lo pone la app, no la red.
 export * from './conCorte';
 export * from './subidas';
+export * from './resultadoToque';

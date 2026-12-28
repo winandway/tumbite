@@ -68,6 +68,7 @@ import {
   servicioFinancieroViaje,
 } from '../finanzas/conductor';
 import {
+  CODIGO_NO_SE_TOMO,
   ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
   cargoNoSePresentoJusto,
@@ -968,10 +969,25 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
 /** El viaje no es para este conductor: el mismo aviso antes de intentarlo o después. */
 function avisarNoSeTomo(resultado: 'ocupado' | 'otro_conductor' | 'no_disponible'): never {
   if (resultado === 'ocupado')
-    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+    throw new ErrorDatos(
+      'Termina tu entrega actual antes de aceptar otra.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.ocupado,
+    );
   if (resultado === 'otro_conductor')
-    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
-  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+    throw new ErrorDatos(
+      'Otro conductor ya tomó este viaje.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
+  throw new ErrorDatos(
+    'Esta oferta ya no está disponible.',
+    undefined,
+    409,
+    CODIGO_NO_SE_TOMO.cerrada,
+  );
 }
 
 viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
@@ -981,7 +997,12 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   if (esIdPrueba(id)) {
     if (await responderPrueba(base(c), id, u.id, 'aceptada'))
       return c.json({ ok: true, prueba: true });
-    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   }
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
@@ -991,7 +1012,13 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     )
     .bind(id, u.id)
     .first<{ vehiculo_id: string; vigente: number }>();
-  if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  if (!oferta)
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // C-RESERVA-POR-VUELTA: con la oferta ya cerrada solo sigue quien tiene el viaje (un reintento). A
   // los demás se les dice por qué sin tocar nada: ni el regalo, ni el saldo, ni la comisión.
   if (!oferta.vigente) {
@@ -1071,6 +1098,7 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
           : 'Tu saldo prepago no alcanza para la comisión de este viaje. Recarga para aceptarlo.',
         undefined,
         409,
+        CODIGO_NO_SE_TOMO.saldo,
       );
     }
     // C-SALDO-BAJO: si con esta comisión le queda poco saldo, se le avisa una vez.

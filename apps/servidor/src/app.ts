@@ -114,6 +114,7 @@ import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
 import { erroresApp } from './rutas/erroresApp';
+import { tiemposOfertaRutas } from './rutas/tiemposOferta';
 import { referidos } from './referidos';
 import { lineas } from './rutas/lineas';
 import { gerentesZona } from './rutas/gerentesZona';
@@ -1816,6 +1817,8 @@ app.route('/datos', emergenciasConductor);
 app.route('/datos', apiPos);
 app.route('/datos', tickets);
 app.route('/datos', erroresApp);
+// C-TIEMPO-RESPUESTA-OFERTA: cuándo tocó Aceptar o Rechazar y cuánto le tardó la respuesta.
+app.route('/datos', tiemposOfertaRutas);
 app.route('/datos', franquicias);
 app.route('/datos', superadmin);
 app.route('/datos', internacional);
