@@ -444,7 +444,9 @@ export async function candidatosParaOperacion(
           AND ${puedeRecibirOferta('?', 'e.conductor_id')}
           ${reglasDeVehiculo(CATEGORIA_DEL_VIAJE)}
           -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: una cuenta de prueba en zona de prueba nunca recibe un viaje real.
-          AND ${sqlPruebaSinRealesDeCliente('?')}`,
+          AND ${sqlPruebaSinRealesDeCliente('?')}
+          -- C-REPARTO-SIN-QUIEN-PIDE: nunca quien pide el viaje, aunque esté conectado como conductor.
+          AND e.conductor_id IS NOT ?`,
     )
     .bind(
       op.id,
@@ -461,6 +463,7 @@ export async function candidatosParaOperacion(
       // C-CARGA-REFRIGERADA
       op.id,
       // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: el cliente del viaje (sin dato, se trata como cliente real)
+      op.clienteId ?? null,
       op.clienteId ?? null,
     )
     .all<{
@@ -585,7 +588,9 @@ async function candidatosVisitantes(
               ${reglasDeVehiculo('(SELECT categoria FROM viaje_x)')}
               -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: tampoco un visitante de prueba recibe un viaje real (el
               -- cliente vive en la base del viaje: aquí no aparece, y se trata como cliente real).
-              AND ${sqlPruebaSinRealesDeCliente('?')}`,
+              AND ${sqlPruebaSinRealesDeCliente('?')}
+              -- C-REPARTO-SIN-QUIEN-PIDE: su cuenta es la misma en todas las bases.
+              AND e.conductor_id IS NOT ?`,
         )
         .bind(
           viaje?.categoria ?? null,
@@ -595,6 +600,7 @@ async function candidatosVisitantes(
           op.zonaId,
           `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
           PLAZAS_XL,
+          op.clienteId ?? null,
           op.clienteId ?? null,
         )
         .all<{
@@ -651,7 +657,8 @@ async function candidatosVisitantes(
  * sola sentencia compara con el último), nunca una fila por minuto: mirar no escribe. Nunca lanza.
  * Motivos: `nadie_en_el_radio` (ningún conductor elegible, libre y con ubicación vigente dentro del
  * radio; `fueraDelRadio` dice cuántos había más lejos) o la razón que más descartó: `sin_saldo`,
- * `app_vieja`, `bloqueado`, `ya_ofrecido`, `vehiculo`, `sin_pago_movil`, `no_apuntado`, `modo_destino`.
+ * `app_vieja`, `bloqueado`, `ya_ofrecido`, `vehiculo`, `sin_pago_movil`, `no_apuntado`, `modo_destino`,
+ * `oferta_no_creada` (C-REPARTO-SIN-QUIEN-PIDE: se le intentó ofrecer y la base no guardó la oferta).
  */
 export async function guardarMotivoSinOferta(
   db: D1Database,
@@ -684,6 +691,22 @@ export async function guardarMotivoSinOferta(
   } catch (e) {
     console.error('operaciones: motivo sin oferta', operacionId, e);
   }
+}
+
+/** C-REPARTO-SIN-QUIEN-PIDE: a cuántos conductores se intenta ofrecer un viaje en la misma vuelta. */
+const PRUEBAS_POR_VUELTA = 5;
+
+/** ¿El viaje sigue buscando y nadie lo tiene ofrecido? Una lectura por la clave del viaje. */
+async function sigueSinOferta(db: D1Database, operacionId: string): Promise<boolean> {
+  return (
+    (await db
+      .prepare(
+        `SELECT 1 AS si FROM operaciones WHERE id = ?1 AND estado_general = 'buscando'
+            AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE operacion_id = ?1 AND estado = 'ofrecida')`,
+      )
+      .bind(operacionId)
+      .first()) != null
+  );
 }
 
 /**
@@ -905,7 +928,8 @@ async function turnoExclusivo(
   hacer: typeof fetch,
 ): Promise<'ofrecida' | 'esperar' | 'libre'> {
   const pref = op.conductor_preferido_id;
-  if (!pref) return 'libre';
+  // C-REPARTO-SIN-QUIEN-PIDE: nadie es su propio conductor de confianza: pasa a los demás.
+  if (!pref || pref === op.cliente_id) return 'libre';
   const ya = await db
     .prepare('SELECT 1 FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?')
     .bind(op.id, pref)
@@ -1514,15 +1538,97 @@ export async function repartirOperaciones(
       aptos.sort(
         (a, b) => (paraInvitada.get(b.conductorId) ?? 0) - (paraInvitada.get(a.conductorId) ?? 0),
       );
-    // C-REGRESO-PASAJERO: el que va de regreso pasa adelante si su recogida está a no más de la del
-    // más cercano + 3 km (los números de su país); si no, manda el orden de siempre.
-    const elegido = elegirConRegreso(
-      aptos,
-      vaDeRegreso,
-      (c) => destinos.get(c.conductorId)?.ajustes.extraRecogidaKm ?? 0,
-    );
+    // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
+    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
+    // C-REPARTO-SIN-QUIEN-PIDE (28 dic 2026): si la base no guarda la oferta (un disparador la frena, el
+    // conductor acaba de tomar otra cosa…), la vuelta NO se pierde: se prueba con el siguiente y queda
+    // contado. Antes el viaje esperaba un minuto más, en silencio, y en cada vuelta se repetía igual.
+    let restantes = aptos;
+    const noCreada = (c: Candidato) => {
+      descartar('oferta_no_creada');
+      restantes = restantes.filter((x) => x !== c);
+    };
+    let hecha: { elegido: Candidato; intentos: number; gananciaElegido: number } | null = null;
+    let cerrado = false;
+    for (let prueba = 0; prueba < PRUEBAS_POR_VUELTA && !hecha && !cerrado; prueba++) {
+      // C-REGRESO-PASAJERO: el que va de regreso pasa adelante si su recogida está a no más de la del
+      // más cercano + 3 km (los números de su país); si no, manda el orden de siempre.
+      const c = elegirConRegreso(
+        restantes,
+        vaDeRegreso,
+        (x) => destinos.get(x.conductorId)?.ajustes.extraRecogidaKm ?? 0,
+      );
+      if (!c) break;
+      // C-FLOTA-REGIMEN: al conductor de una flota la oferta le muestra lo que gana con su 15 %.
+      const flota =
+        comisionEntera > 0 && op.total != null
+          ? await comisionFlota(
+              c.visitante?.db ?? db,
+              c.conductorId,
+              op.total - Number(op.tarifa_servicio ?? 0),
+            ).catch(() => null)
+          : null;
+      const gananciaElegido =
+        flota == null || op.total == null
+          ? ganancia
+          : op.total - Math.max(0, flota - Number(op.puntos_monto ?? 0));
+      // C-DESPACHO-VISITANTE: la oferta nombra al conductor de visita y a su vehículo; aquí van como
+      // reflejo (sin clave y sin dinero). Si no se pudo, pasa al siguiente.
+      if (c.visitante)
+        try {
+          await reflejarConductor(db, c.visitante.db, c.conductorId, c.vehiculoId);
+        } catch (e) {
+          console.error('operaciones: reflejo del conductor de visita', c.conductorId, e);
+          noCreada(c);
+          continue;
+        }
+      // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
+      // el conductor tomó otra cosa, la oferta no se crea. Y un viaje tiene UNA oferta abierta: si otra
+      // vuelta a la vez ya lo ofreció, tampoco (sin esto, probar con el siguiente lo ofrecería a dos).
+      const r = await db
+        .prepare(
+          `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, ganancia_centavos, km, fuente)
+           SELECT ?1, ?2, ?3, 'ofrecida', datetime('now', ?4), ?5, ?6, ?7
+            WHERE NOT EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?2)
+              AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE conductor_id = ?2 AND estado = 'ofrecida')
+              AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE operacion_id = ?1 AND estado = 'ofrecida')
+              AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1 AND estado_general = 'buscando')
+           -- C-REOFERTA-VENCIDA: la oferta que dejó vencer vuelve como NUEVA (cuenta atrás desde ahora).
+           ON CONFLICT(operacion_id, conductor_id) DO UPDATE SET
+             estado = 'ofrecida', vehiculo_id = excluded.vehiculo_id, expira_en = excluded.expira_en,
+             ganancia_centavos = excluded.ganancia_centavos, km = excluded.km,
+             creada_en = datetime('now'), respondida_en = NULL,
+             -- C-OFERTAS-GUAYANA: la vuelta es otra oferta: su fuente, su aviso y su «vista» de cero.
+             fuente = excluded.fuente, aviso_estado = NULL, vista_en = NULL,
+             intentos = ofertas_operacion.intentos + 1
+           WHERE ofertas_operacion.estado = 'vencida'
+             AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
+             AND ofertas_operacion.intentos < ${OFERTAS_POR_CONDUCTOR}
+           RETURNING intentos`,
+        )
+        .bind(
+          op.id,
+          c.conductorId,
+          c.vehiculoId,
+          `+${segundos} seconds`,
+          Math.max(0, gananciaElegido),
+          // C-TIEMPOS-OPERACION: km a la recogida, en el mismo INSERT (la llegada prevista del conductor).
+          Number.isFinite(c.km) ? c.km : null,
+          c.fuente ?? fuente,
+        )
+        .all<{ intentos: number }>();
+      const intentos = r.results[0]?.intentos;
+      if (intentos != null) hecha = { elegido: c, intentos, gananciaElegido };
+      else {
+        console.warn('operaciones: la oferta no se creó, se prueba con el siguiente', op.id);
+        noCreada(c);
+        // Si ya no busca, o ya lo tiene ofrecido otra vuelta, no hay nada que probar ni que anotar.
+        cerrado = !(await sigueSinOferta(db, op.id));
+      }
+    }
+    if (cerrado) continue;
     // C-SIN-OFERTA-MOTIVO (18 dic 2026): si nadie recibe la oferta en esta vuelta, queda escrito por qué.
-    if (!elegido)
+    if (!hecha)
       await guardarMotivoSinOferta(db, op.id, {
         candidatos: candidatos.length,
         fueraDelRadio,
@@ -1535,13 +1641,16 @@ export async function repartirOperaciones(
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca se le ofrece ni se le pide a un
     // conductor no apuntado; si ninguno la toma, el viaje se cierra sin conductor y la invitación
     // vuelve al cliente (no la pierde).
-    if (!elegido && op.invitada) continue;
-    if (!elegido) {
+    if (!hecha && op.invitada) continue;
+    if (!hecha) {
+      // Quedan conductores por probar: les toca en la vuelta siguiente, no hace falta llamar a nadie más.
+      if (restantes.length) continue;
       // C-SIN-CONDUCTORES-CERCA: nadie a quien ofrecerlo: Camila llama a los desconectados más
       // cercanos, de 5 en 5 (una tanda más cada 60 segundos mientras el viaje siga buscando).
       const { llamarConductoresCerca } = await import('./sinConductoresCerca');
       await llamarConductoresCerca(env, db, {
         id: op.id,
+        clienteId: op.cliente_id,
         servicioId: op.servicio_id,
         zonaId: op.zona_id,
         lat: Number(op.origen_lat),
@@ -1554,65 +1663,7 @@ export async function repartirOperaciones(
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
-    // C-FLOTA-REGIMEN: al conductor de una flota la oferta le muestra lo que gana con su 15 %.
-    const flota =
-      comisionEntera > 0 && op.total != null
-        ? await comisionFlota(
-            elegido.visitante?.db ?? db,
-            elegido.conductorId,
-            op.total - Number(op.tarifa_servicio ?? 0),
-          ).catch(() => null)
-        : null;
-    const gananciaElegido =
-      flota == null || op.total == null
-        ? ganancia
-        : op.total - Math.max(0, flota - Number(op.puntos_monto ?? 0));
-    // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
-    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
-    // C-DESPACHO-VISITANTE: la oferta nombra al conductor de visita y a su vehículo; aquí van como
-    // reflejo (sin clave y sin dinero). Si no se pudo, esta vuelta no se le ofrece.
-    if (elegido.visitante)
-      try {
-        await reflejarConductor(db, elegido.visitante.db, elegido.conductorId, elegido.vehiculoId);
-      } catch (e) {
-        console.error('operaciones: reflejo del conductor de visita', elegido.conductorId, e);
-        continue;
-      }
-    // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
-    // el conductor tomó otra cosa, la oferta no se crea.
-    const r = await db
-      .prepare(
-        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, ganancia_centavos, km, fuente)
-         SELECT ?1, ?2, ?3, 'ofrecida', datetime('now', ?4), ?5, ?6, ?7
-          WHERE NOT EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?2)
-            AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE conductor_id = ?2 AND estado = 'ofrecida')
-            AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1 AND estado_general = 'buscando')
-         -- C-REOFERTA-VENCIDA: la oferta que dejó vencer vuelve como NUEVA (cuenta atrás desde ahora).
-         ON CONFLICT(operacion_id, conductor_id) DO UPDATE SET
-           estado = 'ofrecida', vehiculo_id = excluded.vehiculo_id, expira_en = excluded.expira_en,
-           ganancia_centavos = excluded.ganancia_centavos, km = excluded.km,
-           creada_en = datetime('now'), respondida_en = NULL,
-           -- C-OFERTAS-GUAYANA: la vuelta es otra oferta: su fuente, su aviso y su «vista» de cero.
-           fuente = excluded.fuente, aviso_estado = NULL, vista_en = NULL,
-           intentos = ofertas_operacion.intentos + 1
-         WHERE ofertas_operacion.estado = 'vencida'
-           AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
-           AND ofertas_operacion.intentos < ${OFERTAS_POR_CONDUCTOR}
-         RETURNING intentos`,
-      )
-      .bind(
-        op.id,
-        elegido.conductorId,
-        elegido.vehiculoId,
-        `+${segundos} seconds`,
-        Math.max(0, gananciaElegido),
-        // C-TIEMPOS-OPERACION: km a la recogida, en el mismo INSERT (la llegada prevista del conductor).
-        Number.isFinite(elegido.km) ? elegido.km : null,
-        elegido.fuente ?? fuente,
-      )
-      .all<{ intentos: number }>();
-    const intentos = r.results[0]?.intentos;
-    if (intentos == null) continue;
+    const { elegido, intentos, gananciaElegido } = hecha;
     yaOfrecidos.add(elegido.conductorId);
     ofrecidas++;
     if (env)

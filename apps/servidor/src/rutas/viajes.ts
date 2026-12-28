@@ -294,6 +294,7 @@ export const viajePorMoverSql = (conductor: string, columnas: string) =>
      FROM conductores_elegibles e JOIN operaciones o
        ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
     WHERE e.conductor_id = ${conductor} AND o.estado_general = 'buscando'
+      AND o.cliente_id <> e.conductor_id -- C-REPARTO-SIN-QUIEN-PIDE: el suyo no lo puede recibir
       AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ${conductor})
       AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ${conductor} AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
       AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))

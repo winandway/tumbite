@@ -227,6 +227,7 @@ const sqlFecha = (d: Date) => d.toISOString().replace('T', ' ').slice(0, 19);
 const aFecha = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
 
 type ViajeBuscando = {
+  cliente_id: string | null;
   id: string;
   servicio_id: string;
   zona_id: string;
@@ -258,7 +259,7 @@ export type ResultadoAgente = {
 async function viajesBuscando(db: D1Database, a: AjustesAgente): Promise<ViajeBuscando[]> {
   const { results } = await db
     .prepare(
-      `SELECT o.id, o.servicio_id, o.zona_id, z.nombre AS zona, z.zona_horaria, z.pais,
+      `SELECT o.id, o.cliente_id, o.servicio_id, o.zona_id, z.nombre AS zona, z.zona_horaria, z.pais,
               q.moneda, v.origen_lat, v.origen_lng, q.total,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto,
               CAST((julianday('now') - julianday(COALESCE((SELECT MAX(e.creado_en) FROM eventos_operacion e
@@ -303,6 +304,7 @@ async function motivoSinCobertura(
     lat: Number(v.origen_lat),
     lng: Number(v.origen_lng),
     kmTope: a.kmMaximo,
+    clienteId: v.cliente_id,
   });
   if (conectados.length === 0) return { motivo: 'sin_conectados', conectados };
   if (Number(v.segundos) >= a.segundosSinRespuesta && Number(v.ofertas) > 0 && !Number(v.viva))
@@ -385,6 +387,7 @@ export async function candidatosAgente(
                 AND c.creado_en > datetime('now', ?3))
           AND (SELECT COUNT(*) FROM agente_oferta_avisos g WHERE g.conductor_id = d.usuario_id
                 AND g.creado_en > datetime('now', '-1 day')) < ?7
+          AND d.usuario_id IS NOT ?8 -- C-REPARTO-SIN-QUIEN-PIDE
         ORDER BY (d.lat - ?4) * (d.lat - ?4) + (d.lng - ?5) * (d.lng - ?5), d.usuario_id
         LIMIT ?6`,
     )
@@ -396,6 +399,7 @@ export async function candidatosAgente(
       Number(v.origen_lng),
       CERCANOS_A_MIRAR,
       a.porPersonaDia,
+      v.cliente_id,
     )
     .all<{ id: string }>();
   if (!cerca.length) return [];

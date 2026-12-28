@@ -1366,6 +1366,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REPARTIDOR-GRANDES](docs/candados/C-REPARTIDOR-GRANDES.md) · C-REPARTIDOR-GRANDES: la app del repartidor copia el estándar del mercado (18 oct 2026)
 - [C-REPARTIDOR-UN-TELEFONO](docs/candados/C-REPARTIDOR-UN-TELEFONO.md) · C-REPARTIDOR-UN-TELEFONO: un repartidor, un solo teléfono (8 nov 2026, Richard) — todos los países
 - [C-REPARTIDOR-WEB](docs/candados/C-REPARTIDOR-WEB.md) · C-REPARTIDOR-WEB — la app del repartidor en tumbite.com/driver (12 oct 2026)
+- [C-REPARTO-SIN-QUIEN-PIDE](docs/candados/C-REPARTO-SIN-QUIEN-PIDE.md) · C-REPARTO-SIN-QUIEN-PIDE · quien pide un viaje nunca es candidato de su propio viaje, y una oferta que no se crea pasa al siguiente (28 dic 2026, orden de Gerencia) — todos los países · servidor
 - [C-REPARTO-ZONA](docs/candados/C-REPARTO-ZONA.md) · C-REPARTO-ZONA · el reparto de la comisión de una zona entre sus Gerentes, en puntos de cada viaje o en %, de su equipo o de toda la zona (9 dic 2026, Richard por Gerencia; caso El Vigía) — todos los países · servidor, panel y Driver
 - [C-REPETIR-CON-PEDIDO](docs/candados/C-REPETIR-CON-PEDIDO.md) · C-REPETIR-CON-PEDIDO · una foto «por repetir» siempre tiene su pedido abierto (27 dic 2026, Gerencia) — todos los países · servidor
 - [C-REPLICA-AL-INSTANTE](docs/candados/C-REPLICA-AL-INSTANTE.md) · C-REPLICA-AL-INSTANTE · lo que el equipo cambia en la central llega a cada estado encendido en el acto (18 dic 2026, hallado en el ensayo de cuentas cruzadas de Gerencia) — Venezuela y todos · servidor
