@@ -92,7 +92,7 @@ import {
 import { AvisoAceptar } from './viajes/AvisoAceptar';
 import { conTiempo, enviarTiempos } from './viajes/tiempoRespuesta';
 import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
-import { tituloSinUbicacion } from './piezas/sinUbicacionLogica';
+import { tituloReconectando, tituloSinUbicacion } from './piezas/sinUbicacionLogica';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -2181,6 +2181,7 @@ export function Inicio() {
       idioma={idioma}
       sinRed={sinRedUbicacion}
       causa={ubicacionPerdida.causa}
+      soloServicio={ubicacionPerdida.soloServicio}
       mandar={mandarUbicacionYa}
       alLlegar={ubicacionPerdida.llego}
       alRevisar={ubicacionPerdida.revisar}
@@ -6425,8 +6426,11 @@ export function Inicio() {
         ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
         : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
       : ubicacionPerdida.sin
-        ? tituloSinUbicacion(idioma, ubicacionPerdida.causa)
-        : undefined;
+        ? tituloSinUbicacion(idioma, ubicacionPerdida.causa, ubicacionPerdida.soloServicio)
+        : ubicacionPerdida.reconectando
+          ? // C-SERVICIO-REVIVE: el servicio se está rearmando; se dice corto, sin franja ni botón.
+            tituloReconectando(idioma)
+          : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}

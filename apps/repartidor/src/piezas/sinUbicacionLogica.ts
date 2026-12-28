@@ -1,4 +1,4 @@
-import { MINIMO_CORTE_S, revisarUbicacion } from '@tumbite/compartido';
+import { MINIMO_CORTE_S, estadoConectado, revisarUbicacion } from '@tumbite/compartido';
 
 /**
  * C-CONECTADO-DE-VERDAD (28 dic 2026) — todos los países · Driver. Cuándo se le dice al conductor que el
@@ -33,6 +33,46 @@ export function sinUbicacion(p: {
   return p.ahora - Math.max(ultimo, p.esperandoDesde) >= SIN_UBICACION_MS;
 }
 
+/**
+ * C-SERVICIO-REVIVE en la pantalla (28 dic 2026): cuánto se espera, desde que se vio que Android le quitó
+ * el primer plano al servicio, antes de sacar la franja. Hasta ahí solo se dice «Reconectando».
+ */
+export const SIN_PRIMER_PLANO_AVISO_MS = 30_000;
+
+/** Lo que la franja de estado dice del servicio: nada, que se está rearmando, o que no se repuso. */
+export type EstadoServicio = 'bien' | 'reconectando' | 'sin';
+
+/**
+ * Desde cuándo falta el primer plano, para guardarlo entre una mirada y la siguiente. Se borra en cuanto
+ * Android dice que volvió o que no se sabe (null: iPhone, web, compilación anterior). Un reloj que
+ * retrocedió vuelve a empezar la cuenta.
+ */
+export const sinPrimerPlanoDesde = (p: {
+  primerPlano: boolean | null;
+  desde: number | null;
+  ahora: number;
+}): number | null =>
+  p.primerPlano !== false ? null : p.desde !== null && p.desde <= p.ahora ? p.desde : p.ahora;
+
+/**
+ * Mientras se rearma (el margen de `estadoConectado`) no cambia nada; pasado el margen se dice
+ * «Reconectando»; si a los treinta segundos no se repuso, sale la franja con su botón.
+ */
+export function estadoServicio(p: {
+  primerPlano: boolean | null;
+  desde: number | null;
+  ahora: number;
+}): EstadoServicio {
+  const estado = estadoConectado({
+    conectado: true,
+    primerPlano: p.primerPlano,
+    sinPrimerPlanoDesde: p.desde,
+    ahora: p.ahora,
+  });
+  if (estado !== 'sin_primer_plano' || p.desde === null) return 'bien';
+  return p.ahora - p.desde >= SIN_PRIMER_PLANO_AVISO_MS ? 'sin' : 'reconectando';
+}
+
 /** El siguiente paso, uno solo, cuando el botón no pudo arreglarlo. */
 export type PasoUbicacion = CausaTelefono | 'cielo' | 'internet' | 'reiniciar';
 
@@ -62,6 +102,9 @@ export const abreAjustes = (paso: PasoUbicacion | null) => CAUSAS.includes(paso)
 export const pasoVigente = (paso: PasoUbicacion | null, causa: CausaTelefono | null) =>
   causa === null ? (abreAjustes(paso) ? null : paso) : paso === causa ? paso : null;
 
+/** Lo más que el botón espera al servicio cuando Android dice que sigue sin primer plano. */
+export const ESPERA_REARMADO_MS = 3_000;
+
 /**
  * Lo que hace el botón: el permiso, la ubicación del teléfono, volver a armar el servicio y mandar la
  * posición ya. null = el servidor la aceptó. Solo eso cuenta como arreglado.
@@ -74,15 +117,25 @@ export async function arreglarUbicacion(d: {
   mandar: () => Promise<'mandada' | 'sin_lectura' | 'sin_red'>;
   llego: () => Promise<boolean>;
   sinRed: () => boolean;
+  /** ¿El servicio está en primer plano, según Android? Sin ella no se mira. */
+  primerPlano?: () => boolean | null;
 }): Promise<PasoUbicacion | null> {
   if (!(await d.permiso())) return 'permiso';
   if (!(await d.gps())) return 'gps';
   if (!(await d.precisa())) return 'precisa';
   // Sin esperarlo: el servicio es para la pantalla apagada; la posición de ahora sale por su cuenta.
-  void d.rearmar().catch((e: unknown) => console.warn('ubicación: no se pudo rearmar', e));
+  const rearmado = d
+    .rearmar()
+    .catch((e: unknown) => console.warn('ubicación: no se pudo rearmar', e));
   const envio = await d.mandar();
   if (envio === 'sin_lectura') return 'cielo';
-  if (envio === 'mandada' && (await d.llego())) return null;
+  if (envio === 'mandada' && (await d.llego())) {
+    // Llegó la de ahora, pero sin primer plano no saldrá con la pantalla apagada: no se da por arreglado.
+    const enPrimerPlano = d.primerPlano;
+    if (!enPrimerPlano || enPrimerPlano() !== false) return null;
+    await Promise.race([rearmado, new Promise((listo) => setTimeout(listo, ESPERA_REARMADO_MS))]);
+    return enPrimerPlano() === false ? 'reiniciar' : null;
+  }
   return envio === 'sin_red' || d.sinRed() ? 'internet' : 'reiniciar';
 }
 
@@ -96,6 +149,9 @@ export const TEXTOS_SIN_UBICACION = {
     otraVez: 'Intentar otra vez',
     aproximada: 'Ubicación aproximada',
     pueden: 'Te pueden faltar viajes.',
+    reconectando: 'Reconectando tu ubicación…',
+    servicio:
+      'Driver no puede seguir tu ubicación con la pantalla apagada. Te pueden faltar viajes.',
     causas: {
       permiso: 'Driver no tiene permiso para ver tu ubicación. Así no te llegan viajes.',
       gps: 'La ubicación de tu teléfono está apagada. Así no te llegan viajes.',
@@ -122,6 +178,8 @@ export const TEXTOS_SIN_UBICACION = {
     otraVez: 'Try again',
     aproximada: 'Approximate location',
     pueden: 'You may miss trips.',
+    reconectando: 'Reconnecting your location…',
+    servicio: 'Driver can’t follow your location with the screen off. You may miss trips.',
     causas: {
       permiso: 'Driver doesn’t have permission to see your location, so you’re not getting trips.',
       gps: 'Your phone’s location is off, so you’re not getting trips.',
@@ -145,20 +203,32 @@ export function textoSinUbicacion(
   idioma: string,
   paso: PasoUbicacion | null,
   causa: CausaTelefono | null = null,
+  /** Lo único que falla es el servicio sin primer plano: la de ahora sí llega, y no se dice que no. */
+  soloServicio = false,
 ): { texto: string; boton: string } {
   const t = idioma === 'en' ? TEXTOS_SIN_UBICACION.en : TEXTOS_SIN_UBICACION.es;
   if (!paso) {
     const porque = causa && new Map<string, string>(Object.entries(t.causas)).get(causa);
-    return { texto: porque || t.inicio, boton: t.arreglar };
+    return { texto: porque || (soloServicio ? t.servicio : t.inicio), boton: t.arreglar };
   }
   const texto = new Map<string, string>(Object.entries(t.pasos)).get(paso) ?? t.inicio;
   return { texto, boton: abreAjustes(paso) ? t.ajustes : t.otraVez };
 }
 
 /** Lo que se lee en lugar de «Conectado». Con la ubicación aproximada sí le llegan: no se dice que no. */
-export function tituloSinUbicacion(idioma: string, causa: CausaTelefono | null) {
+export function tituloSinUbicacion(
+  idioma: string,
+  causa: CausaTelefono | null,
+  soloServicio = false,
+) {
   const t = idioma === 'en' ? TEXTOS_SIN_UBICACION.en : TEXTOS_SIN_UBICACION.es;
-  return causa === 'precisa'
+  return causa === 'precisa' || (soloServicio && !causa)
     ? { titulo: t.aproximada, detalle: t.pueden }
     : { titulo: t.titulo, detalle: t.detalle };
+}
+
+/** Mientras el servicio se rearma: corto y verdadero, sin franja ni botón. */
+export function tituloReconectando(idioma: string) {
+  const t = idioma === 'en' ? TEXTOS_SIN_UBICACION.en : TEXTOS_SIN_UBICACION.es;
+  return { titulo: t.reconectando, detalle: '' };
 }

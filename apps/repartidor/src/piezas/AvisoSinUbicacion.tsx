@@ -5,16 +5,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Idioma } from '@tumbite/compartido';
 import { Boton, C, Text } from '@tumbite/movil';
 import { estaSinRed } from '../estadoRed';
+import { servicioEnPrimerPlano } from '../servicioUbicacion';
 import { reintentarServicioYa } from '../ubicacionFondo';
 import {
   LLAVE_ULTIMO_EXITO,
   abreAjustes,
   arreglarUbicacion,
   causaEnElTelefono,
+  estadoServicio,
   pasoVigente,
+  sinPrimerPlanoDesde,
   sinUbicacion,
   textoSinUbicacion,
   type CausaTelefono,
+  type EstadoServicio,
   type PasoUbicacion,
 } from './sinUbicacionLogica';
 
@@ -49,8 +53,34 @@ async function mirarTelefono(): Promise<CausaTelefono | null> {
 export function useSinUbicacion(esperando: boolean) {
   const [sin, setSin] = useState(false);
   const [causa, setCausa] = useState<CausaTelefono | null>(null);
+  const [servicio, setServicio] = useState<EstadoServicio>('bien');
   const desde = useRef({ esperando: 0, delante: 0 });
+  // C-SERVICIO-REVIVE: desde cuándo Android dice que el servicio no está en primer plano.
+  const primerPlano = useRef<{ desde: number | null; rearmado: boolean }>({
+    desde: null,
+    rearmado: false,
+  });
+  const mirarServicio = useCallback(() => {
+    const ahora = Date.now();
+    const lectura = servicioEnPrimerPlano();
+    const falta = sinPrimerPlanoDesde({
+      primerPlano: lectura,
+      desde: primerPlano.current.desde,
+      ahora,
+    });
+    if (falta === null) primerPlano.current.rearmado = false;
+    primerPlano.current.desde = falta;
+    const estado = estadoServicio({ primerPlano: lectura, desde: falta, ahora });
+    setServicio(estado);
+    // Pasado el margen se vuelve a armar una vez, solo: con la app delante Android sí deja.
+    if (estado === 'bien' || primerPlano.current.rearmado) return;
+    primerPlano.current.rearmado = true;
+    void reintentarServicioYa().catch((e: unknown) =>
+      console.warn('ubicación: no se pudo rearmar el servicio', e),
+    );
+  }, []);
   const mirar = useCallback(async () => {
+    mirarServicio();
     try {
       setCausa(await mirarTelefono());
       const ultimoExitoEn = await ultimoEnvioAceptado();
@@ -67,10 +97,11 @@ export function useSinUbicacion(esperando: boolean) {
       // Sin poder leer el teléfono no se sabe: se queda lo último que se vio.
       console.warn('ubicación: no se pudo leer el último envío', e);
     }
-  }, []);
+  }, [mirarServicio]);
   useEffect(() => {
     if (!esperando) return;
     desde.current = { esperando: Date.now(), delante: Date.now() };
+    primerPlano.current = { desde: null, rearmado: false };
     const siDelante = () => {
       if (AppState.currentState === 'active') void mirar();
     };
@@ -89,16 +120,25 @@ export function useSinUbicacion(esperando: boolean) {
       foco?.remove();
       setSin(false);
       setCausa(null);
+      setServicio('bien');
     };
   }, [esperando, mirar]);
+  // Lo del servicio solo se dice cuando no hay nada más grave a la vista.
+  const soloServicio = esperando && !sin && causa === null ? servicio : 'bien';
   return {
-    sin: esperando && (sin || causa !== null),
+    sin: esperando && (sin || causa !== null || soloServicio === 'sin'),
     causa,
+    /** La franja sale solo porque el servicio no recuperó el primer plano. */
+    soloServicio: soloServicio === 'sin',
+    /** Se está rearmando: se dice en el estado, sin franja ni botón. */
+    reconectando: soloServicio === 'reconectando',
     revisar: mirar,
     llego: useCallback(() => {
       setSin(false);
       setCausa(null);
-    }, []),
+      // Lo del servicio no se borra aquí: lo vuelve a decir Android en la siguiente mirada.
+      mirarServicio();
+    }, [mirarServicio]),
   };
 }
 
@@ -139,6 +179,7 @@ export function AvisoSinUbicacion({
   idioma,
   sinRed,
   causa,
+  soloServicio = false,
   mandar,
   alLlegar,
   alRevisar,
@@ -148,6 +189,8 @@ export function AvisoSinUbicacion({
   sinRed: boolean;
   /** Lo que se ve en el teléfono mismo (GPS, permiso, ubicación aproximada). */
   causa: CausaTelefono | null;
+  /** Lo único que falla es el servicio sin primer plano (C-SERVICIO-REVIVE). */
+  soloServicio?: boolean;
   /** Lee la posición y la manda ya (la tiene el inicio). */
   mandar: () => Promise<'mandada' | 'sin_lectura' | 'sin_red'>;
   alLlegar: () => void;
@@ -166,7 +209,7 @@ export function AvisoSinUbicacion({
     };
   }, []);
   const visto = pasoVigente(paso, causa) ?? (sinRed && !causa ? 'internet' : null);
-  const { texto, boton } = textoSinUbicacion(idioma, visto, causa);
+  const { texto, boton } = textoSinUbicacion(idioma, visto, causa, soloServicio);
 
   const arreglar = async () => {
     setOcupado(true);
@@ -179,6 +222,7 @@ export function AvisoSinUbicacion({
       mandar,
       llego: () => llegoDespuesDe(en),
       sinRed: estaSinRed,
+      primerPlano: servicioEnPrimerPlano,
     }).catch((e: unknown) => {
       console.warn('ubicación: no se pudo arreglar', e);
       return 'reiniciar' as const;
