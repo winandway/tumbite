@@ -5,9 +5,9 @@ Tipo: normal
 Autor: desarrollador
 Ordenó: Richard
 Cita: «Sí, autorizo. Ese es algo importante.»
-Commit: 758ebfa1bd1
+Commit: e8641ca0499
 
-La pregunta que contestó, literal: «¿Autorizas romper el congelamiento de recargas para avisar también a Fernando y Loriana?» (28 dic 2026). Alcance: solo los avisos de recargas por pago móvil sin confirmar. No cubre saldos, montos, topes, aprobar ni rechazar.
+La pregunta que contestó: «¿Autorizas romper el congelamiento de recargas para avisar también a [dos Gerentes de Operaciones]?» (28 dic 2026). El repositorio es público: los dos nombres de pila se cambiaron por lo que va entre corchetes; el resto es literal. Alcance: solo los avisos de recargas por pago móvil sin confirmar. No cubre saldos, montos, topes, aprobar ni rechazar.
 
 ## Qué se cambia
 
@@ -23,7 +23,7 @@ No toca acreditar, rechazar, saldo, tasa, topes ni la subida a Gerencia. Lo que 
 
 ## Cómo se vuelve atrás
 
-Revertir los commits `758ebfa1bd1` y `f6ee2a4a49e` y publicar. No hay columna, tabla ni migración; las filas `siguiente:` de `recargas_pm_avisos` no estorban a nada.
+Revertir los commits `e8641ca0499`, `347b324f236`, `5bd874c8822`, `57f282197d1`, `758ebfa1bd1` y `f6ee2a4a49e` y publicar. No hay columna, tabla ni migración; las filas `siguiente:` de `recargas_pm_avisos` no estorban a nada.
 
 ## Respuesta del dueño
 
