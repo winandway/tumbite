@@ -334,6 +334,14 @@ describe('C-RECIBO-UNA-SOLA-PIEZA', () => {
     );
     expect(publico.datos.recibo.id).toBe(String(historial.id).slice(0, 8));
     expect(JSON.stringify(publico.datos)).not.toMatch(/telefono|correo/);
+    // C-REFERENCIA-PRIVADA: quien abra el enlace no ve cómo entrar a la casa.
+    await ve.e.m.DB.prepare(
+      "UPDATE viajes SET origen_direccion = 'Calle 5 · Ref.: portón negro' WHERE operacion_id = ?",
+    )
+      .bind(v.id)
+      .run();
+    const conReferencia = await ve.e.m.llamar('GET', `/datos/recibos/${codigo}`);
+    expect(conReferencia.datos.recibo.origen).toBe('Calle 5');
     // El texto para la impresora dice el mismo total y la leyenda.
     const total = reciboParaMostrar(historial, 'es').lineas.find((l) => l.tipo === 'total')!.valor;
     const texto = reciboComoTexto(publico.datos.recibo, 'es');

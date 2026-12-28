@@ -299,6 +299,18 @@ describe('C-CONDUCTOR-CONFIANZA', () => {
       deConfianza: true,
       clienteNombre: 'Marta',
     });
+    // C-REFERENCIA-PRIVADA: si el viaje es para otra persona, ningún nombre sale antes de aceptar.
+    await e.m.DB.prepare("UPDATE viajes SET pasajero_nombre = 'Rosa Pérez' WHERE operacion_id = ?")
+      .bind(id)
+      .run();
+    const paraRosa = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/ofertas',
+      undefined,
+      fiel.token,
+    );
+    expect(paraRosa.datos.ofertas[0]).toMatchObject({ deConfianza: true, clienteNombre: null });
+    expect(JSON.stringify(paraRosa.datos)).not.toMatch(/Rosa|Marta/);
   });
 
   it('si no está conectado, un viaje para ya va directo a los demás (no se espera)', async () => {
@@ -508,6 +520,19 @@ describe('C-VIAJES-FIJOS', () => {
       rutina_id: rid,
     });
     expect((await ofertaDe(e, p!.id))?.conductor_id).toBe(fiel.id);
+    // C-REFERENCIA-PRIVADA: la oferta avisa que viaja un menor, sin su nombre; al aceptar, sí.
+    const ofrecida = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/ofertas',
+      undefined,
+      fiel.token,
+      { 'x-idioma': 'es' },
+    );
+    expect(ofrecida.datos.ofertas[0]).toMatchObject({
+      menor: 'nombre al aceptar',
+      clienteNombre: null,
+    });
+    expect(JSON.stringify(ofrecida.datos)).not.toMatch(/Sofía|Marta/);
     // Si él no lo toma, NO va a una moto que no acepta menores.
     await fiel.paso(p!.id, 'rechazar');
     await e.m.DB.prepare(
@@ -521,6 +546,13 @@ describe('C-VIAJES-FIJOS', () => {
     await e.m.DB.prepare('DELETE FROM ofertas_operacion WHERE operacion_id = ?').bind(p!.id).run();
     await repartirOperaciones(env(e.m), e.m.DB);
     expect(await fiel.paso(p!.id, 'aceptar')).toBe(200);
+    const actual = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      fiel.token,
+    );
+    expect(actual.datos.operacion.menor_nombre).toBe('Sofía');
     expect(await fiel.paso(p!.id, 'llegue')).toBe(200);
     expect(await fiel.paso(p!.id, 'iniciar', { pin: '1111' })).toBe(409);
     expect(await fiel.paso(p!.id, 'iniciar', { pin: '2580' })).toBe(200);
