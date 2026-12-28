@@ -1,6 +1,12 @@
 import { Platform } from 'react-native';
 import { RastreoNativo, type RespuestaInicio } from '@tumbite/rastreo-nativo';
-import type { EstadoTelefonoCorte, ModoRastreo, MuerteDelProceso } from '@tumbite/compartido';
+import {
+  muerteLimpia,
+  telefonoLimpio,
+  type EstadoTelefonoCorte,
+  type ModoRastreo,
+  type MuerteDelProceso,
+} from '@tumbite/compartido';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026) — todos los países · Driver Android. El ÚNICO archivo de Driver que
@@ -98,7 +104,7 @@ export function alPerderViajeNativo(avisar: (viajeId: string) => void): (() => v
 export function leerTelefonoNativo(): EstadoTelefonoCorte | null {
   if (Platform.OS !== 'android' || !RastreoNativo) return null;
   try {
-    return RastreoNativo.telefono() ?? null;
+    return telefonoLimpio(RastreoNativo.telefono());
   } catch (e) {
     console.warn('teléfono: no se pudo leer su estado', e);
     return null;
@@ -109,15 +115,9 @@ export function leerTelefonoNativo(): EstadoTelefonoCorte | null {
 export function ultimaMuerteNativa(): MuerteDelProceso | null {
   if (Platform.OS !== 'android' || !RastreoNativo) return null;
   try {
-    const m = RastreoNativo.ultimaMuerte();
-    if (!m) return null;
-    return {
-      razon: m.razon,
-      importancia: m.importancia,
-      en: Math.round(m.en),
-      ...(m.detalle ? { detalle: m.detalle } : {}),
-      ...(m.senal == null ? {} : { senal: m.senal }),
-    };
+    // Solo razón de lista cerrada, importancia y hora: el texto libre de Android (puede nombrar otra
+    // app) y el código de salida se descartan aquí, aunque el módulo los entregue.
+    return muerteLimpia(RastreoNativo.ultimaMuerte());
   } catch (e) {
     console.warn('teléfono: no se pudo leer la última muerte del proceso', e);
     return null;

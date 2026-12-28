@@ -179,6 +179,8 @@ async function abrir() {
   vi.resetModules();
   const fondo = await import('./ubicacionFondo');
   const servicio = await import('./servicioUbicacion');
+  // Como la entrada de Driver al abrir con la sesión dentro: la bitácora sabe de quién es lo que anota.
+  await (await import('./bitacoraCortes')).bitacoraDueno('conductor-de-prueba');
   fondo.fijarModoRastreo('libre');
   const aviso = (x: { data: unknown }) => tel.tareas[fondo.TAREA_DESPERTAR]!(x);
   return { fondo, servicio, aviso };

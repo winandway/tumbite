@@ -1,5 +1,11 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Driver: parte de app de la versión que sale (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-driver-version1-app-28dic`, sin empujar: la franja «Reconectando tu ubicación…», la señal de vida fuera (revert de C-SENAL-DE-VIDA) y las correcciones a la bitácora de cortes (dueño de lo pendiente, sin texto libre, exención al conectarse y desconectarse, lectura nativa opcional). Falta la verificación completa en la nube.
+- [ ] [para: desarrollador] Módulo nativo: `Telefono.kt` sigue entregando la descripción de Android y el código de salida de la última muerte; JavaScript los descarta, pero conviene no leerlos.
+- [ ] [para: tiendas-lanzamientos] Medir en el emulador, con la Driver compilada: quitar el primer plano al servicio y ver «Reconectando tu ubicación…» y, a los treinta segundos, la franja.
+
 ## Driver: primer plano de verdad (C-SERVICIO-REVIVE, 28 dic 2026)
 
 - [!] [para: revisor-calidad] Rama local `fase-driver-primer-plano-real-28dic`: el servicio al que Android le quitó el primer plano lo vuelve a pedir en cada arranque; el pulso no dice «éxito» sin comprobarlo; batería restringida a la vista. Falta compilar y repetir la prueba del emulador.

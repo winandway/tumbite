@@ -12,6 +12,11 @@ import {
   causaConTelefono,
   cerrarSesion,
   claseDeFallo,
+  conDueno,
+  huellaDeSesion,
+  muerteLimpia,
+  paraMandar,
+  telefonoLimpio,
   hayPendientes,
   libretaDe,
   libretaNueva,
@@ -318,5 +323,207 @@ describe('C-BITACORA-CORTES · el disco se cuida: no se escribe por cada lectura
     expect(tocaLeerTelefono(conTel, T0 + 60_000, false)).toBe(false);
     expect(tocaLeerTelefono(conTel, T0 + 60_000, true)).toBe(true);
     expect(tocaLeerTelefono(conTel, T0 + 120_000, false)).toBe(true);
+  });
+});
+
+/**
+ * Correcciones del revisor (28 dic 2026). En un teléfono que usan dos conductores, lo pendiente de uno
+ * salía con la sesión del siguiente: el servidor lo guardaba con el id equivocado.
+ */
+describe('C-BITACORA-CORTES · lo pendiente tiene dueño y solo sale con su sesión', () => {
+  const HUELLA_A = huellaDeSesion('llave-de-a');
+  const HUELLA_B = huellaDeSesion('llave-de-b');
+  const entra = (l: Libreta, dueno: string | null, huella: string | null, ahora = T0) =>
+    conDueno(l, { dueno, huella, ahora, ficha: FICHA });
+  /** El conductor A se conecta, tiene un corte y se desconecta: una fila de cada clase, pendientes. */
+  const conLoDeA = () => {
+    let l = conectado(entra(libretaNueva(), 'a', HUELLA_A));
+    l = envio(l, T0 + MIN);
+    l = envio(l, T0 + 6 * MIN, corteDe(T0 + MIN, T0 + 6 * MIN));
+    return cerrarSesion(l, { ahora: T0 + 7 * MIN, cierre: 'desconectado', ficha: FICHA });
+  };
+  it('cada fila lleva el id de quien estaba dentro', () => {
+    const l = conLoDeA();
+    expect(l.pendientes.cortes.map((c) => c.dueno)).toEqual(['a']);
+    expect(l.pendientes.sesiones.map((x) => x.dueno)).toEqual(['a']);
+  });
+  it('con la sesión de su dueño sale, y el rótulo se queda en el teléfono', () => {
+    const { cortes, sesiones } = paraMandar(conLoDeA(), HUELLA_A);
+    expect(cortes).toHaveLength(1);
+    expect(sesiones).toHaveLength(1);
+    expect(JSON.stringify({ cortes, sesiones })).not.toContain('dueno');
+  });
+  it('con otra sesión dentro no sale nada, aunque nadie haya avisado todavía del cambio', () => {
+    expect(paraMandar(conLoDeA(), HUELLA_B)).toEqual({ cortes: [], sesiones: [] });
+    expect(paraMandar(conLoDeA(), null)).toEqual({ cortes: [], sesiones: [] });
+  });
+  it('al entrar otra cuenta, lo ajeno se descarta', () => {
+    const l = entra(conLoDeA(), 'b', HUELLA_B);
+    expect(l.dueno).toBe('b');
+    expect(hayPendientes(l)).toBe(false);
+    expect(paraMandar(l, HUELLA_B)).toEqual({ cortes: [], sesiones: [] });
+  });
+  it('al cerrar sesión no sale nada; si vuelve su dueño, sale lo suyo', () => {
+    const fuera = entra(conLoDeA(), null, null);
+    expect(paraMandar(fuera, HUELLA_A)).toEqual({ cortes: [], sesiones: [] });
+    expect(hayPendientes(fuera)).toBe(true);
+    const vuelve = entra(fuera, 'a', huellaDeSesion('llave-nueva-de-a'));
+    expect(paraMandar(vuelve, huellaDeSesion('llave-nueva-de-a')).cortes).toHaveLength(1);
+    // Y si quien entra es otro, no.
+    expect(hayPendientes(entra(fuera, 'b', HUELLA_B))).toBe(false);
+  });
+  it('la conexión que quedó abierta se cierra con el nombre de su dueño, no con el del que entra', () => {
+    const abierta = envio(conectado(entra(libretaNueva(), 'a', HUELLA_A)), T0 + MIN);
+    const fuera = entra(abierta, null, null, T0 + 2 * MIN);
+    expect(fuera.sesion).toBeNull();
+    expect(fuera.pendientes.sesiones).toMatchObject([{ dueno: 'a', cierre: 'sin_cerrar' }]);
+    expect(hayPendientes(entra(abierta, 'b', HUELLA_B, T0 + 2 * MIN))).toBe(false);
+  });
+  it('una fila sin rótulo (de antes de saber de quién es) nunca sale', () => {
+    const sinDueno = cerrarSesion(conectado(), {
+      ahora: T0 + MIN,
+      cierre: 'desconectado',
+      ficha: FICHA,
+    });
+    expect(sinDueno.pendientes.sesiones[0]!.dueno).toBeNull();
+    expect(paraMandar(sinDueno, HUELLA_A).sesiones).toHaveLength(0);
+    expect(hayPendientes(entra(sinDueno, 'a', HUELLA_A))).toBe(false);
+  });
+  it('la misma cuenta con sesión nueva conserva lo suyo, y el cambio de dueño llega al disco', () => {
+    const l = conLoDeA();
+    const otraLlave = entra(l, 'a', HUELLA_B);
+    expect(paraMandar(otraLlave, HUELLA_B).cortes).toHaveLength(1);
+    expect(tocaGuardarLibreta(l, otraLlave, T0)).toBe(true);
+    expect(tocaGuardarLibreta(l, entra(l, null, null), T0)).toBe(true);
+    // Aunque la llave no se haya podido leer: saber de quién es no puede esperar al próximo guardado.
+    const recien = { ...libretaNueva(), guardadaEn: T0 };
+    expect(tocaGuardarLibreta(recien, entra(recien, 'a', null), T0)).toBe(true);
+    // Si la llave no se pudo leer, no se borra la huella que había.
+    expect(entra(l, 'a', null)).toBe(l);
+  });
+  it('una fila de otro que se haya quedado en la libreta tampoco sale', () => {
+    const l = conLoDeA();
+    const mezclada: Libreta = {
+      ...l,
+      pendientes: {
+        cortes: [{ ...l.pendientes.cortes[0]!, id: 'ajeno', dueno: 'b' }, ...l.pendientes.cortes],
+        sesiones: [{ ...l.pendientes.sesiones[0]!, id: 'sin-rotulo', dueno: null }],
+      },
+    };
+    const sale = paraMandar(mezclada, HUELLA_A);
+    expect(sale.cortes.map((c) => c.id)).toEqual(['c1']);
+    expect(sale.sesiones).toEqual([]);
+  });
+  it('la huella no es la llave ni la contiene', () => {
+    expect(HUELLA_A).not.toBe(HUELLA_B);
+    expect(HUELLA_A.length).toBeLessThan(8);
+    expect('llave-de-a').not.toContain(HUELLA_A);
+  });
+});
+
+describe('C-BITACORA-CORTES · de la muerte del proceso no sale texto libre', () => {
+  it('solo razón de lista cerrada, importancia y hora, aunque el lado nativo mande más', () => {
+    const limpia = muerteLimpia({
+      razon: 'low_memory',
+      importancia: 125,
+      en: T0 + 0.4,
+      detalle: 'matado por com.otra.app',
+      senal: 9,
+    });
+    expect(limpia).toEqual({ razon: 'low_memory', importancia: 125, en: T0 });
+  });
+  it('una razón que no está en la lista queda «desconocida»: nunca viaja el texto', () => {
+    expect(muerteLimpia({ razon: 'desconocida_99', importancia: 1, en: T0 })?.razon).toBe(
+      'desconocida',
+    );
+    expect(muerteLimpia({ razon: 'la app com.otra.app la cerró', importancia: 1, en: T0 })).toEqual(
+      { razon: 'desconocida', importancia: 1, en: T0 },
+    );
+  });
+  it('sin razón, sin hora o con algo que no es un objeto, es «sin dato»', () => {
+    for (const x of [null, undefined, 'texto', 7, {}, { razon: 'crash' }, { razon: 5, en: T0 }])
+      expect(muerteLimpia(x)).toBeNull();
+  });
+});
+
+describe('C-BITACORA-CORTES · del teléfono solo sale lo que la bitácora conoce', () => {
+  it('cada dato con su tipo; lo raro falta y lo que no se conoce no pasa', () => {
+    expect(
+      telefonoLimpio({
+        exenta: true,
+        restringida: false,
+        pantalla: 'sí',
+        red: 'wifi',
+        bateria: 81.6,
+        grupoUso: 500,
+        apps: ['com.otra.app'],
+      }),
+    ).toEqual({ exenta: true, restringida: false, red: 'wifi', bateria: 82 });
+    expect(telefonoLimpio({ red: 'satélite' })).toEqual({});
+  });
+  it('sin objeto es «sin dato», y nunca lanza', () => {
+    for (const x of [null, undefined, 'x', 3, true]) expect(telefonoLimpio(x)).toBeNull();
+  });
+});
+
+describe('C-BITACORA-CORTES · ¿perdió la exención de batería después de conectarse?', () => {
+  it('la conexión guarda el teléfono al conectarse y al desconectarse, y cada corte el suyo', () => {
+    let l = asegurarSesion(libretaNueva(), {
+      ahora: T0,
+      id: 's1',
+      motor: 'viejo',
+      ficha: FICHA,
+      telefono: { exenta: true, restringida: false },
+    });
+    l = envio(l, T0 + MIN);
+    l = anotarEnvioBueno(l, {
+      ahora: T0 + 9 * MIN,
+      corte: corteDe(T0 + MIN, T0 + 9 * MIN),
+      conViaje: false,
+      telefono: { exenta: false, restringida: true },
+      muerte: null,
+      ficha: FICHA,
+    });
+    l = cerrarSesion(l, {
+      ahora: T0 + 10 * MIN,
+      cierre: 'desconectado',
+      ficha: FICHA,
+      telefono: { exenta: false, restringida: true },
+    });
+    const sesion = l.pendientes.sesiones[0]!;
+    const corte = l.pendientes.cortes[0]!;
+    expect(sesion.alConectar).toEqual({ exenta: true, restringida: false });
+    expect(corte.alVolver).toEqual({ exenta: false, restringida: true });
+    expect(sesion.alDesconectar).toEqual({ exenta: false, restringida: true });
+    // La respuesta: la tenía al conectarse y en el corte ya no.
+    expect(sesion.alConectar?.exenta === true && corte.alVolver?.exenta === false).toBe(true);
+  });
+  it('la conexión que sigue no pisa lo que se leyó al conectarse', () => {
+    const l = asegurarSesion(libretaNueva(), {
+      ahora: T0,
+      id: 's1',
+      motor: 'viejo',
+      ficha: FICHA,
+      telefono: { exenta: true },
+    });
+    const sigue = asegurarSesion(l, {
+      ahora: T0 + MIN,
+      id: 's2',
+      motor: 'viejo',
+      ficha: FICHA,
+      telefono: { exenta: false },
+    });
+    expect(sigue.sesion).toMatchObject({ id: 's1', alConectar: { exenta: true } });
+  });
+  it('sin poder leer el teléfono queda «sin dato», y una conexión que no se cerró no inventa el final', () => {
+    const l = cerrarSesion(conectado(), { ahora: T0 + MIN, cierre: 'desconectado', ficha: FICHA });
+    expect(l.pendientes.sesiones[0]).toMatchObject({ alConectar: null, alDesconectar: null });
+    const abandonada = cerrarSesion(conectado(), {
+      ahora: T0 + MIN,
+      cierre: 'sin_cerrar',
+      ficha: FICHA,
+      telefono: { exenta: true },
+    });
+    expect(abandonada.pendientes.sesiones[0]!.alDesconectar).toBeNull();
   });
 });
