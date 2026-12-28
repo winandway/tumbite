@@ -13,6 +13,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ACCESIBILIDAD-WEB](docs/candados/C-ACCESIBILIDAD-WEB.md) · C-ACCESIBILIDAD-WEB (LAN-4, 3 nov 2026). EE. UU. (la web y la app web son las mismas en todos los países).
 - [C-ACCESO-CON-CABECERA](docs/candados/C-ACCESO-CON-CABECERA.md) · C-ACCESO-CON-CABECERA · «Entrar» de Driver y Restaurants sigue en el color del arranque, con el logo blanco (26 nov 2026, Richard) — todos los países · apps (y su versión web)
 - [C-ACCESO-ENLACES-CENTRADOS](docs/candados/C-ACCESO-ENLACES-CENTRADOS.md) · C-ACCESO-ENLACES-CENTRADOS (13 nov 2026, Richard) — todos los países
+- [C-ACEPTAR-NO-SE-CUELGA](docs/candados/C-ACEPTAR-NO-SE-CUELGA.md) · C-ACEPTAR-NO-SE-CUELGA · Sin red, Aceptar se corta a su tope y la oferta vencida siempre se quita (28 dic 2026) — todos los países · Driver: viajes, envíos y comida · necesita app nueva
 - [C-ACEPTAR-NO-SE-PEGA](docs/candados/C-ACEPTAR-NO-SE-PEGA.md) · C-ACEPTAR-NO-SE-PEGA · Tras «Aceptar», el trabajo sale con una sola pregunta y la espera nunca es muda (28 dic 2026) — todos los países · Driver (Android, iPhone y web): viajes, envíos y comida · necesita app nueva de Driver
 - [C-ACEPTAR-SOLO](docs/candados/C-ACEPTAR-SOLO.md) · C-ACEPTAR-SOLO (30 oct 2026) — todos los países
 - [C-ACTUALIZAR-COMO-LOS-GRANDES](docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md) · C-ACTUALIZAR-COMO-LOS-GRANDES · a quien está trabajando nunca se le corta por la versión (26 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver, panel, paquete compartido
