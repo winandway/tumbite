@@ -846,6 +846,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/servicios/:id/zonas/:zona': 'config.editar',
   'GET /admin/despacho-catalogo': 'config.ver',
   'PUT /admin/despacho-catalogo/:zona': 'config.editar',
+  // C-DESPERTAR-NO-APAGA: el aviso silencioso que revive el rastreo de Driver.
+  'GET /admin/despertar-rastreo': 'config.ver',
+  'PUT /admin/despertar-rastreo': 'config.editar',
   // C-TURNO-REPARTO: el orden del reparto (viajes y comida).
   'GET /admin/reparto-turnos': 'config.ver',
   'PUT /admin/reparto-turnos': 'config.editar',
@@ -1747,6 +1750,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/servicios/:id/zonas/:zona': CONFIG,
   'GET /admin/despacho-catalogo': CONFIG,
   'PUT /admin/despacho-catalogo/:zona': CONFIG,
+  'GET /admin/despertar-rastreo': CONFIG,
+  'PUT /admin/despertar-rastreo': CONFIG,
   'GET /admin/reparto-turnos': CONFIG,
   'PUT /admin/reparto-turnos': CONFIG,
   'GET /admin/oferta-segundos': CONFIG,

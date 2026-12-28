@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
 import { NO_SE_MUDAN, TABLAS_GLOBALES, leerTablas } from './mudanza';
+import {
+  type AjusteDespertar,
+  CLAVE_DESPERTAR_RASTREO,
+  leerDespertarRastreo,
+  valorDespertar,
+} from './despertarSinSenal';
 import { crearBasePruebas } from './pruebas/d1';
 import { replicarGlobales } from './replicaGlobal';
 
@@ -70,5 +76,27 @@ describe('C-CONFIG-LLEGA-AL-ESTADO', { timeout: 120_000 }, () => {
       expect(TABLAS_GLOBALES.includes(t), t).toBe(true);
       expect(NO_SE_MUDAN.has(t), t).toBe(false);
     }
+  });
+
+  // C-DESPERTAR-NO-APAGA: se guarda en la central y el reloj de cada estado lee su propia base.
+  it('el aviso que revive el rastreo se enciende y se apaga también en el estado', async () => {
+    const central = crearBasePruebas();
+    const celda = crearBasePruebas();
+    await asegurarEsquema(central, null, 'DB');
+    await copiarEsquemaDeLaCentral(central, celda, ['table']);
+    await asegurarEsquema(celda, null, 'VE-CAR');
+    const ciudad: AjusteDespertar = { modo: 'zonas', zonas: ['valencia'] };
+    const poner = async (ajuste: AjusteDespertar) => {
+      await central
+        .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+        .bind(CLAVE_DESPERTAR_RASTREO, valorDespertar(ajuste))
+        .run();
+      await replicarGlobales(central, celda);
+    };
+    expect(await leerDespertarRastreo(celda)).toEqual({ modo: 'apagado' });
+    await poner(ciudad);
+    expect(await leerDespertarRastreo(celda)).toEqual(ciudad);
+    await poner({ modo: 'apagado' });
+    expect(await leerDespertarRastreo(celda)).toEqual({ modo: 'apagado' });
   });
 });
