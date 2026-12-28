@@ -42,7 +42,13 @@ vi.mock('react-native', () => {
   const caja = (p: P) =>
     createElement(
       'div',
-      { 'data-testid': p.testID, style: Array.isArray(p.style) ? undefined : p.style },
+      {
+        'data-testid': p.testID,
+        style: Array.isArray(p.style) ? undefined : p.style,
+        ref: (n: (HTMLElement & { medir?: unknown }) | null) => {
+          if (n) n.medir = p.onLayout;
+        },
+      },
       p.children,
     );
   return {
@@ -695,6 +701,86 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     formulario('2099-12-29');
     await respirar();
     expect(screen.queryByText('Ya tienes un flete ese día')).toBeNull();
+  });
+
+  it('C-CAMIONES-ACUERDO-BOTON: «Enviar acuerdo», el aviso y «Recargar» van fijos, fuera de lo que se desliza', async () => {
+    const { ErrorApi } = await import('@tumbite/compartido');
+    const caso = (inicial: object) =>
+      render(
+        createElement(FormularioAcuerdo, {
+          cargaId: 'c9',
+          cliente: 'Luis',
+          moneda: 'USD',
+          inicial: {
+            queLleva: 'Una nevera',
+            recoger: 'Uno A',
+            entregar: 'Dos B',
+            dia: '2099-12-28',
+            precio: '100',
+            cuandoPaga: 'al_cargar',
+            ...inicial,
+          } as never,
+          cambio: null,
+          alEnviar: vi.fn(),
+          alRecargar,
+        }),
+      );
+    const enLoQueSeDesliza = (id: string) =>
+      screen.getByTestId('camiones-acuerdo').contains(screen.getByTestId(id));
+    const f = caso({});
+    await respirar();
+    expect(enLoQueSeDesliza('camiones-acuerdo-precio')).toBe(true);
+    expect(enLoQueSeDesliza('camiones-acuerdo-enviar')).toBe(false);
+    const antes = pedir.getMockImplementation();
+    pedir.mockImplementation(async (metodo: string, ruta: string, ...x: unknown[]) => {
+      if (metodo === 'POST' && ruta.endsWith('/acuerdo'))
+        throw new ErrorApi('Tu saldo no alcanza. Te faltan $15.00', 409, 'saldo');
+      return antes?.(metodo, ruta, ...x);
+    });
+    fireEvent.click(screen.getByTestId('camiones-acuerdo-enviar'));
+    await screen.findByTestId('camiones-recargar');
+    for (const id of ['camiones-error', 'camiones-recargar', 'camiones-acuerdo-enviar'])
+      expect(enLoQueSeDesliza(id)).toBe(false);
+    // Mientras escribe, el pie no le quita sitio a la casilla: el botón va al final de la lista.
+    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 270 } }));
+    expect(enLoQueSeDesliza('camiones-acuerdo-enviar')).toBe(true);
+    act(() => (teclado.get('keyboardDidHide') as (() => void) | undefined)?.());
+    expect(enLoQueSeDesliza('camiones-acuerdo-enviar')).toBe(false);
+    f.unmount();
+    // Lo que falta puede estar arriba, fuera de la vista: el motivo sale también junto al botón.
+    disco.clear();
+    caso({ queLleva: '' });
+    await respirar();
+    fireEvent.click(screen.getByTestId('camiones-acuerdo-enviar'));
+    expect(enLoQueSeDesliza('camiones-acuerdo-falta')).toBe(false);
+  });
+
+  it('C-CAMIONES-ACUERDO-BOTON: en iPhone, con el teclado abierto la lista no cambia de tamaño', async () => {
+    const { Platform } = await import('react-native');
+    const antes = Platform.OS;
+    Platform.OS = 'ios';
+    try {
+      render(
+        createElement(FormularioAcuerdo, {
+          cargaId: 'c9',
+          cliente: 'Luis',
+          moneda: 'USD',
+          inicial: { queLleva: '', recoger: '', entregar: '', dia: '', precio: '' } as never,
+          cambio: null,
+          alEnviar: vi.fn(),
+          alRecargar,
+        }),
+      );
+      await respirar();
+      const pie = screen.getByTestId('camiones-acuerdo-pie') as HTMLElement & {
+        medir?: (x: unknown) => void;
+      };
+      act(() => pie.medir?.({ nativeEvent: { layout: { height: 81 } } }));
+      act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 270 } }));
+      expect(screen.getByTestId('camiones-acuerdo-hueco').style.height).toBe('81px');
+    } finally {
+      Platform.OS = antes;
+    }
   });
 });
 
