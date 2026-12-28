@@ -23,7 +23,7 @@ La salud de producción marca error desde las 00:24 UTC del 28 dic por un conduc
 
 ## Riesgo y consecuencias
 
-El riesgo es callar un error de verdad. Cualquier cargo equivocado a un conductor (doble cargo, retiro, reverso, anulación o ajuste) que lo deje bajo cero sin pasar del tope ya no enciende esta alarma: no mira el concepto. El tope es generoso, lo máximo que se le pudo prestar: sirve para una alarma, no para decidir dinero. Un conductor con dos ciudades se mide con la de límite mayor. Al revés, si una ciudad con límite mayor que el de fábrica lo baja, sus deudores altos saldrían en rojo sin haber error. No agrega escrituras y conserva la única pasada por el libro.
+El riesgo es callar un error de verdad. Cualquier cargo equivocado a un conductor (doble cargo, retiro, reverso, anulación o ajuste) que lo deje bajo cero sin pasar del tope ya no enciende esta alarma: no mira el concepto. El tope es generoso, lo máximo que se le pudo prestar: sirve para una alarma, no para decidir dinero. Un conductor con dos ciudades se mide con la de límite mayor. Al revés, si una ciudad con límite mayor que el de fábrica lo baja, sus deudores altos saldrían en rojo sin haber error. Y si se apaga el crédito de una ciudad, o el conductor sale de su flota, con una deuda bien hecha, el siguiente cargo pone en rojo toda la deuda, no solo lo nuevo (revisor). No agrega escrituras y conserva la única pasada por el libro.
 
 ## Cómo se vuelve atrás
 
@@ -31,7 +31,9 @@ Se revierte el commit y se publica por el tren. No hay tablas ni datos que desha
 
 ## Respuesta del dueño
 
-Contesta: tesorero, dueño del módulo billetera (27 dic 2026). Leí el commit 5e4da0efc98 contra la rama principal, la regla nueva, sus pruebas, el crédito del conductor, el régimen de flota y los cargos principales al saldo. No ejecuté nada.
+Contesta: tesorero
+
+Dueño del módulo billetera, 27 dic 2026. Leí el commit 5e4da0efc98 contra la rama principal, la regla nueva, sus pruebas, el crédito del conductor, el régimen de flota y los cargos principales al saldo. No ejecuté nada.
 
 Qué gana: la alarma deja de ponerse en rojo cuando un conductor usa su crédito dentro de lo prestado, y las dos puertas deciden igual. El equipo puede ver qué cuentas están en error sin que la salud pública las muestre. No cambian saldos, límites, comisiones ni reservas.
 
