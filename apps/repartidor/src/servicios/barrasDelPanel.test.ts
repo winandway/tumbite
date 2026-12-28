@@ -45,7 +45,7 @@ const comida = (estado: ServicioPanel['estado']): ServicioPanel => ({
   motivo: '',
   requisitosFaltantes: [],
 });
-function dibujar(conectado: boolean, compacto: boolean) {
+function dibujar(conectado: boolean, compacto: boolean, abriendo: string | null = null) {
   const ordenes: string[] = [];
   const panel: PanelServicios = {
     conectadoGeneral: conectado,
@@ -58,6 +58,7 @@ function dibujar(conectado: boolean, compacto: boolean) {
   const hecho = PanelServiciosInicio({
     panel,
     compacto,
+    abriendo,
     idioma: 'es',
     resumen: null,
     rutaFlex: null,
@@ -73,7 +74,7 @@ function dibujar(conectado: boolean, compacto: boolean) {
     alAbrirFlex: nada,
     alDesconectado: nada,
   });
-  return { barras: barras(hecho), ordenes };
+  return { barras: barras(hecho), ordenes, hecho: JSON.stringify(hecho) };
 }
 
 describe('C-CADA-BARRA-SU-ORDEN: el panel dibuja una sola barra y cada una manda lo que dice', () => {
@@ -93,5 +94,14 @@ describe('C-CADA-BARRA-SU-ORDEN: el panel dibuja una sola barra y cada una manda
       expect(d.barras[0]!.tono).toBe(orden === 'conectar' ? 'exito' : 'borde');
       // Con lector de pantalla, la misma acción pregunta antes.
       expect(d.barras[0]!.confirmar?.pregunta).toBeTruthy();
+    });
+
+  // C-ABRIENDO-SIN-DESCONECTAR: ni la barra ni las tarjetas, que también se deslizan para desconectar.
+  for (const compacto of [true, false])
+    it(`abriendo su viaje, nada con qué desconectarse (${compacto ? 'recogida' : 'abierta'})`, () => {
+      const d = dibujar(true, compacto, 'Abriendo tu viaje…');
+      expect(d.barras).toEqual([]);
+      expect(d.hecho).toContain('Abriendo tu viaje…');
+      expect(d.hecho).not.toContain('Comida');
     });
 });

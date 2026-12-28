@@ -19,6 +19,7 @@ export function AvisoAceptar({
 }) {
   const { top } = useSafeAreaInsets();
   const { texto, boton } = textoAvisoAceptar(aviso, idioma);
+  if (aviso.leido) return null;
   return (
     <View
       testID="aviso-aceptar"

@@ -10,6 +10,7 @@ Candado nuevo: `node scripts/devex/candados.mjs nuevo C-NOMBRE` y se llena el ar
 commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 
 - [C-ABANDONADOS](docs/candados/C-ABANDONADOS.md) · C-ABANDONADOS (2 nov 2026, CON-5) — todos los países
+- [C-ABRIENDO-SIN-DESCONECTAR](docs/candados/C-ABRIENDO-SIN-DESCONECTAR.md) · C-ABRIENDO-SIN-DESCONECTAR · Mientras se abre lo que aceptó, no hay cómo desconectarse por error (28 dic 2026) — todos los países · Driver: viajes, envíos y comida · necesita app nueva
 - [C-ACCESIBILIDAD-WEB](docs/candados/C-ACCESIBILIDAD-WEB.md) · C-ACCESIBILIDAD-WEB (LAN-4, 3 nov 2026). EE. UU. (la web y la app web son las mismas en todos los países).
 - [C-ACCESO-CON-CABECERA](docs/candados/C-ACCESO-CON-CABECERA.md) · C-ACCESO-CON-CABECERA · «Entrar» de Driver y Restaurants sigue en el color del arranque, con el logo blanco (26 nov 2026, Richard) — todos los países · apps (y su versión web)
 - [C-ACCESO-ENLACES-CENTRADOS](docs/candados/C-ACCESO-ENLACES-CENTRADOS.md) · C-ACCESO-ENLACES-CENTRADOS (13 nov 2026, Richard) — todos los países

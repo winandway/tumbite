@@ -88,10 +88,13 @@ import {
   MS_REPREGUNTAR_AVISO,
   aceptarTrabajo,
   avisoTrasLectura,
+  cerrarAviso,
+  type AceptarEnCurso,
   type AvisoAceptar as AvisoDeAceptar,
   esDuda,
 } from './viajes/aceptarOferta';
 import { AvisoAceptar } from './viajes/AvisoAceptar';
+import { useTrabajoPorAbrir } from './viajes/useTrabajoPorAbrir';
 import { conTiempo, enviarTiempos } from './viajes/tiempoRespuesta';
 import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
 import { tituloReconectando, tituloSinUbicacion } from './piezas/sinUbicacionLogica';
@@ -1814,6 +1817,14 @@ export function Inicio() {
     | { de: 'pedido'; oferta: Pedido; confirmada: boolean }
     | null
   >(null);
+  // C-ABRIENDO-SIN-DESCONECTAR: del toque en Aceptar a la respuesta, aunque la hoja ya se haya ido.
+  const [aceptarEnCurso, setAceptarEnCurso] = useState<AceptarEnCurso | null>(null);
+  const abriendoTrabajo = useTrabajoPorAbrir(
+    aceptarEnCurso,
+    avisoAceptar,
+    Boolean(aceptando?.confirmada),
+    idioma,
+  );
   // C-ACEPTAR-NO-SE-CUELGA: al vencer, la que se estaba aceptando también suelta la pantalla. Si el servidor
   // dijo que sí, el viaje sale al preguntar.
   const vencerHoja = (clave: string) => {
@@ -3039,6 +3050,7 @@ export function Inicio() {
     const enDuda = avisoAceptarRef.current?.id === id;
     setAvisoAceptar(null);
     setAceptando({ ...cual, confirmada: false });
+    setAceptarEnCurso({ de: cual.de, id, en: Date.now() });
     const esEsta = (a: NonNullable<typeof aceptando>) =>
       (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id;
     const comunes = {
@@ -3124,6 +3136,7 @@ export function Inicio() {
               alTrabajo();
             },
           });
+    setAceptarEnCurso((a) => (a?.id === id ? null : a));
     void mandarTiempos();
     if (r.tipo === 'listo') return void cargar();
     setAceptando((a) => (a && esEsta(a) ? null : a));
@@ -3517,7 +3530,11 @@ export function Inicio() {
   const hojasDeOferta = (
     <>
       {avisoAceptar && !ofertaViaje && !ofertaComida ? (
-        <AvisoAceptar aviso={avisoAceptar} idioma={idioma} alCerrar={() => setAvisoAceptar(null)} />
+        <AvisoAceptar
+          aviso={avisoAceptar}
+          idioma={idioma}
+          alCerrar={() => setAvisoAceptar(cerrarAviso)}
+        />
       ) : null}
       {ofertaViaje && !ofertaComida ? (
         <OfertaViajeModal
@@ -6488,6 +6505,7 @@ export function Inicio() {
       avisoRed={avisoRed}
       idioma={idioma}
       compacto={hojaRecogida}
+      abriendo={abriendoTrabajo}
       alAbrir={() => setEspera({ era: true, abierta: true })}
       resumen={
         <ResumenDia

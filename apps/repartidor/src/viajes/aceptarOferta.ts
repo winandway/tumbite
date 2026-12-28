@@ -20,6 +20,8 @@ export const MS_REPREGUNTAR_AVISO = [...MS_REPREGUNTAR_TRAS_ACEPTAR, 15_000, 30_
 export const MARGEN_SIN_VIAJE_MS = 10_000;
 /** En duda se pregunta al cortarse, al volver (la app o la red) y una última vez aquí. Nada más. */
 export const MS_CERRAR_DUDA = MARGEN_SIN_VIAJE_MS + 2_000;
+/** Lo más que se queda la espera en el inicio sin saber nada: la última pregunta. Después, todo como siempre. */
+export const TOPE_ABRIENDO_MS = Math.max(...MS_REPREGUNTAR_AVISO);
 /** Desde cuándo la espera se dice con palabras. */
 export const ESPERA_CALLADA_S = 3;
 
@@ -113,6 +115,8 @@ export type AvisoAceptar = {
   en: number;
   /** El motivo del servidor, ya en el idioma del conductor. */
   motivo?: string;
+  /** Tocó «Entendido»: el aviso no se pinta, pero el trabajo se sigue esperando. */
+  leido?: boolean;
 };
 
 /**
@@ -136,8 +140,27 @@ export function avisoTrasLectura(
     (aviso.tipo === 'duda' || aviso.tipo === 'confirmado') &&
     lectura.ahora - aviso.en > MARGEN_SIN_VIAJE_MS
   )
-    return { ...aviso, tipo: 'no_quedo' };
+    return { ...aviso, tipo: 'no_quedo', leido: false };
   return aviso;
+}
+
+/** «Entendido»: una espera sin resolver solo se esconde; lo demás se quita. */
+export const cerrarAviso = (aviso: AvisoAceptar | null): AvisoAceptar | null =>
+  aviso?.tipo === 'duda' || aviso?.tipo === 'confirmado' ? { ...aviso, leido: true } : null;
+
+export type AceptarEnCurso = { de: Trabajo; id: string; en: number };
+
+/**
+ * C-ABRIENDO-SIN-DESCONECTAR: ¿hay un trabajo que puede ser suyo y todavía no está en pantalla? Con el
+ * Aceptar de camino, en duda o confirmado sin datos. Mientras tanto no hay cómo desconectarse.
+ */
+export function trabajoPorAbrir(
+  enCurso: AceptarEnCurso | null,
+  aviso: AvisoAceptar | null,
+): { de: Trabajo; en: number; suyo: boolean } | null {
+  if (enCurso) return { de: enCurso.de, en: enCurso.en, suyo: false };
+  if (aviso?.tipo !== 'duda' && aviso?.tipo !== 'confirmado') return null;
+  return { de: aviso.de, en: aviso.en, suyo: aviso.tipo === 'confirmado' };
 }
 
 /**
@@ -153,6 +176,8 @@ const T = {
       pedido: 'Tu señal está lenta. Seguimos confirmando el pedido…',
     },
     suyo: { viaje: 'El viaje es tuyo. Abriéndolo…', pedido: 'El pedido es tuyo. Abriéndolo…' },
+    abriendo: { viaje: 'Abriendo tu viaje…', pedido: 'Abriendo tu pedido…' },
+    confirmando: { viaje: 'Confirmando tu viaje…', pedido: 'Confirmando tu pedido…' },
     confirmado: {
       viaje: 'El viaje es tuyo. Tu señal está lenta; se abre solo en cuanto lleguen los datos.',
       pedido: 'El pedido es tuyo. Tu señal está lenta; se abre solo en cuanto lleguen los datos.',
@@ -175,6 +200,8 @@ const T = {
       pedido: 'Your signal is slow. Still confirming the order…',
     },
     suyo: { viaje: 'The trip is yours. Opening it…', pedido: 'The order is yours. Opening it…' },
+    abriendo: { viaje: 'Opening your trip…', pedido: 'Opening your order…' },
+    confirmando: { viaje: 'Confirming your trip…', pedido: 'Confirming your order…' },
     confirmado: {
       viaje: 'The trip is yours. Your signal is slow; it will open as soon as the details arrive.',
       pedido:
@@ -209,6 +236,12 @@ export function textoEsperaAceptar(p: {
   if (p.segundos === null) return p.sinRespuesta ? t.otraVez : null;
   if (p.confirmada) return segun(t.suyo, p.de);
   return p.segundos >= ESPERA_CALLADA_S ? segun(t.lenta, p.de) : null;
+}
+
+/** Lo que dice el inicio en vez de la barra de desconectarse. */
+export function textoPorAbrir(p: { de: Trabajo; suyo: boolean }, idioma: string): string {
+  const t = enSuIdioma(idioma);
+  return segun(p.suyo ? t.abriendo : t.confirmando, p.de);
 }
 
 export function textoAvisoAceptar(

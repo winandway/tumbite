@@ -146,8 +146,14 @@ export function PanelServiciosInicio({
   tituloEstado,
   detalleEstado,
   compacto = false,
+  abriendo = null,
   alAbrir,
 }: {
+  /**
+   * C-ABRIENDO-SIN-DESCONECTAR: aceptó un trabajo que todavía no está en pantalla. Se dice esto en vez del
+   * inicio libre, sin nada con qué desconectarse.
+   */
+  abriendo?: string | null;
   /**
    * C-ESPERA-EN-MAPA (Richard, 20 dic 2026): conectado y esperando carreras, la hoja va recogida sobre
    * el mapa: el estado, lo urgente de `arriba` y desconectarse. Lo demás (el día, los servicios, Flex)
@@ -199,6 +205,16 @@ export function PanelServiciosInicio({
     motivoServicio && servicios.some((s) => s.servicioId === motivoServicio),
   );
   const motivoArriba = enSuTarjeta ? null : motivo;
+
+  if (abriendo)
+    return (
+      <ConRelojBucle>
+        <View style={{ gap: 12 }} accessibilityLiveRegion="polite">
+          {arriba}
+          <EstadoConexionDriver conectado buscando titulo={abriendo} testID="abriendo-trabajo" />
+        </View>
+      </ConRelojBucle>
+    );
 
   if (compacto)
     return (
