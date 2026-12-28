@@ -11,3 +11,5 @@
 El borde también anunciaba cuatro horas de vigencia en las copias de https://divoox.com/datos/estado-publico y https://divoox.com/datos/estado-publico/resumen. Una actualización del navegador podía volver a mostrar datos anteriores al HTML recibido. Solo estas dos respuestas JSON llevan `private, max-age=30`. El navegador puede reutilizarlas durante 30 segundos. Se conservan `noindex` y la caché interna común de 45 segundos.
 
 Dos pruebas en `estadoPublico.test.ts` fallaron con `public, max-age=30, s-maxage=45`. Con la corrección pasaron los cinco casos seleccionados. Comprueban la política privada y `noindex`, y que cinco consultas consecutivas y la consulta del pie no vuelven a leer la base. Tras el despliegue, repetir dos veces cada petición y comprobar las cabeceras, la hora de medición y el nivel general frente a las páginas de ambos idiomas. Ver el cambio con `git log -S CABECERAS_ESTADO -- apps/servidor/src/rutas/estadoPublico.ts`.
+
+- **Commits verificados localmente.** 84790e9d74d y cd1c6375f15.

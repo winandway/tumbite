@@ -1,3 +1,4 @@
+2026-12-28 · Gerencia y revisor de calidad · C-BASE-LECTURA-CORTADA y C-ESTADO-HTML-FRESCO · 91 pruebas conjuntas, revisión local aprobada, falta nube y Trenes · fc1238f495a
 2026-12-28 · desarrollador · C-BASE-LECTURA-CORTADA, un reintento en lecturas individuales de D1, 2 pruebas rojas y 31 verdes incluidas billetera y destino · a medias (faltan revisión y nube) · fase-cache-estado-28dic
 2026-12-28 · desarrollador · C-ESTADO-HTML-FRESCO, 3 fallos reproducidos y 60 pruebas locales en verde · a medias (faltan revisión y nube) · fase-cache-estado-28dic
 2026-12-28 · desarrollador · Los cuatro arreglos de la devolución de C-RECARGA-AVISO-OPERACIONES, cada uno visto en rojo, y el papel sin nombres de pila · a medias (falta nueva revisión, respuesta del dueño y nube) · e8641ca0499
