@@ -209,6 +209,10 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   EXISTS (SELECT 1 FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
     AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida'
                       AND f.expira_en > datetime('now'))) AS hay_viaje_buscando,
+  -- C-REPARTO-SIN-ESPERAS: un viaje de su ciudad con la oferta ya vencida y sin pasar al siguiente.
+  (SELECT o.id FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
+    AND EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida'
+                  AND f.expira_en <= datetime('now')) LIMIT 1) AS viaje_vencido,
   yo.u AS yo
 FROM yo LEFT JOIN repartidores r ON r.usuario_id = yo.u`;
 
@@ -413,6 +417,15 @@ export async function responderPreguntaCorta(c: Ctx) {
               }
             : null,
       }).catch((e: unknown) => console.error('pregunta corta: despacho de viajes', e));
+    } else if (fila.viaje_vencido) {
+      // C-REPARTO-SIN-ESPERAS: la oferta venció y quien pregunta no la puede recibir (va ocupado, o no
+      // es para él): igual mueve la vuelta, para que pase YA al siguiente. La vuelta la deja «vencida»:
+      // las preguntas que llegan después ya no la ven (las que coinciden en ese instante también la
+      // mueven; la inserción impide que salgan dos ofertas).
+      repartio = true;
+      await repartirOperaciones(c.env, db, undefined, {
+        primero: [String(fila.viaje_vencido)],
+      }).catch((e: unknown) => console.error('pregunta corta: oferta vencida', e));
     }
   } else if (app === 'cliente' && viaje && Number(fila.mover) === 1) {
     repartio = true;

@@ -1,5 +1,9 @@
 import { etiquetarDesconexion } from './historialConexion';
-import { OFERTAS_SIN_RESPUESTA_SEGUIDAS } from '@tumbite/compartido';
+import {
+  OFERTAS_SIN_RESPUESTA_SEGUIDAS,
+  RADIO_OFERTA_FABRICA,
+  radioDeLaOferta,
+} from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
@@ -19,19 +23,60 @@ export { OFERTAS_SIN_RESPUESTA_SEGUIDAS };
  * Las últimas ofertas que el conductor tuvo que decidir (viajes y envíos, y pedidos de comida),
  * contadas desde la última vez que el sistema lo desconectó por esto. Una «retirada» (otro la tomó o
  * el pasajero canceló) no cuenta: él no tuvo que decidir nada.
+ *
+ * C-REPARTO-SIN-ESPERAS (28 dic 2026, decisión de Gerencia): tampoco cuenta la oferta vencida cuyo aviso
+ * falló por nuestro lado (`no_enviado`) y que la app nunca llegó a mostrar (no se enteró), ni la de un
+ * viaje que le quedaba más lejos que el tope normal de ese viaje (`ofertaLejana`). La de `sin_telefono`
+ * (sin permiso de avisos o sin aparato registrado) SÍ cuenta: es el conductor que C-OFERTAS-SIN-RESPUESTA
+ * saca de línea para que no haga esperar a los pasajeros.
  */
 const SQL_ULTIMAS_DECIDIDAS = `
-  SELECT estado, en FROM (
-    SELECT estado, COALESCE(respondida_en, creada_en) AS en FROM ofertas_operacion
-     WHERE conductor_id = ?1 AND estado IN ('vencida', 'aceptada', 'rechazada')
+  SELECT estado, en, km, servicio, pais, distancia_m FROM (
+    SELECT f.estado, COALESCE(f.respondida_en, f.creada_en) AS en, f.km, o.servicio_id AS servicio,
+           z.pais, q.distancia_m
+      FROM ofertas_operacion f
+      LEFT JOIN operaciones o ON o.id = f.operacion_id
+      LEFT JOIN zonas z ON z.id = o.zona_id
+      LEFT JOIN viajes v ON v.operacion_id = f.operacion_id
+      LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+     WHERE f.conductor_id = ?1 AND f.estado IN ('vencida', 'aceptada', 'rechazada')
+       AND NOT (f.estado = 'vencida' AND f.vista_en IS NULL AND COALESCE(f.aviso_estado, '') = 'no_enviado')
     UNION ALL
-    SELECT estado, COALESCE(respondida_en, creada_en) AS en FROM ofertas
+    SELECT estado, COALESCE(respondida_en, creada_en) AS en, NULL, NULL, NULL, NULL FROM ofertas
      WHERE repartidor_id = ?1 AND estado IN ('vencida', 'aceptada', 'rechazada')
   )
   WHERE en > COALESCE((SELECT MAX(x.en) FROM conductor_desconexiones x
                         WHERE x.conductor_id = ?1 AND x.motivo = 'ofertas_sin_respuesta'), '')
     AND en > datetime('now', '-1 day')
   ORDER BY en DESC LIMIT ?2`;
+
+type UltimaDecidida = {
+  estado: string;
+  en: string;
+  km: number | null;
+  servicio: string | null;
+  pais: string | null;
+  distancia_m: number | null;
+};
+
+/** Cuántas de más se leen, por si entre las últimas hay lejanas que no cuentan. */
+const LEJANAS_DE_SOBRA = 12;
+
+/**
+ * Una oferta vencida de un viaje que le quedaba más lejos que el tope normal de ese viaje: el que sale
+ * de su largo con las reglas de fábrica, aunque el panel tenga el radio más abierto. Dejarla pasar no es
+ * «no responder»: no suma en la racha.
+ */
+export function ofertaLejana(r: UltimaDecidida): boolean {
+  if (r.estado !== 'vencida' || r.km == null || !r.servicio || r.distancia_m == null) return false;
+  const { topeKm } = radioDeLaOferta(RADIO_OFERTA_FABRICA, {
+    servicio: r.servicio,
+    pais: r.pais,
+    kmViaje: Number(r.distancia_m) / 1000,
+    minutosBuscando: 0,
+  });
+  return Number(r.km) > topeKm;
+}
 
 /**
  * Si las últimas N ofertas que tuvo que decidir vencieron todas sin respuesta: desde cuándo.
@@ -42,10 +87,11 @@ export async function rachaSinRespuesta(
   conductorId: string,
   umbral: number = OFERTAS_SIN_RESPUESTA_SEGUIDAS,
 ) {
-  const { results } = await db
+  const { results: todas } = await db
     .prepare(SQL_ULTIMAS_DECIDIDAS)
-    .bind(conductorId, umbral)
-    .all<{ estado: string; en: string }>();
+    .bind(conductorId, umbral + LEJANAS_DE_SOBRA)
+    .all<UltimaDecidida>();
+  const results = todas.filter((r) => !ofertaLejana(r)).slice(0, umbral);
   if (results.length < umbral) return null;
   if (!results.every((r) => r.estado === 'vencida')) return null;
   return { desde: results.at(-1)?.en ?? '' };

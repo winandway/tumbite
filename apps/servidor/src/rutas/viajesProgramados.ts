@@ -9,7 +9,7 @@ import {
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { notificar } from '../notificaciones';
-import { cambiarEstadoViaje, repartirOperaciones } from '../operaciones';
+import { cambiarEstadoViaje, repartirSinEsconderFallos } from '../operaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { crearViajeDeCotizacion, pinNuevo } from '../viajeCrear';
@@ -386,7 +386,8 @@ export async function activarViajesProgramados(env: Env, db: D1Database) {
       console.error('viajes programados: no se pudo activar la reserva', f.id, e);
     }
   }
-  if (activados) await repartirOperaciones(env, db);
+  // C-REPARTO-SIN-ESPERAS: si el reparto de un viaje falla, esta tarea sigue quedando en rojo.
+  if (activados) await repartirSinEsconderFallos(env, db);
   return { activados, errores };
 }
 

@@ -16,3 +16,4 @@
   - Escribir una fila por vuelta del reloj: el motivo se guarda solo al cambiar (presupuesto de escrituras).
   - Los 35 segundos de la oferta, el bono del conductor y el conductor de confianza.
   - Las ofertas en paralelo a varios conductores NO se hacen aquí (función nueva y congelada).
+- **Actualización (28 dic 2026, C-REPARTO-SIN-ESPERAS):** «nadie_en_el_radio» quedó solo para cuando no hay ningún conductor conectado de ese servicio en el radio. Si los hay pero ninguno sirve, el motivo es `otra_zona`, `sin_papeles`, `ocupado`, `con_otra_oferta`, `ubicacion_vieja`, `ya_la_tuvo` u `otro_motivo`; y `fallo_del_reparto` si el reparto de ese viaje dio error. Con una oferta viva el viaje no se cierra a los diez minutos: se cierra al vencer.

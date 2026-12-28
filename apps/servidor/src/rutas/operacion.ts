@@ -134,7 +134,7 @@ import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
-import { esConductorOcupado, repartirOperaciones } from '../operaciones';
+import { esConductorOcupado, repartirConElReloj } from '../operaciones';
 import {
   CLAVE_REPARTO_TURNOS,
   type EnEspera,
@@ -4375,7 +4375,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // Fase 3: operaciones de otros servicios (en producción no hay ninguna: no hace nada). Crítica:
   // ofrece viajes y devuelve a «buscando» los de un conductor sin señal. Sin catch propio: si falla,
   // lo atrapa correrTareas, queda en reloj_tareas y la salud lo ve.
-  { nombre: 'operaciones', critica: true, correr: (env, db) => repartirOperaciones(env, db) },
+  { nombre: 'operaciones', critica: true, correr: repartirConElReloj },
   // C-VIAJE-TERCERO: a quien pidió un viaje para otra persona con pago móvil, si a los cinco minutos
   // de tener conductor el pago sigue sin confirmar, se le avisa UNA vez (el viaje no arranca sin pago).
   // Lee solo los viajes así en marcha; escribe una marca y un aviso por cada uno que avisa.

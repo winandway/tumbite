@@ -207,6 +207,12 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
     )
       .bind(id)
       .run();
+    // C-REPARTO-SIN-ESPERAS: con una oferta viva el viaje no se cierra; aquí la última ya venció.
+    await m.DB.prepare(
+      "UPDATE ofertas_operacion SET expira_en = datetime('now', '-1 minute') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
     await repartirOperaciones(m.extra as unknown as Env, m.DB);
     expect((await avisos(cliente.id, 'sin_conductor'))[0]?.titulo_es).toBe(
       'No hay conductores cerca',

@@ -1169,6 +1169,7 @@ export async function cotizarParaCliente(
           // C-RADIO-OFERTA-PRECIO: el tope de ESTE viaje (sale de su largo), el mismo del despacho.
           pais: zona.pais,
           kmViaje: ruta.distanciaM / 1000,
+          clienteId,
         })
       : null;
   return {
