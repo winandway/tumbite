@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
@@ -90,6 +90,7 @@ export function FormularioAcuerdo({
   }, [api]);
   const ver = (e?: string) => (intento ? e : undefined);
   const escribiendo = useTeclado() !== null;
+  const [altoDelPie, setAltoDelPie] = useState(0);
   /** Lo que falta puede haber quedado arriba, fuera de la vista: el motivo se dice también junto al botón. */
   const falta = ver(Object.values(errores).find(Boolean));
 
@@ -229,9 +230,16 @@ export function FormularioAcuerdo({
           {escribiendo ? pie : null}
         </AnchoDriver>
       </ScrollView>
-      {escribiendo ? null : (
+      {escribiendo ? (
+        // iPhone mide lo que tapa el teclado una sola vez, con el pie todavía puesto: si la lista creciera
+        // después, su final no se podría subir. Por eso el sitio del pie se queda, vacío.
+        Platform.OS === 'ios' ? (
+          <View testID="camiones-acuerdo-hueco" style={{ height: altoDelPie }} />
+        ) : null
+      ) : (
         <View
           testID="camiones-acuerdo-pie"
+          onLayout={(x) => setAltoDelPie(x.nativeEvent.layout.height)}
           style={{ backgroundColor: COLOR.superficie, borderTopWidth: 1, borderTopColor: DK.borde }}
         >
           <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
@@ -268,9 +276,8 @@ function PieDelAcuerdo({
     <>
       {falta ? (
         <LineaFallo fallo={{ texto: falta }} idioma={idioma} testID="camiones-acuerdo-falta" />
-      ) : (
-        <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
-      )}
+      ) : null}
+      <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
       <BotonDriver
         variante="rojo"
         texto={texto}

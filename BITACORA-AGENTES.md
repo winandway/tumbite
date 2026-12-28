@@ -839,3 +839,4 @@
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: la racha perdona solo el aviso que falló por nuestro lado; APROBADO con menores · ok · b8289c660a6
 - 2026-12-28 · desarrollador · C-CAMIONES-BOLIVARES (Venezuela, visible desde cualquier país; servidor y app del cliente): al pagar el camión sale el monto en bolívares con la tasa de los viajes; cada pieza vista en rojo · ok
 - 2026-12-28 · desarrollador · C-CAMIONES-ACUERDO-BOTON (Venezuela; Driver, web y app): «Enviar acuerdo», el aviso rojo y «Recargar saldo» van fijos abajo; visto en rojo · ok
+- 2026-12-28 · revisor de calidad · C-CAMIONES-ACUERDO-BOTON: DEVUELTO, en iPhone con teclado abierto el botón puede quedar tapado (deducido del código, sin medir); 43 pruebas en verde · falló · cbb23c8c92d

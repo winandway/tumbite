@@ -42,7 +42,13 @@ vi.mock('react-native', () => {
   const caja = (p: P) =>
     createElement(
       'div',
-      { 'data-testid': p.testID, style: Array.isArray(p.style) ? undefined : p.style },
+      {
+        'data-testid': p.testID,
+        style: Array.isArray(p.style) ? undefined : p.style,
+        ref: (n: (HTMLElement & { medir?: unknown }) | null) => {
+          if (n) n.medir = p.onLayout;
+        },
+      },
       p.children,
     );
   return {
@@ -747,6 +753,34 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     await respirar();
     fireEvent.click(screen.getByTestId('camiones-acuerdo-enviar'));
     expect(enLoQueSeDesliza('camiones-acuerdo-falta')).toBe(false);
+  });
+
+  it('C-CAMIONES-ACUERDO-BOTON: en iPhone, con el teclado abierto la lista no cambia de tamaño', async () => {
+    const { Platform } = await import('react-native');
+    const antes = Platform.OS;
+    Platform.OS = 'ios';
+    try {
+      render(
+        createElement(FormularioAcuerdo, {
+          cargaId: 'c9',
+          cliente: 'Luis',
+          moneda: 'USD',
+          inicial: { queLleva: '', recoger: '', entregar: '', dia: '', precio: '' } as never,
+          cambio: null,
+          alEnviar: vi.fn(),
+          alRecargar,
+        }),
+      );
+      await respirar();
+      const pie = screen.getByTestId('camiones-acuerdo-pie') as HTMLElement & {
+        medir?: (x: unknown) => void;
+      };
+      act(() => pie.medir?.({ nativeEvent: { layout: { height: 81 } } }));
+      act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 270 } }));
+      expect(screen.getByTestId('camiones-acuerdo-hueco').style.height).toBe('81px');
+    } finally {
+      Platform.OS = antes;
+    }
   });
 });
 
