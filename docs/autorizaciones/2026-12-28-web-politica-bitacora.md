@@ -4,7 +4,7 @@ Módulo: web
 Tipo: normal
 Autor: desarrollador (rama fase-politica-bitacora-28dic)
 Ordenó: Richard
-Cita: «autorización de Richard del 28 dic 2026, transmitida por Gerencia, solo este párrafo» — son las palabras con que Gerencia la transmitió a esta sesión. Las palabras exactas de Richard las tiene Gerencia: esta sesión no las recibió y no las inventa; Gerencia las pone aquí antes de firmar.
+Cita: «Autorizo» a «¿Autorizas romper el congelamiento de web para agregar a la política de privacidad un párrafo que diga que Divoox Driver guarda un registro de cortes (marca y modelo del teléfono, pantalla, red, batería y por qué se cerró la app), sin ubicación, solo para encontrar fallos?» — pregunta con botón que Gerencia le puso a Richard el 28 de diciembre de 2026, y su toque, pasados a esta sesión por Gerencia. Alcance: solo ese párrafo.
 Commit: 738352d8759
 
 ## Qué se cambia
@@ -29,6 +29,12 @@ Es solo texto. Si la política se publica y la versión de Driver no sale, la po
 Revertir el commit por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
+
+Pregunta con botón que Gerencia le puso a Richard el 28 de diciembre de 2026, y su toque:
+
+- Pregunta: «¿Autorizas romper el congelamiento de web para agregar a la política de privacidad un párrafo que diga que Divoox Driver guarda un registro de cortes (marca y modelo del teléfono, pantalla, red, batería y por qué se cerró la app), sin ubicación, solo para encontrar fallos?»
+- Respuesta de Richard: «Autorizo»
+- Alcance: solo ese párrafo.
 
 Contesta:
 Qué gana:
