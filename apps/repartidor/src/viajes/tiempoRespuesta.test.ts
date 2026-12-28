@@ -178,8 +178,8 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
       "{ de, id, vuelta, accion: 'rechazar' }",
     ]) {
       const [, despues = ''] = inicio.split(de);
-      expect(despues.slice(0, 120), de).toMatch(
-        /^,\s*\(\) =>\s*envioConTope\(topeMs, idioma, \(\) =>/,
+      expect(despues.slice(0, 200), de).toMatch(
+        /^,\s*\(\) =>\s*envioConTope\(\s*topeMs,\s*idioma,\s*\(\) =>/,
       );
       expect(despues.slice(0, 900), de).toMatch(/\),\s*topeMs,\s*\)/);
     }

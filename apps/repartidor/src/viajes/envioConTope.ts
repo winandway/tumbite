@@ -22,6 +22,8 @@ export function envioConTope<T>(
   topeMs: number,
   idioma: string,
   mandar: () => Promise<T>,
+  /** El envío terminó de verdad, aunque ya no se le esperara. */
+  alTerminar?: () => void,
 ): Promise<T> {
   return new Promise<T>((ok, mal) => {
     const limite = Date.now() + topeMs;
@@ -47,10 +49,12 @@ export function envioConTope<T>(
     mandar().then(
       (r) => {
         limpiar();
+        alTerminar?.();
         ok(r);
       },
       (e: unknown) => {
         limpiar();
+        alTerminar?.();
         mal(e);
       },
     );

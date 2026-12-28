@@ -6,8 +6,13 @@
   - `trabajoPorAbrir` y `viajes/useTrabajoPorAbrir.ts`: con el Aceptar de camino o en duda, el inicio dice «Confirmando tu viaje…»; ya suyo, «Abriendo tu viaje…» (y lo mismo con pedido, en español e inglés).
   - `PanelServicios.tsx`: en ese hueco no se pintan la barra ni las tarjetas de servicios, que también se deslizan para desconectar.
   - «Entendido» esconde la tira de arriba sin dar por resuelta la espera.
-- **Cuándo termina:** entra el trabajo, el servidor dice que no es suyo, o a los treinta segundos (`TOPE_ABRIENDO_MS`, la última pregunta de `MS_REPREGUNTAR_AVISO`). El plazo cuenta desde el toque y, al quedar en duda o confirmado, otra vez desde ahí.
+- **Segunda vuelta (medido en el emulador, modo avión al tocar Aceptar):** la primera versión soltaba la barra a los treinta segundos del fallo, sin red y con el viaje ya suyo; un deslizamiento al volver la red lo desconectó. Ahora ningún reloj la suelta sin respuesta del servidor.
+- **Cuándo se suelta:**
+  - Entra el trabajo.
+  - El servidor contesta que no: un rechazo claro, o una lectura buena sin ese trabajo pedida más de diez segundos después de que el envío terminó de verdad (o del «sí» sin datos). Un error no cuenta. Una lectura pedida antes, o con el envío todavía vivo, tampoco.
+  - Red de seguridad: sesenta segundos (`TOPE_ABRIENDO_MS`) desde la primera respuesta buena del servidor tras el Aceptar. Las siguientes no lo alargan, y si la red se vuelve a ir tampoco suelta.
+- **Sin red** no hay tope, y se dice: «Sin conexión. Confirmando tu viaje…». Cerrar y abrir la app vuelve al inicio normal. «Pausar» también se esconde.
 - **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/viajes/abriendoSinDesconectar.test.ts apps/repartidor/src/servicios/barrasDelPanel.test.ts`.
 - **SIN MEDIR** en emulador ni teléfono con este arreglo.
 - **Límite:** es solo de la app. El servidor acepta la desconexión aunque haya un viaje en curso.
-- **Qué NO tocar:** no quitar el tope (quedaría atrapado); no atar la espera a que la tira siga puesta; no cambiar los testID `conectarme` y `desconectarme`.
+- **Qué NO tocar:** no soltar la barra por un reloj sin respuesta del servidor; no quitar la red de seguridad; no atar la espera a que la tira siga puesta; no cambiar los testID `conectarme` y `desconectarme`.

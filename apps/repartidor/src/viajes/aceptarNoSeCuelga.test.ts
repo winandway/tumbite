@@ -258,9 +258,14 @@ describe('C-ACEPTAR-NO-SE-CUELGA · el tope', () => {
   it('una respuesta que llega después del corte ya no cambia nada', async () => {
     const ok = vi.fn();
     const mal = vi.fn();
-    envioConTope(1_000, 'es', () => enMs(2_000, 'tarde')).then(ok, mal);
-    await vi.advanceTimersByTimeAsync(3_000);
+    const terminado = vi.fn();
+    envioConTope(1_000, 'es', () => enMs(2_000, 'tarde'), terminado).then(ok, mal);
+    await vi.advanceTimersByTimeAsync(1_500);
+    // C-ABRIENDO-SIN-DESCONECTAR: ya no se espera, pero el envío sigue vivo.
+    expect([mal.mock.calls.length, terminado.mock.calls.length]).toEqual([1, 0]);
+    await vi.advanceTimersByTimeAsync(1_500);
     expect([ok.mock.calls.length, mal.mock.calls.length]).toEqual([0, 1]);
+    expect(terminado).toHaveBeenCalledTimes(1);
   });
 });
 

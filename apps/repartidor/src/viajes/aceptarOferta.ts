@@ -20,8 +20,11 @@ export const MS_REPREGUNTAR_AVISO = [...MS_REPREGUNTAR_TRAS_ACEPTAR, 15_000, 30_
 export const MARGEN_SIN_VIAJE_MS = 10_000;
 /** En duda se pregunta al cortarse, al volver (la app o la red) y una última vez aquí. Nada más. */
 export const MS_CERRAR_DUDA = MARGEN_SIN_VIAJE_MS + 2_000;
-/** Lo más que se queda la espera en el inicio sin saber nada: la última pregunta. Después, todo como siempre. */
-export const TOPE_ABRIENDO_MS = Math.max(...MS_REPREGUNTAR_AVISO);
+/**
+ * Red de seguridad contra un fallo nuestro: lo más que se queda la espera DESDE que el servidor volvió a
+ * contestar. Sin red no corre: sin saber si el viaje es suyo no se suelta la barra.
+ */
+export const TOPE_ABRIENDO_MS = 60_000;
 /** Desde cuándo la espera se dice con palabras. */
 export const ESPERA_CALLADA_S = 3;
 
@@ -117,6 +120,10 @@ export type AvisoAceptar = {
   motivo?: string;
   /** Tocó «Entendido»: el aviso no se pinta, pero el trabajo se sigue esperando. */
   leido?: boolean;
+  /** El envío que se cortó por tiempo sigue vivo y puede llegar: ningún «no tienes viaje» vale todavía. */
+  enviando?: boolean;
+  /** La primera respuesta buena del servidor después de este Aceptar: desde aquí corre el tope. */
+  respondio?: number;
 };
 
 /**
@@ -128,6 +135,7 @@ export function avisoTrasLectura(
   lectura: {
     de: Trabajo;
     suyos: readonly string[];
+    /** Cuándo se PIDIÓ esta lectura: una pedida antes del margen no dice que no, aunque llegue después. */
     ahora: number;
     /** El viaje que dejó de ser suyo: su pantalla lo dice todo, pero solo de ESE viaje. */
     perdidoId?: string | undefined;
@@ -138,17 +146,31 @@ export function avisoTrasLectura(
   // El «Aceptar» puede seguir procesándose en el servidor: decir que no antes de tiempo sería mentira.
   if (
     (aviso.tipo === 'duda' || aviso.tipo === 'confirmado') &&
+    !aviso.enviando &&
     lectura.ahora - aviso.en > MARGEN_SIN_VIAJE_MS
   )
     return { ...aviso, tipo: 'no_quedo', leido: false };
   return aviso;
 }
 
+/** El servidor contestó algo bueno (volvió la red): se anota la primera vez. */
+export const conRespuesta = (aviso: AvisoAceptar | null, ahora: number): AvisoAceptar | null =>
+  aviso && aviso.respondio === undefined ? { ...aviso, respondio: ahora } : aviso;
+
+/** El envío terminó de verdad: el margen para creerse un «no tienes viaje» corre desde aquí. */
+export const envioTerminado = (
+  aviso: AvisoAceptar | null,
+  p: { id: string; cortado: number; en: number },
+): AvisoAceptar | null =>
+  aviso?.id === p.id && aviso.en === p.cortado && aviso.enviando
+    ? { ...aviso, en: p.en, enviando: false }
+    : aviso;
+
 /** «Entendido»: una espera sin resolver solo se esconde; lo demás se quita. */
 export const cerrarAviso = (aviso: AvisoAceptar | null): AvisoAceptar | null =>
   aviso?.tipo === 'duda' || aviso?.tipo === 'confirmado' ? { ...aviso, leido: true } : null;
 
-export type AceptarEnCurso = { de: Trabajo; id: string; en: number };
+export type AceptarEnCurso = { de: Trabajo; id: string };
 
 /**
  * C-ABRIENDO-SIN-DESCONECTAR: ¿hay un trabajo que puede ser suyo y todavía no está en pantalla? Con el
@@ -157,10 +179,11 @@ export type AceptarEnCurso = { de: Trabajo; id: string; en: number };
 export function trabajoPorAbrir(
   enCurso: AceptarEnCurso | null,
   aviso: AvisoAceptar | null,
-): { de: Trabajo; en: number; suyo: boolean } | null {
-  if (enCurso) return { de: enCurso.de, en: enCurso.en, suyo: false };
+): { de: Trabajo; respondio?: number | undefined; suyo: boolean } | null {
+  // Se acaba solo: el envío y la lectura tienen su tope.
+  if (enCurso) return { de: enCurso.de, suyo: false };
   if (aviso?.tipo !== 'duda' && aviso?.tipo !== 'confirmado') return null;
-  return { de: aviso.de, en: aviso.en, suyo: aviso.tipo === 'confirmado' };
+  return { de: aviso.de, respondio: aviso.respondio, suyo: aviso.tipo === 'confirmado' };
 }
 
 /**
@@ -176,6 +199,7 @@ const T = {
       pedido: 'Tu señal está lenta. Seguimos confirmando el pedido…',
     },
     suyo: { viaje: 'El viaje es tuyo. Abriéndolo…', pedido: 'El pedido es tuyo. Abriéndolo…' },
+    sinRed: 'Sin conexión.',
     abriendo: { viaje: 'Abriendo tu viaje…', pedido: 'Abriendo tu pedido…' },
     confirmando: { viaje: 'Confirmando tu viaje…', pedido: 'Confirmando tu pedido…' },
     confirmado: {
@@ -200,6 +224,7 @@ const T = {
       pedido: 'Your signal is slow. Still confirming the order…',
     },
     suyo: { viaje: 'The trip is yours. Opening it…', pedido: 'The order is yours. Opening it…' },
+    sinRed: 'No connection.',
     abriendo: { viaje: 'Opening your trip…', pedido: 'Opening your order…' },
     confirmando: { viaje: 'Confirming your trip…', pedido: 'Confirming your order…' },
     confirmado: {
@@ -239,9 +264,13 @@ export function textoEsperaAceptar(p: {
 }
 
 /** Lo que dice el inicio en vez de la barra de desconectarse. */
-export function textoPorAbrir(p: { de: Trabajo; suyo: boolean }, idioma: string): string {
+export function textoPorAbrir(
+  p: { de: Trabajo; suyo: boolean; sinRed: boolean },
+  idioma: string,
+): string {
   const t = enSuIdioma(idioma);
-  return segun(p.suyo ? t.abriendo : t.confirmando, p.de);
+  const texto = segun(p.suyo ? t.abriendo : t.confirmando, p.de);
+  return p.sinRed ? `${t.sinRed} ${texto}` : texto;
 }
 
 export function textoAvisoAceptar(

@@ -9,24 +9,28 @@ import {
 
 /**
  * C-ABRIENDO-SIN-DESCONECTAR (28 dic 2026) — todos los países · Driver. Lo que dice el inicio mientras un
- * trabajo aceptado no se abre; `null` = el inicio de siempre. Nunca lo deja atrapado: aunque nadie conteste,
- * a los TOPE_ABRIENDO_MS vuelve la barra.
+ * trabajo aceptado no se abre; `null` = el inicio de siempre. Lo suelta la respuesta del servidor, nunca un
+ * reloj sin red; con el servidor contestando, TOPE_ABRIENDO_MS evita que un fallo nuestro lo deje atrapado.
  */
-export function useTrabajoPorAbrir(
-  enCurso: AceptarEnCurso | null,
-  aviso: AvisoAceptar | null,
+export function useTrabajoPorAbrir(p: {
+  enCurso: AceptarEnCurso | null;
+  aviso: AvisoAceptar | null;
   /** El servidor ya dijo que es suyo y se están leyendo sus datos. */
-  confirmada: boolean,
-  idioma: string,
-): string | null {
-  const espera = trabajoPorAbrir(enCurso, aviso);
-  const en = espera?.en ?? null;
+  confirmada: boolean;
+  sinRed: boolean;
+  idioma: string;
+}): string | null {
+  const espera = trabajoPorAbrir(p.enCurso, p.aviso);
+  const desde = espera?.respondio ?? null;
   const [vencida, setVencida] = useState<number | null>(null);
   useEffect(() => {
-    if (en === null) return;
-    const reloj = setTimeout(() => setVencida(en), TOPE_ABRIENDO_MS);
+    if (desde === null) return;
+    const reloj = setTimeout(() => setVencida(desde), TOPE_ABRIENDO_MS);
     return () => clearTimeout(reloj);
-  }, [en]);
-  if (!espera || en === vencida) return null;
-  return textoPorAbrir({ de: espera.de, suyo: espera.suyo || confirmada }, idioma);
+  }, [desde]);
+  if (!espera || (!p.sinRed && desde !== null && desde === vencida)) return null;
+  return textoPorAbrir(
+    { de: espera.de, suyo: espera.suyo || p.confirmada, sinRed: p.sinRed },
+    p.idioma,
+  );
 }

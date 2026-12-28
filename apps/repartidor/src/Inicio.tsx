@@ -89,6 +89,8 @@ import {
   aceptarTrabajo,
   avisoTrasLectura,
   cerrarAviso,
+  conRespuesta,
+  envioTerminado,
   type AceptarEnCurso,
   type AvisoAceptar as AvisoDeAceptar,
   esDuda,
@@ -1586,7 +1588,7 @@ export function Inicio() {
     setVista('inicio');
   }, []);
   const pintarEstado = useCallback(
-    (e: Estado) => {
+    (e: Estado, pedidaEn = Date.now()) => {
       // La duda se resolvió a su favor: se le lleva a su pedido.
       if (pedidosDe(e).some((id) => id === avisoAceptarRef.current?.id)) irAlInicio();
       setEstado(e);
@@ -1596,7 +1598,7 @@ export function Inicio() {
       if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
       else setConectadoDesde(null);
       setAvisoAceptar((a) =>
-        avisoTrasLectura(a, { de: 'pedido', suyos: pedidosDe(e), ahora: Date.now() }),
+        avisoTrasLectura(a, { de: 'pedido', suyos: pedidosDe(e), ahora: pedidaEn }),
       );
     },
     [irAlInicio],
@@ -1607,6 +1609,8 @@ export function Inicio() {
       const aLaVista = AppState.currentState === 'active';
       const vuelta = vecesAlFrente.current;
       const n = numeros.nueva();
+      const pedidaEn = Date.now();
+      let viajeLeido = true;
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1641,6 +1645,7 @@ export function Inicio() {
                 // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
                 // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
                 if (x instanceof ErrorApi && x.sinConexion) throw x;
+                viajeLeido = false;
                 return falloConsultaViaje(x);
               }),
           ofertasViaje: async () =>
@@ -1651,7 +1656,9 @@ export function Inicio() {
               )
             ).ofertas,
           alEstado: (e) => {
-            if (numeros.vale(n, 'estado')) pintarEstado(e);
+            if (!numeros.vale(n, 'estado')) return;
+            pintarEstado(e, pedidaEn);
+            setAvisoAceptar((a) => conRespuesta(a, Date.now()));
           },
           alComida: (o) => {
             if (numeros.vale(n, 'comida')) setOfertas(o);
@@ -1665,11 +1672,13 @@ export function Inicio() {
             // ya estaba se queda hasta «Entendido».
             setViajePerdido((antes) => perdidoTrasLectura(antes, v, perdidoLeido));
             if (v.operacion && v.operacion.id === avisoAceptarRef.current?.id) irAlInicio();
+            // C-ABRIENDO-SIN-DESCONECTAR: un error no es un «no tienes viaje».
+            if (!viajeLeido) return;
             setAvisoAceptar((a) =>
               avisoTrasLectura(a, {
                 de: 'viaje',
                 suyos: v.operacion ? [v.operacion.id] : [],
-                ahora: Date.now(),
+                ahora: pedidaEn,
                 perdidoId: v.perdido?.id,
               }),
             );
@@ -1819,12 +1828,13 @@ export function Inicio() {
   >(null);
   // C-ABRIENDO-SIN-DESCONECTAR: del toque en Aceptar a la respuesta, aunque la hoja ya se haya ido.
   const [aceptarEnCurso, setAceptarEnCurso] = useState<AceptarEnCurso | null>(null);
-  const abriendoTrabajo = useTrabajoPorAbrir(
-    aceptarEnCurso,
-    avisoAceptar,
-    Boolean(aceptando?.confirmada),
+  const abriendoTrabajo = useTrabajoPorAbrir({
+    enCurso: aceptarEnCurso,
+    aviso: avisoAceptar,
+    confirmada: Boolean(aceptando?.confirmada),
+    sinRed: sinRedOfertas,
     idioma,
-  );
+  });
   // C-ACEPTAR-NO-SE-CUELGA: al vencer, la que se estaba aceptando también suelta la pantalla. Si el servidor
   // dijo que sí, el viaje sale al preguntar.
   const vencerHoja = (clave: string) => {
@@ -3050,7 +3060,12 @@ export function Inicio() {
     const enDuda = avisoAceptarRef.current?.id === id;
     setAvisoAceptar(null);
     setAceptando({ ...cual, confirmada: false });
-    setAceptarEnCurso({ de: cual.de, id, en: Date.now() });
+    setAceptarEnCurso({ de: cual.de, id });
+    // El envío de verdad: sigue vivo aunque se deje de esperar a su tope.
+    let terminado: () => void = () => undefined;
+    const envio = new Promise<void>((ok) => {
+      terminado = ok;
+    });
     const esEsta = (a: NonNullable<typeof aceptando>) =>
       (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id;
     const comunes = {
@@ -3079,17 +3094,21 @@ export function Inicio() {
               conTiempo(
                 { de: 'viaje', id, vuelta, accion: 'aceptar' },
                 () =>
-                  envioConTope(topeMs, idioma, () =>
-                    api.pedir(
-                      'POST',
-                      `/datos/conductor/operaciones/${id}/aceptar`,
-                      {},
-                      {
-                        cabeceras: {
-                          'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                  envioConTope(
+                    topeMs,
+                    idioma,
+                    () =>
+                      api.pedir(
+                        'POST',
+                        `/datos/conductor/operaciones/${id}/aceptar`,
+                        {},
+                        {
+                          cabeceras: {
+                            'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                          },
                         },
-                      },
-                    ),
+                      ),
+                    terminado,
                   ),
                 topeMs,
               ),
@@ -3118,8 +3137,11 @@ export function Inicio() {
               conTiempo(
                 { de: 'pedido', id, vuelta, accion: 'aceptar' },
                 () =>
-                  envioConTope(topeMs, idioma, () =>
-                    api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+                  envioConTope(
+                    topeMs,
+                    idioma,
+                    () => api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+                    terminado,
                   ),
                 topeMs,
               ),
@@ -3149,12 +3171,13 @@ export function Inicio() {
     // Una carga de por medio ya lo pudo pintar: no hay nada que avisar.
     if (r.tipo === 'prueba' || viajeActivoRef.current?.id === id) return void cargar();
     const x = r.tipo === 'rechazado' ? r.error : null;
-    const en = Date.now();
+    const cortado = Date.now();
     setAvisoAceptar({
       tipo: r.tipo,
       de: cual.de,
       id,
-      en,
+      en: cortado,
+      ...(r.tipo === 'duda' ? { enviando: true } : {}),
       ...(x ? { motivo: x instanceof ErrorApi ? x.message : String(x) } : {}),
     });
     if (x) {
@@ -3169,10 +3192,16 @@ export function Inicio() {
       // C-ACEPTAR-NO-SE-CUELGA: ya se preguntó al cortarse. Queda una al volver la red (el efecto de
       // abajo de `cargar`), una al volver al frente y esta, que cierra la duda.
       if (r.error instanceof ErrorApi && r.error.sinConexion) indicarSinRed(true);
-      setTimeout(() => {
-        const a = avisoAceptarRef.current;
-        if (a?.id === id && a.en === en && a.tipo === 'duda') void cargar();
-      }, MS_CERRAR_DUDA);
+      // C-ABRIENDO-SIN-DESCONECTAR: se cuenta desde que el envío terminó, no desde que se dejó de esperar.
+      const alTerminar = () => {
+        const en = Date.now();
+        setAvisoAceptar((a) => envioTerminado(a, { id, cortado, en }));
+        setTimeout(() => {
+          const a = avisoAceptarRef.current;
+          if (a?.id === id && a.en === en && a.tipo === 'duda') void cargar();
+        }, MS_CERRAR_DUDA);
+      };
+      void envio.then(alTerminar);
       return;
     }
     // C-VIAJE-AL-ACEPTAR: mientras no se sepa, se vuelve a preguntar enseguida.
@@ -6873,7 +6902,7 @@ export function Inicio() {
                   alConfirmar={() => accion('/datos/repartidor/pausar', { pausado: false })}
                   testID="reanudar-ofertas"
                 />
-              ) : estado?.conectado && !activo ? (
+              ) : estado?.conectado && !activo && !abriendoTrabajo ? (
                 <Boton
                   texto={tg.pausa.pausar}
                   alTocar={() => void accion('/datos/repartidor/pausar', { pausado: true })}

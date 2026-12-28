@@ -8,6 +8,8 @@ import {
   type AvisoAceptar,
   avisoTrasLectura,
   cerrarAviso,
+  conRespuesta,
+  envioTerminado,
   TOPE_ABRIENDO_MS,
 } from './aceptarOferta';
 import { useTrabajoPorAbrir } from './useTrabajoPorAbrir';
@@ -23,18 +25,33 @@ const aviso = (tipo: AvisoAceptar['tipo'], en = T0): AvisoAceptar => ({
   id: 'v1',
   en,
 });
-type Entra = { curso: AceptarEnCurso | null; aviso: AvisoAceptar | null; confirmada?: boolean };
+type Entra = {
+  curso: AceptarEnCurso | null;
+  aviso: AvisoAceptar | null;
+  confirmada?: boolean;
+  sinRed?: boolean;
+};
 const montar = (inicial: Entra, idioma = 'es') =>
-  renderHook((p: Entra) => useTrabajoPorAbrir(p.curso, p.aviso, Boolean(p.confirmada), idioma), {
-    initialProps: inicial,
-  });
+  renderHook(
+    (p: Entra) =>
+      useTrabajoPorAbrir({
+        enCurso: p.curso,
+        aviso: p.aviso,
+        confirmada: Boolean(p.confirmada),
+        sinRed: Boolean(p.sinRed),
+        idioma,
+      }),
+    {
+      initialProps: inicial,
+    },
+  );
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('C-ABRIENDO-SIN-DESCONECTAR', () => {
   it('con el Aceptar de camino, en duda o ya suyo, el inicio lo dice en su idioma', () => {
-    const curso = { de: 'viaje', id: 'v1', en: T0 } as const;
+    const curso = { de: 'viaje', id: 'v1' } as const;
     expect(montar({ curso, aviso: null }).result.current).toBe('Confirmando tu viaje…');
     expect(montar({ curso, aviso: null, confirmada: true }).result.current).toBe(
       'Abriendo tu viaje…',
@@ -76,15 +93,54 @@ describe('C-ABRIENDO-SIN-DESCONECTAR', () => {
     expect(h.result.current).toBeNull();
   });
 
-  it('nunca queda atrapado: sin ninguna respuesta, vuelve la barra a su tope', () => {
-    expect(TOPE_ABRIENDO_MS).toBe(30_000);
-    const h = montar({ curso: null, aviso: aviso('duda') });
+  /** Medido en el emulador: modo avión al tocar Aceptar, el servidor SÍ dio el viaje, la red vuelve tarde. */
+  it('sin red la barra no vuelve por un reloj; vuelve la red y entra el viaje', () => {
+    const cortado = T0 + 800;
+    let a: AvisoAceptar | null = { ...aviso('duda', cortado), enviando: true };
+    a = envioTerminado(a, { id: 'v1', cortado, en: cortado });
+    const h = montar({ curso: null, aviso: a, sinRed: true });
+    // El deslizamiento que lo desconectó fue a los 37 s del toque; y diez minutos después, igual.
+    for (const ms of [30_000, 7_000, 600_000]) {
+      act(() => void vi.advanceTimersByTime(ms));
+      expect(h.result.current, String(ms)).toBe('Sin conexión. Confirmando tu viaje…');
+    }
+    // Volvió la red: primero contesta el estado, después el viaje. Entre los dos, sigue sin barra.
+    a = conRespuesta(a, T0 + 640_000);
+    h.rerender({ curso: null, aviso: a });
+    expect(h.result.current).toBe('Confirmando tu viaje…');
+    a = avisoTrasLectura(a, { de: 'viaje', suyos: ['v1'], ahora: T0 + 640_000 });
+    h.rerender({ curso: null, aviso: a });
+    expect(h.result.current).toBeNull();
+  });
+
+  it('un «no tienes viaje» solo vale si se pidió con el envío terminado y pasado el margen', () => {
+    const cortado = T0 + 12_000;
+    const enviando = { ...aviso('duda', cortado), enviando: true };
+    const lectura = (ahora: number) => ({ de: 'viaje', suyos: [], ahora }) as const;
+    // Se dejó de esperar a los 12 s, pero el envío sigue vivo y todavía puede llegar.
+    expect(avisoTrasLectura(enviando, lectura(cortado + 17_000))?.tipo).toBe('duda');
+    const fin = envioTerminado(enviando, { id: 'v1', cortado, en: T0 + 30_000 });
+    expect(avisoTrasLectura(fin, lectura(T0 + 35_000))?.tipo).toBe('duda');
+    expect(avisoTrasLectura(fin, lectura(T0 + 42_000))?.tipo).toBe('no_quedo');
+    // El final de un envío viejo no toca la duda de otro Aceptar.
+    expect(envioTerminado(enviando, { id: 'v1', cortado: T0, en: T0 + 1 })).toBe(enviando);
+    expect(envioTerminado(null, { id: 'v1', cortado, en: T0 })).toBeNull();
+  });
+
+  it('red de seguridad: con el servidor contestando y sin resolverse, vuelve la barra', () => {
+    // La primera respuesta es la que cuenta: las siguientes no alargan el plazo.
+    const a = conRespuesta(conRespuesta(aviso('duda'), T0 + 5), T0 + 50_000);
+    expect(a?.respondio).toBe(T0 + 5);
+    const h = montar({ curso: null, aviso: a });
     act(() => void vi.advanceTimersByTime(TOPE_ABRIENDO_MS - 1));
     expect(h.result.current).not.toBeNull();
     act(() => void vi.advanceTimersByTime(1));
     expect(h.result.current).toBeNull();
+    // Si la red se volvió a ir, vencido o no, sigue sin saberse: no hay barra.
+    h.rerender({ curso: null, aviso: a, sinRed: true });
+    expect(h.result.current).toBe('Sin conexión. Confirmando tu viaje…');
     // Otro Aceptar después vuelve a contar desde cero.
-    h.rerender({ curso: { de: 'viaje', id: 'v2', en: T0 + 40_000 }, aviso: null });
+    h.rerender({ curso: { de: 'viaje', id: 'v2' }, aviso: null });
     expect(h.result.current).not.toBeNull();
   });
 
@@ -101,11 +157,24 @@ describe('C-ABRIENDO-SIN-DESCONECTAR', () => {
     const inicio = leer('../Inicio.tsx');
     expect(inicio).toMatch(/<PanelServiciosInicio[\s\S]{0,300}abriendo=\{abriendoTrabajo\}/);
     expect(inicio).toMatch(
-      /setAceptando\(\{ \.\.\.cual, confirmada: false \}\);\s*setAceptarEnCurso\(\{ de: cual\.de, id, en: Date\.now\(\) \}\);/,
+      /setAceptando\(\{ \.\.\.cual, confirmada: false \}\);\s*setAceptarEnCurso\(\{ de: cual\.de, id \}\);/,
     );
     expect(inicio).toMatch(
       /setAceptarEnCurso\(\(a\) => \(a\?\.id === id \? null : a\)\);[\s\S]{0,60}if \(r\.tipo === 'listo'\)/,
     );
+    // Las lecturas cuentan desde que se pidieron, un error no es un «no», y el estado bueno abre el tope.
+    expect(inicio).toMatch(/const n = numeros\.nueva\(\);\s*const pedidaEn = Date\.now\(\);/);
+    expect(inicio).toMatch(
+      /pintarEstado\(e, pedidaEn\);\s*setAvisoAceptar\(\(a\) => conRespuesta\(a, Date\.now\(\)\)\);/,
+    );
+    expect(inicio).toContain('suyos: pedidosDe(e), ahora: pedidaEn }');
+    expect(inicio).toMatch(/viajeLeido = false;\s*return falloConsultaViaje\(x\);/);
+    expect(inicio).toMatch(
+      /if \(!viajeLeido\) return;\s*setAvisoAceptar\(\(a\) =>\s*avisoTrasLectura\(a, \{\s*de: 'viaje',[^}]*ahora: pedidaEn,/,
+    );
+    expect(inicio).toContain("...(r.tipo === 'duda' ? { enviando: true } : {})");
+    expect(inicio.match(/^\s*terminado,$|, terminado\)/gm)).toHaveLength(2);
+    expect(inicio).toContain('sinRed: sinRedOfertas,');
     expect(inicio).toContain('alCerrar={() => setAvisoAceptar(cerrarAviso)}');
     expect(leer('AvisoAceptar.tsx')).toContain('if (aviso.leido) return null;');
   });
