@@ -42,3 +42,6 @@ Contesta: revisor-calidad
 Qué gana: la política dice lo que Divoox Driver guarda en la bitácora de cortes, que es la condición del auditor para subir la versión a la tienda.
 Qué puede romper: nada del funcionamiento, es solo texto; el riesgo es que la política deje de ser cierta si la app o el servidor guardan algo distinto, o si la purga no alcanza a borrar a los 90 días.
 ¿Puede esperar a la 1.0?: no, sin el párrafo no puede salir la versión de Driver con la bitácora, que es un arreglo para encontrar por qué se corta la app.
+
+- Versión 2, ajuste de Gerencia (28 dic 2026): el punto del cierre nombra también «el código de salida», para que no quede ninguna columna sin nombrar. Los ocho párrafos seguidos son forma, no alcance: mismo texto, mismo tema y mismo fin autorizados.
+- Vigilancia de los 90 días: si las filas que entran al día se acercan a cinco mil por tabla, se sube el tope de la purga antes de que la frase deje de ser cierta.
