@@ -3,7 +3,16 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { Idioma } from '@tumbite/compartido';
-import { Boton, COLOR, ESPACIO, LETRA, MARGEN, RADIO, Text } from '@tumbite/movil';
+import {
+  Boton,
+  BotonSobreTeclado,
+  COLOR,
+  ESPACIO,
+  LETRA,
+  MARGEN,
+  RADIO,
+  Text,
+} from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado } from '../comida/piezas';
 import { textosCamiones } from './textos';
 
@@ -59,42 +68,44 @@ export function PantallaDeCamiones({
           ) : undefined
         }
       />
-      <ScrollView
-        keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: MARGEN.pantalla,
-          paddingTop: ESPACIO.l,
-          paddingBottom: ESPACIO.xxxl,
-          width: '100%',
-          maxWidth: ANCHO_MAX,
-          alignSelf: 'center',
-          gap: 14,
-        }}
-        testID={testID}
-      >
-        {children}
-      </ScrollView>
-      {pie ? (
-        <SafeAreaView
-          edges={['bottom']}
-          style={{ borderTopWidth: 1, borderTopColor: COLOR.borde, backgroundColor: COLOR.fondo }}
+      <BotonSobreTeclado>
+        <ScrollView
+          keyboardDismissMode="interactive"
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingHorizontal: MARGEN.pantalla,
+            paddingTop: ESPACIO.l,
+            paddingBottom: ESPACIO.xxxl,
+            width: '100%',
+            maxWidth: ANCHO_MAX,
+            alignSelf: 'center',
+            gap: 14,
+          }}
+          testID={testID}
         >
-          <View
-            style={{
-              paddingHorizontal: MARGEN.pantalla,
-              paddingVertical: 12,
-              width: '100%',
-              maxWidth: ANCHO_MAX,
-              alignSelf: 'center',
-              gap: 8,
-            }}
+          {children}
+        </ScrollView>
+        {pie ? (
+          <SafeAreaView
+            edges={['bottom']}
+            style={{ borderTopWidth: 1, borderTopColor: COLOR.borde, backgroundColor: COLOR.fondo }}
           >
-            {pie}
-          </View>
-        </SafeAreaView>
-      ) : null}
+            <View
+              style={{
+                paddingHorizontal: MARGEN.pantalla,
+                paddingVertical: 12,
+                width: '100%',
+                maxWidth: ANCHO_MAX,
+                alignSelf: 'center',
+                gap: 8,
+              }}
+            >
+              {pie}
+            </View>
+          </SafeAreaView>
+        ) : null}
+      </BotonSobreTeclado>
     </SafeAreaView>
   );
 }

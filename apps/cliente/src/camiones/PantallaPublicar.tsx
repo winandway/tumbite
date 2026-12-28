@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type CargaMia,
@@ -278,9 +278,9 @@ export function PantallaPublicar() {
     else if (seSale) volverDeCamiones();
     else irA(anterior);
   };
-  // El botón «atrás» del teléfono hace lo mismo que la flecha.
+  // El botón «atrás» del teléfono hace lo mismo que la flecha. En la web no existe.
   useEffect(() => {
-    if (seSale && !extra) return;
+    if (Platform.OS === 'web' || (seSale && !extra)) return;
     const s = BackHandler.addEventListener('hardwareBackPress', () => {
       atras();
       return true;
@@ -436,9 +436,6 @@ export function PantallaPublicar() {
           </>
         ) : !lugar || conPunto ? (
           <Boton texto={t.siguiente} alTocar={seguir} testID="camiones-siguiente" />
-        ) : escrito.trim().length >= 3 ? (
-          // Nadie se queda trabado: sin mapa, el lugar se manda con el nombre que escribió.
-          <Boton secundario texto={t.sinMarcar} alTocar={seguir} testID="camiones-sin-marcar" />
         ) : undefined
       }
     >
@@ -477,6 +474,11 @@ export function PantallaPublicar() {
           }}
           alMapa={() => setMarcando(lugar)}
         />
+      ) : null}
+      {lugar && !conPunto && escrito.trim().length >= 3 ? (
+        // Nadie se queda trabado: sin mapa, el lugar se manda con el nombre que escribió. Va al final y
+        // no pegado al teclado: ahí le quitaba el sitio a la lista de barrios.
+        <Boton secundario texto={t.sinMarcar} alTocar={seguir} testID="camiones-sin-marcar" />
       ) : null}
       {paso === 'cuando' ? (
         <PreguntaCuando

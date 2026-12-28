@@ -461,11 +461,8 @@ describe('C-CAMIONES-HORA: la hora de recogida', () => {
     params.valor = { zona: 'z1', carga: 'g1', otroDia: '1' };
     render(createElement(PantallaPublicar));
     await screen.findByTestId('camiones-que-dia');
-    // La carga copiada no tenía hora: venía con «Cualquier hora». Quitarla deja la pregunta sin contestar.
-    tocar('camiones-cualquier-hora-si');
+    // La carga copiada no tenía hora: viene con «Cualquier hora», y escribir una la cambia.
     tocar('camiones-que-dia-manana');
-    tocar('camiones-siguiente');
-    expect(screen.queryByTestId('camiones-enviar-carga')).toBeNull();
     escribir('camiones-hora', '08:00');
     tocar('camiones-siguiente');
     await enElResumen();

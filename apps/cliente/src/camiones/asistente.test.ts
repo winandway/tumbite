@@ -25,6 +25,7 @@ vi.mock('react-native', () => ({
   View: (p: P) => createElement('div', { 'data-testid': p.testID }, p.children),
   Pressable: (p: P) =>
     createElement('button', { 'data-testid': p.testID, onClick: p.onPress }, p.children),
+  Platform: { OS: 'android' },
   BackHandler: {
     addEventListener: (_: string, f: () => boolean) => {
       atrasDelTelefono.tocar = f;
@@ -241,6 +242,14 @@ describe('C-CAMIONES-ASISTENTE: cuatro preguntas y el resumen', () => {
     await act(async () => tocar('tocar-escrito:Rosa Virginia'));
     expect(screen.getByTestId('mapa')).toBeTruthy();
     expect(valor('camiones-recoger')).toBe('Rosa Virginia');
+  });
+
+  it('volver a tocar «Cualquier hora» no la quita', async () => {
+    await alResumen();
+    tocar('camiones-fila-cuando');
+    tocar('camiones-cualquier-hora-si');
+    tocar('camiones-siguiente');
+    expect(screen.getByTestId('camiones-fila-cuando').textContent).toContain('Cualquier hora');
   });
 
   it('borrar el día que venía puesto no se lleva la casilla', async () => {

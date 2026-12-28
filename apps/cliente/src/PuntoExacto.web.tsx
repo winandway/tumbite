@@ -112,7 +112,7 @@ export function PuntoExacto({
         cambiarPunto={setPunto}
         cambiarDireccion={setDireccion}
         cerca={cerca}
-        textos={{ ayuda: t.ayuda, buscando: t.buscandoCalle, pin: t.mapa }}
+        textos={{ ayuda: t.ayudaWeb, buscando: t.buscandoCalle, pin: t.mapa }}
       />
       {aviso ? <Text style={{ color: '#5E5E5E', fontSize: 13 }}>{aviso}</Text> : null}
       {conDetalles ? (
@@ -139,7 +139,7 @@ export function PuntoExacto({
         texto={tipo === 'encuentro' ? t.confirmarRecogida : t.confirmar}
         testID="punto-exacto-confirmar"
         alTocar={() => {
-          if (!punto) return setAviso(t.sinSenal);
+          if (!punto) return setAviso(t.faltaPin);
           // C-LUGARES-SANCIONADOS: tampoco tocando el mapa.
           if (lugarBloqueado({ direccion, ...punto }))
             return setAviso(TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']);

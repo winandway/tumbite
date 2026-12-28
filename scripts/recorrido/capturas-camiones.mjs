@@ -695,12 +695,15 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await lugar('recoger', D.origen);
   await lugar('entregar', D.destino);
   await c.getByTestId('camiones-que-dia-otro').click();
-  // La casilla del día se escribe con números, en el orden del país (día, mes, año en Venezuela).
+  // La casilla del día se escribe con números, en el orden del teléfono: en Estados Unidos, el mes primero.
   // Sale con el de la última carga: se borra antes.
   await c.getByTestId('camiones-dia').fill('');
   await c
     .getByTestId('camiones-dia')
-    .pressSequentially(DIA.slice(8, 10) + DIA.slice(5, 7) + DIA.slice(0, 4));
+    .pressSequentially(
+      (idioma === 'en' ? DIA.slice(5, 7) + DIA.slice(8, 10) : DIA.slice(8, 10) + DIA.slice(5, 7)) +
+        DIA.slice(0, 4),
+    );
   // La carga de antes no tenía hora: «Cualquier hora» ya viene puesta.
   if ((await c.getByTestId('camiones-cualquier-hora-si').getAttribute('aria-checked')) !== 'true')
     await c.getByTestId('camiones-cualquier-hora-si').click();

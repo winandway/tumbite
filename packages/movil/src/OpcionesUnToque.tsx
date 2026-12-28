@@ -37,7 +37,8 @@ export function Opciones({
               key={o.valor}
               onPress={() => cambiar(elegida ? '' : o.valor)}
               accessibilityRole="radio"
-              accessibilityState={{ checked: elegida }}
+              // El navegador no lee `accessibilityState`: así lo anuncian la web y los teléfonos.
+              aria-checked={elegida}
               hitSlop={4}
               testID={`${testID}-${o.valor}`}
               style={{

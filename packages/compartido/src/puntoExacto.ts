@@ -116,6 +116,9 @@ const T = {
     },
     ayuda: 'Mueve el mapa hasta tu puerta. El pin marca el punto exacto.',
     ayudaEncuentro: 'Mueve el mapa hasta donde te van a buscar.',
+    // En la web no hay pin fijo: se pone tocando el mapa.
+    ayudaWeb: 'Toca el mapa en el punto exacto y ahí queda el pin. Con dos dedos lo acercas.',
+    faltaPin: 'Toca el mapa para poner el pin.',
     estaDireccion: 'Dirección de este punto',
     buscandoCalle: 'Buscando la calle…',
     sinCalle: 'Punto marcado en el mapa',
@@ -162,6 +165,8 @@ const T = {
     },
     ayuda: 'Move the map to your door. The pin marks the exact spot.',
     ayudaEncuentro: 'Move the map to where you’ll be picked up.',
+    ayudaWeb: 'Tap the map at the exact spot to drop the pin. Zoom in with two fingers.',
+    faltaPin: 'Tap the map to drop the pin.',
     estaDireccion: 'Address of this spot',
     buscandoCalle: 'Finding the street…',
     sinCalle: 'Spot marked on the map',

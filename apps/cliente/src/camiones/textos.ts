@@ -524,8 +524,7 @@ const EN: typeof ES = {
   pesoYTipo: 'Weight and type of load',
   cuantoPesa: 'How heavy is it, and what is it?',
   queTipo: 'What type of load is it?',
-  enviarA: (n) =>
-    !n ? 'Send my request' : n === 1 ? 'Send to 1 truck' : `Send to all ${n} trucks`,
+  enviarA: (n) => (!n ? 'Send my request' : n === 1 ? 'Send to 1 truck' : `Send to ${n} trucks`),
   contestanLosQueQuieran: 'Whoever wants it replies with their own price, and you choose.',
   sinDeEseTipo: (n) =>
     `There are no trucks of that type right now. With “Any truck” it goes to ${n}.`,

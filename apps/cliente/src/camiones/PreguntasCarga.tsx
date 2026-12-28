@@ -241,8 +241,9 @@ export function PreguntaCuando({
         etiqueta={t.cualquierHora}
         opciones={[{ valor: 'si', texto: t.cualquierHora }]}
         valor={b.cualquierHora}
-        cambiar={(cualquierHora) => {
-          cambiar({ cualquierHora, hora: '' });
+        cambiar={() => {
+          // Se queda escogida: se cambia escribiendo una hora.
+          cambiar({ cualquierHora: 'si', hora: '' });
           aMedias(false);
           setVez((n) => n + 1);
         }}

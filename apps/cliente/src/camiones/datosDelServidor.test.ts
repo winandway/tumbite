@@ -35,6 +35,7 @@ vi.mock('react-native', () => {
   return {
     View: caja,
     Image: () => null,
+    Platform: { OS: 'android' },
     BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
     ScrollView: caja,
     Pressable: (p: P) =>

@@ -11,7 +11,6 @@ import {
 } from 'react';
 import {
   Dimensions,
-  Keyboard,
   Platform,
   Pressable,
   type ScrollView,
@@ -21,6 +20,9 @@ import {
   type ViewStyle,
   useWindowDimensions,
 } from 'react-native';
+import { type TecladoAbierto, useTeclado } from '@tumbite/movil/src/teclado';
+
+export { useTeclado };
 
 /**
  * Lo que falta subir para quedar encima del teclado. Unos Android encogen la ventana solos y otros (de
@@ -28,44 +30,6 @@ import {
  */
 export const huecoDelTeclado = (teclado: number, altoLibre: number, altoAhora: number): number =>
   teclado > 0 ? Math.max(0, teclado - Math.max(0, altoLibre - altoAhora)) : 0;
-
-/** El teclado abierto: su alto y dónde empieza, desde arriba de la pantalla. */
-export type TecladoAbierto = { alto: number; arriba: number };
-
-/** El teclado, o `null` cerrado. En la web lo dice la parte de la página que quedó a la vista. */
-export function useTeclado(): TecladoAbierto | null {
-  const [teclado, setTeclado] = useState<TecladoAbierto | null>(null);
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      const vista = typeof window === 'undefined' ? null : window.visualViewport;
-      if (!vista) return;
-      const medir = () => {
-        const arriba = Math.round(vista.height + vista.offsetTop);
-        const alto = window.innerHeight - arriba;
-        // Con la página ampliada con los dedos, lo que falta no es un teclado.
-        const abierto = vista.scale <= 1.05 && alto > 80;
-        setTeclado((t) =>
-          !abierto ? null : t?.alto === alto && t.arriba === arriba ? t : { alto, arriba },
-        );
-      };
-      vista.addEventListener('resize', medir);
-      vista.addEventListener('scroll', medir);
-      return () => {
-        vista.removeEventListener('resize', medir);
-        vista.removeEventListener('scroll', medir);
-      };
-    }
-    const abre = Keyboard.addListener('keyboardDidShow', ({ endCoordinates: c }) =>
-      setTeclado({ alto: c.height, arriba: c.screenY }),
-    );
-    const cierra = Keyboard.addListener('keyboardDidHide', () => setTeclado(null));
-    return () => {
-      abre.remove();
-      cierra.remove();
-    };
-  }, []);
-  return teclado;
-}
 
 /**
  * En un teléfono bajo, o con la letra grande, lo de arriba (pestañas y avisos) se recoge mientras el teclado
