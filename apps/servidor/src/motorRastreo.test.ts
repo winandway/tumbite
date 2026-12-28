@@ -34,6 +34,7 @@ async function mesa() {
 }
 
 import { REFRESCO_LIBRE_S } from './rutas/operacion';
+import { rutaEnCurso } from './pruebas/flex';
 
 describe('C-RASTREO-NATIVO · la regla del interruptor', () => {
   const quien = { conductorId: 'conductor-1', zonaId: 'zona-1' };
@@ -308,32 +309,118 @@ describe('C-RASTREO-NATIVO · la ruta de ubicación dice si el conductor sigue c
     expect(simulada.datos).toMatchObject({ simulada: true, guardado: false });
   });
 
-  it('decirlo no cuesta nada: ni una consulta ni una escritura más que antes, y no reconecta a nadie', async () => {
-    const { m, rep, poner, punto } = await conductor();
-    await poner(0);
-    const contar = async () => {
-      const sentencias: string[] = [];
-      const base = m.DB as unknown as { prepare(sql: string): unknown };
-      const original = base.prepare.bind(base);
-      base.prepare = (sql: string) => {
-        sentencias.push(sql);
-        return original(sql);
-      };
-      await punto();
-      base.prepare = original;
-      return sentencias;
+  /**
+   * El TOTAL exacto de sentencias que prepara una llamada, medido en el commit anterior a «conectado» y
+   * «guardado» (la ruta contestaba solo «ok»). Una sola consulta o escritura de más, del tipo que sea,
+   * cambia el número y esto cae. Si la ruta cambia a propósito, se mide de nuevo y se anota aquí.
+   */
+  const TOTAL_ANTES = {
+    conectado: { punto: { guarda: 12, noGuarda: 8 }, lote: { guarda: 12, noGuarda: 8 } },
+    desconectado: { punto: { guarda: 12, noGuarda: 8 }, lote: { guarda: 12, noGuarda: 8 } },
+  } as const;
+
+  async function contarSentencias(
+    m: Awaited<ReturnType<typeof conductor>>['m'],
+    f: () => Promise<unknown>,
+  ) {
+    const sentencias: string[] = [];
+    const base = m.DB as unknown as { prepare(sql: string): unknown };
+    const original = base.prepare.bind(base);
+    base.prepare = (sql: string) => {
+      sentencias.push(sql);
+      return original(sql);
     };
-    const sentencias = await contar();
-    // «conectado» sale de la ficha que la ruta ya leía: ninguna sentencia nueva la pide.
-    expect(sentencias.filter((x) => /SELECT\s+conectado\b/i.test(x))).toHaveLength(0);
-    expect(
-      sentencias.filter((x) => /UPDATE repartidores SET[^;]*\bconectado\s*=/i.test(x)),
-    ).toHaveLength(0);
+    try {
+      await f();
+    } finally {
+      base.prepare = original;
+    }
+    return sentencias;
+  }
+
+  it.each([
+    ['conectado', 'punto'],
+    ['conectado', 'lote'],
+    ['desconectado', 'punto'],
+    ['desconectado', 'lote'],
+  ] as const)(
+    'decirlo no cuesta nada: %s, %s, el mismo TOTAL de sentencias que antes, guarde o no',
+    async (estado, forma) => {
+      const { m, rep, poner, punto, lote } = await conductor();
+      await poner(estado === 'conectado' ? 1 : 0);
+      const llamar = forma === 'punto' ? punto : lote;
+      const guarda = await contarSentencias(m, llamar);
+      const noGuarda = await contarSentencias(m, llamar);
+      expect({ guarda: guarda.length, noGuarda: noGuarda.length }).toEqual(
+        TOTAL_ANTES[estado][forma],
+      );
+      // La medida mide de verdad: cuenta las sentencias de la ruta (su ficha entre ellas).
+      expect(
+        guarda.some((x) => x.includes('SELECT * FROM repartidores WHERE usuario_id = ?')),
+      ).toBe(true);
+      // Y no reconecta ni desconecta a nadie.
+      expect(
+        [...guarda, ...noGuarda].filter((x) =>
+          /UPDATE repartidores SET[^;]*\bconectado\s*=/i.test(x),
+        ),
+      ).toHaveLength(0);
+      const ficha = await m.DB.prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
+        .bind(rep.id)
+        .first<{ conectado: number }>();
+      expect(ficha?.conectado).toBe(estado === 'conectado' ? 1 : 0);
+    },
+  );
+
+  it('en una ruta de Flex el conductor figura desconectado en su ficha y SIGUE en ruta: nunca «conectado: false»', async () => {
+    const m = mundo();
+    const { cond } = await rutaEnCurso(m);
     const ficha = await m.DB.prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
-      .bind(rep.id)
+      .bind(cond.id)
       .first<{ conectado: number }>();
-    expect(ficha?.conectado).toBe(0);
-    const rutas = readFileSync(join(__dirname, 'rutas/operacion.ts'), 'utf8');
-    expect(rutas.match(/conectado: sigueConectado\(ficha\)/g)).toHaveLength(2);
+    expect(Number(ficha?.conectado ?? 0)).toBe(0);
+    const PUNTO_FLEX = {
+      lat: 25.77,
+      lng: -80.19,
+      precision: 8,
+      edadMs: 400,
+      enviadaEn: Date.now(),
+    };
+    const r = await m.llamar('POST', '/datos/repartidor/ubicacion', PUNTO_FLEX, cond.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({ ok: true, conectado: true });
+    const l = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicaciones',
+      { puntos: [PUNTO_FLEX] },
+      cond.token,
+    );
+    expect(l.datos).toMatchObject({ conectado: true });
+    // Cuando la ruta no llega a mirar si tiene trabajo (lectura vieja), no lo sabe: NO manda el campo.
+    const vieja = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicacion',
+      { ...PUNTO_FLEX, edadMs: 3_600_000 },
+      cond.token,
+    );
+    expect(vieja.datos).toMatchObject({ lecturaVieja: true });
+    expect(vieja.datos).not.toHaveProperty('conectado');
+  });
+
+  it('desconectado y sin saber si tiene trabajo (lectura vieja o simulada): el campo no viene; conectado, sí', async () => {
+    const { m, rep, poner } = await conductor();
+    await poner(0);
+    const vieja = { ...PUNTO, edadMs: 3_600_000 };
+    const d = await m.llamar('POST', '/datos/repartidor/ubicacion', vieja, rep.token);
+    expect(d.datos).not.toHaveProperty('conectado');
+    const s2 = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicacion',
+      { ...PUNTO, simulada: true },
+      rep.token,
+    );
+    expect(s2.datos).not.toHaveProperty('conectado');
+    await poner(1);
+    const c = await m.llamar('POST', '/datos/repartidor/ubicacion', vieja, rep.token);
+    expect(c.datos).toMatchObject({ conectado: true });
   });
 });

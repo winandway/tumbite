@@ -593,14 +593,30 @@ export function hayQueGuardarMuestra(anterior: Muestra | null, nueva: Muestra): 
  */
 
 export async function conTrabajoActivo(db: D1Database, repartidorId: string): Promise<boolean> {
+  return (await trabajoDelConductor(db, repartidorId)).activo;
+}
+
+/**
+ * La MISMA sentencia de siempre, con una columna más: `ocupado` dice si la base lo tiene ocupado con
+ * algo (`conductor_ocupacion`: comida, viaje o una ruta de Flex). C-RASTREO-NATIVO: en una ruta de
+ * Flex el conductor figura desconectado en su ficha y sigue trabajando; sin esto la respuesta de la
+ * ubicación le diría «conectado: false» a alguien en plena ruta. `activo` no cambia: Flex sigue sin
+ * contar para las muestras ni para el piso.
+ */
+async function trabajoDelConductor(
+  db: D1Database,
+  repartidorId: string,
+): Promise<{ activo: boolean; ocupado: boolean }> {
   const f = await db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1 AND estado IN ('aceptado','listo','en_camino'))
-           OR EXISTS (SELECT 1 FROM operaciones WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso')) AS si`,
+           OR EXISTS (SELECT 1 FROM operaciones WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso')) AS si,
+          EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?1) AS ocupado`,
     )
     .bind(repartidorId)
-    .first<{ si: number }>();
-  return Boolean(f?.si);
+    .first<{ si: number; ocupado: number }>();
+  const activo = Boolean(f?.si);
+  return { activo, ocupado: activo || Boolean(f?.ocupado) };
 }
 
 /**
@@ -625,19 +641,21 @@ async function guardarMuestra(
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean }> {
+): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean; ocupado: boolean }> {
   const nuevaYa: Muestra = {
     lat: d.lat,
     lng: d.lng,
     precisionM: d.precision ?? null,
     en: Date.now(),
   };
-  if (!(await conTrabajoActivo(db, repartidorId))) {
+  const trabajo = await trabajoDelConductor(db, repartidorId);
+  if (!trabajo.activo) {
     const anterior = anteriorDeLaFicha(ficha);
     return {
       muestras: anterior ? [nuevaYa, anterior] : [nuevaYa],
       salto: saltoImposible(anterior, nuevaYa),
       libre: true,
+      ocupado: trabajo.ocupado,
     };
   }
   const leer = async () => {
@@ -661,12 +679,13 @@ async function guardarMuestra(
     precisionM: d.precision ?? null,
     en: Date.now(),
   };
-  if (saltoImposible(previas[0] ?? null, nueva)) return { muestras: previas, salto: true };
+  if (saltoImposible(previas[0] ?? null, nueva))
+    return { muestras: previas, salto: true, ocupado: true };
   // C-GPS-MUESTRA-FILTRADA: casi en el mismo sitio y pocos segundos después no se escribe; la
   // lectura sí cuenta en memoria para los hitos de esta llamada. C-ESCRITURAS-GPS: sin pedido ni
   // viaje, una por minuto como mucho.
   const guardar = hayQueGuardarMuestra(previas[0] ?? null, nueva);
-  if (!guardar) return { muestras: [nueva, ...previas], salto: false };
+  if (!guardar) return { muestras: [nueva, ...previas], salto: false, ocupado: true };
   await db.batch([
     db
       .prepare(
@@ -679,7 +698,7 @@ async function guardarMuestra(
       )
       .bind(repartidorId),
   ]);
-  return { muestras: [nueva, ...previas], salto: false };
+  return { muestras: [nueva, ...previas], salto: false, ocupado: true };
 }
 
 async function registrarHitos(
@@ -2452,20 +2471,24 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json({
-    ...(await recibirUbicacion(c, u.id, db, ficha, d)),
-    conectado: sigueConectado(ficha),
-  });
+  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
 });
 
 /**
  * C-RASTREO-NATIVO: la respuesta de la ubicación dice si el conductor sigue conectado, para que el
  * motor nativo de Driver se apague solo cuando el servidor lo desconectó (con la app muerta nadie más
- * se lo dice). Junto a ella va «guardado» (ver `recibirUbicacion`). Sale de la ficha que la ruta YA leyó: ni una consulta ni una escritura más. Las apps de
+ * se lo dice). «Conectado» aquí es conectado O con trabajo en curso (pedido, viaje o ruta de Flex: en
+ * Flex la ficha dice desconectado y el conductor sigue en ruta). Sale de lo que la ruta ya lee: la
+ * ficha y la sentencia de trabajo de siempre. `ocupado` null = esta llamada no llegó a mirarlo (lectura
+ * vieja o simulada): entonces NO se sabe y el campo no va; nunca un «false» sin saberlo. Las apps de
  * hoy ignoran el campo. No reconecta a nadie ni cambia qué se guarda.
  */
-function sigueConectado(ficha: Record<string, unknown>): boolean {
-  return Number(ficha.conectado) === 1;
+export function decirConectado(
+  ficha: Record<string, unknown>,
+  ocupado: boolean | null,
+): { conectado?: boolean } {
+  if (Number(ficha.conectado) === 1 || ocupado === true) return { conectado: true };
+  return ocupado === false ? { conectado: false } : {};
 }
 
 /**
@@ -2553,7 +2576,6 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   return c.json({
     ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
     recibidos: d.puntos.length,
-    conectado: sigueConectado(ficha),
   });
 });
 
@@ -2643,7 +2665,7 @@ async function recibirUbicacion(
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_simulado', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return { ok: true, simulada: true, guardado: false };
+    return { ok: true, simulada: true, guardado: false, ...decirConectado(ficha, null) };
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
@@ -2651,17 +2673,19 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true, guardado: false };
+  if (edad > LECTURA_VIEJA_MS)
+    return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
     // Repetición del mismo punto: confirmar sin renovar la señal.
     return ficha.lat === d.lat && ficha.lng === d.lng
-      ? { ok: true, guardado: false }
-      : { ok: true, lecturaVieja: true, guardado: false };
+      ? { ok: true, guardado: false, ...decirConectado(ficha, null) }
+      : { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
   }
-  const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
+  const { muestras, salto, libre, ocupado } = await guardarMuestra(db, u.id, d, ficha);
+  const conectado = decirConectado(ficha, ocupado);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
     const activo = await db
@@ -2672,7 +2696,7 @@ async function recibirUbicacion(
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return { ok: true, salto: true, guardado: false };
+    return { ok: true, salto: true, guardado: false, ...conectado };
   }
   // C-RASTREO-NATIVO: la respuesta dice si la posición quedó GUARDADA (un 200 no lo decía y el motor
   // de Driver lo suponía mal). Sale de lo que la ruta ya hace: el resultado de su propia escritura.
@@ -2725,9 +2749,9 @@ async function recibirUbicacion(
   );
   if (c.env.ESPERAR_DESPUES) c.env.ESPERAR_DESPUES(llegada);
   else await llegada;
-  if (guardado) return { ok: true, guardado: true };
+  if (guardado) return { ok: true, guardado: true, ...conectado };
   const faltaS = faltaParaGuardarS(ficha, ahora, libre === true);
-  return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}) };
+  return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}), ...conectado };
 }
 
 /**
