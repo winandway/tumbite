@@ -149,6 +149,21 @@ async function listo() {
   return { m, a, c, env, operaciones, yaPague, vigilar, campana, pedidaEn, marcadaEn };
 }
 
+/** Copia una recarga (mismos datos) con otro id, referencia, conductor y agente. */
+async function copiar(
+  DB: D1Database,
+  de: string,
+  o: { id: string; referencia: string; conductorId?: string; agenteId?: string },
+) {
+  await DB.prepare(
+    `INSERT INTO recargas_pago_movil (id, conductor_id, zona_id, agente_id, monto, pagado_en, tasa, tasa_fecha, bs, referencia, banco_origen, captura)
+     SELECT ?, COALESCE(?, conductor_id), zona_id, COALESCE(?, agente_id), monto, pagado_en, tasa, tasa_fecha, bs, ?, banco_origen, captura
+       FROM recargas_pago_movil WHERE id = ?`,
+  )
+    .bind(o.id, o.conductorId ?? null, o.agenteId ?? null, o.referencia, de)
+    .run();
+}
+
 /** Hace `min` minutos, como lo guarda la base. */
 const hace = (min: number) =>
   new Date(Date.now() - min * 60_000).toISOString().slice(0, 19).replace('T', ' ');
@@ -336,5 +351,44 @@ describe('C-RECARGA-AVISO-OPERACIONES: los Gerentes de Operaciones se enteran', 
     await p.pedidaEn(id, hace(31));
     await p.vigilar(hoyA(15));
     expect(await p.campana(uno.id)).toHaveLength(2);
+  });
+
+  it('con muchas recargas y nombres largos, el resumen cabe en la campana y dice cuántas faltan', async () => {
+    const p = await listo();
+    const uno = await p.operaciones();
+    const id = await p.yaPague('REFLARGA0');
+    await p.m.DB.prepare('UPDATE usuarios SET nombre = ? WHERE id = ?')
+      .bind('Maximiliano Alejandro De La Santisima Trinidad Ejemplo Ejemplar', p.c.id)
+      .run();
+    const ids = [id];
+    for (let k = 1; k < 8; k++) {
+      await copiar(p.m.DB, id, { id: `rpm-copia-${k}`, referencia: `REFLARGA${k}` });
+      ids.push(`rpm-copia-${k}`);
+    }
+    const ayer = (h: number) =>
+      new Date(Date.parse(hoyA(h)) - 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+    for (const x of ids) {
+      await p.pedidaEn(x, ayer(14));
+      await p.m.DB.prepare(
+        'UPDATE recargas_pago_movil SET recordada_en = ?1, escalada_en = ?1 WHERE id = ?2',
+      )
+        .bind(ayer(15), x)
+        .run();
+    }
+    correos = [];
+    await p.vigilar(hoyA(11));
+    const aviso = (await p.campana(uno.id)).at(-1)!;
+    expect(aviso.titulo_es).toBe('8 recargas siguen esperando');
+    for (const [cuerpo, final] of [
+      [aviso.cuerpo_es, /\nY (\d+) más\.$/],
+      [aviso.cuerpo_en, /\nAnd (\d+) more\.$/],
+    ] as const) {
+      expect(cuerpo.length).toBeLessThanOrEqual(500);
+      expect(cuerpo).toMatch(final);
+      const faltan = Number(final.exec(cuerpo)![1]);
+      expect(cuerpo.split('\n').length - 1 + faltan).toBe(8);
+    }
+    // El correo sí lleva la lista completa.
+    for (let k = 0; k < 8; k++) expect(correos[0]?.text).toContain(`REFLARGA${k}`);
   });
 });

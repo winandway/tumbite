@@ -34,6 +34,24 @@ export type MomentoAviso = 'nueva' | 'media_hora' | 'una_hora' | 'dia_siguiente'
 
 type Idioma = 'es' | 'en';
 const LISTADAS = 5;
+/** Lo que guarda la campana (avisosGuardados.ts): lo que pase de ahí se pierde. */
+const LARGO_CAMPANA = 500;
+
+/** Las líneas enteras que quepan, con el «Y N más» siempre a la vista. */
+function resumen(lineas: string[], i: Idioma) {
+  const armar = (k: number) => {
+    const mas = lineas.length - k;
+    const resto = mas > 0 ? (i === 'en' ? `\nAnd ${mas} more.` : `\nY ${mas} más.`) : '';
+    return { texto: lineas.slice(0, k).join('\n'), resto };
+  };
+  for (let k = Math.min(lineas.length, LISTADAS); k >= 1; k--) {
+    const { texto, resto } = armar(k);
+    if (texto.length + resto.length <= LARGO_CAMPANA) return texto + resto;
+  }
+  // Ni una sola cabe entera: se recorta ella, nunca el «Y N más».
+  const { texto, resto } = armar(1);
+  return `${texto.slice(0, LARGO_CAMPANA - resto.length - 1)}…${resto}`;
+}
 
 const bandeja = (i: Idioma) =>
   i === 'en' ? '/manager?vista=recargas' : '/es/gerente?vista=recargas';
@@ -103,15 +121,12 @@ export function avisoRecargas(
   recargas: RecargaPorAvisar[],
   ahora = new Date(),
 ) {
-  const mas = recargas.length - LISTADAS;
-  const resto = mas > 0 ? (i === 'en' ? `\nAnd ${mas} more.` : `\nY ${mas} más.`) : '';
   return {
     titulo: titulo(momento, i, recargas.length),
-    cuerpo:
-      recargas
-        .slice(0, LISTADAS)
-        .map((r) => detalleRecarga(r, i, ahora))
-        .join('\n') + resto,
+    cuerpo: resumen(
+      recargas.map((r) => detalleRecarga(r, i, ahora)),
+      i,
+    ),
     canal: 'dinero' as const,
     datos: { tipo: 'recarga_pago_movil', ruta: bandeja(i) },
   };
