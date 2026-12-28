@@ -25,7 +25,8 @@ const tel = vi.hoisted(() => ({
   fondo: true,
   gps: true,
   precision: 'fine',
-  buena: true,
+  /** La última lectura que guarda el teléfono: su edad y su precisión en metros. */
+  lectura: { edadMs: 5_000, metros: 20 },
   corte: null as unknown,
 }));
 vi.mock('react-native', () => ({
@@ -55,12 +56,14 @@ vi.mock('expo-location', () => ({
     if (tel.app !== 'active') throw new Error('ForegroundServiceStartNotAllowed');
     tel.servicio = { ...tel.servicio, vivo: true, motivo: null, en: Date.now() };
   },
-  getLastKnownPositionAsync: async (o: { requiredAccuracy?: number }) =>
-    o.requiredAccuracy && !tel.buena
+  // Como Android: sin tope pedido, entrega la que haya; con tope, solo si la lectura lo cumple.
+  getLastKnownPositionAsync: async (o: { maxAge?: number; requiredAccuracy?: number }) =>
+    tel.lectura.edadMs > (o.maxAge ?? Infinity) ||
+    tel.lectura.metros > (o.requiredAccuracy ?? Infinity)
       ? null
       : {
-          timestamp: Date.now() - 70_000,
-          coords: { latitude: 8.3, longitude: -62.7, accuracy: 900 },
+          timestamp: Date.now() - tel.lectura.edadMs,
+          coords: { latitude: 8.3, longitude: -62.7, accuracy: tel.lectura.metros },
         },
 }));
 vi.mock('expo-task-manager', () => ({
@@ -129,6 +132,9 @@ async function abrir() {
   return { fondo, servicio, aviso };
 }
 const posiciones = () => envios.filter((e) => e.url.endsWith('/repartidor/ubicacion'));
+const constancias = () => envios.filter((e) => e.url.endsWith('/datos/app/error'));
+/** Deja correr lo que quedó suelto (la constancia sale sin que nadie la espere). */
+const asentar = () => new Promise((listo) => setTimeout(listo, 20));
 
 beforeEach(() => {
   Object.assign(tel, {
@@ -142,7 +148,7 @@ beforeEach(() => {
     fondo: true,
     gps: true,
     precision: 'fine',
-    buena: true,
+    lectura: { edadMs: 5_000, metros: 20 },
     corte: null,
   });
   envios = [];
@@ -165,13 +171,33 @@ describe('C-SERVICIO-REVIVE: el servicio murió y la tarea sigue registrada', ()
     expect(posiciones()).toHaveLength(1);
   });
 
-  it('sin una lectura buena manda la que haya, con su edad de verdad', async () => {
-    tel.buena = false;
+  it('sin una lectura del último minuto manda la de hasta 80 s, con su edad de verdad', async () => {
+    tel.lectura = { edadMs: 70_000, metros: 40 };
     const { aviso } = await abrir();
     await aviso(DESPERTAR);
     expect(posiciones()).toHaveLength(1);
-    expect(posiciones()[0]!.cuerpo.precision).toBe(900);
+    expect(posiciones()[0]!.cuerpo.precision).toBe(40);
     expect(posiciones()[0]!.cuerpo.edadMs).toBeGreaterThanOrEqual(70_000);
+  });
+
+  it('una lectura de más de cien metros no sale nunca, ni reciente ni vieja', async () => {
+    const { aviso } = await abrir();
+    for (const edadMs of [5_000, 70_000]) {
+      tel.lectura = { edadMs, metros: 900 };
+      await aviso(DESPERTAR);
+    }
+    expect(posiciones()).toHaveLength(0);
+  });
+
+  it('un arranque que lanza desde atrás no gasta la constancia del día', async () => {
+    tel.registrada = false;
+    const { aviso, servicio } = await abrir();
+    await aviso(DESPERTAR);
+    await asentar();
+    expect(tel.pasos).toEqual(['armar']);
+    expect(servicio.negativasSeguidas()).toBe(1);
+    expect(constancias()).toHaveLength(0);
+    expect(tel.disco['divoox.servicio-negado']).toBeUndefined();
   });
 
   it('Android dice que no: la app sigue, sale la posición y no insiste hasta que pase la pausa', async () => {
@@ -245,6 +271,21 @@ describe('C-SERVICIO-REVIVE: al volver a pantalla', () => {
     await fondo.iniciarUbicacionFondo(TEXTOS);
     expect(servicio.negativasSeguidas()).toBe(1);
     expect(servicio.loQuePaso().negadoEn).not.toBeNull();
+  });
+  it('y tampoco gasta la constancia: esa es para lo que dice el servicio, no para cualquier error', async () => {
+    const { fondo } = await abrir();
+    tel.registrada = false;
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await asentar();
+    expect(constancias()).toHaveLength(0);
+    expect(tel.disco['divoox.servicio-negado']).toBeUndefined();
+  });
+  it('la negativa que sí dijo el servicio la sigue contando', async () => {
+    const { fondo } = await abrir();
+    tel.app = 'active';
+    tel.servicio = { vivo: true, motivo: null, detalle: 'SecurityException: no', en: Date.now() };
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await vi.waitFor(() => expect(constancias()).toHaveLength(1));
   });
   it('una sola revisión: GPS apagado y ubicación aproximada quedan listos para el aviso', async () => {
     const { fondo, servicio } = await abrir();

@@ -111,6 +111,24 @@ describe('Cierre 1: Android niega el servicio en primer plano', () => {
     );
   });
 
+  it('ignorado antes y negado con excepción al repetirlo desde atrás: el servicio NO se para', () => {
+    const f = trozo(servicio, '  fun startForeground(serviceOptions: Bundle) {', '\n  }\n');
+    const negado = f.slice(f.indexOf('catch (e: RuntimeException)'));
+    const rama = trozo(negado, '} else if (mDivooxIgnorado) {', '} else {');
+    expect(rama).toContain('divooxAnotar(false, "ignorado", texto)');
+    expect(rama).not.toMatch(/stop\w*\(/);
+    // La rama que para queda la última: solo para quien nunca llegó a correr detrás.
+    expect(negado.indexOf('} else if (mDivooxIgnorado) {')).toBeLessThan(
+      negado.indexOf('stopSelf()'),
+    );
+    // La marca no se borra con «cada arranque se juzga de nuevo»: la lleva la misma nota del servicio.
+    const anotar = trozo(servicio, 'private fun divooxAnotar(', '\n  }\n');
+    expect(anotar).toContain('mDivooxIgnorado = motivo == "ignorado"');
+    expect(trozo(servicio, 'cada arranque se juzga de nuevo', 'val extras')).not.toContain(
+      'mDivooxIgnorado',
+    );
+  });
+
   it('la conexión se suelta entera si no quedó vivo, y no se piden dos a la vez', () => {
     const conectar = trozo(
       consumidor,

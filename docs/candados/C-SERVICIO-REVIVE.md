@@ -31,6 +31,7 @@
 - **Desconectarse lo apaga siempre,** lo haya levantado quien sea. Si el arranque venía en camino, se apaga al llegar, después de pasar por primer plano (si se para antes, Android cierra la app).
 - **Una sola revisión** al abrir y al volver (`revisarAhora`): GPS encendido, permiso, ubicación precisa, «todo el tiempo» y servicio vivo. La muestra `AvisoServicioUbicacion` con un solo botón.
 - **Ningún arranque fallido se traga:** queda anotado para el aviso y para la causa del corte.
+- **Correcciones del revisor (28 dic 2026):** (1) un arranque que lanza un error se anota, pero ya no gasta la constancia diaria del registro de errores: esa es solo para lo que contesta el servicio; (2) la posición que sale al despertar lleva tope de cien metros también cuando es la de hasta ochenta segundos; (3) un servicio que Android había ignorado y seguía corriendo detrás ya no se para si después Android niega repetirle el primer plano (`mDivooxIgnorado` en el parche de C-SERVICIO-NO-TUMBA).
 - **La causa del corte** viaja en el informe que ya salía (`/datos/cuentas/dispositivo/estado`): `aviso`, `pulso`, `encendido`, `conductor`, `gps`, `permiso`, `aproximada`, `negado` o `internet`.
 
 ## Cómo comprobar

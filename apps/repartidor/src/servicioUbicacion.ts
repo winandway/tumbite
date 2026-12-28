@@ -74,11 +74,13 @@ function anotarNegativa(m: string, permisoFondo: boolean) {
   avisar();
 }
 
-/** Un arranque que falló queda dicho: lo lee el aviso del conductor y viaja en la causa del corte. */
-export function anotarArranqueFallido(m: string, permisoFondo: boolean, detalle?: string) {
+/**
+ * Un arranque que falló queda dicho: lo lee el aviso del conductor y viaja en la causa del corte. No se
+ * cuenta al equipo: la constancia (una por teléfono y día) es para lo que contesta el servicio.
+ */
+export function anotarArranqueFallido(m: string, permisoFondo: boolean) {
   if (Platform.OS !== 'android') return;
   anotarNegativa(m, permisoFondo);
-  if (detalle) void contarNegativa(m, detalle);
 }
 
 /** El resultado de la revisión al abrir y al volver a pantalla. */

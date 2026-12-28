@@ -47,6 +47,8 @@ const CAMBIOS_SERVICIO = [
     nuevo: `  // ${MARCA_SERVICIO}: qué pasó con el último intento de ponerse en primer plano.
   private var mDivooxVivo = false
   private var mDivooxMotivo: String? = null
+  // Android lo ignoró y sigue corriendo detrás. No se borra al juzgar el arranque siguiente.
+  private var mDivooxIgnorado = false
 
   fun divooxVivo() = mDivooxVivo
   fun divooxNegado() = mDivooxMotivo != null
@@ -80,6 +82,11 @@ const CAMBIOS_SERVICIO = [
       // Ya estaba en primer plano y Android solo negó repetirlo: el servicio sigue vivo, no se apaga.
       if (mDivooxVivo && !divooxSinPrimerPlano()) {
         divooxAnotar(true, null, texto)
+      } else if (mDivooxIgnorado) {
+        // Ya corría detrás porque Android lo había ignorado, y ahora negó repetirlo: sigue como estaba.
+        // Pararlo dejaba al conductor sin el servicio que todavía tenía.
+        mEnPrimerPlano = false
+        divooxAnotar(false, "ignorado", texto)
       } else {
         // Lo negó con una excepción: se para, como el arreglo oficial (expo/expo#52051). Nunca queda mudo.
         mEnPrimerPlano = false
@@ -109,6 +116,7 @@ const CAMBIOS_SERVICIO = [
   private fun divooxAnotar(vivo: Boolean, motivo: String?, detalle: String?) {
     mDivooxVivo = vivo
     mDivooxMotivo = motivo
+    mDivooxIgnorado = motivo == "ignorado"
     getSharedPreferences("${PREFS_ESTADO}", Context.MODE_PRIVATE).edit()
       .putBoolean("vivo", vivo)
       .putInt("pid", android.os.Process.myPid())

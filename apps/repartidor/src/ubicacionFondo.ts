@@ -704,8 +704,10 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   } catch (e) {
     console.warn('ubicación en segundo plano: no se pudo iniciar', e);
     // C-SERVICIO-REVIVE: un arranque fallido no se traga: queda anotado y, con la app delante, se repite.
+    // Sin el texto del error: cualquier fallo gastaría la única constancia del día, que es para lo que
+    // dice el servicio.
     const delante = AppState.currentState === 'active';
-    anotarArranqueFallido(delante ? 'otro' : 'detras', await permisoDeFondo(), String(e));
+    anotarArranqueFallido(delante ? 'otro' : 'detras', await permisoDeFondo());
     if (Platform.OS === 'android' && delante) reintentarConPausa(textos);
     // C-ARRANQUE-NO-APAGA: si falló por estar detrás, se vuelve a intentar al volver al frente.
     if (Platform.OS === 'android' && AppState.currentState !== 'active') reintentarDelante(textos);
@@ -730,6 +732,8 @@ export async function detenerUbicacionFondo(): Promise<void> {
  * Solo con «Permitir todo el tiempo»: sin él Android 14 no deja y no se toca nada.
  */
 export const TAREA_DESPERTAR = 'divoox-despertar-rastreo';
+/** Lo más imprecisa (metros) que puede ser la posición que sale al despertar, sin lectura nueva. */
+const PRECISION_DESPERTAR_M = 100;
 
 export async function rearmarDesdeFondo(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
@@ -778,19 +782,21 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     }
   } catch (e) {
     console.warn('despertar: no se pudo rearmar el servicio', e);
-    anotarArranqueFallido('detras', fondo.granted, String(e));
+    anotarArranqueFallido('detras', fondo.granted);
     intentoEn = null;
   }
   // La posición YA, sin esperar la primera lectura del servicio.
-  // C-SERVICIO-REVIVE: con lo que haya. Si no hay una buena, la última con menos precisión; siempre con
-  // su edad de verdad. Más vieja que esto no se manda: el servidor no la guarda.
+  // C-SERVICIO-REVIVE: si no hay una del último minuto, la última un poco más vieja, siempre con su edad
+  // de verdad y con el mismo tope de cien metros. Más vieja que esto no se manda: el servidor no la guarda.
   const p =
-    (await Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(
-      () => null,
-    )) ??
-    (await Location.getLastKnownPositionAsync({ maxAge: LECTURA_VIEJA_MS - 10_000 }).catch(
-      () => null,
-    ));
+    (await Location.getLastKnownPositionAsync({
+      maxAge: 60000,
+      requiredAccuracy: PRECISION_DESPERTAR_M,
+    }).catch(() => null)) ??
+    (await Location.getLastKnownPositionAsync({
+      maxAge: LECTURA_VIEJA_MS - 10_000,
+      requiredAccuracy: PRECISION_DESPERTAR_M,
+    }).catch(() => null));
   if (p && !p.mocked) await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(p)), modo, true);
   if (levantadoEn !== null) mirarRespuesta(levantadoEn, fondo.granted);
   // Primero la posición; después, si el servicio de verdad quedó armado.
