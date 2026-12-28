@@ -1,0 +1,196 @@
+import { MS_REPREGUNTAR_TRAS_ACEPTAR } from '../cargaViva';
+
+/**
+ * C-ACEPTAR-NO-SE-PEGA (28 dic 2026) — todos los países · Driver, viajes, envíos y comida. Qué pasa entre
+ * tocar «Aceptar» y ver el trabajo. Sin React ni Expo.
+ *
+ * Antes, con el «sí» del servidor en la mano, la app hacía hasta cuatro preguntas en fila antes de pintar
+ * el viaje. Ahora hace una sola, la del trabajo, y lo demás se carga detrás. La respuesta de Aceptar no trae
+ * los datos del viaje (solo «ok»), por eso esa pregunta hace falta.
+ */
+
+/** Lo que se espera la lectura del trabajo con la hoja puesta; después sigue sola, detrás. */
+export const TOPE_LECTURA_MS = 8_000;
+/** Cuándo se vuelve a preguntar mientras no se sepa. */
+export const MS_REPREGUNTAR_AVISO = [...MS_REPREGUNTAR_TRAS_ACEPTAR, 15_000, 30_000] as const;
+/** Pasado este rato, un «no tienes viaje» del servidor ya no es que la base vaya un paso atrás. */
+export const CONFIRMADO_VALE_MS = 10_000;
+/** Desde cuándo la espera se dice con palabras. */
+export const ESPERA_CALLADA_S = 3;
+
+export type ResultadoAceptar =
+  /** El trabajo es suyo y ya está pintado. */
+  | { tipo: 'listo' }
+  /** El servidor dijo que sí, pero sus datos no han llegado. */
+  | { tipo: 'confirmado' }
+  /** La oferta de prueba del timbre: no hay viaje que buscar. */
+  | { tipo: 'prueba' }
+  /** El servidor dijo que no, con su motivo. */
+  | { tipo: 'rechazado'; error: unknown }
+  /** Sin respuesta: puede que sí y puede que no. */
+  | { tipo: 'duda' };
+
+/** Un 4xx es un «no» claro. Sin red, por tiempo o con el servidor en apuros no se sabe. */
+export function esDuda(error: unknown): boolean {
+  const estado = (error as { estado?: unknown } | null)?.estado;
+  if (typeof estado !== 'number') return true;
+  return estado < 400 || estado >= 500 || estado === 408 || estado === 429;
+}
+
+/**
+ * `leer` devuelve el trabajo SOLO si es el que se aceptó y es suyo; `pintar` no se llama con nada más.
+ * Una lectura que llega tarde también lo pinta.
+ */
+export async function aceptarTrabajo<T>(p: {
+  mandar: () => Promise<unknown>;
+  leer: () => Promise<T | null>;
+  pintar: (trabajo: T) => void;
+  /** El servidor contestó (sí, no, o se acabó la espera): lo pedido antes ya no vale. */
+  alResolver: () => void;
+  /** El servidor dijo que sí: ya es suyo, faltan sus datos. */
+  alConfirmar: () => void;
+}): Promise<ResultadoAceptar> {
+  const buscar = () =>
+    p.leer().then(
+      (trabajo) => {
+        if (trabajo === null) return false;
+        p.pintar(trabajo);
+        return true;
+      },
+      (e: unknown) => {
+        console.warn('aceptar: no se pudo leer el trabajo', e);
+        return false;
+      },
+    );
+  let respuesta: unknown;
+  try {
+    respuesta = await p.mandar();
+  } catch (error) {
+    p.alResolver();
+    if (!esDuda(error)) return { tipo: 'rechazado', error };
+    // Se pregunta detrás: la hoja se quita ya, con el aviso, y si resulta suyo sale solo.
+    void buscar();
+    return { tipo: 'duda' };
+  }
+  p.alResolver();
+  if ((respuesta as { prueba?: unknown } | null)?.prueba === true) return { tipo: 'prueba' };
+  p.alConfirmar();
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const pintado = await Promise.race([
+    buscar(),
+    new Promise<boolean>((listo) => {
+      reloj = setTimeout(() => listo(false), TOPE_LECTURA_MS);
+    }),
+  ]);
+  clearTimeout(reloj);
+  return { tipo: pintado ? 'listo' : 'confirmado' };
+}
+
+export type Trabajo = 'viaje' | 'pedido';
+export type AvisoAceptar = {
+  tipo: 'confirmado' | 'duda' | 'no_quedo' | 'rechazado';
+  de: Trabajo;
+  id: string;
+  en: number;
+  /** El motivo del servidor, ya en el idioma del conductor. */
+  motivo?: string;
+};
+
+/**
+ * Lo que dice el servidor de sus trabajos cambia el aviso: si lo tiene, se quita (ya está en pantalla); si
+ * no lo tiene, la duda se vuelve un «no quedó contigo».
+ */
+export function avisoTrasLectura(
+  aviso: AvisoAceptar | null,
+  lectura: { de: Trabajo; suyos: readonly string[]; ahora: number },
+): AvisoAceptar | null {
+  if (!aviso || aviso.de !== lectura.de) return aviso;
+  if (lectura.suyos.includes(aviso.id)) return null;
+  if (aviso.tipo === 'duda') return { ...aviso, tipo: 'no_quedo' };
+  if (aviso.tipo === 'confirmado' && lectura.ahora - aviso.en > CONFIRMADO_VALE_MS)
+    return { ...aviso, tipo: 'no_quedo' };
+  return aviso;
+}
+
+/** La cuenta atrás en cero cierra la oferta, menos con el «Aceptar» de camino: ahí manda el servidor. */
+export const seVence = (quedan: number, enCurso: string | null) =>
+  quedan === 0 && enCurso !== 'aceptar';
+
+const T = {
+  es: {
+    lenta: {
+      viaje: 'Tu señal está lenta. Seguimos confirmando el viaje…',
+      pedido: 'Tu señal está lenta. Seguimos confirmando el pedido…',
+    },
+    suyo: { viaje: 'El viaje es tuyo. Abriéndolo…', pedido: 'El pedido es tuyo. Abriéndolo…' },
+    confirmado: {
+      viaje: 'El viaje es tuyo. Tu señal está lenta; se abre solo en cuanto lleguen los datos.',
+      pedido: 'El pedido es tuyo. Tu señal está lenta; se abre solo en cuanto lleguen los datos.',
+    },
+    duda: {
+      viaje: 'No sabemos todavía si el viaje quedó contigo: falló la señal. Seguimos preguntando.',
+      pedido:
+        'No sabemos todavía si el pedido quedó contigo: falló la señal. Seguimos preguntando.',
+    },
+    no_quedo: {
+      viaje: 'El viaje no quedó contigo.',
+      pedido: 'El pedido no quedó contigo.',
+    },
+    otraVez: 'Falló la señal y no hubo respuesta. Toca Aceptar otra vez.',
+    entendido: 'Entendido',
+  },
+  en: {
+    lenta: {
+      viaje: 'Your signal is slow. Still confirming the trip…',
+      pedido: 'Your signal is slow. Still confirming the order…',
+    },
+    suyo: { viaje: 'The trip is yours. Opening it…', pedido: 'The order is yours. Opening it…' },
+    confirmado: {
+      viaje: 'The trip is yours. Your signal is slow; it will open as soon as the details arrive.',
+      pedido:
+        'The order is yours. Your signal is slow; it will open as soon as the details arrive.',
+    },
+    duda: {
+      viaje: 'We don’t know yet if you got the trip: the signal dropped. We’re still checking.',
+      pedido: 'We don’t know yet if you got the order: the signal dropped. We’re still checking.',
+    },
+    no_quedo: {
+      viaje: 'You didn’t get this trip.',
+      pedido: 'You didn’t get this order.',
+    },
+    otraVez: 'The signal dropped and there was no answer. Tap Accept again.',
+    entendido: 'Got it',
+  },
+};
+const enSuIdioma = (idioma: string) => (idioma === 'en' ? T.en : T.es);
+const segun = (t: Record<Trabajo, string>, de: Trabajo) => (de === 'viaje' ? t.viaje : t.pedido);
+
+/** Lo que se lee bajo los botones mientras se acepta; null = todavía nada (es lo normal). */
+export function textoEsperaAceptar(p: {
+  idioma: string;
+  de: Trabajo;
+  /** Segundos desde que tocó Aceptar; null = no está aceptando. */
+  segundos: number | null;
+  confirmada: boolean;
+  /** El toque anterior se quedó sin respuesta y la oferta sigue abierta. */
+  sinRespuesta?: boolean;
+}): string | null {
+  const t = enSuIdioma(p.idioma);
+  if (p.segundos === null) return p.sinRespuesta ? t.otraVez : null;
+  if (p.confirmada) return segun(t.suyo, p.de);
+  return p.segundos >= ESPERA_CALLADA_S ? segun(t.lenta, p.de) : null;
+}
+
+export function textoAvisoAceptar(
+  aviso: AvisoAceptar,
+  idioma: string,
+): { texto: string; boton: string } {
+  const t = enSuIdioma(idioma);
+  const texto =
+    aviso.tipo === 'confirmado'
+      ? segun(t.confirmado, aviso.de)
+      : aviso.tipo === 'duda'
+        ? segun(t.duda, aviso.de)
+        : [segun(t.no_quedo, aviso.de), aviso.motivo].filter(Boolean).join(' ');
+  return { texto, boton: t.entendido };
+}

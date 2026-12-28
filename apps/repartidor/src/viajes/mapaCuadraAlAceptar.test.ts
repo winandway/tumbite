@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MS_REPREGUNTAR_TRAS_ACEPTAR } from '../cargaViva';
+import { MS_REPREGUNTAR_AVISO } from './aceptarOferta';
 import {
   MS_REPETIR_CAMARA,
   camaraDesviada,
@@ -51,7 +53,9 @@ describe('C-MAPA-CUADRA-AL-ACEPTAR', () => {
 
   it('si al aceptar la primera lectura no trae el viaje, la app vuelve a preguntar enseguida', () => {
     const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
-    expect(inicio).toMatch(/MS_REPREGUNTAR_TRAS_ACEPTAR\.forEach/);
-    expect(inicio).toMatch(/if \(!viajeActivoRef\.current\) void cargar\(\)/);
+    // C-ACEPTAR-NO-SE-PEGA: los mismos ratos, y sigue preguntando mientras no se sepa de quién es.
+    expect(MS_REPREGUNTAR_AVISO.slice(0, 3)).toEqual([...MS_REPREGUNTAR_TRAS_ACEPTAR]);
+    expect(inicio).toMatch(/MS_REPREGUNTAR_AVISO\.forEach/);
+    expect(inicio).toMatch(/a\.tipo === 'confirmado' \|\| a\.tipo === 'duda'\)\) void cargar\(\)/);
   });
 });

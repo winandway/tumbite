@@ -27,8 +27,12 @@ describe('la oferta vencida se cierra y la reoferta es otra tarjeta', () => {
     expect(inicio).toMatch(/key=\{claveOferta\(ofertaViaje\)\}/);
     expect(inicio).toMatch(/<Oferta\s+key=\{claveOfertaComida\(ofertaComida\)\}/);
     expect(inicio).toMatch(/alVencer=/);
-    expect(leer('viajes/OfertaViaje.tsx')).toMatch(/if \(quedan === 0\) alVencer\(\)/);
-    expect(leer('grandes/Oferta.tsx')).toMatch(/if \(quedan === 0\) alVencer\?\.\(\)/);
+    expect(leer('viajes/OfertaViaje.tsx')).toMatch(
+      /if \(seVence\(quedan, enCurso\)\) alVencer\(\)/,
+    );
+    expect(leer('grandes/Oferta.tsx')).toMatch(
+      /if \(seVence\(quedan, enCurso\)\) alVencer\?\.\(\)/,
+    );
   });
   // Revisor (18 nov 2026): la de comida sin `ofertaEn` nunca llegaba a 0; si la primera vencía
   // aquí, la siguiente no salía; y nadie paraba la alarma al cerrar sesión.

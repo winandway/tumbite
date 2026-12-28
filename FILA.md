@@ -3,6 +3,8 @@
 ## 28 dic 2026 · «Conectado» que miente y Aceptar que se queda pegado (todos los países, Driver siguiente)
 
 - [ ] [para: revisor-calidad] `fase-driver-conectado-y-aceptar-28dic`, sin empujar: C-CONECTADO-DE-VERDAD (la franja con un botón cuando el servidor no recibe la ubicación). Falta la verificación completa.
+- [ ] [para: revisor-calidad] En la misma rama, C-ACEPTAR-NO-SE-PEGA (viaje, envío y comida). Mirar con cuidado `ofertaEnCualquierPantalla.test.ts`: ya no exige recargar antes de mudar de pantalla, sino quitar la hoja en el mismo cuadro.
+- [ ] [para: desarrollador] Medir con red lenta, antes y después de C-ACEPTAR-NO-SE-PEGA, los segundos hasta ver el viaje, la cuenta en cero con el Aceptar de camino y que la alarma no vuelva a sonar.
 - [ ] [para: desarrollador] En el emulador, con la Driver compilada: quitar el permiso, apagar la ubicación y cortar el internet más de tres minutos. Sale la franja, el botón arregla o dice un solo paso, y se va sola.
 - [ ] [para: desarrollador] Cuando esté en Play, sumar la franja a la guía de Docs de permisos para conectarse, en los dos idiomas y con su captura.
 

@@ -91,9 +91,13 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
     // Al abrir no se quita el aviso que está sonando; solo si el servidor dijo que ya no hay ofertas.
     expect(leer('ofertaBloqueo.ts')).not.toMatch(/quitar\(/);
     // Aceptar encima del bloqueo pide el PIN en el mismo toque (antes Driver se iba detrás del bloqueo).
-    expect(leer('Inicio.tsx').match(/if \(sobreBloqueo\(\)\) pedirDesbloqueo\(\);/g)?.length).toBe(
-      2,
-    );
+    // C-ACEPTAR-NO-SE-PEGA: viaje y comida aceptan por la misma función; ahí se pide, antes de mandar nada.
+    const inicio = leer('Inicio.tsx');
+    const aceptar = inicio.slice(inicio.indexOf('async function aceptarOferta('));
+    const pide = aceptar.indexOf('if (sobreBloqueo()) pedirDesbloqueo();');
+    expect(pide).toBeGreaterThan(-1);
+    expect(pide).toBeLessThan(aceptar.indexOf('await aceptarTrabajo('));
+    expect(inicio.match(/alAceptar=\{\(\) => aceptarOferta\(/g)).toHaveLength(2);
     const kotlin = readFileSync(
       join(
         __dirname,
