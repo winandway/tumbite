@@ -81,7 +81,14 @@ const ficha = (): FichaDelTelefono => {
     version: nativo(versionApp, ''),
   };
 };
-const motor = (): MotorRastreo => (nativo(motorNativoEncendido, false) ? 'nuevo' : 'viejo');
+/**
+ * El motor nativo está elegido pero no arrancó en esta conexión: corre el de siempre (lo dice
+ * `ubicacionFondo.ts`). Vive lo que el motor de JavaScript, igual que su marca de allá.
+ */
+let nativoCaido = false;
+/** El motor que de verdad corre, no el que está elegido. */
+const motor = (): MotorRastreo =>
+  !nativoCaido && nativo(motorNativoEncendido, false) ? 'nuevo' : 'viejo';
 /** El teléfono ahora, con solo los datos que la bitácora conoce. null = sin dato. */
 const telefono = (): EstadoTelefonoCorte | null =>
   nativo(() => telefonoLimpio(leerTelefonoNativo()), null);
@@ -122,6 +129,16 @@ function cambiar(
 
 /** Se conectó (o ya estaba conectado y la app o el proceso volvieron): hay una sesión abierta. */
 export const bitacoraConectado = () => cambiar((l, ahora) => abrirSesion(l, ahora));
+
+/**
+ * El nativo no arrancó y manda el motor de siempre (true), o hay conexión nueva y se vuelve a intentar
+ * (false). Si había una conexión abierta anotada con el otro motor, se cierra y sigue en una nueva con el
+ * que corre: los cortes de aquí en adelante no se le cargan al motor que no está.
+ */
+export function bitacoraMotorCaido(caido: boolean): Promise<Libreta | null> {
+  nativoCaido = caido;
+  return cambiar((l, ahora) => (l.sesion ? abrirSesion(l, ahora) : l));
+}
 
 /**
  * La conexión nueva guarda cómo está el teléfono al conectarse (la exención de batería y la batería
@@ -236,6 +253,7 @@ export async function mandarBitacora(): Promise<void> {
 
 /** Solo para las pruebas: olvida lo que hay en memoria, como cuando Android destruye el motor. */
 export function olvidarBitacoraEnMemoria() {
+  nativoCaido = false;
   libreta = null;
   fila = Promise.resolve();
 }

@@ -36,3 +36,4 @@
   - No esperar la bitácora sin tope dentro de la tarea de fondo: Android corta el trabajo a los 15 segundos.
   - No guardar una marca propia de primer plano en el servicio nativo.
   - No cambiar un id de causa ya publicado: las consultas agrupan por él.
+  - No anotar el motor elegido en vez del que corre: si el nativo no arrancó, `ubicacionFondo.ts` le avisa a la bitácora (`bitacoraMotorCaido`) y la conexión sigue en una fila nueva del motor de siempre.

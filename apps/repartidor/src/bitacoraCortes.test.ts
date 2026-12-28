@@ -16,6 +16,8 @@ const tel = vi.hoisted(() => ({
   telefono: { exenta: true, restringida: false } as unknown,
   muerte: null as unknown,
   lecturas: 0,
+  /** El motor nativo está elegido para este conductor. */
+  nativoElegido: false,
 }));
 const nativo = <T>(dato: () => T): T => {
   if (tel.rompe) throw new Error('el módulo nativo no está');
@@ -35,7 +37,7 @@ vi.mock('@tumbite/movil', () => ({
   leerTokenConEstado: async () => ({ token: tel.token, ilegible: false }),
 }));
 vi.mock('./motorNativo', () => ({
-  motorNativoEncendido: () => nativo(() => false),
+  motorNativoEncendido: () => nativo(() => tel.nativoElegido),
   aparatoNativo: () => nativo(() => ({ marca: 'marca', modelo: 'modelo' })),
   leerTelefonoNativo: () => nativo(() => ((tel.lecturas += 1), tel.telefono)),
   ultimaMuerteNativa: () => nativo(() => tel.muerte),
@@ -48,6 +50,7 @@ import {
   bitacoraDesconectado,
   bitacoraDueno,
   bitacoraEnvioBueno,
+  bitacoraMotorCaido,
   mandarBitacora,
   olvidarBitacoraEnMemoria,
 } from './bitacoraCortes';
@@ -86,6 +89,7 @@ beforeEach(() => {
   tel.telefono = { exenta: true, restringida: false };
   tel.muerte = null;
   tel.lecturas = 0;
+  tel.nativoElegido = false;
   olvidarBitacoraEnMemoria();
   vi.stubGlobal('fetch', async (_url: string, init: { headers: Fila; body: string }) => {
     tel.envios.push({
@@ -283,5 +287,78 @@ describe('C-BITACORA-CORTES · la bitácora cabe en el trabajo de la tarea de fo
     expect(fondo).toContain(
       'if (Date.now() - salioEn < TOPE_PARA_BITACORA_MS) await mandarBitacora();',
     );
+  });
+});
+
+describe('C-BITACORA-CORTES · el motor anotado es el que de verdad corre', () => {
+  /** Un corte de cinco minutos, cerrado ahora. */
+  const corte = async () => {
+    await bitacoraEnvioBueno({ corte: null, conViaje: false });
+    vi.setSystemTime(Date.now() + 5 * MIN);
+    await bitacoraEnvioBueno({
+      corte: { inicio: Date.now() - 5 * MIN, s: 300, origen: 'tarea', causa: null },
+      conViaje: false,
+    });
+  };
+  const motores = () => enviado().map((f) => f.motor);
+
+  it('con el nativo elegido y corriendo, la conexión y sus cortes son del motor nuevo', async () => {
+    tel.nativoElegido = true;
+    await entra('a', 'llave-de-a');
+    await bitacoraConectado();
+    await corte();
+    await bitacoraDesconectado();
+    await mandarBitacora();
+    expect(motores()).toEqual(['nuevo', 'nuevo']);
+  });
+
+  it('si el nativo no arrancó, lo que sigue se anota con el motor de siempre', async () => {
+    tel.nativoElegido = true;
+    await entra('a', 'llave-de-a');
+    // La conexión se abrió antes de saber que el nativo no arrancaba.
+    await bitacoraConectado();
+    await bitacoraMotorCaido(true);
+    await corte();
+    await bitacoraDesconectado();
+    await mandarBitacora();
+    const filas = enviado();
+    const cortes = tel.envios.flatMap((e) => e.cuerpo.cortes) as Fila[];
+    const sesiones = tel.envios.flatMap((e) => e.cuerpo.sesiones) as Fila[];
+    expect(filas).toHaveLength(3);
+    // El corte, y la conexión en la que cayó, son del motor que corría.
+    expect(cortes.map((c) => c.motor)).toEqual(['viejo']);
+    expect(sesiones.map((x) => [x.motor, x.cierre])).toEqual([
+      ['nuevo', 'sin_cerrar'],
+      ['viejo', 'desconectado'],
+    ]);
+  });
+
+  it('si cayó antes de abrirse la conexión, hay una sola y es del motor de siempre', async () => {
+    tel.nativoElegido = true;
+    await entra('a', 'llave-de-a');
+    await bitacoraMotorCaido(true);
+    await bitacoraConectado();
+    await bitacoraDesconectado();
+    await mandarBitacora();
+    expect(motores()).toEqual(['viejo']);
+  });
+
+  it('en la conexión siguiente se vuelve a intentar: si arranca, vuelve a ser el nuevo', async () => {
+    tel.nativoElegido = true;
+    await entra('a', 'llave-de-a');
+    await bitacoraMotorCaido(true);
+    await bitacoraConectado();
+    await bitacoraDesconectado();
+    await bitacoraMotorCaido(false);
+    await bitacoraConectado();
+    await bitacoraDesconectado();
+    await mandarBitacora();
+    expect(motores()).toEqual(['viejo', 'nuevo']);
+  });
+
+  it('el motor de siempre avisa a la bitácora cuando cae y cuando hay conexión nueva', () => {
+    const fondo = readFileSync(join(__dirname, 'ubicacionFondo.ts'), 'utf8');
+    expect(fondo).toMatch(/nativoNoArranco = true;[\s\S]{0,200}?bitacoraMotorCaido\(true\)/);
+    expect(fondo).toMatch(/nativoNoArranco = false;\s+void bitacoraMotorCaido\(false\)/);
   });
 });

@@ -62,6 +62,7 @@ import {
   bitacoraEnvioBueno,
   bitacoraFallo,
   bitacoraLecturas,
+  bitacoraMotorCaido,
   mandarBitacora,
 } from './bitacoraCortes';
 import {
@@ -712,6 +713,7 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     // qué motor usa este conductor. Nunca en viaje. Si no contesta, el de siempre.
     if (textos.explicacion) {
       nativoNoArranco = false;
+      void bitacoraMotorCaido(false);
       await acordarMotorConServidor({
         token: await leerTokenGuardado(),
         servidor: URL_SERVIDOR,
@@ -830,6 +832,8 @@ async function iniciarConMotorNativo(causa: string): Promise<boolean> {
   });
   if (respuesta !== 'pedido' || !(await esperarNativoVivo())) {
     nativoNoArranco = true;
+    // C-BITACORA-CORTES: desde aquí los cortes son del motor de siempre, que es el que corre.
+    void bitacoraMotorCaido(true);
     console.warn('motor nativo: no arrancó, sigue el motor de siempre', respuesta);
     detenerMotorNativo('no_arranco');
     return false;
