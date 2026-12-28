@@ -801,16 +801,21 @@ async function recordarAlDiaSiguiente(env: Env, db: D1Database, ahora: Date) {
   for (const r of results) {
     const tz = r.zona_horaria || 'America/Caracas';
     if (!enHorario(tz, ahora) || r.escalada_en >= cortesLocales(tz, ahora).desdeDia) continue;
-    const marca = await db
-      .prepare(
-        "INSERT OR IGNORE INTO recargas_pm_avisos (agente_id, tipo, dia) VALUES (?, 'siguiente:' || ?, '')",
-      )
-      .bind(r.agente_id, r.id)
-      .run();
-    if (!marca.meta.changes) continue;
     porAgente.set(r.agente_id, [...(porAgente.get(r.agente_id) ?? []), r]);
   }
-  for (const suyas of porAgente.values()) {
+  // Se marca y se envía agente por agente: si la vuelta se corta, nadie queda marcado sin su aviso.
+  for (const candidatas of porAgente.values()) {
+    const suyas: RecargaPorAvisar[] = [];
+    for (const r of candidatas) {
+      const marca = await db
+        .prepare(
+          "INSERT OR IGNORE INTO recargas_pm_avisos (agente_id, tipo, dia) VALUES (?, 'siguiente:' || ?, '')",
+        )
+        .bind(r.agente_id, r.id)
+        .run();
+      if (marca.meta.changes) suyas.push(r);
+    }
+    if (!suyas.length) continue;
     const usuario = suyas[0]?.usuario_id;
     if (usuario)
       await notificar(env, db, usuario, (i) =>

@@ -446,4 +446,61 @@ describe('C-RECARGA-AVISO-OPERACIONES: los Gerentes de Operaciones se enteran', 
     expect(pendientes.length).toBeGreaterThan(0);
     expect(await p.campana(uno.id)).toHaveLength(1);
   });
+
+  it('si la vuelta se corta en un agente, los anteriores ya recibieron su recordatorio', async () => {
+    const p = await listo();
+    const uno = await p.operaciones();
+    const otro = await p.m.agenteLegado('Otro Responsable De Ejemplo');
+    const id = await p.yaPague('REFPRIMERA');
+    await copiar(p.m.DB, id, { id: 'rpm-del-otro', referencia: 'REFSEGUNDA', agenteId: otro.id });
+    const ayer = (h: number) =>
+      new Date(Date.parse(hoyA(h)) - 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+    for (const [x, cuando] of [
+      [id, ayer(14)],
+      ['rpm-del-otro', ayer(16)],
+    ] as const) {
+      await p.pedidaEn(x, cuando);
+      await p.m.DB.prepare(
+        'UPDATE recargas_pago_movil SET recordada_en = ?1, escalada_en = ?1 WHERE id = ?2',
+      )
+        .bind(cuando, x)
+        .run();
+    }
+    const antes = (await p.campana(uno.id)).length;
+    // La marca del segundo agente revienta: la vuelta se corta ahí.
+    const preparar = p.m.DB.prepare.bind(p.m.DB);
+    p.m.DB.prepare = (sql: string) => {
+      const s = preparar(sql);
+      if (!/INSERT OR IGNORE INTO recargas_pm_avisos/.test(sql)) return s;
+      const atar = s.bind.bind(s);
+      s.bind = (...v: unknown[]) => {
+        if (v[0] === otro.id) throw new Error('corte');
+        return atar(...v);
+      };
+      return s;
+    };
+    await p.vigilar(hoyA(11));
+    p.m.DB.prepare = preparar;
+    expect(await p.campana(uno.id)).toHaveLength(antes + 1);
+  });
+
+  it('con el celular sin verificar o bloqueado no recibe', async () => {
+    const p = await listo();
+    const sinVerificar = await p.operaciones();
+    const bloqueado = await p.operaciones();
+    await p.m.DB.prepare('UPDATE usuarios SET telefono_verificado_en = NULL WHERE id = ?')
+      .bind(sinVerificar.id)
+      .run();
+    await p.m.DB.prepare(
+      "UPDATE gerentes_operaciones SET bloqueado_en = datetime('now') WHERE telefono = (SELECT telefono FROM usuarios WHERE id = ?)",
+    )
+      .bind(bloqueado.id)
+      .run();
+    const id = await p.yaPague();
+    await p.pedidaEn(id, hace(31));
+    correos = [];
+    await p.vigilar(hoyA(15));
+    for (const o of [sinVerificar, bloqueado]) expect(await p.campana(o.id)).toHaveLength(0);
+    expect(correos).toHaveLength(0);
+  });
 });
