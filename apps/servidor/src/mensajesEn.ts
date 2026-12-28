@@ -179,6 +179,10 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-AVISOS-GENERALES: «Avisos a conductores» del panel.
   ['Revisa el aviso.', 'Check the notice.'],
   [
+    'Revisa el teléfono de quien recibe al camión.',
+    'Check the phone number of whoever meets the truck.',
+  ],
+  [
     'Sube la imagen desde el botón «Agregar imagen».',
     'Upload the image with the “Add image” button.',
   ],

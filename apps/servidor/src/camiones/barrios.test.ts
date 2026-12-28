@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { barriosDe, buscarBarrios } from './barrios';
 import { lugaresALaVista } from './lugarALaVista';
@@ -42,6 +43,24 @@ describe('C-CAMIONES-BARRIOS', () => {
     expect(await nombres('Chacao', caracas)).toContain('Chacao');
     expect(await nombres('Rosa Virginia', caracas)).not.toContain('Rosa Virginia');
     expect((await barriosDe(env, caracas)).length).toBeGreaterThan(100);
+  });
+
+  it('la app los encuentra por el servidor: la ruta no la tapa la de un camión', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.m.DB.prepare('UPDATE zonas SET nombre = ? WHERE id = ?')
+      .bind(VIGIA.nombre, CCS.id)
+      .run();
+    const r = await s.yo('GET', `/datos/camiones/barrios?zona=${CCS.id}&q=Barrio%20Rosa%20Vir`);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.barrios).toContainEqual({ nombre: 'Rosa Virginia', punto: null });
+  });
+
+  it('un fallo del momento al leer los barrios no deja a la ciudad sin ellos', async () => {
+    const zona = { ...VIGIA, nombre: 'Coro', lat: 11.4045, lng: -69.6734 };
+    const caido = { ASSETS: { fetch: async () => new Response('', { status: 503 }) } };
+    expect(await barriosDe(caido as unknown as Env, zona)).toEqual([]);
+    expect((await barriosDe(env, zona)).length).toBeGreaterThan(0);
   });
 
   it('sin archivos, o fuera de Venezuela, no rompe', async () => {

@@ -757,7 +757,7 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     // C-CAMIONES-ENCARGADO: el nombre y el teléfono de otra persona, solo para el contratado.
     expect(es).toContain(
-      'El nombre y el teléfono de quien recibe los ve solo ese conductor, desde que aceptas su acuerdo hasta que el flete termina o se cancela',
+      'El nombre y el teléfono de quien recibe los ve solo ese conductor, desde que aceptas su acuerdo hasta que el flete queda pagado o se cancela',
     );
     expect(en).toContain(
       'Only that driver sees the name and phone number of whoever meets the truck',

@@ -34,7 +34,8 @@ async function celda(env: Env, nombre: string): Promise<Fila[]> {
     console.error('camiones: no se pudieron leer los barrios', nombre, String(e));
     return null;
   });
-  if (!r) return [];
+  // Un fallo del momento no se guarda: la próxima búsqueda vuelve a leer.
+  if (!r || r.status >= 500) return [];
   // Una celda sin barrios no tiene archivo: el sitio contesta 404 o su página de inicio.
   const filas = r.ok ? ((await r.json().catch(() => [])) as Fila[]) : [];
   if (memoria.size >= CELDAS_EN_MEMORIA) memoria.clear();
