@@ -18,6 +18,28 @@ import {
 const texto = (d: { secciones: { titulo: string; parrafos: string[] }[]; intro?: string }) =>
   [d.intro ?? '', ...d.secciones.flatMap((s) => [s.titulo, ...s.parrafos])].join(' ');
 
+/** C-BITACORA-CORTES: el texto del auditor de tiendas (versión 2, 28 dic 2026), un párrafo por punto. */
+const BITACORA_ES = [
+  'En Divoox Driver para Android también guardamos, ligada a tu cuenta, una bitácora de cortes: un registro de cuándo la app dejó de enviar tu ubicación y por qué. No lleva tu ubicación. En ella queda:',
+  'Tu teléfono y tu app: marca, modelo, versión de Android, versión de la app y qué método de seguimiento usaba.',
+  'Tus conexiones: a qué hora te conectaste y te desconectaste, tu última actividad, cómo terminó la conexión y cuántos cortes tuvo.',
+  'Cada corte: cuándo empezó y terminó, cuánto duró, por qué pasó, cómo volvió y si tenías un viaje en curso.',
+  'Conteos: cuántas veces el teléfono leyó la ubicación (solo el número), cuántos envíos llegaron y cuántos fallaron y por qué, y la hora de la última lectura.',
+  'Cómo estaba el teléfono antes y después: pantalla, reposo, tipo de red, nivel de batería, si estaba cargando, ahorro de energía, si la app estaba libre del ahorro de batería o tenía la batería restringida (también al conectarte y al desconectarte), el permiso de ubicación en segundo plano, qué tan seguido usas la app según el teléfono, y si el servicio de la app seguía activo y con prioridad.',
+  'Si el sistema cerró la app: la hora, el motivo en un código fijo, el código de salida y qué tan activa estaba la app en ese momento.',
+  'La usamos solo para encontrar y corregir fallos y ayudarte. No la compartimos ni la usamos para publicidad. Se borra después de 90 días, y también cuando borras tu cuenta.',
+];
+const BITACORA_EN = [
+  'In Divoox Driver for Android we also store, linked to your account, a log of interruptions: a record of when the app stopped sending your location and why. It does not include your location. It contains:',
+  'Your phone and app: brand, model, Android version, app version and which tracking method it was using.',
+  'Your sessions: what time you went online and offline, your last activity, how the session ended and how many interruptions it had.',
+  'Each interruption: when it started and ended, how long it lasted, why it happened, how it resumed and whether you had a trip in progress.',
+  'Counts: how many times the phone read the location (just the number), how many updates arrived, how many failed and why, and the time of the last reading.',
+  'How the phone was before and after: screen, idle state, network type, battery level, whether it was charging, power saving, whether the app was exempt from battery optimization or had its battery use restricted (also when you went online and offline), background location permission, how often you use the app according to the phone, and whether the app’s service was still running and had priority.',
+  'If the system closed the app: the time, the reason as a fixed code, the exit code and how active the app was at that moment.',
+  'We use it only to find and fix problems and to help you. We don’t share it or use it for advertising. It is deleted after 90 days, and also when you delete your account.',
+];
+
 describe('política de privacidad lista para las tiendas', () => {
   for (const idioma of ['es', 'en'] as const) {
     const p = texto(PRIVACIDAD[idioma]);
@@ -229,8 +251,22 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
-    expect(PRIVACIDAD.es.actualizado).toContain('27 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 27, 2026');
+    // C-BITACORA-CORTES (28 dic 2026): la bitácora de cortes de Driver, con el texto del auditor de tiendas.
+    expect(PRIVACIDAD.es.actualizado).toContain('28 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 28, 2026');
+    // Versión 2 del auditor: ocho párrafos seguidos, justo después de «Datos técnicos», palabra por palabra.
+    for (const [idioma, inicio, parrafos] of [
+      ['es', 'Datos técnicos:', BITACORA_ES],
+      ['en', 'Technical information:', BITACORA_EN],
+    ] as const) {
+      const todos = PRIVACIDAD[idioma].secciones.flatMap((s) => s.parrafos);
+      const desde = todos.findIndex((p) => p.startsWith(inicio));
+      expect(desde).toBeGreaterThan(-1);
+      expect(todos.slice(desde + 1, desde + 9)).toEqual(parrafos);
+    }
+    // La versión anterior no se queda al lado de la nueva.
+    expect(texto(PRIVACIDAD.es)).not.toContain('para saber por qué la app dejó de funcionar');
+    expect(texto(PRIVACIDAD.en)).not.toContain('so we can find out why the app stopped working');
     // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
@@ -671,8 +707,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 27, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 28 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 28, 2026');
   });
 });
 

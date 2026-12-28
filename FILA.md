@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Política de privacidad: la bitácora de cortes de Driver (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-politica-bitacora-28dic`, sin empujar: un párrafo en «Datos técnicos» de la política, en los dos idiomas. Falta la «Respuesta del dueño» en `docs/autorizaciones/2026-12-28-web-politica-bitacora.md` y la firma en un commit aparte (módulo web, riesgo medio).
+
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
 - [ ] Límite conocido de C-REFERENCIA-PRIVADA: el apartamento va pegado a la dirección (`rutas/pedidos.ts`) y se ve en la oferta de comida; guardarlo aparte para poder quitarlo sin cortar una dirección buena (todos los países)
