@@ -231,6 +231,7 @@ const ES = {
   banco: 'Banco',
   titular: 'Titular',
   pagoMovil: 'Pago móvil',
+  montoEnBolivares: 'Monto en bolívares',
   pagaSub:
     'Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.',
   yaPague: 'Ya pagué',
@@ -474,6 +475,7 @@ const EN: typeof ES = {
   banco: 'Bank',
   titular: 'Account holder',
   pagoMovil: 'Pago móvil',
+  montoEnBolivares: 'Amount in bolívares',
   pagaSub:
     'Pay these details the equivalent in bolívares at the official rate of the day. Your driver confirms it arrived.',
   yaPague: 'I paid',

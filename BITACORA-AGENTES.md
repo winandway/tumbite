@@ -837,3 +837,4 @@
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-QUIEN-PIDE: quien pide ya no es candidato y una oferta no creada pasa al siguiente; APROBADO con menores · ok · 3190796b06f
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: vecinas, lecturas y daños a propósito; APROBADO con dos riesgos para Gerencia y cinco menores · ok · 973ed06ccd3
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: la racha perdona solo el aviso que falló por nuestro lado; APROBADO con menores · ok · b8289c660a6
+- 2026-12-28 · desarrollador · C-CAMIONES-BOLIVARES (Venezuela, visible desde cualquier país; servidor y app del cliente): al pagar el camión sale el monto en bolívares con la tasa de los viajes; cada pieza vista en rojo · ok

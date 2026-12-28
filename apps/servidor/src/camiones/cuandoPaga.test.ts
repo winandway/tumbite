@@ -3,6 +3,7 @@ import {
   FRASE_PAGO_DESDE_FUERA,
   MOMENTOS_PAGO,
   type MomentoPago,
+  equivalenteLocal,
   pagoQueToca,
   partesDePago,
   textoCuandoPaga,
@@ -100,6 +101,47 @@ describe('C-CAMIONES-CUANDO-PAGA · los montos', () => {
     };
     for (const cuandoPaga of MOMENTOS_PAGO)
       expect(pagoQueToca({ ...base, cuandoPaga, paso: 'contratado' }, 'cliente')).toBeNull();
+  });
+});
+
+describe('C-CAMIONES-BOLIVARES · lo que se paga, en bolívares', () => {
+  const ponerTasa = (f: Flete, dia: string, creada = '+0 days') =>
+    sql(
+      f.s,
+      "INSERT INTO tasas_cambio (pais, fecha, fuente, tasa, creado_en) VALUES ('VE', date('now', '-4 hours', ?), 'bcv', 365.5, datetime('now', ?))",
+      dia,
+      creada,
+    );
+
+  it('sale con lo que toca pagar, con la tasa oficial y su fecha, y el precio no cambia', async () => {
+    const f = await flete('mitad');
+    await ponerTasa(f, '+0 days');
+    await f.aceptar();
+    expect((await f.vivo()).enMano).toBeNull();
+    await avanzar(f.ana, f.acuerdo, 'recogida');
+    const { enMano, precio, moneda } = await f.vivo();
+    const { carga } = partesDePago('mitad', 4_001);
+    expect([precio, moneda]).toEqual([4_001, 'USD']);
+    expect(enMano).toMatchObject({
+      monto: carga,
+      moneda: 'USD',
+      sinTasa: false,
+      local: { moneda: 'VES', tasa: 365.5, monto: equivalenteLocal(carga, 365.5) },
+    });
+    expect(enMano.local.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Avisó que pagó: ya no le toca pagar nada.
+    await f.pague('carga');
+    expect((await f.vivo()).enMano).toBeNull();
+  });
+
+  it('sin tasa, o con una vieja, lo dice y no da ningún número', async () => {
+    const f = await flete('al_cargar');
+    await f.aceptar();
+    await avanzar(f.ana, f.acuerdo, 'recogida');
+    const sin = { monto: 4_001, moneda: 'USD', local: null, sinTasa: true };
+    expect((await f.vivo()).enMano).toEqual(sin);
+    await ponerTasa(f, '-20 days', '-20 days');
+    expect((await f.vivo()).enMano).toEqual(sin);
   });
 });
 
