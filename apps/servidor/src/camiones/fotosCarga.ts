@@ -1,12 +1,21 @@
-import { FOTOS_POR_CARGA } from '@tumbite/compartido';
+import { FOTOS_POR_CARGA, cargaVigente } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { guardarFoto } from '../fotoLimpia';
 import { ErrorDatos } from '../validar';
-import { SQL_FLETE_EN_REVISION, SQL_FLETE_VIVO, abiertoEn, sqlSinBloqueo } from './comun';
+import {
+  SQL_FLETE_EN_REVISION,
+  SQL_FLETE_VIVO,
+  aMs,
+  abiertoEn,
+  camionDelConductor,
+  leerConfig,
+  relojDe,
+} from './comun';
 import { MARCA_DE_SUBIDA } from './documentos';
 import { type leerImagen, servirFoto } from './fotos';
 import { sqlMismoLado } from './lados';
+import { SQL_LA_PUEDE_CONTESTAR } from './puedeContestar';
 
 /**
  * C-CAMIONES-ASISTENTE (Richard, 27 dic 2026) — Venezuela, visible desde cualquier país. Las fotos de lo que
@@ -64,29 +73,43 @@ export async function subirFotoDeCarga(
   throw new ErrorDatos('Ya subiste varias fotos. Quita una para agregar otra.', 'foto', 409);
 }
 
-/** ¿Puede ese conductor ver esa carga? Las mismas puertas que su lista de cargas, o ya la contrató. */
+/** ¿Puede ese conductor ver esa carga? La contrató, o hoy le sale en su lista de cargas. */
 async function laPuedeVer(db: D1Database, cargaId: string, conductorId: string): Promise<boolean> {
-  const g = await db
+  const suya = await db
     .prepare(
-      `SELECT g.zona_id AS zona, EXISTS (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = g.id
-                AND a.conductor_id = ?2 AND a.estado = 'aceptado') AS contratado
-         FROM camiones_cargas g WHERE g.id = ?1 AND (
-           EXISTS (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = g.id AND a.conductor_id = ?2
-                     AND a.estado = 'aceptado')
-           OR (g.estado = 'abierta' AND g.cliente_id != ?2 AND ${sqlSinBloqueo('g.cliente_id', '?2')}
-               AND ${sqlMismoLado('g.zona_id', '?2')}
-               AND EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = ?2 AND k.estado = 'aprobado')
-               AND EXISTS (SELECT 1 FROM vehiculos v WHERE v.conductor_id = ?2 AND v.estado = 'aprobado'
-                             AND (g.camion_id IS NULL OR v.id = g.camion_id))
-               AND (EXISTS (SELECT 1 FROM repartidores d WHERE d.usuario_id = ?2 AND d.zona_id = g.zona_id)
-                 OR EXISTS (SELECT 1 FROM camiones_avisos s WHERE s.carga_id = g.id AND s.conductor_id = ?2)
-                 OR EXISTS (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = g.id
-                              AND r.conductor_id = ?2 AND r.estado = 'enviada'))))`,
+      "SELECT 1 FROM camiones_acuerdos WHERE carga_id = ? AND conductor_id = ? AND estado = 'aceptado'",
     )
     .bind(cargaId, conductorId)
-    .first<{ zona: string; contratado: number }>();
-  return Boolean(g && (g.contratado || (await abiertoEn(db, g.zona, conductorId))));
+    .first();
+  if (suya) return true;
+  const g = await db
+    .prepare(
+      `SELECT g.zona_id AS zona, g.dia, g.creado_en AS creada, z.zona_horaria AS zonaHoraria
+         FROM camiones_cargas g
+         JOIN zonas z ON z.id = g.zona_id
+         JOIN repartidores d ON d.usuario_id = ?1 AND d.zona_id = ?2
+         LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
+        WHERE g.id = ?3 AND ${SQL_LA_PUEDE_CONTESTAR} AND ${sqlMismoLado('g.zona_id', '?1')}`,
+    )
+    .bind(conductorId, await zonaDe(db, conductorId), cargaId)
+    .first<{ zona: string; dia: string; creada: string; zonaHoraria: string }>();
+  if (!g) return false;
+  const cfg = await leerConfig(db);
+  const { hoy } = relojDe(g.zonaHoraria);
+  return (
+    cargaVigente({ dia: g.dia, creadaMs: aMs(g.creada) }, Date.now(), hoy, cfg) &&
+    (await abiertoEn(db, g.zona, conductorId)) &&
+    (await camionDelConductor(db, conductorId, cfg, 'es')) !== null
+  );
 }
+
+const zonaDe = async (db: D1Database, conductorId: string) =>
+  (
+    await db
+      .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+      .bind(conductorId)
+      .first<{ zona_id: string }>()
+  )?.zona_id ?? '';
 
 export async function verFotoDeCarga(env: Env, db: D1Database, id: string, usuarioId: string) {
   const f = await foto(db, id);

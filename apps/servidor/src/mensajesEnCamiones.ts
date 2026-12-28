@@ -194,6 +194,14 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
   ['Ese ya es el día del flete.', 'That’s already the haul’s day.'],
   ['Esa propuesta cambió. Mira el día nuevo.', 'That suggestion changed. Check the new day.'],
   ['Ese día ya pasó. Propón otro.', 'That day has passed. Suggest another one.'],
+  [
+    'Ya subiste varias fotos. Quita una para agregar otra.',
+    'You already uploaded several photos. Remove one to add another.',
+  ],
+  [
+    'Una de tus fotos ya no está. Quítala y vuelve a elegirla.',
+    'One of your photos is no longer available. Remove it and choose it again.',
+  ],
   ['Camiones todavía no se abre en ese país.', 'Trucks isn’t open in that country yet.'],
   [
     'Vas muy rápido. Espera un momento y sigue escribiendo.',

@@ -13,7 +13,6 @@ import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type PasoCamion,
-  TIPOS_DE_CAMION,
   carroceriasDeTipo,
   camionConReferencia,
   capacidadDeCamion,
@@ -30,6 +29,7 @@ import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { guardarFoto } from '../fotoLimpia';
 import { SQL_FOTOS_DE_CARGA } from './fotosCarga';
+import { SQL_LA_PUEDE_CONTESTAR } from './puedeContestar';
 import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -313,14 +313,6 @@ type FilaLista = FilaCarga & {
 };
 
 /** Sus camiones aprobados y a la vista, con los kilos que lleva cada uno, en el orden en que los registró. */
-/** SQL: ese conductor (`?1`) tiene un camión del tipo que pide la carga `g`. */
-const SQL_ES_DE_ESE_TIPO = `SELECT 1 FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-             WHERE v.conductor_id = ?1 AND v.tipo = 'carro' AND v.estado = 'aprobado' AND COALESCE(f.visible, 1) = 1
-               AND (${TIPOS_DE_CAMION.map(
-                 (t) =>
-                   `(g.tipo_camion = '${t}' AND v.carroceria IN (${(carroceriasDeTipo(t) ?? []).map((c) => `'${c}'`).join(', ')}))`,
-               ).join(' OR ')})`;
-
 async function camionesPropios(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
@@ -438,19 +430,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
          LEFT JOIN zonas ze ON ze.id = g.zona_entrega_id
          JOIN usuarios cl ON cl.id = g.cliente_id
          LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
-        WHERE g.estado = 'abierta' AND g.cliente_id != ?1
-          -- Las de su ciudad, y las de otras que le avisaron (por cercanía o por destino) o ya contestó.
-          AND (g.zona_id = ?2 OR r.estado = 'enviada' OR EXISTS (SELECT 1 FROM camiones_avisos s
-                 WHERE s.carga_id = g.id AND s.conductor_id = ?1 AND s.canal = 'aviso'))
-          AND ${sqlSinBloqueo('g.cliente_id', '?1')}
-          AND (g.camion_id IS NULL OR g.camion_id IN (SELECT id FROM vehiculos WHERE conductor_id = ?1))
-          AND COALESCE(r.estado, '') != 'no_interesa'
-          -- Solo las que alguno de sus camiones puede llevar (la que ya contestó no se le esconde).
-          AND (g.peso_kg IS NULL OR r.estado = 'enviada' OR EXISTS (
-            SELECT 1 FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-             WHERE v.conductor_id = ?1 AND v.tipo = 'carro' AND v.estado = 'aprobado'
-               AND COALESCE(f.visible, 1) = 1 AND ${SQL_CAPACIDAD_KG} >= g.peso_kg))
-          AND (g.tipo_camion IS NULL OR g.camion_id IS NOT NULL OR r.estado = 'enviada' OR EXISTS (${SQL_ES_DE_ESE_TIPO}))
+        WHERE ${SQL_LA_PUEDE_CONTESTAR}
           AND g.creado_en > datetime('now', ?3)
         ORDER BY g.creado_en DESC, g.rowid DESC LIMIT 60`,
     )

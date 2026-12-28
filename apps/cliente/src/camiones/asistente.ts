@@ -17,6 +17,7 @@ import {
   type Punto,
   SIN_QUIEN_RECIBE,
   diaVale,
+  esLaMisma,
   hoyEn,
   lugaresAlGuardar,
   quienRecibeAlGuardar,
@@ -283,7 +284,7 @@ export function loQuePuso(
       return tieneQuienRecibe(b)
         ? puntas(
             b.recibeRecogerNombre || b.recibeRecogerTelefono,
-            b.recibeMisma === 'si' ? '' : b.recibeEntregarNombre || b.recibeEntregarTelefono,
+            esLaMisma(b) ? '' : b.recibeEntregarNombre || b.recibeEntregarTelefono,
           )
         : '';
     case 'peso':

@@ -118,8 +118,8 @@ export function fletePagado(a: AcuerdoDeCamion | null) {
 
 // C-CAMIONES-ENCARGADO: quién recibe al camión en cada punta, como lo guarda el formulario.
 export const SIN_QUIEN_RECIBE = {
-  /** «si»: en la entrega espera la misma persona que en la recogida. */
-  recibeMisma: 'si',
+  /** «si»: en la entrega espera la misma persona que en la recogida. Vacío: no lo ha dicho. */
+  recibeMisma: '',
   recibeRecogerNombre: '',
   recibeRecogerTelefono: '',
   recibeEntregarNombre: '',
@@ -133,9 +133,15 @@ const CASILLAS_QUIEN_RECIBE = [
   ['recibeEntregarNombre', 'nombre'],
   ['recibeEntregarTelefono', 'celular'],
 ] as const;
+/**
+ * Mientras no lo diga es la misma, salvo que ya haya alguien en la entrega: un borrador de la pantalla de
+ * antes trae a las dos personas y no trae esta respuesta.
+ */
+export const esLaMisma = (d: Partial<DatosQuienRecibe>) =>
+  d.recibeMisma ? d.recibeMisma === 'si' : !d.recibeEntregarNombre && !d.recibeEntregarTelefono;
 /** Con «La misma persona», lo de la entrega no se ve ni cuenta. */
 const queCuentan = (d: Partial<DatosQuienRecibe>) =>
-  d.recibeMisma === 'si' ? CASILLAS_QUIEN_RECIBE.slice(0, 2) : CASILLAS_QUIEN_RECIBE;
+  esLaMisma(d) ? CASILLAS_QUIEN_RECIBE.slice(0, 2) : CASILLAS_QUIEN_RECIBE;
 
 /* eslint-disable security/detect-object-injection -- `campo` es uno de cuatro nombres fijos */
 export const tieneQuienRecibe = (d: Partial<DatosQuienRecibe>) =>
@@ -176,9 +182,8 @@ export function quienRecibeAlGuardar(d: Partial<DatosQuienRecibe>) {
   const recibeRecoger = una(d.recibeRecogerNombre, d.recibeRecogerTelefono);
   return {
     recibeRecoger,
-    recibeEntregar:
-      d.recibeMisma === 'si'
-        ? recibeRecoger
-        : una(d.recibeEntregarNombre, d.recibeEntregarTelefono),
+    recibeEntregar: esLaMisma(d)
+      ? recibeRecoger
+      : una(d.recibeEntregarNombre, d.recibeEntregarTelefono),
   };
 }

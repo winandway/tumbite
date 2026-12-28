@@ -22,7 +22,7 @@ import {
 } from '@tumbite/movil';
 import { PuntoExacto } from '../PuntoExacto';
 import { EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Armazon';
-import { ExtraDeLaCarga, tituloDelExtra } from './ExtrasCarga';
+import { AvisoDeSubida, type SubidaDeFotos, ExtraDeLaCarga, tituloDelExtra } from './ExtrasCarga';
 import { PreguntaCuando, PreguntaLugar, PreguntaQue, Progreso } from './PreguntasCarga';
 import { ResumenCarga } from './ResumenCarga';
 import { YaTienesPedido } from './YaTienesPedido';
@@ -131,6 +131,8 @@ export function PantallaPublicar() {
   const [errores, setErrores] = useState<Partial<Record<keyof Borrador, string>>>({});
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Una foto que aún sube va en el pedido: se espera, y si no subió se dice antes de enviar.
+  const [subida, setSubida] = useState<SubidaDeFotos>('nada');
   const [alcance, setAlcance] = useState<{ ruta: string; r: Alcance } | null>(null);
 
   const zona = previa?.carga.zonaId ?? zonaPedida;
@@ -306,7 +308,7 @@ export function PantallaPublicar() {
   const llega = alcance?.ruta === rutaAlcance ? alcance.r : null;
 
   async function enviar() {
-    if (enviando) return;
+    if (enviando || subida === 'subiendo') return;
     // Un borrador viejo puede traer un día que ya pasó, o un teléfono a medias.
     const falta = pasoQueFalta(b, zonaHoraria);
     if (falta !== 'resumen') return irA(falta, true);
@@ -390,6 +392,8 @@ export function PantallaPublicar() {
           idioma={idioma}
           pais={pais}
           errores={errores}
+          subida={subida}
+          alSubir={setSubida}
         />
       </PantallaDeCamiones>
     );
@@ -421,6 +425,7 @@ export function PantallaPublicar() {
                 {error}
               </Text>
             ) : null}
+            <AvisoDeSubida subida={subida} idioma={idioma} />
             <Boton
               texto={
                 editando
@@ -429,7 +434,7 @@ export function PantallaPublicar() {
                     ? t.avisarle
                     : t.enviarA(llega?.camiones ?? null)
               }
-              cargando={enviando}
+              cargando={enviando || subida === 'subiendo'}
               alTocar={() => void enviar()}
               testID="camiones-enviar-carga"
             />

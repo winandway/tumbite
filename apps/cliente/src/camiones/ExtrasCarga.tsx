@@ -36,7 +36,7 @@ import {
   partesDelLugar,
 } from './asistente';
 import { elegirDocumentos, subirFotoDeCarga } from './elegirDocumentos';
-import type { DatosQuienRecibe } from './logica';
+import { type DatosQuienRecibe, esLaMisma } from './logica';
 import { textosCamiones } from './textos';
 
 /**
@@ -49,7 +49,31 @@ type Props = {
   idioma: Idioma;
   pais: string;
   errores: Partial<Record<keyof DatosQuienRecibe | 'peso', string>>;
+  /** Cómo va la subida de sus fotos. Vive en el pedido: sigue aunque salga de esta pantalla. */
+  subida: SubidaDeFotos;
+  alSubir: (s: SubidaDeFotos) => void;
 };
+
+export type SubidaDeFotos = 'nada' | 'subiendo' | 'fallo';
+
+/** Lo que se dice de esa subida, aquí y en el resumen. */
+export function AvisoDeSubida({ subida, idioma }: { subida: SubidaDeFotos; idioma: Idioma }) {
+  const t = textosCamiones(idioma);
+  if (subida === 'nada') return null;
+  return subida === 'subiendo' ? (
+    <Text style={LETRA.secundario} testID="camiones-foto-subiendo">
+      {t.subiendoFoto}
+    </Text>
+  ) : (
+    <Text
+      style={[LETRA.secundario, { color: COLOR.error }]}
+      accessibilityRole="alert"
+      testID="camiones-foto-fallo"
+    >
+      {t.fotoNoSubio}
+    </Text>
+  );
+}
 
 export const tituloDelExtra = (extra: Extra, idioma: Idioma) => {
   const t = textosCamiones(idioma);
@@ -85,31 +109,29 @@ export function ExtraDeLaCarga({ extra, ...p }: Props & { extra: Extra }) {
   }
 }
 
-function Fotos({ b, cambiar, idioma }: Props) {
+function Fotos({ b, cambiar, idioma, subida, alSubir }: Props) {
   const t = textosCamiones(idioma);
   const { api } = useSesion();
-  const [subiendo, setSubiendo] = useState(false);
-  const [fallo, setFallo] = useState(false);
   const ocupado = useRef(false);
   const caben = FOTOS_POR_CARGA - b.fotos.length;
 
   async function poner(origen: 'camara' | 'fotos') {
-    if (ocupado.current) return;
+    if (ocupado.current || subida === 'subiendo') return;
     ocupado.current = true;
-    setFallo(false);
+    alSubir('nada');
     try {
       const elegidas = await elegirDocumentos(idioma, origen, caben, b.fotos.length);
-      if (elegidas.length) setSubiendo(true);
+      if (elegidas.length) alSubir('subiendo');
       for (const f of elegidas) {
         const id = await subirFotoDeCarga(api, f);
         cambiar((ahora) => ({ fotos: [...ahora.fotos.filter((x) => x !== id), id] }));
       }
+      alSubir('nada');
     } catch (e) {
       console.warn('camiones: no subió la foto de la carga', e);
-      setFallo(true);
+      alSubir('fallo');
     } finally {
       ocupado.current = false;
-      setSubiendo(false);
     }
   }
   function quitar(id: string) {
@@ -154,20 +176,7 @@ function Fotos({ b, cambiar, idioma }: Props) {
           {boton('fotos', t.elegir, 'image-outline')}
         </View>
       ) : null}
-      {subiendo ? (
-        <Text style={LETRA.secundario} testID="camiones-foto-subiendo">
-          {t.subiendoFoto}
-        </Text>
-      ) : null}
-      {fallo ? (
-        <Text
-          style={[LETRA.secundario, { color: COLOR.error }]}
-          accessibilityRole="alert"
-          testID="camiones-foto-fallo"
-        >
-          {t.fotoNoSubio}
-        </Text>
-      ) : null}
+      <AvisoDeSubida subida={subida} idioma={idioma} />
       <Text style={LETRA.secundario}>{t.quienVeFotos}</Text>
     </>
   );
@@ -339,13 +348,11 @@ function QuienRecibe({ b, cambiar, idioma, pais, errores }: Props) {
           { valor: 'si', texto: t.laMisma },
           { valor: 'no', texto: t.otraPersona },
         ]}
-        valor={b.recibeMisma}
-        cambiar={(x) => cambiar({ recibeMisma: x || b.recibeMisma })}
+        valor={esLaMisma(b) ? 'si' : 'no'}
+        cambiar={(x) => cambiar({ recibeMisma: x || (esLaMisma(b) ? 'si' : 'no') })}
         testID="camiones-recibe-misma"
       />
-      {b.recibeMisma === 'si'
-        ? null
-        : persona('entregar', 'recibeEntregarNombre', 'recibeEntregarTelefono')}
+      {esLaMisma(b) ? null : persona('entregar', 'recibeEntregarNombre', 'recibeEntregarTelefono')}
       <Text style={LETRA.secundario}>{t.quienRecibeSub}</Text>
     </>
   );

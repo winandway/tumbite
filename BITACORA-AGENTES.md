@@ -802,3 +802,4 @@
 - 2026-12-27 · revisor de calidad · llamada en la web, guía y colgar en Camiones 285971c4bb6..e5d5c678448 (todos los países): APROBADO el código, 462/462; faltan nube y llamada real en producción · ok · e5d5c678448
 - 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
 - 2026-12-27 · desarrollador · C-CAMIONES-DOS-LADOS (Venezuela, visible desde cualquier país; solo servidor): lo de prueba y lo real no se cruzan en Camiones; cada pieza vista en rojo · ok
+- 2026-12-27 · revisor de calidad · Camiones en cuatro preguntas, 49d73036014..e449a9d0d0e (Venezuela): DEVUELTO por dos mensajes sin inglés; firma web para 7c5444b7c51 · falló · e449a9d0d0e

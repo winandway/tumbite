@@ -27,4 +27,8 @@ Revertir el commit por el tren, junto con el cambio del servidor.
 
 ## Respuesta del dueño
 
-Contesta: (falta: la escribe el revisor de calidad)
+Contesta: revisor-calidad
+Qué gana: la política dice que se guardan los ayudantes, los pisos y el ascensor, el tipo de camión y las fotos de la carga; que las fotos las ven los conductores que pueden contestarla y el contratado; y cuándo se borran.
+Qué puede romper: en el funcionamiento, nada; es solo texto. Publicada sin el servidor, prometería algo que todavía no pasa.
+¿Puede esperar a la 1.0?: no. Se guardan datos y fotos nuevas, y la política tiene que decirlo desde el primer día.
+Decisión del revisor de calidad: firmo 7c5444b7c51 para la política, con la condición de que salga junto con su servidor, después de la nube en verde y con la palabra de Gerencia.

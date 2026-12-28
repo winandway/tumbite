@@ -172,6 +172,46 @@ describe('C-CAMIONES-ASISTENTE · las fotos', () => {
     expect(await f.ver(id, beto.rep.token)).toBe(404);
   });
 
+  it('quien no la tiene en su lista no abre sus fotos: no puede con el peso, dijo que no, oculto o vencida', async () => {
+    const f = await preparar();
+    const ana = await f.s.camionero('Ana Camionera');
+    const beto = await f.s.camionero('Beto Camionero', 2_000, 'camion_mudanza');
+    const { id } = await f.subir('1');
+    const carga = await f.s.publicar({ fotos: [id], pesoKg: 5_000 });
+    const db = f.s.m.DB;
+    const dicen = async (c: typeof ana, si: boolean) => {
+      expect(Boolean(await enSuLista(c, carga))).toBe(si);
+      expect(await f.ver(id, c.rep.token)).toBe(si ? 200 : 404);
+    };
+    // El de Ana lleva 3.000 kg; el de Beto puede con 5.000.
+    await dicen(ana, false);
+    await dicen(beto, true);
+    // Oculta su aviso.
+    await db
+      .prepare(
+        'INSERT INTO camiones_fichas (vehiculo_id, conductor_id, visible) VALUES (?1, ?2, 0) ON CONFLICT(vehiculo_id) DO UPDATE SET visible = 0',
+      )
+      .bind(beto.camion, beto.id)
+      .run();
+    await dicen(beto, false);
+    await db
+      .prepare('UPDATE camiones_fichas SET visible = 1 WHERE vehiculo_id = ?')
+      .bind(beto.camion)
+      .run();
+    await dicen(beto, true);
+    // La carga venció: el estado sigue «abierta», pero ya no sale.
+    await db
+      .prepare("UPDATE camiones_cargas SET dia = '2020-01-01' WHERE id = ?")
+      .bind(carga)
+      .run();
+    await dicen(beto, false);
+    await db.prepare('UPDATE camiones_cargas SET dia = ? WHERE id = ?').bind(MANANA, carga).run();
+    // «No me interesa».
+    const r = await beto.yo('POST', `/datos/conductor/camiones/cargas/${carga}/no-interesa`, {});
+    expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(300);
+    await dicen(beto, false);
+  });
+
   it('la misma foto enviada dos veces es una; un PDF no entra; y hay tope', async () => {
     const f = await preparar();
     const a = await f.subir('1');
@@ -243,6 +283,22 @@ describe('C-CAMIONES-ASISTENTE · las fotos', () => {
     expect(await f.cuantas()).toBe(2);
     await en(15);
     expect(await f.ver(suelta.id, f.s.cliente.token)).toBe(404);
+    await en(45);
     expect(await f.ver(suya.id, ana.rep.token)).toBe(200);
+    // Pagado hoy: se queda 30 días más desde que se entregó, y después se borra.
+    await f.s.m.DB.prepare(
+      "UPDATE camiones_acuerdos SET paso = 'pagado', entregado_en = datetime('now') WHERE carga_id = ?",
+    )
+      .bind(carga)
+      .run();
+    await f.s.m.DB.prepare(
+      "UPDATE camiones_fotos_carga SET creado_en = datetime('now', '-60 days') WHERE id = ?",
+    )
+      .bind(suya.id)
+      .run();
+    await en(29);
+    expect(await f.cuantas()).toBe(1);
+    await en(31);
+    expect(await f.cuantas()).toBe(0);
   });
 });

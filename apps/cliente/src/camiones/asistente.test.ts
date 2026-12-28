@@ -139,6 +139,7 @@ vi.mock('@tumbite/movil', () => {
   };
 });
 import { VACIO, conReferencia, hoyYManana, partesDelLugar, pasoQueFalta } from './asistente';
+import { quienRecibeAlGuardar } from './logica';
 import { PantallaPublicar } from './PantallaPublicar';
 import { volverDeCamiones } from './Armazon';
 
@@ -378,6 +379,33 @@ describe('C-CAMIONES-ASISTENTE: cuatro preguntas y el resumen', () => {
     aviso.mockRestore();
   });
 
+  it('una foto que aún sube se espera antes de enviar, y si no subió se dice también en el resumen', async () => {
+    await alResumen();
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sube = async () => {
+      let fin = {} as { ya: (id: string) => void; mal: (e: Error) => void };
+      fotos.elegir.mockResolvedValue([{ subida: 'a' }]);
+      fotos.subir.mockReturnValueOnce(new Promise((ya, mal) => (fin = { ya, mal })));
+      tocar('camiones-extra-fotos');
+      await act(async () => tocar('camiones-foto-fotos'));
+      tocar('camiones-extra-listo');
+      expect(screen.getByTestId('camiones-foto-subiendo')).toBeTruthy();
+      tocar('camiones-enviar-carga');
+      expect(mandadas('POST')).toHaveLength(0);
+      return fin;
+    };
+    const mala = await sube();
+    await act(async () => mala.mal(new Error('sin red')));
+    expect(screen.getByTestId('camiones-foto-fallo')).toBeTruthy();
+    const buena = await sube();
+    await act(async () => buena.ya('f9'));
+    expect(screen.queryByTestId('camiones-foto-subiendo')).toBeNull();
+    tocar('camiones-enviar-carga');
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ fotos: ['f9'] });
+    aviso.mockRestore();
+  });
+
   it('si no llegan los datos de la carga que quiere cambiar, lo dice y se reintenta', async () => {
     params.valor = { cambiar: 'g1' };
     pedir.mockRejectedValue(new Error('sin red'));
@@ -394,6 +422,17 @@ describe('C-CAMIONES-ASISTENTE: cuatro preguntas y el resumen', () => {
 });
 
 describe('C-CAMIONES-ASISTENTE: las cuentas', () => {
+  it('un borrador de antes con dos personas las conserva; sin decir nada, es la misma', () => {
+    const ana = { recibeRecogerNombre: 'Ana', recibeRecogerTelefono: '0414' };
+    const luis = { recibeEntregarNombre: 'Luis', recibeEntregarTelefono: '0424' };
+    const manda = (mas: object) =>
+      quienRecibeAlGuardar({ ...VACIO, ...mas }).recibeEntregar?.nombre;
+    expect(manda({ ...ana, ...luis })).toBe('Luis');
+    expect(manda(ana)).toBe('Ana');
+    expect(manda({ ...ana, ...luis, recibeMisma: 'si' })).toBe('Ana');
+    expect(manda({ ...ana, recibeMisma: 'no' })).toBeUndefined();
+  });
+
   it('entra por la primera pregunta sin contestar', () => {
     const lleno = {
       ...VACIO,
