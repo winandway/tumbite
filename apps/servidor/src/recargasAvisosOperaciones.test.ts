@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { usarTransporteCorreo } from './correo';
 import { FOTO_PRUEBA } from './pruebas/ayuda';
 import { mundo } from './pruebas/agentesMundo';
-import { vigilarRecargas } from './recargasPagoMovil';
+import { usarTransporteAvisos } from './notificaciones';
+import { pedirRecarga, vigilarRecargas } from './recargasPagoMovil';
 
 /**
  * C-RECARGA-AVISO-OPERACIONES (28 dic 2026, orden de Richard) — Venezuela (todo país con pago móvil).
@@ -404,5 +405,45 @@ describe('C-RECARGA-AVISO-OPERACIONES: los Gerentes de Operaciones se enteran', 
     await p.vigilar(hoyA(15));
     expect(await p.campana(uno.id)).toHaveLength(1);
     expect(correos).toHaveLength(0);
+  });
+
+  it('«Ya pagué» responde sin esperar el aviso a operaciones (va a ESPERAR_DESPUES)', async () => {
+    const p = await listo();
+    const uno = await p.operaciones();
+    await p.m.DB.prepare(
+      "INSERT INTO dispositivos (token, usuario_id, plataforma) VALUES ('ExponentPushToken[lento]', ?, 'android')",
+    )
+      .bind(uno.id)
+      .run();
+    let soltar = () => {};
+    const lento = new Promise<void>((r) => (soltar = r));
+    usarTransporteAvisos(async () => {
+      await lento;
+      return new Response(JSON.stringify({ data: [{ status: 'ok' }] }), { status: 200 });
+    });
+    const pendientes: Promise<unknown>[] = [];
+    const respuesta = pedirRecarga(
+      { DB: p.m.DB, ESPERAR_DESPUES: (x: Promise<unknown>) => pendientes.push(x) } as never,
+      p.m.DB,
+      p.c.id,
+      {
+        monto: 500,
+        pagadoEn: 'VES',
+        referencia: 'REFLENTA1',
+        bancoOrigen: '0105',
+        captura: `recarga-pm/${p.c.id}/foto.webp`,
+      },
+    );
+    const llego = await Promise.race([
+      respuesta.then(() => 'respondió'),
+      new Promise((r) => setTimeout(() => r('colgada'), 2000)),
+    ]);
+    soltar();
+    await respuesta;
+    await Promise.all(pendientes);
+    usarTransporteAvisos(null);
+    expect(llego).toBe('respondió');
+    expect(pendientes.length).toBeGreaterThan(0);
+    expect(await p.campana(uno.id)).toHaveLength(1);
   });
 });

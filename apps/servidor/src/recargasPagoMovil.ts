@@ -423,7 +423,10 @@ export async function pedirRecarga(
       canal: 'dinero',
       datos: { tipo: 'recarga_pago_movil', ruta: '/es/gerente?vista=recargas' },
     })).catch((e: unknown) => console.error('recargas: aviso al responsable', String(e)));
-  await avisarNueva(env, db, id);
+  // Con el servicio de avisos lento, el conductor no espera: su solicitud ya quedó guardada.
+  const aOperaciones = avisarNueva(env, db, id);
+  if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(aOperaciones);
+  else await aOperaciones;
   return vista((await filaRecarga(db, id))!);
 }
 
