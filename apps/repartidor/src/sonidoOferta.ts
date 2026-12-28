@@ -27,6 +27,8 @@ type Reproductor = {
     e: 'playbackStatusUpdate',
     fn: (s: { playing: boolean; isBuffering?: boolean }) => void,
   ): unknown;
+  remove(): void;
+  release(): void;
 };
 let reproductor: Reproductor | null = null;
 let preparando: Promise<Reproductor | null> | null = null;
@@ -49,6 +51,11 @@ function prepararNativo(): Promise<Reproductor | null> {
         // Mientras carga, Android ya dice «playing» sin que se oiga nada.
         if (s.playing && !s.isBuffering) avisoYaSobra();
       });
+      // Respondió o venció mientras se preparaba: no se queda con nadie que lo apague.
+      if (!quiereSonar) {
+        soltar(p);
+        return null;
+      }
       reproductor = p;
       return p;
     } catch (e) {
@@ -59,6 +66,20 @@ function prepararNativo(): Promise<Reproductor | null> {
     }
   })();
   return preparando;
+}
+
+/**
+ * C-OFERTA-NO-SE-QUEDA-MUDA (28 dic 2026): se suelta, no se pausa. En Android, expo-audio pausa lo que suena
+ * al pasar la app atrás y lo vuelve a tocar solo al regresar, aunque aquí ya se hubiera pausado: el tono
+ * salía sin oferta y no paraba. `remove` lo saca de esa lista y `release` lo apaga del todo.
+ */
+function soltar(p: Reproductor) {
+  for (const paso of [() => p.pause(), () => p.remove(), () => p.release()])
+    try {
+      paso();
+    } catch (e) {
+      console.warn('alarma de oferta: falló un paso al apagar el tono', e);
+    }
 }
 
 type AudioWeb = { loop: boolean; currentTime: number; play(): Promise<void>; pause(): void };
@@ -87,8 +108,24 @@ function avisoYaSobra() {
   motorReal.quitarAviso?.(id);
 }
 
-/** Lo que dice el aviso si hay que ponerlo con la app a la vista. */
-let avisoDe: { venceEn: number; idioma: Idioma } = { venceEn: 0, idioma: 'es' };
+/** La oferta que hay en pantalla y sigue sin respuesta: la fija su hoja y se borra al responder o cerrarse. */
+type OfertaViva = { id: string; venceEn: number; idioma: Idioma };
+let ofertaViva: OfertaViva | null = null;
+/** La oferta que quedó sonando por su aviso al pasar la app atrás. */
+let avisoRepuesto: string | null = null;
+
+type ModuloAviso = NonNullable<(typeof import('@tumbite/oferta-bloqueo'))['OfertaBloqueo']>;
+/** El aviso de siempre de la oferta, por su canal; Android lo apaga solo al vencer. */
+function ponerAviso(modulo: ModuloAviso, id: string, o: Omit<OfertaViva, 'id'> | null): boolean {
+  const en = o?.idioma === 'en';
+  return modulo.mostrar(
+    id,
+    en ? 'You have an offer' : 'Tienes una oferta',
+    en ? 'Answer before time runs out.' : 'Responde antes de que se acabe el tiempo.',
+    Math.ceil(Math.max(0, (o?.venceEn ?? 0) - Date.now()) / 1000),
+    CANAL_OFERTAS,
+  );
+}
 
 /**
  * C-OFERTA-CON-VOLUMEN-EN-CERO: con el volumen multimedia en cero (o casi), la oferta suena por su aviso:
@@ -102,17 +139,34 @@ async function sonarPorElAviso(id: string): Promise<boolean> {
     // Aceptó o venció mientras tanto: ya no hay nada que hacer sonar.
     if (!quiereSonar || alarmaOferta.sonando() !== id) return true;
     if (OfertaBloqueo.avisoPuesto?.(id)) return true;
-    const en = avisoDe.idioma === 'en';
-    return OfertaBloqueo.mostrar(
-      id,
-      en ? 'You have an offer' : 'Tienes una oferta',
-      en ? 'Answer before time runs out.' : 'Responde antes de que se acabe el tiempo.',
-      Math.ceil(Math.max(0, avisoDe.venceEn - Date.now()) / 1000),
-      CANAL_OFERTAS,
-    );
+    return ponerAviso(OfertaBloqueo, id, ofertaViva);
   } catch (e) {
     console.warn('alarma de oferta: no se pudo sonar por el aviso', e);
     return false;
+  }
+}
+
+/**
+ * C-OFERTA-NO-SE-QUEDA-MUDA: bloqueó la pantalla o se fue a otra app con la oferta viva. El tono propio se
+ * calla ahí, así que sigue sonando su aviso, que también la abre encima del bloqueo. Al volver, la alarma
+ * propia suena y lo quita.
+ */
+async function reponerAviso(oferta: OfertaViva) {
+  if (Platform.OS !== 'android') return;
+  try {
+    const { OfertaBloqueo } = await import('@tumbite/oferta-bloqueo');
+    // Volvió, respondió o venció mientras tanto.
+    if (ofertaViva !== oferta || AppState.currentState === 'active') return;
+    if (oferta.venceEn <= Date.now()) return;
+    if (
+      OfertaBloqueo?.avisoPuesto?.(oferta.id) ||
+      (OfertaBloqueo && ponerAviso(OfertaBloqueo, oferta.id, oferta))
+    )
+      avisoRepuesto = oferta.id;
+    else
+      console.warn('alarma de oferta: sin su aviso, la oferta quedó sin sonido con la app detrás');
+  } catch (e) {
+    console.warn('alarma de oferta: no se pudo poner el aviso con la app detrás', e);
   }
 }
 
@@ -122,8 +176,8 @@ async function quitarAvisosDeOferta() {
   const { OfertaBloqueo } = await import('@tumbite/oferta-bloqueo');
   try {
     OfertaBloqueo?.quitar(null);
-  } catch {
-    /* sin módulo */
+  } catch (e) {
+    console.warn('alarma de oferta: no se pudo quitar el aviso de la oferta', e);
   }
   const N = await import('expo-notifications');
   const avisos = await N.getPresentedNotificationsAsync();
@@ -145,14 +199,16 @@ export const motorReal: MotorAlarma = {
       const p = await prepararNativo();
       if (!p || !quiereSonar) return;
       await p.seekTo(0);
-      if (quiereSonar) p.play();
+      if (quiereSonar && reproductor === p) p.play();
     })().catch((e: unknown) => console.warn('alarma de oferta: no pudo sonar', e));
   },
   callar() {
     quiereSonar = false;
     avisoQuitadoDe = null;
     audioWeb?.pause();
-    reproductor?.pause();
+    const p = reproductor;
+    reproductor = null;
+    if (p) soltar(p);
   },
   vibrar() {
     // C-AUDITIVA-REPARTIDOR: el patrón más largo si marcó dificultad auditiva; aquí se repite.
@@ -162,6 +218,7 @@ export const motorReal: MotorAlarma = {
     Vibration.cancel();
   },
   quitarAviso() {
+    avisoRepuesto = null;
     void quitarAvisosDeOferta().catch((e) =>
       console.warn('alarma de oferta: no se pudo quitar el aviso de la bandeja', e),
     );
@@ -194,6 +251,16 @@ export function callarAvisoCorto() {
   motorReal.dejarDeVibrar();
 }
 
+/**
+ * C-OFERTA-NO-SE-QUEDA-MUDA: el seguro. Al irse o volver la app sin ninguna oferta sonando, no queda ningún
+ * tono encendido. Se registra antes que las hojas: si hay una oferta viva, su hoja la hace sonar después.
+ */
+AppState.addEventListener('change', () => {
+  if (alarmaOferta.sonando()) return;
+  callarAvisoCorto();
+  motorReal.callar();
+});
+
 /** Con la app a la vista y el servidor diciendo que no hay ninguna oferta: su aviso ya no debe sonar. */
 export function callarAvisosDeOfertaVieja() {
   if (AppState.currentState !== 'active' || alarmaOferta.sonando()) return;
@@ -206,26 +273,39 @@ export function pararAlarmaOferta(motivo: MotivoParada = 'sesion') {
 }
 
 /**
- * Suena mientras la oferta `id` está en pantalla, hasta `venceEn`. Se calla al desmontar (aceptar,
- * rechazar, vencer o retirarse la oferta la quitan de la pantalla) y si la app se va al fondo.
+ * Suena mientras la oferta `id` está en pantalla, hasta `venceEn`: al frente, con la alarma propia; detrás,
+ * con el aviso del sistema. Se calla al desmontar (aceptar, rechazar, vencer o retirarse la oferta la
+ * quitan de la pantalla).
  */
 export function useAlarmaOferta(id: string, venceEn: number, idioma: Idioma) {
   useEffect(() => {
-    avisoDe = { venceEn, idioma };
+    const esta: OfertaViva = { id, venceEn, idioma };
+    ofertaViva = esta;
     // C-OFERTA-SUENA-EN-SEGUNDO-PLANO: detrás suena el aviso del sistema; la alarma propia, solo al
     // frente (detrás sus relojes se frenan y no se callaba al vencer).
     if (AppState.currentState === 'active') alarmaOferta.empezar(id, venceEn);
+    else void reponerAviso(esta);
     const sub = AppState.addEventListener('change', (e) => {
+      // Ya respondió: ni aviso al irse ni tono al volver, aunque la hoja espere al servidor.
+      if (ofertaViva !== esta) return;
       if (e === 'active') alarmaOferta.empezar(id, venceEn);
-      else alarmaOferta.parar('fondo', id);
+      else {
+        alarmaOferta.parar('fondo', id);
+        void reponerAviso(esta);
+      }
     });
     return () => {
       sub.remove();
-      alarmaOferta.parar('salio', id);
+      if (ofertaViva === esta) ofertaViva = null;
+      // Se cerró con la app detrás: la alarma propia ya estaba parada y su aviso seguía sonando.
+      if (!alarmaOferta.parar('salio', id) && avisoRepuesto === id) motorReal.quitarAviso?.(id);
     };
     // venceEn se fija al llegar la oferta; si cambia, es la misma oferta renovada y sigue sonando.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   // Al tocar aceptar o rechazar se calla en el acto, sin esperar la respuesta del servidor.
-  return (motivo: 'aceptada' | 'rechazada') => alarmaOferta.parar(motivo, id);
+  return (motivo: 'aceptada' | 'rechazada') => {
+    if (ofertaViva?.id === id) ofertaViva = null;
+    return alarmaOferta.parar(motivo, id);
+  };
 }

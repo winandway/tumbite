@@ -159,7 +159,7 @@ class OfertaBloqueoModule : Module() {
         .setFullScreenIntent(pendiente, true)
         .setGroup("${EstadoBloqueo.TAG}-$id")
         .setAutoCancel(true)
-        .setTimeoutAfter(segundos.coerceIn(5, 600) * 1000L)
+        .setTimeoutAfter(segundos.coerceIn(1, 600) * 1000L)
         .build()
       try {
         NotificationManagerCompat.from(c).notify(EstadoBloqueo.TAG, id.hashCode(), aviso)

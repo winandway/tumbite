@@ -41,6 +41,8 @@ vi.mock('expo-audio', () => ({
   createAudioPlayer: () => ({
     play: m.play,
     pause: m.pause,
+    remove: () => undefined,
+    release: () => undefined,
     seekTo: () => Promise.resolve(),
     addListener: () => undefined,
   }),

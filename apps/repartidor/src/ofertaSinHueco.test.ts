@@ -21,6 +21,7 @@ vi.mock('react-native', () => ({
     get currentState() {
       return m.estado;
     },
+    addEventListener: () => ({ remove: () => undefined }),
   },
   Platform: { OS: 'android' },
   Vibration: { vibrate: () => undefined, cancel: () => undefined },
@@ -31,6 +32,8 @@ vi.mock('expo-audio', () => ({
   createAudioPlayer: () => ({
     play: m.play,
     pause: m.pause,
+    remove: () => undefined,
+    release: () => undefined,
     seekTo: () => Promise.resolve(),
     addListener: (_: string, fn: (s: { playing: boolean; isBuffering?: boolean }) => void) => {
       m.oyente = fn;
