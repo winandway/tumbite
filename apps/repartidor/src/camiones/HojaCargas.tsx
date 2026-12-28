@@ -5,6 +5,7 @@ import {
   AnchoDriver,
   AvisoBorrador,
   Boton,
+  FotosDeCarga,
   BotonDriver,
   COLOR,
   Campo,
@@ -261,6 +262,7 @@ function CargaDeLaHoja({
           </Text>
         ) : null}
       </View>
+      {escribiendo ? null : <FotosDeCarga fotos={c.fotos} />}
       {c.miRespuesta ? (
         <>
           <Text style={LETRA.cuerpoFuerte} testID="camiones-hoja-enviado">

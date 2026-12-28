@@ -11,6 +11,7 @@ import {
   type PrecioReferencia,
   type RespuestaDeCamion,
   formatearMonto,
+  nombreDeTipoDeCamion,
   nombreDeTipoDeCarga,
   textoMudanza,
   textoPrecioReferencia,
@@ -20,6 +21,7 @@ import {
   Boton,
   COLOR,
   CampoFecha,
+  FotosDeCarga,
   Icono,
   LETRA,
   RADIO,
@@ -71,21 +73,7 @@ export function PantallaCarga() {
   const { api, idioma } = useSesion();
   const t = textosCamiones(idioma);
   // `corregida`: la ciudad donde quedó publicada, si la recogida caía en otra.
-  // `abierta`: quiso publicar otra y ya tenía esta; `pedido` y `enZona` son el camión y la ciudad que
-  // había escogido.
-  const {
-    id,
-    corregida,
-    abierta: yaAbierta,
-    pedido,
-    enZona,
-  } = useLocalSearchParams<{
-    id: string;
-    corregida?: string;
-    abierta?: string;
-    pedido?: string;
-    enZona?: string;
-  }>();
+  const { id, corregida } = useLocalSearchParams<{ id: string; corregida?: string }>();
   const [d, setD] = useState<Detalle | null>(null);
   const [contrato, setContrato] = useState<ContratoVivo | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -219,17 +207,11 @@ export function PantallaCarga() {
   const seRepite = g?.estado === 'vencida' || g?.estado === 'cerrada';
   const diaPropuesto = diaNuevo ?? (g && diaVale(g.dia, g.zonaHoraria) ? g.dia : '');
   const cambiar = () => router.push({ pathname: '/haul/new', params: { cambiar: id } });
-  const paraOtroCamion = Boolean(pedido && pedido !== g?.camionId);
   const otraCarga = () =>
     router.push({
       pathname: '/haul/new',
-      params: {
-        zona: enZona || (g?.zonaId ?? ''),
-        carga: id,
-        ...(enZona ? { otraCiudad: '1' } : {}),
-        // La misma carga para otro camión conserva su día; una carga aparte pide el suyo.
-        ...(paraOtroCamion ? { camion: pedido } : { otroDia: '1' }),
-      },
+      // Una carga aparte pide su día.
+      params: { zona: g?.zonaId ?? '', carga: id, otroDia: '1' },
     });
   // La fila del día se toca y se cambia ahí mismo; con la carga cerrada es solo un dato.
   const tocarDia = abierta
@@ -314,11 +296,6 @@ export function PantallaCarga() {
         </Caja>
       ) : (
         <>
-          {yaAbierta && abierta ? (
-            <Text style={LETRA.cuerpoFuerte} testID="camiones-ya-abierta">
-              {t.yaAbierta}
-            </Text>
-          ) : null}
           {espera ? (
             <Pressable
               onPress={() =>
@@ -515,6 +492,14 @@ export function PantallaCarga() {
                   ...[textoMudanza(g, 'cliente', idioma)]
                     .filter(Boolean)
                     .map((x): [string, string] => [t.cargaYPisos, x]),
+                  ...(g.tipoCamion
+                    ? [
+                        [
+                          t.tipoDeCamion,
+                          nombreDeTipoDeCamion(g.tipoCamion, idioma === 'en' ? 'en' : 'es'),
+                        ] as [string, string],
+                      ]
+                    : []),
                   [t.ruta, t.deA(g.recoger, g.entregar)],
                   [t.diaCorto, diaTitulo(g.dia, idioma, g.hora), undefined, tocarDia],
                 ]}
@@ -522,6 +507,7 @@ export function PantallaCarga() {
               {editorDia}
             </>
           )}
+          {respuestas.length ? null : <FotosDeCarga fotos={g.fotos} />}
           {/* C-CAMIONES-REFERENCIA: una guía para comparar los precios que le contesten. */}
           {d.referencia ? (
             <Text style={LETRA.secundario} testID="camiones-referencia">
@@ -659,7 +645,7 @@ export function PantallaCarga() {
                   style={{ paddingVertical: 8, paddingHorizontal: 12 }}
                 >
                   <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                    {paraOtroCamion ? t.otroCamion : t.otraCarga}
+                    {t.otraCarga}
                   </Text>
                 </Pressable>
                 <Pressable

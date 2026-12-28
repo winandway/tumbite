@@ -9,9 +9,7 @@ import {
   bannerDeCamiones,
   nombrePais,
   textoCuandoPaga,
-  TIPOS_DE_CARGA,
   lineaDeGuia,
-  nombreDeTipoDeCarga,
 } from '@tumbite/compartido';
 import { diaLargo, diaTitulo, nombreDePaso, textosCamiones } from './textos';
 
@@ -142,30 +140,52 @@ const APP = new Map<string, string[]>([
   [
     'publicar',
     [
-      t.publicarTitulo,
-      t.queNecesitas,
-      t.tipoCarga,
-      ...TIPOS_DE_CARGA.map((x) => nombreDeTipoDeCarga(x, 'es')),
-      lineaDeGuia('mudanza', 'es'),
-      ...Object.values(t.guias),
+      t.pedirUnCamion,
+      t.preguntaQue,
+      t.siguiente,
+      t.preguntaRecoger,
+      t.soloElSector,
+      t.creditoBarrios,
+      t.preguntaEntregar,
+      t.preguntaCuando,
+      t.hoy,
+      t.manana,
+      t.otroDia,
+      t.horaDe(DE),
+      t.cualquierHora,
+      t.revisa,
       t.queLlevas,
       LLEVA,
-      t.peso,
-      t.quienCarga,
-      t.yoCargo,
-      t.queLleveAyudantes,
-      t.pisoRecoger,
-      t.pisoEntregar,
-      ...LUGARES,
-      t.creditoBarrios,
-      t.dia,
-      TITULO_DIA,
-      t.hora,
-      t.diaEnHora(DE),
-      t.quienRecibe,
-      t.quienRecibeSub,
-      t.aQuien(3, DE),
-      t.publicarBoton,
+      t.recoger,
+      'La Blanca',
+      t.entregar,
+      'Barrio Rosa Virginia',
+      t.diaYHora,
+      diaTitulo(DIA, 'es', '08:00'),
+      t.siQuieres,
+      t.fotos,
+      t.tipoDeCamion,
+      t.cualquierCamion,
+      t.ayudantes,
+      t.pisoYAscensor,
+      t.puntoDeReferencia,
+      t.quienRecibeFila,
+      t.pesoYTipo,
+      t.contestanLosQueQuieran,
+      t.enviarA(3),
+    ],
+  ],
+  [
+    'ya_tienes',
+    [
+      t.yaTienes,
+      t.avisadosYPrecios(3, 1),
+      t.seguirPedido,
+      t.cambiarCarga,
+      t.seEnteran,
+      t.cerrarCarga,
+      t.nadieLoVe,
+      t.pedirOtro,
     ],
   ],
   [
@@ -409,24 +429,33 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
     expect(f).toContain('texto={camion.conectado ? t.pedirEste : t.avisarle}');
   });
 
-  it('publicar: cuatro datos, el peso opcional y a quién le llega', () => {
+  // C-CAMIONES-ASISTENTE: la lámina que aprobó Richard el 27 dic 2026.
+  it('pedir un camión: cuatro preguntas, el resumen y lo opcional en su orden', () => {
     const f = leer('PantallaPublicar.tsx');
-    expect(f).toContain('texto={params.camion ? t.avisarle : t.publicarBoton}');
-    enOrden(f, [
-      '{t.queNecesitas}',
+    enOrden(f, ['<Progreso', '<PreguntaQue', '<PreguntaLugar', '<PreguntaCuando', '<ResumenCarga']);
+    enOrden(f, ['? t.guardarCambios', '? t.avisarle', ': t.enviarA(']);
+    enOrden(leer('ResumenCarga.tsx'), [
+      "['fotos', t.fotos]",
+      "['tipo', t.tipoDeCamion]",
+      "['ayudantes', t.ayudantes]",
+      "['pisos', t.pisoYAscensor]",
+      "['referencia', t.puntoDeReferencia]",
+      "['recibe', t.quienRecibeFila]",
+      "['peso', t.pesoYTipo]",
+    ]);
+    const p = leer('PreguntasCarga.tsx');
+    enOrden(p, [
       'etiqueta={t.queLlevas}',
-      'etiqueta={t.peso}',
-      'pregunta={t.quienCarga}',
-      'pregunta={t.pisoRecoger}',
-      'pregunta={t.pisoEntregar}',
-      'etiqueta={t.recoger}',
-      'etiqueta={t.entregar}',
+      '<CampoDireccion',
+      '{t.soloElSector}',
       '{t.creditoBarrios}',
-      '<CampoFecha',
+    ]);
+    enOrden(p, [
+      'texto: t.hoy',
+      'texto: t.manana',
+      'texto: t.otroDia',
       '<CampoHora',
-      't.diaEnHora(',
-      '<QuienRecibe',
-      'testID="camiones-a-quien"',
+      'texto: t.cualquierHora',
     ]);
   });
 

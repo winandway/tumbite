@@ -62,10 +62,10 @@ describe('C-CAMIONES-ASISTENTE · los datos', () => {
       ascensorEntregar: true,
       tipoCamion: 'mediano',
     });
-    const pide =
-      'Que lleves 2 ayudantes · del 2 a planta baja · sin ascensor donde se recoge · pide: camión mediano';
+    const pide = 'Que lleves 2 ayudantes · del 2 a planta baja · sin ascensor donde se recoge';
     // En planta baja el ascensor no cuenta, aunque lo mande.
     expect(textoMudanza(await enSuLista(ana, carga), 'conductor', 'es')).toBe(pide);
+    expect((await enSuLista(ana, carga)).tipoCamion).toBe('mediano');
     // Una app de antes sigue leyendo quién carga.
     expect((await enSuLista(ana, carga)).quienCarga).toBe('conductor');
     await s.yo('PUT', `/datos/camiones/cargas/${carga}`, {

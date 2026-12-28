@@ -6,42 +6,6 @@
   },
   "anadidos": [
     {
-      "pantalla": "publicar",
-      "texto": "Cuánto pesa, más o menos (kg)",
-      "despuesDe": "Una sala, una nevera y diez cajas",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: el aviso va solo a camiones que pueden con la carga. Opcional."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "¿Quién carga y descarga? (opcional)",
-      "despuesDe": "Cuánto pesa, más o menos (kg)",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Yo me encargo",
-      "despuesDe": "¿Quién carga y descarga? (opcional)",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Que lleve ayudantes",
-      "despuesDe": "Yo me encargo",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "¿En qué piso recogen? (opcional)",
-      "despuesDe": "Que lleve ayudantes",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "¿En qué piso entregan? (opcional)",
-      "despuesDe": "¿En qué piso recogen? (opcional)",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
-    },
-    {
       "pantalla": "conductorViaje",
       "texto": "Tengo un problema con este flete",
       "despuesDe": "Escribirle a Ana",
@@ -124,12 +88,6 @@
       "texto": "Cerrar",
       "despuesDe": "Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.",
       "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Día en la hora de El Vigía",
-      "despuesDe": "Lunes 28 de diciembre",
-      "motivo": "El día se cuenta en la ciudad de recogida, no en la del teléfono (caso 3). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
     },
     {
       "pantalla": "respuestas",
@@ -300,72 +258,6 @@
       "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
     },
     {
-      "pantalla": "publicar",
-      "texto": "¿Qué vas a llevar? (opcional)",
-      "despuesDe": "¿Qué necesitas llevar?",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Mudanza del hogar",
-      "despuesDe": "¿Qué vas a llevar? (opcional)",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Mercancía",
-      "despuesDe": "Mudanza del hogar",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Plantas, frutas o verduras",
-      "despuesDe": "Mercancía",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Animales",
-      "despuesDe": "Plantas, frutas o verduras",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Alimentos para vender",
-      "despuesDe": "Animales",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Otra cosa",
-      "despuesDe": "Alimentos para vender",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Tu alcaldía puede pedirte un permiso de mudanza",
-      "despuesDe": "Otra cosa",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Ya la tengo",
-      "despuesDe": "Tu alcaldía puede pedirte un permiso de mudanza",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "La estoy sacando",
-      "despuesDe": "Ya la tengo",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "No sé",
-      "despuesDe": "La estoy sacando",
-      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
-    },
-    {
       "pantalla": "documentos",
       "texto": "Permisos y guías del viaje",
       "despuesDe": "Tu camión",
@@ -397,27 +289,9 @@
     },
     {
       "pantalla": "publicar",
-      "texto": "Barrios: © colaboradores de OpenStreetMap",
-      "despuesDe": "Valencia, Carabobo",
-      "motivo": "Añadido el 27 dic 2026: la licencia del mapa abierto pide nombrarlo donde se usan sus datos."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "A qué hora (opcional)",
-      "despuesDe": "Lunes 28 de diciembre",
-      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: faltaba la hora de recogida. Opcional, junto al día."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "¿Quién recibe al camión? (opcional)",
-      "despuesDe": "Día en la hora de El Vigía",
-      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: persona encargada en cada punta. Opcional y cerrada."
-    },
-    {
-      "pantalla": "publicar",
-      "texto": "Solo lo ve el conductor que contrates.",
-      "despuesDe": "¿Quién recibe al camión? (opcional)",
-      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: dice quién ve esos datos."
+      "texto": "Peso y tipo de carga",
+      "despuesDe": "Quién recibe al camión",
+      "motivo": "Órdenes de Richard del 26 dic 2026 (peso, permisos y guías) que la lámina no dibuja: siguen, opcionales, en su propia fila."
     }
   ],
   "pantallas": {
@@ -850,21 +724,51 @@
     "publicar": {
       "app": "cliente",
       "textos": [
-        "Publicar mi carga",
-        "¿Qué necesitas llevar?",
+        "Pedir un camión",
+        "¿Qué vas a llevar?",
+        "Siguiente",
+        "¿Dónde se recoge?",
+        "El conductor ve solo el sector hasta que lo contrates.",
+        "Barrios: © colaboradores de OpenStreetMap",
+        "¿Dónde se entrega?",
+        "¿Qué día y a qué hora?",
+        "Hoy",
+        "Mañana",
+        "Otro día",
+        "Hora de El Vigía",
+        "Cualquier hora",
+        "Revisa tu pedido",
         "Qué llevas",
         "Una sala, una nevera y diez cajas",
         "Recoger en",
-        "El Vigía, Mérida",
+        "La Blanca",
         "Entregar en",
-        "Valencia, Carabobo",
-        "Qué día",
-        "Lunes 28 de diciembre",
-        "Les llega a los 3 camiones de El Vigía. Contestan los que quieran, cada uno con su precio, y tú escoges.",
-        "Publicar"
+        "Barrio Rosa Virginia",
+        "Día y hora",
+        "Lunes 28 de diciembre, 8:00 a. m.",
+        "Si quieres, agrega",
+        "Fotos",
+        "Tipo de camión",
+        "Cualquier camión",
+        "Ayudantes",
+        "Piso y ascensor",
+        "Punto de referencia",
+        "Quién recibe al camión",
+        "Contestan los que quieran, cada uno con su precio, y tú escoges.",
+        "Enviar a los 3 camiones"
       ],
-      "piezas": ["titular", "campo", "tarjeta", "dato", "campo", "texto gris", "boton rojo"],
-      "fuera": []
+      "piezas": [
+        "progreso",
+        "titular",
+        "campo",
+        "opciones",
+        "tarjeta",
+        "dato",
+        "texto gris",
+        "boton rojo"
+      ],
+      "fuera": [],
+      "aprobado": "Lámina v3 del asistente, aprobada por Richard el 27 dic 2026 («Sí, así»). Reemplaza el formulario de una sola pantalla de la demostración."
     },
     "publicada": {
       "app": "cliente",
@@ -1733,6 +1637,22 @@
           "motivo": "Orden de Richard del 26 dic 2026: ahora se llaman «Permisos y guías del viaje»."
         }
       ]
+    },
+    "ya_tienes": {
+      "app": "cliente",
+      "aprobado": "Lámina v3 del asistente, aprobada por Richard el 27 dic 2026.",
+      "textos": [
+        "Ya tienes un pedido hecho",
+        "3 camiones avisados · 1 te contestó",
+        "Seguir mi pedido",
+        "Cambiar el día, la hora o la ruta",
+        "Los camiones avisados se enteran del cambio.",
+        "Cancelar este pedido",
+        "Se cancela y ningún camión lo ve más.",
+        "Pedir otro camión"
+      ],
+      "piezas": ["titular", "tarjeta", "boton rojo", "boton borde", "texto gris"],
+      "fuera": []
     }
   }
 }

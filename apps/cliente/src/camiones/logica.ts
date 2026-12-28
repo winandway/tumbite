@@ -118,6 +118,8 @@ export function fletePagado(a: AcuerdoDeCamion | null) {
 
 // C-CAMIONES-ENCARGADO: quién recibe al camión en cada punta, como lo guarda el formulario.
 export const SIN_QUIEN_RECIBE = {
+  /** «si»: en la entrega espera la misma persona que en la recogida. */
+  recibeMisma: 'si',
   recibeRecogerNombre: '',
   recibeRecogerTelefono: '',
   recibeEntregarNombre: '',
@@ -131,14 +133,17 @@ const CASILLAS_QUIEN_RECIBE = [
   ['recibeEntregarNombre', 'nombre'],
   ['recibeEntregarTelefono', 'celular'],
 ] as const;
+/** Con «La misma persona», lo de la entrega no se ve ni cuenta. */
+const queCuentan = (d: Partial<DatosQuienRecibe>) =>
+  d.recibeMisma === 'si' ? CASILLAS_QUIEN_RECIBE.slice(0, 2) : CASILLAS_QUIEN_RECIBE;
 
 /* eslint-disable security/detect-object-injection -- `campo` es uno de cuatro nombres fijos */
 export const tieneQuienRecibe = (d: Partial<DatosQuienRecibe>) =>
-  CASILLAS_QUIEN_RECIBE.some(([campo]) => Boolean(d[campo]));
+  queCuentan(d).some(([campo]) => Boolean(d[campo]));
 
 export function erroresDeQuienRecibe(d: Partial<DatosQuienRecibe>, pais: string, idioma: Idioma) {
   const mal: Partial<DatosQuienRecibe> = {};
-  for (const [campo, tipo] of CASILLAS_QUIEN_RECIBE) {
+  for (const [campo, tipo] of queCuentan(d)) {
     const error = errorCasilla(tipo, d[campo] ?? '', { idioma, pais, obligatorio: false });
     if (error) mal[campo] = error;
   }
@@ -151,6 +156,13 @@ export const quienRecibeDe = (
   e: Encargados | null | undefined,
   conRecogida: boolean,
 ): DatosQuienRecibe => ({
+  recibeMisma:
+    !e ||
+    (conRecogida &&
+      e.recoger?.nombre === e.entregar?.nombre &&
+      e.recoger?.telefono === e.entregar?.telefono)
+      ? 'si'
+      : 'no',
   recibeRecogerNombre: (conRecogida && e?.recoger?.nombre) || '',
   recibeRecogerTelefono: (conRecogida && e?.recoger?.telefono) || '',
   recibeEntregarNombre: e?.entregar?.nombre ?? '',
@@ -161,8 +173,12 @@ export const quienRecibeDe = (
 export function quienRecibeAlGuardar(d: Partial<DatosQuienRecibe>) {
   const una = (nombre = '', telefono = ''): Encargado | null =>
     nombre.trim() || telefono.trim() ? { nombre: nombre.trim(), telefono: telefono.trim() } : null;
+  const recibeRecoger = una(d.recibeRecogerNombre, d.recibeRecogerTelefono);
   return {
-    recibeRecoger: una(d.recibeRecogerNombre, d.recibeRecogerTelefono),
-    recibeEntregar: una(d.recibeEntregarNombre, d.recibeEntregarTelefono),
+    recibeRecoger,
+    recibeEntregar:
+      d.recibeMisma === 'si'
+        ? recibeRecoger
+        : una(d.recibeEntregarNombre, d.recibeEntregarTelefono),
   };
 }

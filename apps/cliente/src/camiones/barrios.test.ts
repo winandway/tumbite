@@ -79,4 +79,28 @@ describe('C-CAMIONES-BARRIOS', () => {
     const x = armar({ barrios: { barrios: [] }, mapa: { sugerencias: [], sinServicio: true } });
     expect(await x.buscar('Lugar')).toEqual([]);
   });
+
+  it('si la pantalla se dibuja otra vez antes del toque, el barrio conserva su punto y su nombre', async () => {
+    const pedir = (async (_: string, ruta: string) =>
+      ruta.includes('/barrios')
+        ? { barrios: [{ nombre: 'La Blanca', punto: { lat: 8.6, lng: -71.6 } }] }
+        : { sugerencias: [] }) as never;
+    const alSinPunto = vi.fn();
+    const nuevo = () =>
+      buscadorConBarrios({
+        pedir,
+        zona: 'z-otra',
+        ciudad: 'El Vigía',
+        usarEscrito: (x) => x,
+        alSinPunto,
+      });
+    await nuevo()('GET', '/datos/lugares/sugerencias?q=La%20Bla');
+    expect(
+      await nuevo()(
+        'GET',
+        `/datos/lugares/punto/${encodeURIComponent('barrio:La Blanca')}?sesion=1`,
+      ),
+    ).toEqual({ punto: { lat: 8.6, lng: -71.6 }, direccion: 'La Blanca, El Vigía' });
+    expect(alSinPunto).not.toHaveBeenCalled();
+  });
 });

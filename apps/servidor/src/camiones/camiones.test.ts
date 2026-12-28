@@ -69,6 +69,7 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
         pais: 'VE',
         lat: CCS.lat,
         lng: CCS.lng,
+        zonaHoraria: 'America/Caracas',
         estado: 'Distrito Capital',
         camiones: 2,
       },

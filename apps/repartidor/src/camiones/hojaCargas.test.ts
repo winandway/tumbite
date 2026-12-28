@@ -75,6 +75,11 @@ vi.mock('@tumbite/movil', () => {
   };
   const api = { pedir };
   return {
+    FotosDeCarga: (p: P) =>
+      createElement('i', {
+        'data-testid': 'fotos',
+        'data-ids': (p.fotos as string[] | undefined)?.join(),
+      }),
     COLOR: {},
     LETRA: {},
     RADIO: {},

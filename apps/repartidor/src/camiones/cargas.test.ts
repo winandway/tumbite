@@ -28,6 +28,11 @@ vi.mock('@tumbite/movil', () => {
   const usuario = { id: 'u1' };
   const api = { pedir };
   return {
+    FotosDeCarga: (p: P) =>
+      createElement('i', {
+        'data-testid': 'fotos',
+        'data-ids': (p.fotos as string[] | undefined)?.join(),
+      }),
     COLOR: {},
     LETRA: {},
     RADIO: {},
@@ -140,6 +145,25 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
     cleanup();
     pantalla([{ ...CARGA, pesoKg: 5_000 }]);
     expect(datos()).toContain('Nevera y cocina · Unos 5.000 kg');
+  });
+
+  it('C-CAMIONES-ASISTENTE: ve las fotos, los ayudantes, el ascensor y el camión que piden', () => {
+    pantalla([
+      {
+        ...CARGA,
+        fotos: ['f1', 'f2'],
+        quienCarga: 'conductor',
+        ayudantes: 2,
+        pisoRecoger: 3,
+        ascensorRecoger: false,
+        tipoCamion: 'mediano',
+      },
+    ]);
+    expect(screen.getByTestId('fotos').dataset.ids).toBe('f1,f2');
+    const datos = screen.getByTestId('camiones-datos-carga').textContent;
+    expect(datos).toContain('Camión que pideCamión mediano');
+    expect(datos).toMatch(/2 ayudantes/);
+    expect(datos).toMatch(/sin ascensor/);
   });
 
   it('C-CAMIONES-PERMISOS: el tipo de carga y cómo va su guía, antes de poner el precio', () => {

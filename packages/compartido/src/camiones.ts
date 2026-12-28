@@ -727,10 +727,7 @@ export function textoMudanza(
         ]
           .filter(Boolean)
           .join(' · ');
-  const camion = m.tipoCamion
-    ? `${en ? 'asks for:' : 'pide:'} ${nombreDeTipoDeCamion(m.tipoCamion, idioma).toLowerCase()}`
-    : '';
-  const linea = [quien, pisos, ascensor, camion].filter(Boolean).join(' · ');
+  const linea = [quien, pisos, ascensor].filter(Boolean).join(' · ');
   return linea.charAt(0).toUpperCase() + linea.slice(1);
 }
 

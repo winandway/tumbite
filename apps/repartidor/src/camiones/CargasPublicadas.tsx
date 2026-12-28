@@ -4,6 +4,7 @@ import {
   type Idioma,
   formatearMonto,
   montoATexto,
+  nombreDeTipoDeCamion,
   nombreDeTipoDeCarga,
   textoGuia,
   textoMudanza,
@@ -13,6 +14,7 @@ import {
   AvisoBorrador,
   BloqueDriver,
   Boton,
+  FotosDeCarga,
   BotonDriver,
   COLOR,
   Campo,
@@ -246,11 +248,20 @@ function TarjetaCarga({
           filas={[
             ...filasDeLaCarga(c, idioma, t),
             ...(mudanza ? [[t.ayudantesYPisos, mudanza] as const] : []),
+            ...(c.tipoCamion
+              ? [
+                  [
+                    t.camionQuePide,
+                    nombreDeTipoDeCamion(c.tipoCamion, idioma === 'en' ? 'en' : 'es'),
+                  ] as const,
+                ]
+              : []),
             ...(c.paraMi ? [] : [[t.ruta, t.deA(c.recoger, c.entregar)] as const]),
             ...(c.km ? [[t.distancia, t.kilometros(c.km)] as const] : []),
             [t.dia, diaTitulo(c.dia, idioma, c.hora)],
           ]}
         />
+        {escribiendo ? null : <FotosDeCarga fotos={c.fotos} />}
         {contestada && c.miRespuesta ? (
           <>
             <Text style={LETRA.cuerpoFuerte} testID="camiones-precio-enviado">

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { VACIO, datosDeLaCarga, huboCambio } from './asistente';
 import { PASOS_CAMION } from '@tumbite/compartido';
 import {
   cargaConPeso,
@@ -58,32 +59,30 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(hoyDelTelefono(fin, 1)).toBe('2027-01-01');
   });
 
-  it('publicar son cuatro datos y un botón: direcciones con sugerencias y sin casillas de aceptar', () => {
+  it('pedir son cuatro preguntas y el resumen: direcciones con sugerencias y sin casillas de aceptar', () => {
     const f = leer('PantallaPublicar.tsx');
-    expect(f.match(/<CampoDireccion/g)).toHaveLength(2);
-    expect(f).toContain('<CampoFecha');
+    const preguntas = leer('PreguntasCarga.tsx');
+    expect(preguntas.match(/<CampoDireccion/g)).toHaveLength(1);
+    expect(preguntas).toContain('<CampoFecha');
     expect(f).toContain('useBorrador');
-    expect(f).not.toMatch(/Switch|Checkbox|casilla de/);
-    expect(f.match(/<Boton/g)).toHaveLength(1);
+    for (const x of [f, preguntas, leer('ResumenCarga.tsx'), leer('ExtrasCarga.tsx')])
+      expect(x).not.toMatch(/Switch|Checkbox|casilla de/);
     // Con «Avisarle que lo necesito» el aviso va solo a ese camión.
-    expect(f).toMatch(/params\.camion \? \{ camionId: params\.camion \} : \{\}/);
+    expect(f).toContain('...(camion ? { camionId: camion } : {})');
   });
 
   it('el peso es opcional: vacío no se manda, y se escribe y se lee en la unidad de cada idioma', () => {
-    const f = leer('PantallaPublicar.tsx');
-    expect(f).toContain('...(peso ? { pesoKg: kilos } : {})');
+    const en = (peso: string, pesoEn?: 'kg' | 'lb') => ({ ...VACIO, peso, pesoEn });
+    expect(datosDeLaCarga(en(''), 'z1', null)).not.toHaveProperty('pesoKg');
+    expect(datosDeLaCarga(en('500', 'kg'), 'z1', null).pesoKg).toBe(500);
     // Quien ve libras escribe libras: el servidor recibe los kilos de esa unidad.
-    expect(f).toContain('pesoEn: unidad');
+    expect(datosDeLaCarga(en('1100', 'lb'), 'z1', null).pesoKg).toBe(499);
     // Cambiar solo el peso también es un cambio: sin esto se perdería sin avisar.
-    expect(f).toContain("(kilos !== kilosDe(Number(previa.valores.peso || 0), 'kg') ||");
-    expect(f).toContain("kilosDe(Number(b.peso || 0), b.pesoEn ?? 'kg')");
+    expect(huboCambio(en('500', 'kg'), en('500'))).toBe(false);
+    expect(huboCambio(en('600', 'kg'), en('500'))).toBe(true);
     expect(textosCamiones('en').peso).toContain('(lb)');
     expect(textosCamiones('en').pesoMalo).toContain('pounds');
     expect(textosCamiones('es').peso).toContain('(kg)');
-    expect(f.indexOf('testID="camiones-que-llevas"')).toBeLessThan(
-      f.indexOf('testID="camiones-peso"'),
-    );
-    expect(f.indexOf('testID="camiones-peso"')).toBeLessThan(f.indexOf('<CampoDireccion'));
     expect(textoPeso(5_000, 'es')).toBe('Unos 5.000 kg');
     expect(textoPeso(12_050, 'en')).toBe('About 26,565 lb');
     expect(textoPeso(800, 'es')).toBe('Unos 800 kg');
@@ -98,7 +97,7 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
   // el conductor lo ve solo contratado (horaYEncargado.test.ts, en el servidor).
   it('ninguna pantalla muestra ni pide un número de teléfono, ni abre el marcador o WhatsApp', () => {
     const piden = [...pantallas()].filter(([, f]) => f.includes('tipo="celular"'));
-    expect(piden.map(([nombre]) => nombre)).toEqual(['QuienRecibe.tsx']);
+    expect(piden.map(([nombre]) => nombre)).toEqual(['ExtrasCarga.tsx']);
     for (const [nombre, f] of pantallas()) {
       expect(f, nombre).not.toMatch(/tel:|wa\.me|whatsapp|Linking\./i);
       expect(f, nombre).not.toMatch(/\.telefono|\.celular/);

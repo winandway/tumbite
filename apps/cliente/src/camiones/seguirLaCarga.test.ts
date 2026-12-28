@@ -26,6 +26,7 @@ vi.mock('react-native', () => {
   return {
     View: caja,
     Image: () => null,
+    BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
     ScrollView: caja,
     KeyboardAvoidingView: caja,
     Platform: { OS: 'web' },
@@ -68,7 +69,23 @@ vi.mock('@tumbite/movil', () => {
     RADIO: {},
     Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
     Icono: () => null,
-    Opciones: () => null,
+    FotosDeCarga: () => null,
+    Opciones: (p: P) =>
+      createElement(
+        'div',
+        { 'data-testid': p.testID, 'data-valor': p.valor },
+        (p.opciones as { valor: string; texto: string }[]).map((o) =>
+          createElement(
+            'button',
+            {
+              key: o.valor,
+              'data-testid': `${p.testID as string}-${o.valor}`,
+              onClick: () => (p.cambiar as (v: string) => void)(p.valor === o.valor ? '' : o.valor),
+            },
+            o.texto,
+          ),
+        ),
+      ),
     MoverElDia: () => null,
     BarraQueLate: () => null,
     BarraEscribir: () => null,
@@ -103,7 +120,11 @@ vi.mock('@tumbite/movil', () => {
   };
 });
 vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({ LlamadaPorApp: () => null }));
-vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
+vi.mock('./elegirDocumentos', () => ({
+  elegirDocumentos: vi.fn(),
+  subirDocumento: vi.fn(),
+  subirFotoDeCarga: vi.fn(),
+}));
 vi.mock('../inicio/HojaAbajo', () => ({
   HojaAbajo: (p: P) =>
     p.visible
@@ -111,7 +132,14 @@ vi.mock('../inicio/HojaAbajo', () => ({
       : null,
 }));
 vi.mock('./Armazon', () => ({
-  PantallaDeCamiones: (p: P) => createElement('main', null, p.children, p.pie as ReactNode),
+  PantallaDeCamiones: (p: P) =>
+    createElement(
+      'main',
+      { 'data-testid': p.testID },
+      createElement('button', { 'data-testid': 'atras', onClick: p.alVolver }),
+      p.children,
+      p.pie as ReactNode,
+    ),
   Caja: (p: P) => createElement('div', { 'data-testid': p.testID }, p.children),
   EstadoDeCarga: () => createElement('i', { 'data-testid': 'cargando' }),
   volverDeCamiones: vi.fn(),
@@ -170,16 +198,33 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 const valor = (id: string) => (screen.getByTestId(id) as HTMLInputElement).value;
+const tocar = (id: string) => fireEvent.click(screen.getByTestId(id));
+const escribir = (id: string, value: string) =>
+  fireEvent.change(screen.getByTestId(id), { target: { value } });
+const fila = (id: string) => screen.getByTestId(`camiones-fila-${id}`).textContent;
+const enElResumen = () => screen.findByTestId('camiones-enviar-carga');
+/** De la primera pregunta al resumen, con lo que ya está puesto. */
+const hastaElDia = async () => {
+  await screen.findByTestId('camiones-que-llevas');
+  tocar('camiones-siguiente');
+  for (const punta of ['recoger', 'entregar']) {
+    screen.getByTestId(`camiones-${punta}`);
+    tocar(
+      screen.queryByTestId('camiones-siguiente') ? 'camiones-siguiente' : 'camiones-sin-marcar',
+    );
+  }
+  screen.getByTestId('camiones-que-dia');
+};
 
 describe('abrirla a todos los camiones se advierte antes', () => {
-  const tocar = async () => {
+  const abrir = async () => {
     render(createElement(PantallaCarga));
     fireEvent.click(await screen.findByTestId('camiones-abrir-a-todos'));
     return screen.findByTestId('camiones-abrir-hoja');
   };
 
   it('un toque no avisa a nadie: dice a cuántos les llega y a quién deja solo', async () => {
-    const hoja = await tocar();
+    const hoja = await abrir();
     expect(mandadas('POST')).toEqual([]);
     expect(hoja.textContent).toContain('Les llega a 2 camiones más, además de José');
     expect(screen.getByTestId('camiones-abrir-si').textContent).toBe('Avisarles');
@@ -187,14 +232,14 @@ describe('abrirla a todos los camiones se advierte antes', () => {
   });
 
   it('«Dejarla solo con José» cierra la hoja y no manda nada', async () => {
-    await tocar();
+    await abrir();
     fireEvent.click(screen.getByTestId('camiones-abrir-no'));
     await waitFor(() => expect(screen.queryByTestId('camiones-abrir-hoja')).toBeNull());
     expect(mandadas('POST')).toEqual([]);
   });
 
   it('«Avisarles» la abre, una sola vez', async () => {
-    await tocar();
+    await abrir();
     fireEvent.click(screen.getByTestId('camiones-abrir-si'));
     fireEvent.click(screen.getByTestId('camiones-abrir-si'));
     await waitFor(() => expect(screen.queryByTestId('camiones-abrir-hoja')).toBeNull());
@@ -203,65 +248,88 @@ describe('abrirla a todos los camiones se advierte antes', () => {
 
   it('sin más camiones lo dice, y con uno habla de uno', async () => {
     otros = 0;
-    expect((await tocar()).textContent).toContain('Ahora no hay más camiones para esta carga');
+    expect((await abrir()).textContent).toContain('Ahora no hay más camiones para esta carga');
     cleanup();
     otros = 1;
-    expect((await tocar()).textContent).toContain('Le llega a 1 camión más, además de José');
+    expect((await abrir()).textContent).toContain('Le llega a 1 camión más, además de José');
   });
 });
 
 describe('«Pedir este camión» con una carga ya hecha', () => {
-  it('con una abierta lleva a esa carga, y no se pierde el camión que tocó', async () => {
+  it('con una abierta la enseña, con lo que puede hacer, y no abre un formulario en blanco', async () => {
     params.valor = { zona: 'z1', camion: 'v9' };
-    mias = [{ ...CARGA, id: 'g0', estado: 'cerrada' }, CARGA];
+    mias = [
+      { ...CARGA, id: 'g0', estado: 'cerrada' },
+      { ...CARGA, avisados: 3, respuestas: 1 },
+    ];
     render(createElement(PantallaPublicar));
-    await waitFor(() =>
-      expect(ir.replace).toHaveBeenCalledWith({
-        pathname: '/haul/[id]',
-        params: { id: 'g1', abierta: '1', pedido: 'v9' },
-      }),
-    );
+    const pantalla = await screen.findByTestId('camiones-ya-tienes');
+    expect(pantalla.textContent).toContain('Ya tienes un pedido hecho');
+    expect(pantalla.textContent).toContain('3 camiones avisados · 1 te contestó');
     expect(screen.queryByTestId('camiones-que-llevas')).toBeNull();
+    tocar('camiones-seguir-pedido');
+    expect(ir.replace).toHaveBeenCalledWith('/haul/g1');
+    tocar('camiones-cambiar-carga');
+    expect(ir.push).toHaveBeenCalledWith({ pathname: '/haul/new', params: { cambiar: 'g1' } });
   });
 
-  it('con dos abiertas va a la de ese camión', async () => {
+  it('con dos abiertas enseña la de ese camión', async () => {
     params.valor = { zona: 'z1', camion: 'v1' };
     mias = [{ ...CARGA, id: 'g7', camionId: null }, CARGA];
     render(createElement(PantallaPublicar));
-    await waitFor(() =>
-      expect(ir.replace).toHaveBeenCalledWith({
-        pathname: '/haul/[id]',
-        params: { id: 'g1', abierta: '1' },
-      }),
-    );
+    await screen.findByTestId('camiones-ya-tienes');
+    tocar('camiones-seguir-pedido');
+    expect(ir.replace).toHaveBeenCalledWith('/haul/g1');
   });
 
-  it('en la carga se puede pedir otra, con los datos y el camión puestos', async () => {
-    params.valor = { id: 'g1', abierta: '1', pedido: 'v9' };
-    render(createElement(PantallaCarga));
-    expect((await screen.findByTestId('camiones-ya-abierta')).textContent).toContain(
-      'Ya tienes esta carga abierta',
-    );
-    fireEvent.click(screen.getByTestId('camiones-otra-carga'));
+  it('pedir otro camión lleva los datos y el camión que tocó', async () => {
+    params.valor = { zona: 'z1', camion: 'v9' };
+    mias = [CARGA];
+    render(createElement(PantallaPublicar));
+    await screen.findByTestId('camiones-ya-tienes');
+    tocar('camiones-otra-carga');
     expect(ir.push).toHaveBeenCalledWith({
       pathname: '/haul/new',
       params: { zona: 'z1', carga: 'g1', camion: 'v9' },
     });
   });
 
-  it('sin otro camión de por medio es una carga aparte: los mismos datos y el día en blanco', async () => {
+  it('cancelar pregunta primero; después sigue el pedido nuevo con los mismos datos', async () => {
+    params.valor = { zona: 'z1' };
+    mias = [CARGA];
+    render(createElement(PantallaPublicar));
+    await screen.findByTestId('camiones-ya-tienes');
+    tocar('camiones-cerrar-carga');
+    expect(mandadas('POST')).toEqual([]);
+    tocar('camiones-cerrar-si');
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    expect(mandadas('POST').map(([, ruta]) => ruta)).toEqual(['/datos/camiones/cargas/g1/cerrar']);
+  });
+
+  it('si no se pudo cancelar lo dice y el pedido sigue ahí', async () => {
+    params.valor = { zona: 'z1' };
+    mias = [CARGA];
+    render(createElement(PantallaPublicar));
+    await screen.findByTestId('camiones-ya-tienes');
+    pedir.mockRejectedValue(new Error('sin red'));
+    tocar('camiones-cerrar-carga');
+    tocar('camiones-cerrar-si');
+    await waitFor(() =>
+      expect(screen.getByTestId('camiones-ya-tienes').textContent).toContain('No pudimos'),
+    );
+  });
+
+  it('desde su carga, otra carga aparte: los mismos datos y solo falta el día', async () => {
     render(createElement(PantallaCarga));
     const enlace = await screen.findByTestId('camiones-otra-carga');
     expect(enlace.textContent).toBe('Publicar otra carga');
-    expect(screen.queryByTestId('camiones-ya-abierta')).toBeNull();
     fireEvent.click(enlace);
     const { params: van } = ir.push.mock.calls[0]?.[0] as { params: Record<string, string> };
     expect(van).toEqual({ zona: 'z1', carga: 'g1', otroDia: '1' });
     cleanup();
     params.valor = van;
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(valor('camiones-dia')).toBe('');
+    expect((await screen.findByTestId('camiones-que-dia')).getAttribute('data-valor')).toBe('');
   });
 
   it('sin ninguna abierta, los datos de la última salen puestos y se publica con otro día', async () => {
@@ -270,11 +338,12 @@ describe('«Pedir este camión» con una carga ya hecha', () => {
     mias = [{ ...CARGA, estado: 'cerrada' }];
     render(createElement(PantallaPublicar));
     await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(valor('camiones-recoger')).toBe('Centro, El Vigía');
-    expect(valor('camiones-entregar')).toBe('Centro, Valencia');
-    expect(valor('camiones-dia')).toBe('');
-    fireEvent.change(screen.getByTestId('camiones-dia'), { target: { value: '2099-12-30' } });
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await hastaElDia();
+    tocar('camiones-que-dia-otro');
+    escribir('camiones-dia', '2099-12-30');
+    tocar('camiones-siguiente');
+    expect((await enElResumen()).textContent).toBe('Avisarle que lo necesito');
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({
       queLleva: 'Una sala',
@@ -284,14 +353,22 @@ describe('«Pedir este camión» con una carga ya hecha', () => {
     });
   });
 
-  it('si escogió otra ciudad, no le pone la recogida de la ciudad de antes', async () => {
-    params.valor = { zona: 'z2' };
+  it.each([
+    ['sin camión', { zona: 'z2' }],
+    ['con un camión de allá', { zona: 'z2', camion: 'v9' }],
+  ])('si escogió otra ciudad %s, no le pone la recogida de antes', async (_caso, van) => {
+    params.valor = van as Record<string, string>;
     mias = [{ ...CARGA, estado: 'cerrada' }];
     render(createElement(PantallaPublicar));
     await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    tocar('camiones-siguiente');
     expect(valor('camiones-recoger')).toBe('');
-    fireEvent.change(screen.getByTestId('camiones-recoger'), { target: { value: 'Naguanagua' } });
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    escribir('camiones-recoger', 'Naguanagua');
+    tocar('camiones-sin-marcar');
+    tocar('camiones-sin-marcar');
+    tocar('camiones-siguiente');
+    await enElResumen();
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({ zonaId: 'z2', recoger: 'Naguanagua' });
     expect(mandadas('POST')[0]?.[2]).not.toHaveProperty('recogerLat');
@@ -301,40 +378,32 @@ describe('«Pedir este camión» con una carga ya hecha', () => {
     params.valor = { zona: 'z2', camion: 'v9' };
     mias = [CARGA];
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(ir.replace).toHaveBeenCalled());
-    const { params: aLaAbierta } = ir.replace.mock.calls[0]?.[0] as { params: P };
-    cleanup();
-    params.valor = aLaAbierta as Record<string, string>;
-    render(createElement(PantallaCarga));
-    fireEvent.click(await screen.findByTestId('camiones-otra-carga'));
+    await screen.findByTestId('camiones-ya-tienes');
+    tocar('camiones-otra-carga');
     const { params: aLaNueva } = ir.push.mock.calls[0]?.[0] as { params: P };
     cleanup();
     params.valor = aLaNueva as Record<string, string>;
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(valor('camiones-recoger')).toBe('');
-    fireEvent.change(screen.getByTestId('camiones-recoger'), { target: { value: 'Naguanagua' } });
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    // Lo único que falta es dónde se recoge en la ciudad nueva: entra ahí.
+    await waitFor(() => expect(valor('camiones-recoger')).toBe(''));
+    escribir('camiones-recoger', 'Naguanagua');
+    tocar('camiones-sin-marcar');
+    tocar('camiones-sin-marcar');
+    tocar('camiones-siguiente');
+    await enElResumen();
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({ zonaId: 'z2', camionId: 'v9' });
-  });
-
-  it('sin ninguna abierta y con un camión de otra ciudad, tampoco le pone la recogida de antes', async () => {
-    params.valor = { zona: 'z2', camion: 'v9' };
-    mias = [{ ...CARGA, estado: 'cerrada' }];
-    render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(valor('camiones-recoger')).toBe('');
   });
 
   it('un camión de una ciudad cercana para la misma carga conserva la recogida', async () => {
     params.valor = { zona: 'z2', camion: 'v9', carga: 'g1' };
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(valor('camiones-recoger')).toBe('Centro, El Vigía');
+    await enElResumen();
+    expect(fila('recoger')).toContain('Centro, El Vigía');
   });
 
-  it('lo que estaba escribiendo manda: vuelve tal cual y no lo saca de ahí', async () => {
+  it('lo que estaba escribiendo manda: sigue en la pregunta que le faltaba', async () => {
     params.valor = { zona: 'z1' };
     mias = [CARGA];
     guardado.set(
@@ -342,11 +411,13 @@ describe('«Pedir este camión» con una carga ya hecha', () => {
       JSON.stringify({ queLleva: 'Diez cajas a medio escribir' }),
     );
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Diez cajas a medio escribir'));
-    expect(ir.replace).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('camiones-recoger')).toBeTruthy();
+    expect(screen.queryByTestId('camiones-ya-tienes')).toBeNull();
+    tocar('atras');
+    expect(valor('camiones-que-llevas')).toBe('Diez cajas a medio escribir');
   });
 
-  it('sin conexión el formulario sale igual', async () => {
+  it('sin conexión las preguntas salen igual', async () => {
     params.valor = { zona: 'z1' };
     pedir.mockRejectedValue(new Error('sin red'));
     render(createElement(PantallaPublicar));
@@ -386,12 +457,20 @@ describe('el día se cambia desde su fila', () => {
 });
 
 describe('C-CAMIONES-HORA: la hora de recogida', () => {
-  it('se escribe al publicar, junto al día, y es opcional', async () => {
-    params.valor = { zona: 'z1', carga: 'g1' };
+  it('se escribe junto al día, o se contesta «Cualquier hora»: una de las dos', async () => {
+    params.valor = { zona: 'z1', carga: 'g1', otroDia: '1' };
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    fireEvent.change(screen.getByTestId('camiones-hora'), { target: { value: '08:00' } });
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await screen.findByTestId('camiones-que-dia');
+    // La carga copiada no tenía hora: venía con «Cualquier hora». Quitarla deja la pregunta sin contestar.
+    tocar('camiones-cualquier-hora-si');
+    tocar('camiones-que-dia-manana');
+    tocar('camiones-siguiente');
+    expect(screen.queryByTestId('camiones-enviar-carga')).toBeNull();
+    escribir('camiones-hora', '08:00');
+    tocar('camiones-siguiente');
+    await enElResumen();
+    expect(fila('cuando')).toContain('8:00 a. m.');
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({ hora: '08:00', recibeRecoger: null });
   });
@@ -414,68 +493,94 @@ describe('C-CAMIONES-HORA: la hora de recogida', () => {
   });
 });
 
-describe('C-CAMIONES-BARRIOS y C-CAMIONES-ENCARGADO en el formulario', () => {
-  it('con el pin puesto a mano se queda el nombre que escribió, no la calle que adivina el mapa', async () => {
-    params.valor = { zona: 'z1', carga: 'g1' };
+describe('C-CAMIONES-BARRIOS y C-CAMIONES-ENCARGADO en las preguntas', () => {
+  const alResumen = async (van: Record<string, string>) => {
+    params.valor = van;
     render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    fireEvent.change(screen.getByTestId('camiones-entregar'), {
-      target: { value: 'Barrio Rosa Virginia' },
-    });
-    fireEvent.click(screen.getByTestId('camiones-entregar-en-mapa'));
+    await enElResumen();
+  };
+
+  it('con el pin puesto a mano se queda el nombre que escribió, no la calle que adivina el mapa', async () => {
+    await alResumen({ zona: 'z1', carga: 'g1' });
+    tocar('camiones-fila-entregar');
+    escribir('camiones-entregar', 'Barrio Rosa Virginia');
+    tocar('camiones-entregar-en-mapa');
     const pin = await screen.findByTestId('poner-pin');
     expect(pin.getAttribute('data-direccion')).toBe('Barrio Rosa Virginia');
     fireEvent.click(pin);
-    await waitFor(() =>
-      expect(valor('camiones-entregar')).toBe('Barrio Rosa Virginia · Ref.: portón azul'),
-    );
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    // Marcar el punto contesta la pregunta: vuelve al resumen.
+    await enElResumen();
+    expect(fila('entregar')).toContain('Barrio Rosa Virginia');
+    expect(screen.getByTestId('camiones-extra-referencia').textContent).toContain('portón azul');
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
-    expect(mandadas('POST')[0]?.[2]).toMatchObject({ entregarLat: 8.61, entregarLng: -71.66 });
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({
+      entregar: 'Barrio Rosa Virginia · Ref.: portón azul',
+      entregarLat: 8.61,
+      entregarLng: -71.66,
+    });
   });
 
   it('un barrio que no está en la lista se publica con ESE nombre, aunque no ponga el pin (Richard, 27 dic)', async () => {
-    params.valor = { zona: 'z1', carga: 'g1' };
-    render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    fireEvent.change(screen.getByTestId('camiones-entregar'), {
-      target: { value: 'Barrio Rosa Virginia' },
-    });
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await alResumen({ zona: 'z1', carga: 'g1' });
+    tocar('camiones-fila-entregar');
+    escribir('camiones-entregar', 'Barrio Rosa Virginia');
+    tocar('camiones-sin-marcar');
+    await enElResumen();
+    expect(fila('entregar')).toContain('Sin marcar en el mapa');
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({ entregar: 'Barrio Rosa Virginia' });
   });
 
   it('mover solo el pin de una carga publicada también se guarda', async () => {
-    params.valor = { cambiar: 'g1' };
-    render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    fireEvent.click(screen.getByTestId('camiones-recoger-en-mapa'));
+    await alResumen({ cambiar: 'g1' });
+    expect(screen.getByTestId('camiones-enviar-carga').textContent).toBe('Guardar los cambios');
+    tocar('camiones-fila-recoger');
+    tocar('camiones-recoger-en-mapa');
     fireEvent.click(await screen.findByTestId('poner-pin'));
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await enElResumen();
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('PUT')).toHaveLength(1));
     expect(mandadas('PUT')[0]?.[2]).toMatchObject({ recogerLat: 8.61 });
   });
 
-  it('quien recibe está cerrado hasta tocarlo, se manda, y un teléfono malo se dice', async () => {
-    params.valor = { zona: 'z1', carga: 'g1' };
-    render(createElement(PantallaPublicar));
-    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
-    expect(screen.queryByTestId('camiones-recibe-recoger-nombre')).toBeNull();
-    fireEvent.click(screen.getByTestId('camiones-quien-recibe'));
-    const poner = (id: string, value: string) =>
-      fireEvent.change(screen.getByTestId(id), { target: { value } });
-    poner('camiones-recibe-recoger-nombre', 'Marta');
-    poner('camiones-recibe-recoger-telefono', '123');
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+  it('guardar sin cambiar nada no manda nada', async () => {
+    await alResumen({ cambiar: 'g1' });
+    tocar('camiones-enviar-carga');
     await act(async () => {});
-    expect(mandadas('POST')).toEqual([]);
-    poner('camiones-recibe-recoger-telefono', '04125550177');
-    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    expect(mandadas('PUT')).toEqual([]);
+  });
+
+  it('quien recibe: un teléfono malo se dice ahí, y en la entrega es la misma persona', async () => {
+    await alResumen({ zona: 'z1', carga: 'g1' });
+    tocar('camiones-extra-recibe');
+    escribir('camiones-recibe-recoger-nombre', 'Marta');
+    escribir('camiones-recibe-recoger-telefono', '123');
+    tocar('camiones-extra-listo');
+    expect(screen.getByTestId('camiones-pantalla-recibe')).toBeTruthy();
+    escribir('camiones-recibe-recoger-telefono', '04125550177');
+    tocar('camiones-extra-listo');
+    await enElResumen();
+    tocar('camiones-enviar-carga');
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    const marta = { nombre: 'Marta', telefono: '04125550177' };
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ recibeRecoger: marta, recibeEntregar: marta });
+  });
+
+  it('«Otra persona» en la entrega manda a cada una', async () => {
+    await alResumen({ zona: 'z1', carga: 'g1' });
+    tocar('camiones-extra-recibe');
+    escribir('camiones-recibe-recoger-nombre', 'Marta');
+    tocar('camiones-recibe-misma-no');
+    escribir('camiones-recibe-entregar-nombre', 'Luis');
+    tocar('camiones-extra-listo');
+    await enElResumen();
+    tocar('camiones-enviar-carga');
     await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
     expect(mandadas('POST')[0]?.[2]).toMatchObject({
-      recibeRecoger: { nombre: 'Marta', telefono: '04125550177' },
-      recibeEntregar: null,
+      recibeRecoger: { nombre: 'Marta' },
+      recibeEntregar: { nombre: 'Luis' },
     });
   });
 });

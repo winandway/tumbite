@@ -75,6 +75,7 @@ export * from './HojaOferta';
 export * from './MontoEnMano';
 export * from './CampoFecha';
 export * from './CampoHora';
+export * from './FotosDeCarga';
 export * from './VolverAEntrar';
 export * from './PerfilConductor';
 export * from './MarcaDeAgua';

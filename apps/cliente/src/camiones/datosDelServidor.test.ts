@@ -35,6 +35,7 @@ vi.mock('react-native', () => {
   return {
     View: caja,
     Image: () => null,
+    BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
     ScrollView: caja,
     Pressable: (p: P) =>
       createElement(
@@ -62,7 +63,23 @@ vi.mock('@tumbite/movil', () => {
     RADIO: {},
     Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
     Icono: () => null,
-    Opciones: () => null,
+    FotosDeCarga: () => null,
+    Opciones: (p: P) =>
+      createElement(
+        'div',
+        { 'data-testid': p.testID, 'data-valor': p.valor },
+        (p.opciones as { valor: string; texto: string }[]).map((o) =>
+          createElement(
+            'button',
+            {
+              key: o.valor,
+              'data-testid': `${p.testID as string}-${o.valor}`,
+              onClick: () => (p.cambiar as (v: string) => void)(p.valor === o.valor ? '' : o.valor),
+            },
+            o.texto,
+          ),
+        ),
+      ),
     MoverElDia: () => null,
     BarraQueLate: () => null,
     Boton: (p: P) =>
@@ -93,7 +110,11 @@ vi.mock('@tumbite/movil', () => {
 vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
   LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
 }));
-vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
+vi.mock('./elegirDocumentos', () => ({
+  elegirDocumentos: vi.fn(),
+  subirDocumento: vi.fn(),
+  subirFotoDeCarga: vi.fn(),
+}));
 vi.mock('../ubicacion', () => ({ miUbicacion: async () => null }));
 vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
 vi.mock('./Armazon', () => ({
@@ -241,13 +262,19 @@ describe('al cambiar una carga, los puntos y la ciudad de entrega salen del serv
   const guardar = async (cambios: Record<string, string>) => {
     params.valor = { cambiar: 'g1' };
     render(createElement(PantallaPublicar));
-    await waitFor(() =>
-      expect((screen.getByTestId('camiones-que-llevas') as HTMLInputElement).value).toBe(
-        'Una sala',
-      ),
-    );
-    for (const [casilla, value] of Object.entries(cambios))
+    await screen.findByTestId('camiones-enviar-carga');
+    const filas: Record<string, string> = {
+      'camiones-que-llevas': 'que',
+      'camiones-recoger': 'recoger',
+      'camiones-entregar': 'entregar',
+    };
+    for (const [casilla, value] of Object.entries(cambios)) {
+      fireEvent.click(screen.getByTestId(`camiones-fila-${filas[casilla]}`));
       fireEvent.change(screen.getByTestId(casilla), { target: { value } });
+      fireEvent.click(
+        screen.queryByTestId('camiones-siguiente') ?? screen.getByTestId('camiones-sin-marcar'),
+      );
+    }
     fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
     await waitFor(() => expect(ir.dismissTo).toHaveBeenCalled());
     const llamada = pedir.mock.calls.find(([metodo]) => metodo === 'PUT');
@@ -285,14 +312,21 @@ describe('C-CAMIONES-CERCA-DE-LA-CIUDAD: las direcciones se buscan en la ciudad 
     );
     render(createElement(PantallaPublicar));
     const centro = { lat: 8.6219, lng: -71.6506 };
-    await waitFor(() => expect(cerca('camiones-recoger')).toEqual(centro));
-    expect(cerca('camiones-entregar')).toEqual(centro);
+    await screen.findByTestId('camiones-que-llevas');
+    fireEvent.change(screen.getByTestId('camiones-que-llevas'), { target: { value: 'Una sala' } });
+    fireEvent.click(screen.getByTestId('camiones-siguiente'));
+    for (const punta of ['recoger', 'entregar']) {
+      await waitFor(() => expect(cerca(`camiones-${punta}`)).toEqual(centro));
+      fireEvent.change(screen.getByTestId(`camiones-${punta}`), { target: { value: 'Un sitio' } });
+      fireEvent.click(screen.getByTestId('camiones-sin-marcar'));
+    }
   });
 
   it('con la recogida ya marcada, la entrega se busca cerca de ella', async () => {
     params.valor = { cambiar: 'g1' };
     servir(DETALLE);
     render(createElement(PantallaPublicar));
+    fireEvent.click(await screen.findByTestId('camiones-fila-entregar'));
     await waitFor(() => expect(cerca('camiones-entregar')).toEqual({ lat: 8.6, lng: -71.6 }));
   });
 });

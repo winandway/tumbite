@@ -61,9 +61,9 @@ describe('caso 3 · el día se cuenta en la hora de la ciudad de recogida, no en
     const f = leer('PantallaPublicar.tsx');
     expect(f).not.toContain('hoyDelTelefono');
     expect(f).toContain('diaVale(b.dia, ');
-    expect(f).toContain('t.diaEnHora(');
+    expect(leer('PreguntasCarga.tsx')).toContain('t.horaDe(ciudad)');
     // El tope de cargas abiertas (429) llega con su propio mensaje.
-    expect(f).toContain('setError(e instanceof ErrorApi ? e.message : t.sinRed)');
+    expect(f).toContain('setError(e instanceof ErrorApi && e.message ? e.message : t.sinRed)');
   });
 });
 
@@ -120,7 +120,7 @@ describe('cambiar la carga · los puntos del mapa no se pierden', () => {
   });
   it('guardar sin cambiar nada no manda nada (retiraría los acuerdos propuestos)', () => {
     const f = leer('PantallaPublicar.tsx');
-    expect(f).toMatch(/editando && !cambio/);
+    expect(f).toContain('if (editando && previa && !huboCambio(b, previa.valores))');
     expect(f).toContain("api.pedir<Publicada>('PUT', `/datos/camiones/cargas/${editando}`");
   });
 });

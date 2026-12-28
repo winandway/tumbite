@@ -1,6 +1,14 @@
 import { type PedirLugares, type SugerenciaDireccion, llanoLugar } from '@tumbite/compartido';
 
 /**
+ * Lo que ya se encontró. Vive fuera de la pantalla: si se dibuja otra vez entre la búsqueda y el toque
+ * (llegó la ciudad, por ejemplo), el barrio tocado conserva su punto y su nombre.
+ */
+const encontrados = new Map<string, Barrio>();
+/** El nombre de cada sugerencia del mapa: al elegirla no se cambia por el código postal. */
+const nombres = new Map<string, string>();
+
+/**
  * C-CAMIONES-BARRIOS (Richard, 27 dic 2026: buscó el barrio Rosa Virginia y no salía) — Venezuela,
  * visible desde cualquier país. En Camiones la casilla sugiere primero los barrios de la ciudad por su
  * nombre, después las direcciones del mapa, y al final deja usar lo que la persona escribió y marcar el pin.
@@ -18,6 +26,7 @@ export function buscadorConBarrios({
   ciudad,
   usarEscrito,
   alSinPunto,
+  alTocar,
 }: {
   pedir: PedirLugares;
   zona: string;
@@ -26,10 +35,12 @@ export function buscadorConBarrios({
   usarEscrito: (texto: string) => string;
   /** Ese nombre no tiene punto en ningún mapa: la persona pone el pin. */
   alSinPunto: (nombre: string) => void;
+  /**
+   * C-CAMIONES-ASISTENTE: tocó un lugar que sí tiene punto. Se llama dentro del mismo toque, antes de
+   * traer el punto: así la pregunta siguiente sale ya y Safari le deja abrir el teclado.
+   */
+  alTocar?: () => void;
 }): PedirLugares {
-  const encontrados = new Map<string, Barrio>();
-  /** El nombre de cada sugerencia del mapa: al elegirla no se cambia por el código postal. */
-  const nombres = new Map<string, string>();
   const conCiudad = (nombre: string) => (ciudad ? `${nombre}, ${ciudad}` : nombre);
 
   const sugerir = async (ruta: string): Promise<Sugerencias> => {
@@ -46,7 +57,7 @@ export function buscadorConBarrios({
     if (mapa.status === 'fulfilled')
       for (const x of mapa.value.sugerencias)
         nombres.set(x.id, (x.principal ?? x.texto.split(',')[0] ?? '').trim());
-    for (const b of suyos) encontrados.set(`${BARRIO}${b.nombre}`, b);
+    for (const b of suyos) encontrados.set(`${zona}|${BARRIO}${b.nombre}`, b);
     return {
       sugerencias: [
         ...suyos.map((b) => ({ id: `${BARRIO}${b.nombre}`, texto: conCiudad(b.nombre) })),
@@ -61,13 +72,14 @@ export function buscadorConBarrios({
   const elegir = async (ruta: string): Promise<Punto> => {
     const id = decodeURIComponent(ruta.split('?')[0]?.split('/').pop() ?? '');
     const propio = id.startsWith(BARRIO) || id.startsWith(ESCRITO);
+    if (!propio || encontrados.get(`${zona}|${id}`)?.punto) alTocar?.();
     if (!propio) {
       const d = await pedir<Punto>('GET', ruta);
       const nombre = nombres.get(id) ?? '';
       const loDice = llanoLugar(d.direccion).includes(llanoLugar(nombre));
       return loDice ? d : { ...d, direccion: `${nombre}, ${d.direccion}` };
     }
-    const barrio = encontrados.get(id);
+    const barrio = encontrados.get(`${zona}|${id}`);
     if (barrio?.punto) return { punto: barrio.punto, direccion: conCiudad(barrio.nombre) };
     alSinPunto(barrio ? conCiudad(barrio.nombre) : id.slice(ESCRITO.length));
     throw new Error('sin punto');

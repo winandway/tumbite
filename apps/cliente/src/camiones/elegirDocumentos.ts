@@ -53,15 +53,26 @@ export async function elegirDocumentos(
   );
 }
 
+const achicada = async (uri: string) => {
+  const { width, height } = await manipulateAsync(uri, []);
+  return achicarFotoEvidencia({ uri, width, height }, manipulateAsync, SaveFormat.JPEG);
+};
+
+/** C-CAMIONES-ASISTENTE: una foto de lo que lleva, achicada en el teléfono. Devuelve su nombre. */
+export async function subirFotoDeCarga(api: Api, f: DocumentoPorSubir): Promise<string> {
+  const uri = await achicada(f.uri);
+  const { id } = await api.subirFotoCon<{ id: string }>(
+    await (await fetch(uri)).blob(),
+    `/datos/camiones/fotos-de-carga?subida=${f.subida}`,
+  );
+  return id;
+}
+
 /** Achica las fotos en el teléfono; el PDF sube tal cual. */
 export const subirDocumento =
   (api: Api, acuerdoId: string) =>
   async (d: DocumentoPorSubir): Promise<void> => {
-    let uri = d.uri;
-    if (d.foto) {
-      const { width, height } = await manipulateAsync(uri, []);
-      uri = await achicarFotoEvidencia({ uri, width, height }, manipulateAsync, SaveFormat.JPEG);
-    }
+    const uri = d.foto ? await achicada(d.uri) : d.uri;
     await api.subirFotoCon(
       await (await fetch(uri)).blob(),
       `/datos/camiones/acuerdos/${encodeURIComponent(acuerdoId)}/documentos?nombre=${encodeURIComponent(d.nombre)}&subida=${d.subida}`,

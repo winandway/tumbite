@@ -1124,6 +1124,7 @@ describe('Bloque 2: a quién le llega una carga', () => {
         pais: 'VE',
         lat: CIUDADES.maturin.lat,
         lng: CIUDADES.maturin.lng,
+        zonaHoraria: 'America/Caracas',
         estado: 'Monagas',
         camiones: 1,
       },
@@ -1134,6 +1135,7 @@ describe('Bloque 2: a quién le llega una carga', () => {
         // C-CAMIONES-CERCA-DE-LA-CIUDAD: con su centro, la app busca las direcciones de ESA ciudad.
         lat: CCS.lat,
         lng: CCS.lng,
+        zonaHoraria: 'America/Caracas',
         estado: 'Distrito Capital',
         camiones: 0,
       },
