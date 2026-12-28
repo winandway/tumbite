@@ -399,6 +399,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lat",
     "lng",
     "ubicacion_en",
+    "senal_en",
     "puntos",
     "zona_id",
     "geohash",

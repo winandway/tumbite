@@ -50,6 +50,18 @@ describe('el esquema completo existe en la base', () => {
     );
   });
 
+  it('C-SENAL-DE-VIDA: la ficha del conductor que ya existía recibe sola la hora de su última señal de vida', async () => {
+    const m = mundo();
+    await m.DB.prepare('ALTER TABLE repartidores DROP COLUMN senal_en').run();
+    reiniciarEsquema();
+    const salud = await m.llamar('GET', '/datos/salud');
+    expect(salud.datos.piezas.esquema).toBe('ok');
+    const cols = await m.DB.prepare("SELECT name FROM pragma_table_info('repartidores')").all<{
+      name: string;
+    }>();
+    expect(cols.results.map((c) => c.name)).toContain('senal_en');
+  });
+
   it('C-REGALO-CONDUCTOR-TOPE-VENCE: el regalo de arranque y sus cargas que ya existían reciben solos el tope, la vigencia y el vencimiento', async () => {
     const m = mundo();
     await m.DB.prepare('DROP TABLE regalo_conductor_nuevo').run();

@@ -646,6 +646,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y el tipo de la fila del modo
   // destino («destino» o «regreso») con su marca de uso contado.
   ['repartidores', 'zona_base_id', 'TEXT'],
+  // C-SENAL-DE-VIDA (28 dic 2026): la última señal de vida del conductor, aparte de la hora de su
+  // posición (el latido del servicio nativo de Driver).
+  ['repartidores', 'senal_en', 'TEXT'],
   ['modo_destino', 'tipo', "TEXT NOT NULL DEFAULT 'destino'"],
   ['modo_destino', 'uso_contado', 'INTEGER NOT NULL DEFAULT 0'],
   // C-CAMBIAR-DESTINO (2 dic 2026): el tipo de cambio de un viaje ('paradas' o 'destino') y, con

@@ -572,6 +572,10 @@ CREATE TABLE IF NOT EXISTS repartidores (
   lat REAL,
   lng REAL,
   ubicacion_en TEXT,
+  -- C-SENAL-DE-VIDA (28 dic 2026): la última señal de vida («sigo vivo, sin lectura nueva»). Es otra
+  -- hora que la de la posición: un latido con posición vieja nunca toca `ubicacion_en`. En bases
+  -- viejas llega con COLUMNAS (esquema.ts).
+  senal_en TEXT,
   puntos INTEGER NOT NULL DEFAULT 0,
   zona_id TEXT NOT NULL DEFAULT 'US-FL-MIAMI',
   geohash TEXT,
