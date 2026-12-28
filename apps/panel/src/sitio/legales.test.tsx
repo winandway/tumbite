@@ -229,8 +229,22 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
-    expect(PRIVACIDAD.es.actualizado).toContain('27 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 27, 2026');
+    // C-BITACORA-CORTES (28 dic 2026): la bitácora de cortes de Driver, con el texto del auditor de tiendas.
+    expect(PRIVACIDAD.es.actualizado).toContain('28 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 28, 2026');
+    expect(texto(PRIVACIDAD.es)).toContain(
+      'En Divoox Driver para Android también guardamos, ligada a tu cuenta, una bitácora de cortes para saber por qué la app dejó de funcionar: la marca, el modelo y la versión de Android de tu teléfono; si la pantalla estaba encendida, si el teléfono estaba en reposo, el tipo de red, el nivel de batería, si la app estaba exenta del ahorro de batería o tenía la batería restringida; el motivo, de una lista fija, por el que la app se cerró la última vez, y cuántos envíos se hicieron o fallaron. Esta bitácora no lleva tu ubicación. La usamos solo para que la app funcione, encontrar fallos y ayudarte. No la compartimos ni la usamos para publicidad, y se borra cuando borras tu cuenta.',
+    );
+    expect(texto(PRIVACIDAD.en)).toContain(
+      'In Divoox Driver for Android we also store, linked to your account, a log of interruptions so we can find out why the app stopped working: your phone’s brand, model and Android version; whether the screen was on, whether the phone was idle, the network type, the battery level, whether the app was exempt from battery optimization or had its battery use restricted; the reason, from a fixed list, why the app last closed, and how many updates were sent or failed. This log does not include your location. We use it only to make the app work, find problems and help you. We don’t share it or use it for advertising, and it is deleted when you delete your account.',
+    );
+    // Va al final del párrafo de «Datos técnicos», después de lo que ya decía.
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /Datos técnicos:.*se borra al borrar tu cuenta\. En Divoox Driver para Android también guardamos/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /Technical information:.*deleted when you delete your account\. In Divoox Driver for Android we also store/,
+    );
     // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
@@ -671,8 +685,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 27, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 28 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 28, 2026');
   });
 });
 
