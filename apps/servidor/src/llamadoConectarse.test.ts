@@ -44,6 +44,18 @@ describe('0.5b-2 · llamado a conectarse cuando la ciudad está en rojo', () => 
     expect(enRojo(TODO_EL_DIA, 1, 0)).toBe(false);
   });
 
+  it('C-REPARTO-SIN-ESPERAS: si uno de los viajes que esperan es suyo, no se le dice que hay mucha demanda', async () => {
+    const { e, c, llamados } = await escenario();
+    await e.m.DB.prepare(
+      "UPDATE operaciones SET cliente_id = ? WHERE id = (SELECT id FROM operaciones WHERE estado_general = 'buscando' LIMIT 1)",
+    )
+      .bind(c.rep.id)
+      .run();
+    const r = await vueltaLlamadoConectarse({} as never, e.m.DB);
+    expect(r.zonasEnRojo).toHaveLength(1);
+    expect(await llamados()).toHaveLength(0);
+  });
+
   it('llama al conductor desconectado una vez, con su aviso, y no lo repite en la vuelta siguiente', async () => {
     const { e, c, llamados } = await escenario();
     const r = await vueltaLlamadoConectarse({} as never, e.m.DB);

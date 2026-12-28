@@ -71,6 +71,8 @@ export async function hayConductorCerca(
      * absoluto (el «Avísame» no tiene viaje).
      */
     kmTope?: number;
+    /** C-REPARTO-SIN-ESPERAS: quien pregunta no cuenta como conductor cerca de sí mismo. */
+    clienteId?: string | null;
   },
 ): Promise<boolean> {
   return (await conductoresConectadosCerca(db, p, 20)).length > 0;
@@ -143,6 +145,8 @@ export async function disponibilidadCerca(
     /** C-RADIO-OFERTA-PRECIO: el país y el largo del viaje cotizado, para su tope. */
     pais?: string | null;
     kmViaje?: number | null;
+    /** C-REPARTO-SIN-ESPERAS: quien cotiza; si también conduce, no cuenta como su propio conductor. */
+    clienteId?: string | null;
   },
 ): Promise<DisponibilidadCerca> {
   const cfg = await leerRadioOferta(db);
@@ -154,7 +158,13 @@ export async function disponibilidadCerca(
       kmViaje: p.kmViaje,
       minutosBuscando: 0,
     }).topeKm;
-  const base = { servicioId: p.servicioId, zonaId: p.zonaId, lat: p.lat, lng: p.lng };
+  const base = {
+    servicioId: p.servicioId,
+    zonaId: p.zonaId,
+    lat: p.lat,
+    lng: p.lng,
+    clienteId: p.clienteId,
+  };
   const hay = await hayConductorCerca(db, { ...base, kmTope: tope(p.servicioId) });
   if (hay) return { hay, otro: null };
   const otro = OTRO.get(p.servicioId) ?? null;
@@ -232,6 +242,7 @@ export async function vueltaAvisame(env: Env | undefined, db: D1Database): Promi
       zonaId: a.zona_id,
       lat: Number(a.lat),
       lng: Number(a.lng),
+      clienteId: a.cliente_id,
       // C-RADIO-OFERTA-PRECIO: sin viaje todavía, el techo de su servicio en su país (lo más lejos que
       // llegaría una oferta). El país es el prefijo de la zona («VE-…», «US-…»).
       kmTope: cfg

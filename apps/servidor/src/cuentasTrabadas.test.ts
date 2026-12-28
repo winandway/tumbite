@@ -124,6 +124,91 @@ describe('C-OFERTAS-SIN-RESPUESTA: 3 ofertas seguidas sin respuesta lo desconect
     expect(await conectado(m, c.id)).toBe(1);
   });
 
+  it('C-REPARTO-SIN-ESPERAS: no cuenta la que le quedaba más lejos que el tope del viaje ni la que no le avisamos por un fallo nuestro; sin permiso de avisos sí cuenta', async () => {
+    const m = mundo();
+    // Un viaje de 2 km en Carro: su tope normal son 4 km. Dos vencidas de cerca y una a 6 km: no hay racha.
+    const lejos = await conductor(m);
+    const marcar = (op: string, sql: string, ...v: unknown[]) =>
+      q(m, `UPDATE ofertas_operacion SET ${sql} WHERE operacion_id = ?`, ...v, op);
+    await q(
+      m,
+      `INSERT INTO tarifas_viaje (id, servicio_id, zona_id, moneda, base, por_km, por_minuto, minimo, espera_gratis_s,
+         por_minuto_espera, cancelacion_gratis_s, cargo_cancelacion, cargo_no_se_presento, tope_dinamico_pb, redondeo, activa)
+       VALUES ('t-corto', 'carro', ?, 'USD', 200, 100, 20, 500, 300, 10, 120, 300, 300, 10000, 1, 0)`,
+      ZONA,
+    );
+    const corto = async (op: string) => {
+      const cot = id('q');
+      await q(
+        m,
+        `INSERT INTO cotizaciones_viaje (id, cliente_id, servicio_id, zona_id, tarifa_id, origen_lat, origen_lng,
+           origen_direccion, destino_lat, destino_lng, destino_direccion, distancia_m, duracion_s, desglose_json,
+           tarifa_json, total, moneda, vence_en)
+         SELECT ?, cliente_id, 'carro', zona_id, 't-corto', 25.77, -80.19, 'A', 25.78, -80.19, 'B', 2000, 300, '{}',
+                '{}', 500, 'USD', datetime('now') FROM operaciones WHERE id = ?`,
+        cot,
+        op,
+      );
+      await q(
+        m,
+        `INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, origen_lat, origen_lng, origen_direccion,
+           destino_lat, destino_lng, destino_direccion, pin_recogida, cotizacion_id)
+         VALUES (?, 'buscando', 'cliente', 'k', 25.77, -80.19, 'A', 25.78, -80.19, 'B', '8642', ?)`,
+        op,
+        cot,
+      );
+    };
+    for (const [min, km] of [
+      [30, 1],
+      [20, 6],
+      [10, 2],
+    ] as const) {
+      const op = await oferta(m, lejos, 'vencida', min);
+      await corto(op);
+      await marcar(op, 'km = ?', km);
+    }
+    // Tres vencidas, pero el aviso de una no salió del servidor y la app no la mostró.
+    const sinAviso = await conductor(m);
+    for (const min of [30, 20, 10]) {
+      const op = await oferta(m, sinAviso, 'vencida', min);
+      if (min === 20) await marcar(op, "aviso_estado = 'no_enviado'");
+    }
+    // Igual, pero la app sí la mostró: se enteró y no respondió. Cuenta.
+    const laVio = await conductor(m);
+    for (const min of [30, 20, 10]) {
+      const op = await oferta(m, laVio, 'vencida', min);
+      if (min === 20) await marcar(op, "aviso_estado = 'no_enviado', vista_en = datetime('now')");
+    }
+    // Y la lejana no tapa una racha de verdad: tres de cerca con una lejana en medio.
+    const racha = await conductor(m);
+    for (const [min, km] of [
+      [40, 1],
+      [30, 1],
+      [20, 6],
+      [10, 1],
+    ] as const) {
+      const op = await oferta(m, racha, 'vencida', min);
+      await corto(op);
+      await marcar(op, 'km = ?', km);
+    }
+    // Sin permiso de avisos o sin aparato registrado: eso es suyo, y cuenta como siempre. Veinte
+    // vencidas seguidas así lo desconectan (C-OFERTAS-SIN-RESPUESTA se queda entero).
+    const sinPermiso = await conductor(m);
+    for (let i = 20; i >= 1; i--) {
+      const op = await oferta(m, sinPermiso, 'vencida', i);
+      await marcar(op, "aviso_estado = 'sin_telefono'");
+    }
+    expect(
+      await desconectarSinRespuesta(undefined, m.DB, [
+        lejos.id,
+        sinAviso.id,
+        laVio.id,
+        racha.id,
+        sinPermiso.id,
+      ]),
+    ).toEqual([laVio.id, racha.id, sinPermiso.id]);
+  });
+
   it('una respuesta en medio corta la racha; las retiradas no cuentan; con trabajo no se toca', async () => {
     const m = mundo();
     const respondio = await conductor(m);

@@ -1,3 +1,4 @@
+import { baseReal } from './agrupador';
 import { sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
@@ -655,8 +656,9 @@ async function candidatosVisitantes(
  * bloqueados). Guarda en el rastro del viaje (`eventos_operacion`, tipo `sin_oferta`) el motivo por el
  * que una vuelta del reparto no le ofreció el viaje a nadie. Solo escribe CUANDO EL MOTIVO CAMBIA (una
  * sola sentencia compara con el último), nunca una fila por minuto: mirar no escribe. Nunca lanza.
- * Motivos: `nadie_en_el_radio` (ningún conductor elegible, libre y con ubicación vigente dentro del
- * radio; `fueraDelRadio` dice cuántos había más lejos) o la razón que más descartó: `sin_saldo`,
+ * Motivos: `nadie_en_el_radio` (ni un conductor conectado de ese servicio en el radio; `fueraDelRadio`
+ * dice cuántos había más lejos); si los había pero ninguno servía, por qué (C-REPARTO-SIN-ESPERAS,
+ * `motivosDeLosCercanos`); o la razón que más descartó: `sin_saldo`,
  * `app_vieja`, `bloqueado`, `ya_ofrecido`, `vehiculo`, `sin_pago_movil`, `no_apuntado`, `modo_destino`,
  * `oferta_no_creada` (C-REPARTO-SIN-QUIEN-PIDE: se le intentó ofrecer y la base no guardó la oferta).
  */
@@ -671,13 +673,27 @@ export async function guardarMotivoSinOferta(
     topeKm: number;
     minutos: number;
     ubicacionMin: number;
+    /** C-REPARTO-SIN-ESPERAS: el viaje, para contar por qué no sirvió ninguno de los cercanos. */
+    cerca?: ViajeSinCandidatos;
+    /** C-REPARTO-SIN-ESPERAS: lo que dijo el fallo, si el reparto de este viaje falló. */
+    error?: string;
   },
 ): Promise<void> {
-  const motivo =
-    d.candidatos === 0
-      ? 'nadie_en_el_radio'
-      : (Object.entries(d.descartes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'sin_motivo');
+  const { cerca, ...datos } = d;
   try {
+    if (d.candidatos === 0 && cerca) {
+      if (!tocaContarCercanos(db, operacionId)) return;
+      datos.descartes = await motivosDeLosCercanos(
+        db,
+        operacionId,
+        cerca,
+        d.radioKm,
+        d.ubicacionMin,
+      );
+    }
+    const motivo =
+      Object.entries(datos.descartes).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+      (d.candidatos === 0 ? 'nadie_en_el_radio' : 'sin_motivo');
     await db
       .prepare(
         `INSERT INTO eventos_operacion (operacion_id, tipo, actor_rol, datos_json)
@@ -686,12 +702,134 @@ export async function guardarMotivoSinOferta(
                            WHERE e.operacion_id = ?1 AND e.tipo = 'sin_oferta'
                            ORDER BY e.id DESC LIMIT 1), '') <> ?3`,
       )
-      .bind(operacionId, JSON.stringify({ motivo, ...d }), motivo)
+      .bind(operacionId, JSON.stringify({ motivo, ...datos }), motivo)
       .run();
   } catch (e) {
     console.error('operaciones: motivo sin oferta', operacionId, e);
   }
 }
+
+type ViajeSinCandidatos = {
+  servicioId: string;
+  zonaId: string;
+  lat: number;
+  lng: number;
+  clienteId: string | null;
+};
+
+/** Cada cuánto se vuelve a contar, por viaje y por servidor: el sondeo pregunta cada pocos segundos. */
+const CONTAR_CERCANOS_CADA_MS = 60_000;
+const cercanosContados = new WeakMap<D1Database, Map<string, number>>();
+
+function tocaContarCercanos(db: D1Database, operacionId: string, ahora = Date.now()): boolean {
+  const de = cercanosContados.get(baseReal(db)) ?? new Map<string, number>();
+  cercanosContados.set(baseReal(db), de);
+  for (const [id, t] of de) if (ahora - t >= CONTAR_CERCANOS_CADA_MS) de.delete(id);
+  if (de.has(operacionId)) return false;
+  de.set(operacionId, ahora);
+  return true;
+}
+
+/**
+ * C-REPARTO-SIN-ESPERAS: a quiénes no se les pudo guardar la oferta de cada viaje (por servidor, unos
+ * minutos). Solo cambia el orden: van después de los que todavía no se probaron.
+ */
+const OLVIDAR_NO_CREADAS_MS = 5 * 60_000;
+const noCreadas = new WeakMap<D1Database, Map<string, { desde: number; ids: Set<string> }>>();
+
+function sinOfertaGuardada(db: D1Database, operacionId: string, ahora = Date.now()): Set<string> {
+  const de = noCreadas.get(baseReal(db)) ?? new Map<string, { desde: number; ids: Set<string> }>();
+  noCreadas.set(baseReal(db), de);
+  for (const [id, v] of de) if (ahora - v.desde >= OLVIDAR_NO_CREADAS_MS) de.delete(id);
+  const suyo = de.get(operacionId) ?? { desde: ahora, ids: new Set<string>() };
+  de.set(operacionId, suyo);
+  return suyo.ids;
+}
+
+/** La consulta de `motivosDeLosCercanos` (aparte, para comprobar que no recorre la tabla entera). */
+export const MOTIVOS_DE_LOS_CERCANOS_SQL = `SELECT d.lat, d.lng,
+              CASE
+                WHEN d.zona_id IS NOT ?2 THEN 'otra_zona'
+                WHEN NOT EXISTS (SELECT 1 FROM conductores_elegibles e
+                                  WHERE e.conductor_id = d.usuario_id AND e.servicio_id = ?1) THEN 'sin_papeles'
+                WHEN EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = d.usuario_id) THEN 'ocupado'
+                WHEN EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = d.usuario_id AND o.estado = 'ofrecida')
+                  OR EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = d.usuario_id AND f.estado = 'ofrecida')
+                  THEN 'con_otra_oferta'
+                WHEN d.ubicacion_en <= datetime('now', ?8) THEN 'ubicacion_vieja'
+                WHEN EXISTS (SELECT 1 FROM ofertas_operacion y WHERE y.operacion_id = ?9 AND y.conductor_id = d.usuario_id)
+                  THEN 'ya_la_tuvo'
+                ELSE 'otro_motivo'
+              END AS motivo
+         FROM repartidores d
+         JOIN preferencias_servicio p ON p.conductor_id = d.usuario_id AND p.servicio_id = ?1 AND p.activa = 1
+        -- Por el índice de los conectados con ubicación (nunca la tabla entera); el de más de un día
+        -- sin mandar su ubicación ya no cuenta como alguien que está cerca.
+        WHERE d.conectado = 1 AND d.ubicacion_en > datetime('now', '-1 day')
+          AND d.lat BETWEEN ?3 AND ?4 AND d.lng BETWEEN ?5 AND ?6
+          AND d.usuario_id IS NOT ?7
+        LIMIT 60`;
+
+/**
+ * C-REPARTO-SIN-ESPERAS (28 dic 2026): sin ningún candidato, por qué no sirvió cada conductor CONECTADO
+ * de ese servicio que está cerca de la recogida. Antes todo eso se guardaba como «nadie en el radio» y no
+ * se sabía si faltaban conductores o si los había y algo los frenaba. Cada uno cuenta una vez, con lo
+ * primero que lo deja fuera: `otra_zona`, `sin_papeles` (no está habilitado hoy: documentos, vehículo,
+ * habilitación o bloqueo), `ocupado`, `con_otra_oferta`, `ubicacion_vieja`, `ya_la_tuvo` (la rechazó o
+ * llegó a su tope de ofertas de este viaje) u `otro_motivo` (lo demás: su vehículo no lleva esta
+ * categoría, es una cuenta de prueba ante un viaje real…). Solo lee.
+ */
+async function motivosDeLosCercanos(
+  db: D1Database,
+  operacionId: string,
+  v: ViajeSinCandidatos,
+  km: number,
+  ubicacionMin: number,
+): Promise<Record<string, number>> {
+  const dLat = km / 111;
+  const dLng = km / (111 * Math.max(0.1, Math.cos((v.lat * Math.PI) / 180)));
+  const { results } = await db
+    .prepare(MOTIVOS_DE_LOS_CERCANOS_SQL)
+    .bind(
+      v.servicioId,
+      v.zonaId,
+      v.lat - dLat,
+      v.lat + dLat,
+      v.lng - dLng,
+      v.lng + dLng,
+      v.clienteId,
+      `-${ubicacionMin} minutes`,
+      operacionId,
+    )
+    .all<{ lat: number; lng: number; motivo: string }>();
+  const cuenta = new Map<string, number>();
+  for (const r of results)
+    if (distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, v) <= km)
+      cuenta.set(r.motivo, (cuenta.get(r.motivo) ?? 0) + 1);
+  return Object.fromEntries(cuenta);
+}
+
+/** C-REPARTO-SIN-ESPERAS: el reparto de este viaje falló y queda escrito (una vez, si no cambia). */
+async function anotarFalloDelReparto(db: D1Database, operacionId: string, error: unknown) {
+  if (!(await sigueSinOferta(db, operacionId).catch(() => false))) return;
+  await guardarMotivoSinOferta(db, operacionId, {
+    candidatos: 0,
+    fueraDelRadio: 0,
+    descartes: { fallo_del_reparto: 1 },
+    radioKm: 0,
+    topeKm: 0,
+    minutos: 0,
+    ubicacionMin: 0,
+    error: String((error as { message?: string })?.message ?? error).slice(0, 200),
+  });
+}
+
+/** C-REPARTO-SIN-ESPERAS: de a cuántos conductores se miran los filtros (la base admite cien parámetros). */
+export const CANDIDATOS_POR_TANDA = 40;
+const enTandas = (lista: Candidato[]): Candidato[][] =>
+  Array.from({ length: Math.ceil(lista.length / CANDIDATOS_POR_TANDA) }, (_, i) =>
+    lista.slice(i * CANDIDATOS_POR_TANDA, (i + 1) * CANDIDATOS_POR_TANDA),
+  );
 
 /** C-REPARTO-SIN-QUIEN-PIDE: a cuántos conductores se intenta ofrecer un viaje en la misma vuelta. */
 const PRUEBAS_POR_VUELTA = 5;
@@ -1176,17 +1314,31 @@ export async function repartirOperaciones(
       db,
       vencieron.map((v) => v.conductor_id),
     ).catch((e: unknown) => console.error('sin respuesta: desconectar', String(e)));
+  // C-REPARTO-SIN-ESPERAS: un viaje que falla no corta la vuelta de los demás.
+  let fallidos = 0;
+  const cadaUno = async (que: string, id: string, hacerlo: () => Promise<void>) => {
+    try {
+      await hacerlo();
+    } catch (e) {
+      fallidos++;
+      console.error(`operaciones: ${que}, el viaje falló`, id, e);
+      return e ?? new Error(que);
+    }
+    return null;
+  };
   // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de ubicación NUNCA quita un viaje
   // aceptado (antes, a los 5 minutos, volvía a «buscando»). Solo cambia de conductor si él lo suelta o
   // si el pasajero cancela o pide otro. A los 3 minutos sin ubicación, UN aviso informativo al
   // conductor («¿Sigues en camino?»); el pasajero ve «señal débil» desde los 2 (viajesPasajero.ts).
   if (env)
     for (const s of await viajesPorAvisarSiguesEnCamino(db))
-      await avisarSiguesEnCamino(env, db, {
-        operacionId: s.operacion_id,
-        conductorId: s.conductor_id,
-        servicioId: s.servicio_id,
-        zonaId: s.zona_id,
+      await cadaUno('aviso «¿sigues en camino?»', s.operacion_id, async () => {
+        await avisarSiguesEnCamino(env, db, {
+          operacionId: s.operacion_id,
+          conductorId: s.conductor_id,
+          servicioId: s.servicio_id,
+          zonaId: s.zona_id,
+        });
       });
   // M2: un viaje que lleva demasiado buscando (desde que empezó a buscar, también tras una
   // liberación) se cierra como «sin conductor» y el pasajero lo ve en vez de esperar para siempre.
@@ -1200,34 +1352,41 @@ export async function repartirOperaciones(
                          WHERE e.operacion_id = o.id AND e.estado_nuevo = 'buscando'), o.creado_en)
               < datetime('now', ?)
           AND (v.programado_para IS NULL OR v.programado_para <= datetime('now'))
+          -- C-REPARTO-SIN-ESPERAS: con una oferta viva no se cierra debajo del conductor que la está
+          -- mirando; al vencer (segundos), la vuelta siguiente lo cierra antes de ofrecerlo otra vez.
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id
+                            AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))
         LIMIT 50`,
     )
     .bind(`-${MINUTOS_SIN_CONDUCTOR} minutes`)
     .all<{ id: string; cliente_id: string; programado_para: string | null }>();
   for (const v of vencidos)
-    if (
-      await cambiarEstadoViaje(db, {
-        operacionId: v.id,
-        desde: 'buscando',
-        hacia: 'sin_conductor',
-        actor: 'sistema',
-        actorId: null,
-        clave: `sin-conductor:${v.id}`,
-        motivo: 'sin_conductor',
-      })
-    ) {
-      // C-CUPON-DIVOOX: el regalo apartado vuelve al presupuesto del cupón.
-      await liberarRegalo(db, v.id, 'sin_conductor');
-      // C-SALDO-CLIENTE: el Saldo Divoox apartado vuelve entero al pasajero.
-      await liberarSaldoViaje(db, v.id, 'sin_conductor');
-      // C-VIAJE-TARJETA: sin conductor, la autorización de la tarjeta se anula entera.
-      await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
-        console.error('viajes: anular cobro sin conductor', v.id, e),
-      );
-      if (env && v.programado_para) await avisarProgramadoSinConductor(env, db, v.id, v.cliente_id);
-      // C-AVISOS-VIAJE: el viaje inmediato también avisa (el programado ya tiene el suyo).
-      else await avisarPasoViaje(env, db, v.id, 'sin_conductor');
-    }
+    await cadaUno('cierre sin conductor', v.id, async () => {
+      if (
+        await cambiarEstadoViaje(db, {
+          operacionId: v.id,
+          desde: 'buscando',
+          hacia: 'sin_conductor',
+          actor: 'sistema',
+          actorId: null,
+          clave: `sin-conductor:${v.id}`,
+          motivo: 'sin_conductor',
+        })
+      ) {
+        // C-CUPON-DIVOOX: el regalo apartado vuelve al presupuesto del cupón.
+        await liberarRegalo(db, v.id, 'sin_conductor');
+        // C-SALDO-CLIENTE: el Saldo Divoox apartado vuelve entero al pasajero.
+        await liberarSaldoViaje(db, v.id, 'sin_conductor');
+        // C-VIAJE-TARJETA: sin conductor, la autorización de la tarjeta se anula entera.
+        await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
+          console.error('viajes: anular cobro sin conductor', v.id, e),
+        );
+        if (env && v.programado_para)
+          await avisarProgramadoSinConductor(env, db, v.id, v.cliente_id);
+        // C-AVISOS-VIAJE: el viaje inmediato también avisa (el programado ya tiene el suyo).
+        else await avisarPasoViaje(env, db, v.id, 'sin_conductor');
+      }
+    });
   // C-VIAJE-TARJETA: un pago que nunca se autorizó (la persona cerró la hoja de pago) no deja el
   // viaje colgado: a los 20 minutos se cancela y se anula el intento.
   const { results: sinPagar } = await db
@@ -1237,22 +1396,24 @@ export async function repartirOperaciones(
     )
     .all<{ id: string }>();
   for (const v of sinPagar)
-    if (
-      await cambiarEstadoViaje(db, {
-        operacionId: v.id,
-        desde: 'pago_pendiente',
-        hacia: 'cancelado',
-        actor: 'sistema',
-        actorId: null,
-        clave: `sin-pago:${v.id}`,
-        motivo: 'sin_pago',
-        // C-AVISOS-VIAJE: sin aviso — el pago nunca se autorizó (la persona cerró la hoja de pago);
-        // no hubo viaje que contar.
-      })
-    )
-      await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
-        console.error('viajes: anular cobro sin pago', v.id, e),
-      );
+    await cadaUno('cierre sin pago', v.id, async () => {
+      if (
+        await cambiarEstadoViaje(db, {
+          operacionId: v.id,
+          desde: 'pago_pendiente',
+          hacia: 'cancelado',
+          actor: 'sistema',
+          actorId: null,
+          clave: `sin-pago:${v.id}`,
+          motivo: 'sin_pago',
+          // C-AVISOS-VIAJE: sin aviso — el pago nunca se autorizó (la persona cerró la hoja de pago);
+          // no hubo viaje que contar.
+        })
+      )
+        await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
+          console.error('viajes: anular cobro sin pago', v.id, e),
+        );
+    });
   // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
   const tocan = await viajesDeLaVuelta(db, turno);
   const { results: buscando } = await db
@@ -1329,7 +1490,7 @@ export async function repartirOperaciones(
     D1Database,
     Promise<{ viejas: Set<string>; destinos: Map<string, DestinoActivo> }>
   >();
-  for (const op of buscando) {
+  const repartirUno = async (op: (typeof buscando)[number]): Promise<void> => {
     // C-RADIO-OFERTA-PRECIO (17 dic 2026, todos los países): hasta dónde se ofrece este viaje ahora.
     // Un viaje corto y barato no va lejos; uno largo empieza cerca y el radio crece por minuto.
     const radio = radioDeLaOferta(radioPanel, {
@@ -1353,9 +1514,9 @@ export async function repartirOperaciones(
         : 'libre';
     if (confianza === 'ofrecida') {
       ofrecidas++;
-      continue;
+      return;
     }
-    if (confianza === 'esperar') continue;
+    if (confianza === 'esperar') return;
     const { candidatos, fuente, fueraDelRadio } = await candidatosParaOperacion(
       env,
       db,
@@ -1398,98 +1559,6 @@ export async function repartirOperaciones(
     // alcanza el saldo para la comisión (igual no podría aceptarlo); en su app ve por qué.
     // C-DESPACHO-VISITANTE: el saldo de un conductor de visita está en SU base (nunca se copia aquí).
     const { pais, moneda, zona_id: zonaOp, metodo_pago: metodoPago } = op;
-    const sinSaldo =
-      comision > 0 && pais && moneda
-        ? await enSuBase(
-            db,
-            candidatos,
-            (b, cs) =>
-              sinSaldoPara(
-                b,
-                cs.map((c) => c.conductorId),
-                pais,
-                moneda,
-                comision,
-              ),
-            unirConjuntos,
-          )
-        : new Set<string>();
-    // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada SOLO va a conductores apuntados y por debajo de
-    // su tope del día (la oferta llega sin marca). A los demás nunca les llega.
-    const paraInvitada = op.invitada
-      ? await enSuBase(
-          db,
-          candidatos,
-          (b, cs) =>
-            conductoresParaInvitada(
-              b,
-              cs.map((c) => c.conductorId),
-              zonaOp,
-            ),
-          unirMapas,
-        )
-      : null;
-    // C-PAGO-MOVIL-VIAJE: un viaje con pago móvil va a quien tiene su pago móvil cargado.
-    const conPagoMovil =
-      esPagoACelular(metodoPago) && pais
-        ? await enSuBase(
-            db,
-            candidatos,
-            (b, cs) =>
-              conductoresConPagoMovil(
-                b,
-                cs.map((c) => c.conductorId),
-                pais,
-                metodoPago ?? undefined,
-              ),
-            unirConjuntos,
-          )
-        : null;
-    // C-ENVIO-TAMANO: un paquete mediano o grande solo va a quien lo puede llevar en su vehículo.
-    const vehiculos =
-      op.tamano === 'mediano' || op.tamano === 'grande'
-        ? await enSuBase(
-            db,
-            candidatos,
-            (b, cs) =>
-              vehiculosActivos(
-                b,
-                cs.map((c) => c.conductorId),
-              ),
-            unirMapas,
-          )
-        : null;
-    // C-VIAJES-FIJOS: el viaje de un menor solo va a un vehículo que acepta menores.
-    const conMenores = op.menor_nombre
-      ? await enSuBase(
-          db,
-          candidatos,
-          (b, cs) =>
-            vehiculosConMenores(
-              b,
-              cs.map((c) => c.vehiculoId),
-            ),
-          unirConjuntos,
-        )
-      : null;
-    for (const c of candidatos) {
-      if (!c.visitante) continue;
-      const b = c.visitante.db;
-      if (!deOtraBase.has(b))
-        deOtraBase.set(
-          b,
-          Promise.all([conductoresConAppVieja(b, env ?? {}), destinosActivos(b, true)])
-            .then(([viejas, destinos]) => ({ viejas, destinos }))
-            .catch((e: unknown) => {
-              console.error('operaciones: app y destino de los conductores de visita', e);
-              return { viejas: new Set<string>(), destinos: new Map<string, DestinoActivo>() };
-            }),
-        );
-      const deSuBase = await deOtraBase.get(b)!;
-      if (deSuBase.viejas.has(c.conductorId)) appVieja.add(c.conductorId);
-      const suDestino = deSuBase.destinos.get(c.conductorId);
-      if (suDestino) destinos.set(c.conductorId, suDestino);
-    }
     const destinoViaje =
       op.destino_lat != null && op.destino_lng != null
         ? { lat: Number(op.destino_lat), lng: Number(op.destino_lng) }
@@ -1510,43 +1579,160 @@ export async function repartirOperaciones(
       cuentaDescartes.set(razon, (cuentaDescartes.get(razon) ?? 0) + 1);
       return false;
     };
-    const aptos = candidatos.filter((c) => {
-      if (yaOfrecidos.has(c.conductorId)) return descartar('ya_ofrecido');
-      if (appVieja.has(c.conductorId)) return descartar('app_vieja');
-      if (conMenores && !conMenores.has(c.vehiculoId)) return descartar('vehiculo');
-      if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return descartar('bloqueado');
-      if (vehiculos && op.tamano) {
-        const v = vehiculos.get(c.conductorId);
-        if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return descartar('vehiculo');
+    // C-REPARTO-SIN-ESPERAS: los filtros se miran por tandas, en el orden del reparto. Cada consulta
+    // lleva un parámetro por conductor y la base admite cien: con la lista entera, una ciudad con
+    // muchos conductores libres dejaría el viaje sin repartir. Y con alguien que puede recibirlo en la
+    // primera tanda, no se lee nada de los demás.
+    const aptosDe = async (grupo: Candidato[]): Promise<Candidato[]> => {
+      const sinSaldo =
+        comision > 0 && pais && moneda
+          ? await enSuBase(
+              db,
+              grupo,
+              (b, cs) =>
+                sinSaldoPara(
+                  b,
+                  cs.map((c) => c.conductorId),
+                  pais,
+                  moneda,
+                  comision,
+                ),
+              unirConjuntos,
+            )
+          : new Set<string>();
+      // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada SOLO va a conductores apuntados y por debajo de
+      // su tope del día (la oferta llega sin marca). A los demás nunca les llega.
+      const paraInvitada = op.invitada
+        ? await enSuBase(
+            db,
+            grupo,
+            (b, cs) =>
+              conductoresParaInvitada(
+                b,
+                cs.map((c) => c.conductorId),
+                zonaOp,
+              ),
+            unirMapas,
+          )
+        : null;
+      // C-PAGO-MOVIL-VIAJE: un viaje con pago móvil va a quien tiene su pago móvil cargado.
+      const conPagoMovil =
+        esPagoACelular(metodoPago) && pais
+          ? await enSuBase(
+              db,
+              grupo,
+              (b, cs) =>
+                conductoresConPagoMovil(
+                  b,
+                  cs.map((c) => c.conductorId),
+                  pais,
+                  metodoPago ?? undefined,
+                ),
+              unirConjuntos,
+            )
+          : null;
+      // C-ENVIO-TAMANO: un paquete mediano o grande solo va a quien lo puede llevar en su vehículo.
+      const vehiculos =
+        op.tamano === 'mediano' || op.tamano === 'grande'
+          ? await enSuBase(
+              db,
+              grupo,
+              (b, cs) =>
+                vehiculosActivos(
+                  b,
+                  cs.map((c) => c.conductorId),
+                ),
+              unirMapas,
+            )
+          : null;
+      // C-VIAJES-FIJOS: el viaje de un menor solo va a un vehículo que acepta menores.
+      const conMenores = op.menor_nombre
+        ? await enSuBase(
+            db,
+            grupo,
+            (b, cs) =>
+              vehiculosConMenores(
+                b,
+                cs.map((c) => c.vehiculoId),
+              ),
+            unirConjuntos,
+          )
+        : null;
+      for (const c of grupo) {
+        if (!c.visitante) continue;
+        const b = c.visitante.db;
+        if (!deOtraBase.has(b))
+          deOtraBase.set(
+            b,
+            Promise.all([conductoresConAppVieja(b, env ?? {}), destinosActivos(b, true)])
+              .then(([viejas, destinos]) => ({ viejas, destinos }))
+              .catch((e: unknown) => {
+                console.error('operaciones: app y destino de los conductores de visita', e);
+                return { viejas: new Set<string>(), destinos: new Map<string, DestinoActivo>() };
+              }),
+          );
+        const deSuBase = await deOtraBase.get(b)!;
+        if (deSuBase.viejas.has(c.conductorId)) appVieja.add(c.conductorId);
+        const suDestino = deSuBase.destinos.get(c.conductorId);
+        if (suDestino) destinos.set(c.conductorId, suDestino);
       }
-      if (sinSaldo.has(c.conductorId)) return descartar('sin_saldo');
-      if (paraInvitada && !paraInvitada.has(c.conductorId)) return descartar('no_apuntado');
-      if (conPagoMovil && !conPagoMovil.has(c.conductorId)) return descartar('sin_pago_movil');
-      const destino = destinos.get(c.conductorId);
-      if (!destino) return true;
-      // C-REGRESO-PASAJERO: con el regreso encendido, solo viajes que lo llevan hacia su ciudad.
-      const va =
-        destino.tipo === 'regreso'
-          ? vaDeRegreso(c)
-          : destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
-      return va || descartar('modo_destino');
-    });
-    // C-PROMO-CONDUCTOR-FUNDADOR: entre los apuntados cercanos va primero al que le faltan menos
-    // invitadas para completar las suyas (así cierran y nadie queda a medias); a igual cuenta, el
-    // orden de siempre (el orden de `sort` es estable).
-    if (paraInvitada)
-      aptos.sort(
-        (a, b) => (paraInvitada.get(b.conductorId) ?? 0) - (paraInvitada.get(a.conductorId) ?? 0),
-      );
+      const aptos = grupo.filter((c) => {
+        if (yaOfrecidos.has(c.conductorId)) return descartar('ya_ofrecido');
+        if (appVieja.has(c.conductorId)) return descartar('app_vieja');
+        if (conMenores && !conMenores.has(c.vehiculoId)) return descartar('vehiculo');
+        if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return descartar('bloqueado');
+        if (vehiculos && op.tamano) {
+          const v = vehiculos.get(c.conductorId);
+          if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return descartar('vehiculo');
+        }
+        if (sinSaldo.has(c.conductorId)) return descartar('sin_saldo');
+        if (paraInvitada && !paraInvitada.has(c.conductorId)) return descartar('no_apuntado');
+        if (conPagoMovil && !conPagoMovil.has(c.conductorId)) return descartar('sin_pago_movil');
+        const destino = destinos.get(c.conductorId);
+        if (!destino) return true;
+        // C-REGRESO-PASAJERO: con el regreso encendido, solo viajes que lo llevan hacia su ciudad.
+        const va =
+          destino.tipo === 'regreso'
+            ? vaDeRegreso(c)
+            : destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
+        return va || descartar('modo_destino');
+      });
+      // C-PROMO-CONDUCTOR-FUNDADOR: entre los apuntados cercanos va primero al que le faltan menos
+      // invitadas para completar las suyas (así cierran y nadie queda a medias); a igual cuenta, el
+      // orden de siempre (el orden de `sort` es estable).
+      if (paraInvitada)
+        aptos.sort(
+          (a, b) => (paraInvitada.get(b.conductorId) ?? 0) - (paraInvitada.get(a.conductorId) ?? 0),
+        );
+      return aptos;
+    };
     // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
     const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
     // C-REPARTO-SIN-QUIEN-PIDE (28 dic 2026): si la base no guarda la oferta (un disparador la frena, el
     // conductor acaba de tomar otra cosa…), la vuelta NO se pierde: se prueba con el siguiente y queda
     // contado. Antes el viaje esperaba un minuto más, en silencio, y en cada vuelta se repetía igual.
-    let restantes = aptos;
-    const noCreada = (c: Candidato) => {
+    const tandas = enTandas(candidatos);
+    // A quien ya no se le pudo guardar la oferta de este viaje le toca al final: si no, cada vuelta
+    // probaba con los mismos cinco y nunca llegaba al sexto.
+    const yaFallaron = sinOfertaGuardada(db, op.id);
+    let reserva: Candidato[] = [];
+    const masAptos = async (): Promise<Candidato[]> => {
+      for (let grupo = tandas.shift(); grupo; grupo = tandas.shift()) {
+        const aptos = await aptosDe(grupo);
+        const nuevos = aptos.filter((c) => !yaFallaron.has(c.conductorId));
+        if (nuevos.length) return nuevos;
+        reserva = reserva.concat(aptos);
+      }
+      const ultimos = reserva;
+      reserva = [];
+      return ultimos;
+    };
+    let restantes = await masAptos();
+    const noCreada = async (c: Candidato) => {
       descartar('oferta_no_creada');
+      yaFallaron.add(c.conductorId);
       restantes = restantes.filter((x) => x !== c);
+      if (!restantes.length) restantes = await masAptos();
     };
     let hecha: { elegido: Candidato; intentos: number; gananciaElegido: number } | null = null;
     let cerrado = false;
@@ -1579,9 +1765,17 @@ export async function repartirOperaciones(
           await reflejarConductor(db, c.visitante.db, c.conductorId, c.vehiculoId);
         } catch (e) {
           console.error('operaciones: reflejo del conductor de visita', c.conductorId, e);
-          noCreada(c);
+          await noCreada(c);
           continue;
         }
+      // C-REPARTO-SIN-ESPERAS: la oferta que vuelve al mismo conductor pisa la anterior (misma fila). Antes
+      // de pisarla, lo que pasó con ella queda en el rastro del viaje: cuándo salió, cuándo venció y si
+      // la app la llegó a mostrar. Solo escribe si había una vencida; una vez por intento.
+      await db
+        .prepare(OFERTA_ANTERIOR_SQL)
+        .bind(op.id, c.conductorId)
+        .run()
+        .catch((e: unknown) => console.error('operaciones: guardar la oferta anterior', op.id, e));
       // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
       // el conductor tomó otra cosa, la oferta no se crea. Y un viaje tiene UNA oferta abierta: si otra
       // vuelta a la vez ya lo ofreció, tampoco (sin esto, probar con el siguiente lo ofrecería a dos).
@@ -1620,13 +1814,16 @@ export async function repartirOperaciones(
       const intentos = r.results[0]?.intentos;
       if (intentos != null) hecha = { elegido: c, intentos, gananciaElegido };
       else {
-        console.warn('operaciones: la oferta no se creó, se prueba con el siguiente', op.id);
-        noCreada(c);
-        // Si ya no busca, o ya lo tiene ofrecido otra vuelta, no hay nada que probar ni que anotar.
+        // Si ya no busca, o ya lo tiene ofrecido otra vuelta, no hay nada que probar ni que anotar (y
+        // este conductor no falló: no se le manda al final de la fila).
         cerrado = !(await sigueSinOferta(db, op.id));
+        if (!cerrado) {
+          console.warn('operaciones: la oferta no se creó, se prueba con el siguiente', op.id);
+          await noCreada(c);
+        }
       }
     }
-    if (cerrado) continue;
+    if (cerrado) return;
     // C-SIN-OFERTA-MOTIVO (18 dic 2026): si nadie recibe la oferta en esta vuelta, queda escrito por qué.
     if (!hecha)
       await guardarMotivoSinOferta(db, op.id, {
@@ -1635,16 +1832,23 @@ export async function repartirOperaciones(
         descartes: Object.fromEntries(cuentaDescartes),
         radioKm: radio.radioKm,
         topeKm: radio.topeKm,
+        cerca: {
+          servicioId: op.servicio_id,
+          zonaId: op.zona_id,
+          lat: Number(op.origen_lat),
+          lng: Number(op.origen_lng),
+          clienteId: op.cliente_id,
+        },
         minutos: Number(op.minutos_buscando ?? 0),
         ubicacionMin: minutosUbicacionBuscando(op.minutos_buscando ?? 0),
       });
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca se le ofrece ni se le pide a un
     // conductor no apuntado; si ninguno la toma, el viaje se cierra sin conductor y la invitación
     // vuelve al cliente (no la pierde).
-    if (!hecha && op.invitada) continue;
+    if (!hecha && op.invitada) return;
     if (!hecha) {
       // Quedan conductores por probar: les toca en la vuelta siguiente, no hace falta llamar a nadie más.
-      if (restantes.length) continue;
+      if (restantes.length) return;
       // C-SIN-CONDUCTORES-CERCA: nadie a quien ofrecerlo: Camila llama a los desconectados más
       // cercanos, de 5 en 5 (una tanda más cada 60 segundos mientras el viaje siga buscando).
       const { llamarConductoresCerca } = await import('./sinConductoresCerca');
@@ -1661,7 +1865,7 @@ export async function repartirOperaciones(
         // C-RADIO-OFERTA-PRECIO: Camila tampoco llama a nadie más lejos que el tope de este viaje.
         kmTope: radio.topeKm,
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
-      continue;
+      return;
     }
     const { elegido, intentos, gananciaElegido } = hecha;
     yaOfrecidos.add(elegido.conductorId);
@@ -1701,8 +1905,86 @@ export async function repartirOperaciones(
             segundos,
           ),
       });
+  };
+  // C-REPARTO-SIN-ESPERAS: un viaje que falla no deja sin su turno a los que vienen detrás. Queda en el
+  // registro y en el rastro del viaje, y el reloj lo cuenta como fallo (rutas/operacion.ts).
+  for (const op of buscando) {
+    const fallo = await cadaUno('reparto', op.id, () => repartirUno(op));
+    if (fallo) await anotarFalloDelReparto(db, op.id, fallo);
   }
-  return { ofrecidas };
+  return { ofrecidas, fallidos };
+}
+
+/**
+ * C-REPARTO-SIN-ESPERAS: la oferta vencida de este conductor para este viaje, copiada al rastro antes de
+ * que la siguiente la pise. Sin esto, del primer intento no quedaba ni la hora.
+ */
+export const OFERTA_ANTERIOR_SQL = `INSERT OR IGNORE INTO eventos_operacion
+    (operacion_id, tipo, actor_id, actor_rol, datos_json, idempotencia)
+  SELECT f.operacion_id, 'oferta_anterior', f.conductor_id, 'sistema',
+         json_object('intento', f.intentos, 'creadaEn', f.creada_en, 'vencioEn', f.expira_en, 'km', f.km,
+                     'fuente', f.fuente, 'aviso', f.aviso_estado, 'vistaEn', f.vista_en),
+         'oferta-anterior:' || f.operacion_id || ':' || f.conductor_id || ':' || f.intentos
+    FROM ofertas_operacion f
+   WHERE f.operacion_id = ?1 AND f.conductor_id = ?2 AND f.estado = 'vencida'`;
+
+/** Cuánto falta para que venza la próxima oferta viva (por el índice de las ofertas abiertas). */
+export const OFERTA_POR_VENCER_SQL = `SELECT MIN(unixepoch(f.expira_en)) - unixepoch('now') AS faltan
+  FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
+ WHERE f.estado = 'ofrecida' AND o.estado_general = 'buscando'`;
+
+/** Hasta cuándo sigue el reloj después de su vuelta (Cloudflare corta a los 30 s de contestar). */
+const MS_AL_VENCER = 28_000;
+const esperarMs = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms));
+
+/**
+ * C-REPARTO-SIN-ESPERAS (28 dic 2026): la oferta que vence dentro de este minuto pasa al siguiente al
+ * vencer, sin esperar la vuelta del minuto próximo, aunque nadie tenga la app abierta. Lee una vez; si no
+ * hay ninguna por vencer, termina ahí. Las que vencen más allá del margen quedan para la vuelta siguiente.
+ */
+export async function repartirAlVencer(
+  env: Env,
+  db: D1Database,
+  hasta: number,
+  dormir: (ms: number) => Promise<void> = esperarMs,
+  ahora: () => number = Date.now,
+): Promise<number> {
+  let vueltas = 0;
+  for (let i = 0; i < 8; i++) {
+    const f = await db.prepare(OFERTA_POR_VENCER_SQL).first<{ faltan: number | null }>();
+    if (f?.faltan == null) break;
+    const ms = Number(f.faltan) * 1000;
+    if (ahora() + Math.max(0, ms) > hasta) break;
+    if (ms > 0) await dormir(ms);
+    else {
+      vueltas++;
+      await repartirOperaciones(env, db);
+    }
+  }
+  return vueltas;
+}
+
+/**
+ * La tarea «operaciones» del reloj. Un viaje que falla ya no corta la vuelta de los demás, pero la tarea
+ * sigue quedando en rojo para la salud: el fallo no se esconde.
+ */
+export async function repartirConElReloj(env: Env, db: D1Database) {
+  const hasta = Date.now() + MS_AL_VENCER;
+  const r = await repartirSinEsconderFallos(env, db);
+  env.ESPERAR_DESPUES?.(
+    repartirAlVencer(env, db, hasta).catch((e: unknown) =>
+      console.error('operaciones: pasada al vencer', e),
+    ),
+  );
+  return r;
+}
+
+/** Para las tareas del reloj: reparte y, si algún viaje falló, lo dice con un error (los demás ya siguieron). */
+export async function repartirSinEsconderFallos(env: Env | undefined, db: D1Database) {
+  const r = await repartirOperaciones(env, db);
+  if (r.fallidos)
+    throw new Error(`El reparto falló en ${r.fallidos} viaje(s); los demás siguieron.`);
+  return r;
 }
 
 /**

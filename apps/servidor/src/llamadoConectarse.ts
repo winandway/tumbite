@@ -137,6 +137,10 @@ export async function vueltaLlamadoConectarse(
            JOIN usuarios u ON u.id = a.conductor_id
           WHERE a.zona_id = ?1 AND a.servicio_id = ?2 AND ${sqlNoConectadoReal('d')}
             AND NOT EXISTS (SELECT 1 FROM llamados_bajas b WHERE b.usuario_id = a.conductor_id)
+            -- C-REPARTO-SIN-ESPERAS: a quien está esperando su propio viaje no se le dice que hay mucha
+            -- demanda (la demanda es él).
+            AND NOT EXISTS (SELECT 1 FROM operaciones o WHERE o.cliente_id = a.conductor_id
+                  AND o.estado_general = 'buscando')
             AND NOT EXISTS (SELECT 1 FROM llamados_conectarse l WHERE l.conductor_id = a.conductor_id
                   AND l.creado_en > datetime('now', ?3))
             AND (SELECT COUNT(*) FROM llamados_conectarse l WHERE l.conductor_id = a.conductor_id

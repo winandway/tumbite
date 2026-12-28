@@ -180,6 +180,41 @@ describe('C-REPARTO-SIN-QUIEN-PIDE: quien pide el viaje no es candidato de su pr
     },
   );
 
+  it('la segunda oferta tampoco se pierde en ella: vence la del primero y la vuelta siguiente va al otro', async () => {
+    const e = await escenario();
+    await e.tambienConduce();
+    const primero = await e.conductorA(1);
+    const segundo = await e.conductorA(2);
+    const id = await e.pedir();
+    expect(await e.ofertas(id)).toEqual([primero.id]);
+    await e.m.DB.prepare(
+      "UPDATE ofertas_operacion SET expira_en = datetime('now', '-1 seconds') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    await e.repartir();
+    expect(await e.ofertas(id)).toEqual([segundo.id]);
+    expect(await e.motivos(id)).toEqual([]);
+  });
+
+  it('C-REPARTO-SIN-ESPERAS: al cotizar, ella no cuenta como el conductor que hay cerca', async () => {
+    const e = await escenario();
+    await e.tambienConduce();
+    const cotizar = async (token: string) => {
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/viajes/cotizar',
+        { servicio: 'moto', origen: ORIGEN, destino: DESTINO },
+        token,
+      );
+      expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+      return (r.datos.cotizacion.conductoresCerca ?? r.datos.conductoresCerca) as { hay: boolean };
+    };
+    expect((await cotizar(e.quienPide.token)).hay).toBe(false);
+    const otra = await e.m.cuenta('cliente', 'Otra Pasajera');
+    expect((await cotizar(otra.token)).hay).toBe(true);
+  });
+
   it('si es la única conectada, queda escrito que no hay nadie', async () => {
     const e = await escenario();
     await e.tambienConduce();
