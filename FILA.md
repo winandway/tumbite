@@ -6,6 +6,8 @@
 - [ ] [para: revisor-calidad] En la misma rama, C-ACEPTAR-NO-SE-PEGA (viaje, envío y comida). Mirar con cuidado `ofertaEnCualquierPantalla.test.ts`: ya no exige recargar antes de mudar de pantalla, sino quitar la hoja en el mismo cuadro.
 - [ ] [para: desarrollador] Medir con red lenta, antes y después de C-ACEPTAR-NO-SE-PEGA, los segundos hasta ver el viaje, la cuenta en cero con el Aceptar de camino y que la alarma no vuelva a sonar.
 - [ ] [para: desarrollador] En el emulador, con la Driver compilada: quitar el permiso, apagar la ubicación y cortar el internet más de tres minutos. Sale la franja, el botón arregla o dice un solo paso, y se va sola.
+- [ ] [para: revisor-calidad] En `prueba-mezcla-driver-28dic`: la franja sale enseguida con el GPS apagado, el permiso quitado o la ubicación aproximada, y C-TIEMPO-RESPUESTA-OFERTA.
+- [ ] [para: desarrollador] Servidor: dónde guardar la hora del toque y la demora de Aceptar y Rechazar (C-TIEMPO-RESPUESTA-OFERTA dice qué falta). Mientras tanto se quedan en el teléfono.
 - [ ] [para: desarrollador] Cuando esté en Play, sumar la franja a la guía de Docs de permisos para conectarse, en los dos idiomas y con su captura.
 
 ## Driver Android: el servicio de ubicación muerto se levanta solo (28 dic 2026)

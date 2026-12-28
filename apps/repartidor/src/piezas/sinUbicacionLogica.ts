@@ -1,4 +1,4 @@
-import { MINIMO_CORTE_S } from '@tumbite/compartido';
+import { MINIMO_CORTE_S, revisarUbicacion } from '@tumbite/compartido';
 
 /**
  * C-CONECTADO-DE-VERDAD (28 dic 2026) — todos los países · Driver. Cuándo se le dice al conductor que el
@@ -34,10 +34,33 @@ export function sinUbicacion(p: {
 }
 
 /** El siguiente paso, uno solo, cuando el botón no pudo arreglarlo. */
-export type PasoUbicacion = 'permiso' | 'gps' | 'cielo' | 'internet' | 'reiniciar';
+export type PasoUbicacion = CausaTelefono | 'cielo' | 'internet' | 'reiniciar';
+
+/** Lo que se ve en el teléfono mismo: se dice enseguida, sin esperar los tres minutos. */
+export type CausaTelefono = 'permiso' | 'gps' | 'precisa';
+const CAUSAS: readonly unknown[] = ['permiso', 'gps', 'precisa'] satisfies CausaTelefono[];
+
+/** Con la misma regla que la revisión del servicio (C-SERVICIO-REVIVE). Lo que no se pudo leer (null) no avisa. */
+export function causaEnElTelefono(p: {
+  gps: boolean | null;
+  permiso: boolean | null;
+  precisa: boolean | null;
+}): CausaTelefono | null {
+  const falla = revisarUbicacion({ ...p, fondo: null, servicioVivo: null });
+  if (falla === 'gps_apagado') return 'gps';
+  if (falla === 'sin_permiso') return 'permiso';
+  return falla === 'aproximada' ? 'precisa' : null;
+}
 
 /** Los pasos que se arreglan en los ajustes del teléfono: el botón los abre. */
-export const abreAjustes = (paso: PasoUbicacion | null) => paso === 'permiso' || paso === 'gps';
+export const abreAjustes = (paso: PasoUbicacion | null) => CAUSAS.includes(paso);
+
+/**
+ * El paso que quedó del último toque solo vale si sigue siendo verdad: con otra causa a la vista, o con la
+ * suya ya arreglada, la franja vuelve a empezar.
+ */
+export const pasoVigente = (paso: PasoUbicacion | null, causa: CausaTelefono | null) =>
+  causa === null ? (abreAjustes(paso) ? null : paso) : paso === causa ? paso : null;
 
 /**
  * Lo que hace el botón: el permiso, la ubicación del teléfono, volver a armar el servicio y mandar la
@@ -46,6 +69,7 @@ export const abreAjustes = (paso: PasoUbicacion | null) => paso === 'permiso' ||
 export async function arreglarUbicacion(d: {
   permiso: () => Promise<boolean>;
   gps: () => Promise<boolean>;
+  precisa: () => Promise<boolean>;
   rearmar: () => Promise<unknown>;
   mandar: () => Promise<'mandada' | 'sin_lectura' | 'sin_red'>;
   llego: () => Promise<boolean>;
@@ -53,6 +77,7 @@ export async function arreglarUbicacion(d: {
 }): Promise<PasoUbicacion | null> {
   if (!(await d.permiso())) return 'permiso';
   if (!(await d.gps())) return 'gps';
+  if (!(await d.precisa())) return 'precisa';
   // Sin esperarlo: el servicio es para la pantalla apagada; la posición de ahora sale por su cuenta.
   void d.rearmar().catch((e: unknown) => console.warn('ubicación: no se pudo rearmar', e));
   const envio = await d.mandar();
@@ -69,7 +94,16 @@ export const TEXTOS_SIN_UBICACION = {
     arreglar: 'Arreglar',
     ajustes: 'Abrir los ajustes',
     otraVez: 'Intentar otra vez',
+    aproximada: 'Ubicación aproximada',
+    pueden: 'Te pueden faltar viajes.',
+    causas: {
+      permiso: 'Driver no tiene permiso para ver tu ubicación. Así no te llegan viajes.',
+      gps: 'La ubicación de tu teléfono está apagada. Así no te llegan viajes.',
+      precisa: 'Driver solo recibe tu zona aproximada. Te pueden faltar viajes.',
+    } satisfies Record<CausaTelefono, string>,
     pasos: {
+      precisa:
+        'Driver solo recibe tu zona aproximada. En los ajustes, activa la ubicación precisa.',
       permiso: 'Tu ubicación no llega: falta el permiso. En los ajustes, permite la ubicación.',
       gps: 'Tu ubicación no llega: está apagada en el teléfono. Enciéndela en los ajustes.',
       cielo:
@@ -86,7 +120,15 @@ export const TEXTOS_SIN_UBICACION = {
     arreglar: 'Fix it',
     ajustes: 'Open settings',
     otraVez: 'Try again',
+    aproximada: 'Approximate location',
+    pueden: 'You may miss trips.',
+    causas: {
+      permiso: 'Driver doesn’t have permission to see your location, so you’re not getting trips.',
+      gps: 'Your phone’s location is off, so you’re not getting trips.',
+      precisa: 'Driver only gets your approximate area. You may miss trips.',
+    } satisfies Record<CausaTelefono, string>,
     pasos: {
+      precisa: 'Driver only gets your approximate area. In settings, turn on precise location.',
       permiso: 'Your location isn’t coming through: permission is off. Allow location in settings.',
       gps: 'Your location isn’t coming through: it’s off on your phone. Turn it on in settings.',
       cielo:
@@ -102,9 +144,21 @@ export const TEXTOS_SIN_UBICACION = {
 export function textoSinUbicacion(
   idioma: string,
   paso: PasoUbicacion | null,
+  causa: CausaTelefono | null = null,
 ): { texto: string; boton: string } {
   const t = idioma === 'en' ? TEXTOS_SIN_UBICACION.en : TEXTOS_SIN_UBICACION.es;
-  if (!paso) return { texto: t.inicio, boton: t.arreglar };
+  if (!paso) {
+    const porque = causa && new Map<string, string>(Object.entries(t.causas)).get(causa);
+    return { texto: porque || t.inicio, boton: t.arreglar };
+  }
   const texto = new Map<string, string>(Object.entries(t.pasos)).get(paso) ?? t.inicio;
   return { texto, boton: abreAjustes(paso) ? t.ajustes : t.otraVez };
+}
+
+/** Lo que se lee en lugar de «Conectado». Con la ubicación aproximada sí le llegan: no se dice que no. */
+export function tituloSinUbicacion(idioma: string, causa: CausaTelefono | null) {
+  const t = idioma === 'en' ? TEXTOS_SIN_UBICACION.en : TEXTOS_SIN_UBICACION.es;
+  return causa === 'precisa'
+    ? { titulo: t.aproximada, detalle: t.pueden }
+    : { titulo: t.titulo, detalle: t.detalle };
 }

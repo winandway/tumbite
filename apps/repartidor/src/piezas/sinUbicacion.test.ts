@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LATIDO_UBICACION_MS } from '@tumbite/compartido';
 import {
+  causaEnElTelefono,
+  pasoVigente,
+  tituloSinUbicacion,
   GRACIA_AL_VOLVER_MS,
   LLAVE_ULTIMO_EXITO,
   SIN_UBICACION_MS,
@@ -54,6 +57,15 @@ describe('C-CONECTADO-DE-VERDAD · cuándo se dice', () => {
     expect(caso({ ...viejo, delanteDesde: AHORA - 5_000, yaAvisado: true })).toBe(true);
     expect(caso({ ultimoExitoEn: AHORA, yaAvisado: true })).toBe(false);
   });
+  it('GPS apagado, sin permiso o aproximada se ven en el teléfono: se dicen enseguida', () => {
+    const bien = { gps: true, permiso: true, precisa: true };
+    expect(causaEnElTelefono(bien)).toBeNull();
+    expect(causaEnElTelefono({ ...bien, gps: false })).toBe('gps');
+    expect(causaEnElTelefono({ ...bien, permiso: false, precisa: false })).toBe('permiso');
+    expect(causaEnElTelefono({ ...bien, precisa: false })).toBe('precisa');
+    // Lo que no se pudo leer no asusta a nadie.
+    expect(causaEnElTelefono({ gps: null, permiso: null, precisa: null })).toBeNull();
+  });
   it('una hora del futuro (cambió el reloj del teléfono) no cuenta como envío', () => {
     expect(caso({ ultimoExitoEn: AHORA + 3_600_000 })).toBe(true);
   });
@@ -65,6 +77,7 @@ describe('C-CONECTADO-DE-VERDAD · el botón', () => {
     arreglarUbicacion({
       permiso: async () => true,
       gps: async () => true,
+      precisa: async () => true,
       rearmar: async () => undefined,
       mandar: async () => 'mandada',
       llego: async () => true,
@@ -81,6 +94,7 @@ describe('C-CONECTADO-DE-VERDAD · el botón', () => {
       'permiso',
     );
     expect(await correr({ gps: async () => false, mandar })).toBe('gps');
+    expect(await correr({ precisa: async () => false, mandar })).toBe('precisa');
     expect(mandar).not.toHaveBeenCalled();
     expect(await correr({ mandar: async () => 'sin_lectura' })).toBe('cielo');
     expect(await correr({ mandar: async () => 'sin_red' })).toBe('internet');
@@ -90,6 +104,24 @@ describe('C-CONECTADO-DE-VERDAD · el botón', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await correr({ rearmar: () => Promise.reject(new Error('no')) })).toBeNull();
     expect(await correr({ rearmar: () => new Promise(() => undefined) })).toBeNull();
+  });
+  it('con la causa a la vista dice cuál es y el botón sigue siendo «Arreglar»', () => {
+    for (const c of ['gps', 'permiso', 'precisa'] as const) {
+      const es = textoSinUbicacion('es', null, c);
+      expect(es.boton).toBe('Arreglar');
+      expect(es.texto).not.toBe(textoSinUbicacion('es', null).texto);
+      expect(textoSinUbicacion('en', null, c).boton).toBe('Fix it');
+    }
+    expect(tituloSinUbicacion('es', 'gps').titulo).toBe('Sin ubicación');
+    // Con la aproximada sí le pueden llegar: no se le dice que no.
+    expect(tituloSinUbicacion('es', 'precisa').detalle).toBe('Te pueden faltar viajes.');
+  });
+  it('el paso de antes no se queda mintiendo cuando la causa cambia', () => {
+    expect(pasoVigente('gps', 'gps')).toBe('gps');
+    expect(pasoVigente('gps', null)).toBeNull();
+    expect(pasoVigente('gps', 'permiso')).toBeNull();
+    expect(pasoVigente('cielo', 'gps')).toBeNull();
+    expect(pasoVigente('cielo', null)).toBe('cielo');
   });
   it('un texto y un botón por paso, en los dos idiomas', () => {
     const pasos = Object.keys(TEXTOS_SIN_UBICACION.es.pasos) as Parameters<
@@ -102,7 +134,7 @@ describe('C-CONECTADO-DE-VERDAD · el botón', () => {
         expect(texto.length, `${i} ${p}`).toBeLessThan(100);
         expect(boton).toBeTruthy();
       }
-    expect(pasos.filter((p) => abreAjustes(p))).toEqual(['permiso', 'gps']);
+    expect(pasos.filter((p) => abreAjustes(p))).toEqual(['precisa', 'permiso', 'gps']);
   });
 });
 
@@ -118,6 +150,16 @@ describe('C-CONECTADO-DE-VERDAD · en el inicio', () => {
     expect(recogida.slice(0, recogida.indexOf(') : ('))).toContain('{franjaSinUbicacion}');
     expect(inicio).toContain('{franjaSinUbicacion ?? avisoServicio}');
     expect(inicio.match(/\{franjaSinUbicacion/g)).toHaveLength(2);
-    expect(inicio).toMatch(/: ubicacionPerdida\.sin\s+\? idioma === 'en'/);
+    expect(inicio).toMatch(
+      /: ubicacionPerdida\.sin\s+\? tituloSinUbicacion\(idioma, ubicacionPerdida\.causa\)/,
+    );
+  });
+  it('se mira al empezar a esperar, al volver y al cerrar la cortina de Android; la causa basta', () => {
+    const aviso = leer('piezas/AvisoSinUbicacion.tsx');
+    expect(aviso).toMatch(/siDelante\(\);\s+const reloj = setInterval\(siDelante, CADA_MS\);/);
+    expect(aviso).toMatch(/desde\.current\.delante = Date\.now\(\);\s+void mirar\(\);/);
+    expect(aviso).toContain("AppState.addEventListener('focus', siDelante)");
+    expect(aviso).toContain('sin: esperando && (sin || causa !== null)');
+    expect(aviso).toContain("if (Platform.OS === 'web') return null;");
   });
 });

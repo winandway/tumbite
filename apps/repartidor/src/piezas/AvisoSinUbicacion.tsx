@@ -10,8 +10,11 @@ import {
   LLAVE_ULTIMO_EXITO,
   abreAjustes,
   arreglarUbicacion,
+  causaEnElTelefono,
+  pasoVigente,
   sinUbicacion,
   textoSinUbicacion,
+  type CausaTelefono,
   type PasoUbicacion,
 } from './sinUbicacionLogica';
 
@@ -22,12 +25,34 @@ async function ultimoEnvioAceptado(): Promise<number | null> {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** C-CONECTADO-DE-VERDAD: true si, esperando viajes, el servidor lleva rato sin su ubicación. */
+const esPrecisa = (p: Location.LocationPermissionResponse) =>
+  p.android?.accuracy !== 'coarse' && p.ios?.accuracy !== 'reduced';
+
+/** Solo mira, no pide nada. En la web no se mira: ahí el permiso es del navegador. */
+async function mirarTelefono(): Promise<CausaTelefono | null> {
+  if (Platform.OS === 'web') return null;
+  const [gps, permiso] = await Promise.all([
+    Location.hasServicesEnabledAsync().catch(() => null),
+    Location.getForegroundPermissionsAsync().catch(() => null),
+  ]);
+  return causaEnElTelefono({
+    gps,
+    permiso: permiso && permiso.granted,
+    precisa: permiso && esPrecisa(permiso),
+  });
+}
+
+/**
+ * C-CONECTADO-DE-VERDAD: `sin` si, esperando viajes, el teléfono no la puede dar (`causa`, se dice
+ * enseguida) o el servidor lleva rato sin recibirla.
+ */
 export function useSinUbicacion(esperando: boolean) {
   const [sin, setSin] = useState(false);
+  const [causa, setCausa] = useState<CausaTelefono | null>(null);
   const desde = useRef({ esperando: 0, delante: 0 });
   const mirar = useCallback(async () => {
     try {
+      setCausa(await mirarTelefono());
       const ultimoExitoEn = await ultimoEnvioAceptado();
       setSin((yaAvisado) =>
         sinUbicacion({
@@ -46,19 +71,35 @@ export function useSinUbicacion(esperando: boolean) {
   useEffect(() => {
     if (!esperando) return;
     desde.current = { esperando: Date.now(), delante: Date.now() };
-    const reloj = setInterval(() => {
+    const siDelante = () => {
       if (AppState.currentState === 'active') void mirar();
-    }, CADA_MS);
+    };
+    siDelante();
+    const reloj = setInterval(siDelante, CADA_MS);
     const sub = AppState.addEventListener('change', (e) => {
-      if (e === 'active') desde.current.delante = Date.now();
+      if (e !== 'active') return;
+      desde.current.delante = Date.now();
+      void mirar();
     });
+    // En Android, encender o apagar el GPS desde la cortina de arriba no saca a Driver de delante: avisa el foco.
+    const foco = Platform.OS === 'android' ? AppState.addEventListener('focus', siDelante) : null;
     return () => {
       clearInterval(reloj);
       sub.remove();
+      foco?.remove();
       setSin(false);
+      setCausa(null);
     };
   }, [esperando, mirar]);
-  return { sin: esperando && sin, llego: useCallback(() => setSin(false), []) };
+  return {
+    sin: esperando && (sin || causa !== null),
+    causa,
+    revisar: mirar,
+    llego: useCallback(() => {
+      setSin(false);
+      setCausa(null);
+    }, []),
+  };
 }
 
 async function permisoConcedido() {
@@ -73,6 +114,12 @@ async function gpsEncendido() {
   // Android la enciende sin salir de Driver.
   await Location.enableNetworkProviderAsync().catch(() => undefined);
   return Location.hasServicesEnabledAsync();
+}
+
+async function ubicacionPrecisa() {
+  if (esPrecisa(await Location.getForegroundPermissionsAsync())) return true;
+  // Android vuelve a preguntar y deja cambiarla a precisa ahí mismo; iPhone solo desde los ajustes.
+  return Platform.OS === 'android' && esPrecisa(await Location.requestForegroundPermissionsAsync());
 }
 
 /** El envío anota su hora sin que nadie lo espere: se le dan dos segundos. */
@@ -91,15 +138,21 @@ async function llegoDespuesDe(en: number) {
 export function AvisoSinUbicacion({
   idioma,
   sinRed,
+  causa,
   mandar,
   alLlegar,
+  alRevisar,
 }: {
   idioma: Idioma;
   /** Sin internet ya se sabe la causa: se dice de una vez. */
   sinRed: boolean;
+  /** Lo que se ve en el teléfono mismo (GPS, permiso, ubicación aproximada). */
+  causa: CausaTelefono | null;
   /** Lee la posición y la manda ya (la tiene el inicio). */
   mandar: () => Promise<'mandada' | 'sin_lectura' | 'sin_red'>;
   alLlegar: () => void;
+  /** Vuelve a mirar el teléfono después del intento. */
+  alRevisar: () => Promise<void>;
 }) {
   const [paso, setPaso] = useState<PasoUbicacion | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -112,8 +165,8 @@ export function AvisoSinUbicacion({
       alVolver.current?.remove();
     };
   }, []);
-  const visto = paso ?? (sinRed ? 'internet' : null);
-  const { texto, boton } = textoSinUbicacion(idioma, visto);
+  const visto = pasoVigente(paso, causa) ?? (sinRed && !causa ? 'internet' : null);
+  const { texto, boton } = textoSinUbicacion(idioma, visto, causa);
 
   const arreglar = async () => {
     setOcupado(true);
@@ -121,6 +174,7 @@ export function AvisoSinUbicacion({
     const falta = await arreglarUbicacion({
       permiso: permisoConcedido,
       gps: gpsEncendido,
+      precisa: ubicacionPrecisa,
       rearmar: reintentarServicioYa,
       mandar,
       llego: () => llegoDespuesDe(en),
@@ -129,6 +183,8 @@ export function AvisoSinUbicacion({
       console.warn('ubicación: no se pudo arreglar', e);
       return 'reiniciar' as const;
     });
+    // Primero lo que se ve en el teléfono: así el paso que salga coincide con la causa de ahora.
+    if (falta) await alRevisar();
     if (!vivo.current) return;
     setOcupado(false);
     setPaso(falta);

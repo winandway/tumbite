@@ -90,8 +90,9 @@ import {
   type AvisoAceptar as AvisoDeAceptar,
 } from './viajes/aceptarOferta';
 import { AvisoAceptar } from './viajes/AvisoAceptar';
+import { conTiempo } from './viajes/tiempoRespuesta';
 import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
-import { TEXTOS_SIN_UBICACION } from './piezas/sinUbicacionLogica';
+import { tituloSinUbicacion } from './piezas/sinUbicacionLogica';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -2164,8 +2165,10 @@ export function Inicio() {
     <AvisoSinUbicacion
       idioma={idioma}
       sinRed={sinRedUbicacion}
+      causa={ubicacionPerdida.causa}
       mandar={mandarUbicacionYa}
       alLlegar={ubicacionPerdida.llego}
+      alRevisar={ubicacionPerdida.revisar}
     />
   ) : null;
 
@@ -2954,18 +2957,23 @@ export function Inicio() {
     }
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
-  async function accionViaje(ruta: string) {
+  /** Rechazar una oferta (viaje, envío o comida), con su tiempo anotado (C-TIEMPO-RESPUESTA-OFERTA). */
+  async function rechazarOferta(de: 'viaje' | 'pedido', id: string) {
     setError('');
     try {
-      await api.pedir(
-        'POST',
-        ruta,
-        {},
-        {
-          cabeceras: {
-            'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-          },
-        },
+      await conTiempo({ de, id, accion: 'rechazar' }, () =>
+        de === 'viaje'
+          ? api.pedir(
+              'POST',
+              `/datos/conductor/operaciones/${id}/rechazar`,
+              {},
+              {
+                cabeceras: {
+                  'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                },
+              },
+            )
+          : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
       );
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -3011,15 +3019,17 @@ export function Inicio() {
         ? await aceptarTrabajo({
             ...comunes,
             mandar: () =>
-              api.pedir(
-                'POST',
-                `/datos/conductor/operaciones/${id}/aceptar`,
-                {},
-                {
-                  cabeceras: {
-                    'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+              conTiempo({ de: 'viaje', id, accion: 'aceptar' }, () =>
+                api.pedir(
+                  'POST',
+                  `/datos/conductor/operaciones/${id}/aceptar`,
+                  {},
+                  {
+                    cabeceras: {
+                      'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                    },
                   },
-                },
+                ),
               ),
             leer: async () => {
               const n = numeros.nueva();
@@ -3042,7 +3052,10 @@ export function Inicio() {
           })
         : await aceptarTrabajo({
             ...comunes,
-            mandar: () => api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+            mandar: () =>
+              conTiempo({ de: 'pedido', id, accion: 'aceptar' }, () =>
+                api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+              ),
             leer: async () => {
               const n = numeros.nueva();
               const e = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
@@ -3451,9 +3464,7 @@ export function Inicio() {
           alAceptar={() => aceptarOferta({ de: 'viaje', oferta: ofertaViaje })}
           sinRespuesta={avisoAceptar?.id === ofertaViaje.operacionId}
           confirmada={Boolean(aceptando?.confirmada)}
-          alRechazar={() =>
-            accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
-          }
+          alRechazar={() => rechazarOferta('viaje', ofertaViaje.operacionId)}
           alVencer={() => vencer(claveOferta(ofertaViaje))}
         />
       ) : null}
@@ -3465,7 +3476,7 @@ export function Inicio() {
           alAceptar={() => aceptarOferta({ de: 'pedido', oferta: ofertaComida })}
           sinRespuesta={avisoAceptar?.id === ofertaComida.id}
           confirmada={Boolean(aceptando?.confirmada)}
-          alRechazar={() => accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
+          alRechazar={() => rechazarOferta('pedido', ofertaComida.id)}
           alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />
       ) : null}
@@ -6396,9 +6407,7 @@ export function Inicio() {
         ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
         : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
       : ubicacionPerdida.sin
-        ? idioma === 'en'
-          ? TEXTOS_SIN_UBICACION.en
-          : TEXTOS_SIN_UBICACION.es
+        ? tituloSinUbicacion(idioma, ubicacionPerdida.causa)
         : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
