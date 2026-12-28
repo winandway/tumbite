@@ -13,6 +13,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ACCESIBILIDAD-WEB](docs/candados/C-ACCESIBILIDAD-WEB.md) · C-ACCESIBILIDAD-WEB (LAN-4, 3 nov 2026). EE. UU. (la web y la app web son las mismas en todos los países).
 - [C-ACCESO-CON-CABECERA](docs/candados/C-ACCESO-CON-CABECERA.md) · C-ACCESO-CON-CABECERA · «Entrar» de Driver y Restaurants sigue en el color del arranque, con el logo blanco (26 nov 2026, Richard) — todos los países · apps (y su versión web)
 - [C-ACCESO-ENLACES-CENTRADOS](docs/candados/C-ACCESO-ENLACES-CENTRADOS.md) · C-ACCESO-ENLACES-CENTRADOS (13 nov 2026, Richard) — todos los países
+- [C-ACEPTAR-NO-SE-PEGA](docs/candados/C-ACEPTAR-NO-SE-PEGA.md) · C-ACEPTAR-NO-SE-PEGA · Tras «Aceptar», el trabajo sale con una sola pregunta y la espera nunca es muda (28 dic 2026) — todos los países · Driver (Android, iPhone y web): viajes, envíos y comida · necesita app nueva de Driver
 - [C-ACEPTAR-SOLO](docs/candados/C-ACEPTAR-SOLO.md) · C-ACEPTAR-SOLO (30 oct 2026) — todos los países
 - [C-ACTUALIZAR-COMO-LOS-GRANDES](docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md) · C-ACTUALIZAR-COMO-LOS-GRANDES · a quien está trabajando nunca se le corta por la versión (26 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver, panel, paquete compartido
 - [C-ACTUALIZAR-OBLIGATORIO](docs/candados/C-ACTUALIZAR-OBLIGATORIO.md) · C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualizar (16 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver Android, paquete compartido
@@ -384,6 +385,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONCILIAR-RAPIDA](docs/candados/C-CONCILIAR-RAPIDA.md) · C-CONCILIAR-RAPIDA · Las pruebas de conciliación arman UNA base (2 dic 2026, Gerencia) — todos los países
 - [C-CONDUCTOR-CONFIANZA](docs/candados/C-CONDUCTOR-CONFIANZA.md) · C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS — conductor de confianza, viajes fijos y viajes de menores (16 nov 2026, todos los países)
 - [C-CONDUCTOR-PRUEBA-ZONA-PRUEBA](docs/candados/C-CONDUCTOR-PRUEBA-ZONA-PRUEBA.md) · C-CONDUCTOR-PRUEBA-ZONA-PRUEBA · el equipo pone a una cuenta de prueba en la zona de pruebas, y esa cuenta nunca recibe viajes reales (18 dic 2026, Gerencia por orden de Richard, para el video de Apple en iPhone físico) — todos los países · servidor
+- [C-CONECTADO-DE-VERDAD](docs/candados/C-CONECTADO-DE-VERDAD.md) · C-CONECTADO-DE-VERDAD · «Conectado» solo si el servidor está recibiendo su ubicación (28 dic 2026) — todos los países · Driver (Android, iPhone y web) · necesita app nueva de Driver
 - [C-CONECTADO-REAL](docs/candados/C-CONECTADO-REAL.md) · C-CONECTADO-REAL: «conectado» es la marca Y ubicación de los últimos 5 minutos; el reloj desconecta a los fantasmas (6 dic 2026, Richard vía Gerencia, apertura de Guayana) — todos los países
 - [C-CONECTAR-DESLIZANDO](docs/candados/C-CONECTAR-DESLIZANDO.md) · C-CONECTAR-DESLIZANDO, C-ICONOS-SERVICIO y la invitación entera · En Driver conectarse es deslizar (Richard, 18 nov 2026) — todos los países
 - [C-CONECTAR-SIN-TRAMPA](docs/candados/C-CONECTAR-SIN-TRAMPA.md) · C-CONECTAR-SIN-TRAMPA · Con todos los servicios apagados, el conductor igual se conecta (24 dic 2026) — todos los países con despacho por catálogo · servidor
@@ -1466,7 +1468,6 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SEMAFORO-RELOJ](docs/candados/C-SEMAFORO-RELOJ.md) · C-SEMAFORO-RELOJ y C-SEMAFORO-DICE-LA-PIEZA (26 nov 2026) — todos los países
 - [C-SEMAFORO-REPUBLICA](docs/candados/C-SEMAFORO-REPUBLICA.md) · C-SEMAFORO-REPUBLICA y C-RECORRIDO-SUELTO (20 nov 2026) — todos los países
 - [C-SEMAFORO-TAREA-NUEVA](docs/candados/C-SEMAFORO-TAREA-NUEVA.md) · C-SEMAFORO-TAREA-NUEVA · una tarea nueva del reloj, sin su primera marca, no tumba la publicación (17 dic 2026, Gerencia) — todos los países · servidor
-- [C-SENAL-DE-VIDA](docs/candados/C-SENAL-DE-VIDA.md) · C-SENAL-DE-VIDA · Dos horas separadas: la última posición real y la última señal de vida (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
 - [C-SENAL-NO-DESCONECTA](docs/candados/C-SENAL-NO-DESCONECTA.md) · C-SENAL-NO-DESCONECTA y C-APP-NO-APAGA-EL-RASTREO · perder la señal un rato o pasar a otra app ya no desconecta al conductor (12 dic 2026, emergencia de Venezuela por orden de Richard) — todos los países · servidor, panel, Driver (app y web)
 - [C-SEO-COBERTURA](docs/candados/C-SEO-COBERTURA.md) · C-SEO-COBERTURA · Direcciones históricas y resúmenes públicos
 - [C-SERVICIO-NO-TUMBA](docs/candados/C-SERVICIO-NO-TUMBA.md) · C-SERVICIO-NO-TUMBA · Una negativa de Android o una carrera en Expo no cierran Driver (28 dic 2026) — todos los países · Android, Driver
@@ -1577,6 +1578,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TICKET-CUENTA](docs/candados/C-TICKET-CUENTA.md) · C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION · Un ticket se entiende de un vistazo (2 dic 2026, Richard por Gerencia: «en el ticket no sé si la persona ya tiene cuenta») — todos los países
 - [C-TICKETS-EQUIPO](docs/candados/C-TICKETS-EQUIPO.md) · C-TICKETS-EQUIPO (29 oct 2026) — todos los países
 - [C-TICKETS](docs/candados/C-TICKETS.md) · C-TICKETS, C-SUPERADMIN y C-FRANQUICIAS (12 oct 2026, noche)
+- [C-TIEMPO-RESPUESTA-OFERTA](docs/candados/C-TIEMPO-RESPUESTA-OFERTA.md) · C-TIEMPO-RESPUESTA-OFERTA · A qué hora tocó Aceptar o Rechazar y cuánto tardó la respuesta (28 dic 2026) — todos los países · Driver (Android, iPhone y web) y servidor · necesita app nueva de Driver
 - [C-TIENDA-SIN-ALERGIAS](docs/candados/C-TIENDA-SIN-ALERGIAS.md) · C-TIENDA-SIN-ALERGIAS · el carrito de una tienda no pide alergias (9 dic 2026) — todos los países
 - [C-TIENDAS-CATALOGO](docs/candados/C-TIENDAS-CATALOGO.md) · C-TIENDAS-CATALOGO · Catálogo de tiendas: ficha, oferta y planilla estándar (28 oct 2026)
 - [C-TIENDAS-CODIGO](docs/candados/C-TIENDAS-CODIGO.md) · C-TIENDAS-CODIGO · Rellenar la ficha con el código de barras (28 oct 2026)

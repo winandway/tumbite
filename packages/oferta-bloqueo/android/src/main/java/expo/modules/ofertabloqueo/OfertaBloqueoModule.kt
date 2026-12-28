@@ -250,6 +250,10 @@ class OfertaBloqueoModule : Module() {
       )
     }
 
+    // C-SERVICIO-REVIVE (28 dic 2026): ¿el servicio de ubicación está en primer plano AHORA? Lo dice
+    // Android, no una nota. null = no se pudo saber.
+    Function("servicioEnPrimerPlano") { enPrimerPlano() }
+
     // C-SERVICIO-REVIVE (28 dic 2026): la batería de Driver en «Restringida». No es lo mismo que
     // «optimizada»: así Android le quita el primer plano al servicio. null = no se pudo saber.
     Function("bateriaRestringida") {

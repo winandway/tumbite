@@ -135,7 +135,6 @@ import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra'
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
-import { anotarSenalDeVida } from '../senalDeVida';
 import {
   CLAVE_REPARTO_TURNOS,
   type EnEspera,
@@ -172,7 +171,7 @@ import {
 import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
-import { zNombreOpcional } from '@tumbite/compartido';
+import { CODIGO_NO_SE_TOMO, zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -259,7 +258,11 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { esquemaBitacoraCortes, guardarBitacoraCortes } from '../bitacoraCortes';
+import {
+  esquemaBitacoraCortes,
+  guardarBitacoraCortes,
+  PURGA_BITACORA_CORTES,
+} from '../bitacoraCortes';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -344,8 +347,6 @@ const puntoConPrecision = punto.extend({
   enviadaEn: z.number().int().min(0).optional(),
   /** Revisión 2: edad de la lectura medida con un solo reloj del celular (puede venir negativa). */
   edadMs: z.number().int().optional(),
-  /** C-SENAL-DE-VIDA: «sigo vivo, sin lectura nueva». La posición que trae es la última, con su edad. */
-  latido: z.boolean().optional(),
 });
 
 /**
@@ -2589,18 +2590,12 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS) {
-    // C-SENAL-DE-VIDA: si es un latido, queda la señal de vida (y solo ella): la hora de la posición
-    // no se toca. Sin la marca, como siempre: no cuenta para nada.
-    if (d.latido) await anotarSenalDeVida(db, u.id, ficha);
-    return { ok: true, lecturaVieja: true };
-  }
+  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
     // Repetición del mismo punto: confirmar sin renovar la señal.
-    if (d.latido) await anotarSenalDeVida(db, u.id, ficha);
     return ficha.lat === d.lat && ficha.lng === d.lng
       ? { ok: true }
       : { ok: true, lecturaVieja: true };
@@ -3384,13 +3379,29 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     )
     .bind(id, u.id)
     .first();
-  if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  if (!oferta)
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // C-RESERVA-POR-VUELTA: si otro ya lo tomó (o dejó de estar para recoger), se le dice sin tocar su
   // saldo ni sus ganancias.
   if (pedido?.repartidor_id && pedido.repartidor_id !== u.id)
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   if (!['aceptado', 'listo'].includes(String(pedido?.estado)))
-    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // Fase 2 · cobro directo: sin saldo para la comisión (o pasado el tope de efectivo) no se acepta.
   const directo = await puedeTomarDirecto(db, id, u.id);
   if (!directo.ok)
@@ -3400,6 +3411,7 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
         : 'Llegaste al tope de efectivo del día. Concilia o recarga para seguir con pedidos en efectivo.',
       undefined,
       409,
+      directo.motivo === 'saldo' ? CODIGO_NO_SE_TOMO.saldo : undefined,
     );
   const activa = await entregaActiva(db, u.id);
   let grupo: string | null = null;
@@ -3414,7 +3426,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       ['aceptado', 'listo'].includes(String(activa.estado)) &&
       !activa.grupo_id;
     if (!puede)
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     grupo = nuevoId();
   }
   // C-RESERVA-POR-VUELTA: la comisión se aparta en el libro ANTES de tomar el pedido (como en los
@@ -3430,7 +3447,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   } catch (e) {
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (esConductorOcupado(e))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     throw e;
   }
   if (!r.meta.changes) {
@@ -3441,10 +3463,25 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     if (tomado?.repartidor_id === u.id) return c.json({ ok: true }); // doble toque: ya es tuyo
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (tomado && !tomado.repartidor_id && ['aceptado', 'listo'].includes(tomado.estado))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     if (tomado && !tomado.repartidor_id)
-      throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+      throw new ErrorDatos(
+        'Esta oferta ya no está disponible.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.cerrada,
+      );
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   }
   // C-CUPON-DIVOOX: un pedido con regalo de Divoox no lo toma quien lo pidió (su cuenta, teléfono o
   // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila (y su comisión, a su saldo).
@@ -3523,7 +3560,7 @@ operacion.post('/repartidor/ofertas/:id/rechazar', async (c) => {
   const { u, db } = await miFicha(c);
   await db
     .prepare(
-      "UPDATE ofertas SET estado = 'rechazada' WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
+      "UPDATE ofertas SET estado = 'rechazada', respondida_en = datetime('now') WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
     )
     .bind(c.req.param('id'), u.id)
     .run();
@@ -4312,6 +4349,9 @@ export async function correrRelojUnaVez(
       db.prepare("DELETE FROM lotes_ubicacion WHERE recibido_en < datetime('now', '-7 days')"),
       // C-AVISOS-GUARDADOS: la campana guarda 30 días (por el id, sin recorrer la tabla).
       db.prepare(LIMPIEZA_AVISOS_ENVIADOS),
+      // C-BITACORA-CORTES: la historia de cortes y de conexiones guarda noventa días; cada pasada
+      // mira y borra, como mucho, un tope de filas por tabla.
+      ...PURGA_BITACORA_CORTES.map((sql) => db.prepare(sql)),
     ]);
   }
   return { ok: true as const, ...resultado.resumen, fallidas: resultado.vuelta.fallidas, ventana };

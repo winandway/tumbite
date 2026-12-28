@@ -36,6 +36,7 @@ import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
 import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
+import { seVence, textoEsperaAceptar } from './aceptarOferta';
 import {
   DIBUJO_VEHICULO_CARGA,
   detalleCarga,
@@ -128,6 +129,8 @@ export function OfertaViajeModal({
   alVencer,
   yo = null,
   pais = null,
+  confirmada = false,
+  sinRespuesta = false,
 }: {
   oferta: OfertaViaje;
   idioma: Idioma;
@@ -140,6 +143,10 @@ export function OfertaViajeModal({
   alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer: () => void;
+  /** C-ACEPTAR-NO-SE-PEGA: el servidor ya dijo que es suyo y se están trayendo sus datos. */
+  confirmada?: boolean;
+  /** Tocó Aceptar y no hubo respuesta: puede tocar otra vez mientras quede tiempo. */
+  sinRespuesta?: boolean;
 }) {
   const textos = enIdioma(TEXTOS_VIAJE, idioma);
   // C-OFERTA-SIN-COBRO: el regalo cubre todo el viaje (nada que cobrar en mano).
@@ -173,8 +180,10 @@ export function OfertaViajeModal({
   const callar = useAlarmaOferta(oferta.operacionId, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
   const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
+  const [tocoEn, setTocoEn] = useState<number | null>(null);
   const aceptar = () => {
     callar('aceptada');
+    if (!enCurso) setTocoEn(Date.now());
     void correr('aceptar', alAceptar);
   };
   const rechazar = () => {
@@ -184,9 +193,17 @@ export function OfertaViajeModal({
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
   useEffect(() => {
-    if (quedan === 0) alVencer();
+    // C-ACEPTAR-NO-SE-PEGA: con el «Aceptar» de camino no se cierra: decide el servidor.
+    if (seVence(quedan, enCurso)) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quedan]);
+  }, [quedan, enCurso]);
+  const espera = textoEsperaAceptar({
+    idioma,
+    de: 'viaje',
+    segundos: enCurso === 'aceptar' && tocoEn !== null ? (ahora - tocoEn) / 1000 : null,
+    confirmada,
+    sinRespuesta,
+  });
   // C-OFERTA-SEGUNDOS-PANEL: la barra se vacía en lo que dura ESTA oferta (lo manda el servidor).
   const total = totalDeLaOferta(oferta);
   const lineas = textoOfertaConfianza(oferta, idioma === 'en' ? 'en' : 'es');
@@ -367,9 +384,19 @@ export function OfertaViajeModal({
             deshabilitado={enCurso !== null}
             testID="oferta-rechazar"
           />
-          <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
-            {t.sinCastigo}
-          </Text>
+          {espera ? (
+            <Text
+              testID="oferta-espera"
+              accessibilityLiveRegion="polite"
+              style={{ color: C.secundario, fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+            >
+              {espera}
+            </Text>
+          ) : (
+            <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
+              {t.sinCastigo}
+            </Text>
+          )}
         </>
       }
     >

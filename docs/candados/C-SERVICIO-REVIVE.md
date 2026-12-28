@@ -54,6 +54,12 @@
 - El aviso de la batería se borra al volver Driver al frente si Android dice que ya no está restringida, aunque el conductor la haya quitado sin usar el botón. El servicio se arma en ese momento, sin esperar la pausa.
 - Sin «Permitir todo el tiempo» el pulso no pide nada: anota `mientras_se_usa` (no `detras`), no espera, no termina en fallo y no se cuenta como servicio caído.
 
+**Abrir la app tampoco lo reponía** (medido en la 0.1.200). La pantalla decía «Conectado a 2 servicios» y solo volvió al desconectarse y conectarse a mano.
+
+- **Causa (código leído):** al volver al frente sí corre `iniciarUbicacionFondo`, pero preguntaba por la nota del servicio («vivo»), que nadie corrige cuando Android quita el primer plano. Con «vivo» no arrancaba nada, así que pedir el primer plano en cada arranque no alcanzaba.
+- **Ahora** esa lectura incluye lo que dice Android: sin primer plano se apaga y se arma de nuevo, el mismo camino de desconectarse y conectarse. Lo que Android negó con la app detrás ya no hace esperar la pausa al abrirla. Tocar la notificación fija abre la app y sigue el mismo camino.
+- **«Conectado» no puede mentir:** `servicioEnPrimerPlano()` en Driver da la lectura y `estadoConectado` en compartido decide lo que se puede decir. La pantalla la pone C-CONECTADO-DE-VERDAD.
+
 **Sin medir:** el arreglo no se compiló ni se probó. Mientras la batería siga restringida, Android ignora el pedido con la app detrás: no hay código que lo evite. Quitada la restricción, el pulso lo pide otra vez, pero desde atrás Android puede negarlo si Driver tiene ahorro de batería; entonces vuelve al abrir la app.
 
 **Cómo comprobar en el emulador:** `adb shell cmd appops set com.windoce.tumbite.driver RUN_ANY_IN_BACKGROUND ignore`, ver que se pierde el primer plano; ponerlo en `allow`, forzar el pulso y ver `isForeground=true` en `dumpsys activity services`.

@@ -10,7 +10,10 @@ import { z } from 'zod';
  * PRESUPUESTO DE ESCRITURAS: una fila por corte y una por conexión, nunca más. La ruta es idempotente
  * (el id lo pone el teléfono; repetir el envío no escribe) y cada conductor tiene un tope por día: lo
  * que pase del tope se da por recibido y no se guarda. SIN ubicación y sin datos de la persona: solo
- * su id.
+ * su id. Cada fila se valida sola: una mala se descarta y se dice cuál fue, las buenas se guardan.
+ *
+ * PURGA: las dos tablas guardan noventa días. La limpieza diaria del reloj (la que ya existe, una vez
+ * al día) borra lo más viejo, con tope de filas por pasada y por tabla (`PURGA_BITACORA_CORTES`).
  */
 
 /**
@@ -45,6 +48,31 @@ export const MAX_CORTES_POR_ENVIO = 10;
 export const MAX_SESIONES_POR_ENVIO = 5;
 export const MAX_CORTES_AL_DIA = 150;
 export const MAX_SESIONES_AL_DIA = 40;
+/** Cuántos días se guarda la bitácora y cuántas filas, como mucho, mira y borra una pasada por tabla. */
+export const DIAS_BITACORA_CORTES = 90;
+export const PURGA_FILAS_POR_PASADA = 5_000;
+/**
+ * De la muerte del proceso se guarda solo la razón, y solo si es un nombre de código (los de
+ * `ApplicationExitInfo.REASON_*` en minúsculas). El detalle que da Android es texto libre y puede
+ * nombrar otra app: no se recibe ni se guarda.
+ */
+const RAZON_DE_MUERTE = /^[a-z0-9_]{1,40}$/;
+
+/**
+ * La purga de una tabla: mira solo las `tope` filas más viejas (por rowid, que crece con la llegada;
+ * sin índice de fecha y sin recorrer la tabla) y borra las que pasaron de los noventa días.
+ * PRESUPUESTO: como mucho `tope` filas leídas y `tope` borradas por tabla y por día.
+ */
+export const sqlPurgaBitacora = (
+  tabla: 'ubicacion_cortes' | 'conexion_sesiones',
+  tope = PURGA_FILAS_POR_PASADA,
+) =>
+  `DELETE FROM ${tabla} WHERE rowid IN (SELECT rowid FROM ${tabla} ORDER BY rowid LIMIT ${tope})
+     AND recibido_en < datetime('now', '-${DIAS_BITACORA_CORTES} days')`;
+export const PURGA_BITACORA_CORTES = [
+  sqlPurgaBitacora('ubicacion_cortes'),
+  sqlPurgaBitacora('conexion_sesiones'),
+] as const;
 
 const id = z
   .string()
@@ -109,10 +137,10 @@ const corte = z.object({
   antes: telefono,
   muerte: z
     .object({
-      razon: corto(40),
+      // Lo que no sea un nombre de código queda «desconocida»: nunca se guarda texto libre.
+      razon: z.string().regex(RAZON_DE_MUERTE).catch('desconocida'),
       importancia: z.number().int().min(0).max(2000),
       en: hora,
-      detalle: corto(80).optional(),
       senal: z.number().int().min(-100_000).max(100_000).optional(),
     })
     .nullable(),
@@ -132,11 +160,33 @@ const sesion = z.object({
   alDesconectar: telefono.optional().default(null),
   ...ficha,
 });
+/**
+ * El sobre: solo se mira cuántas filas trae. Cada fila se valida sola al guardar, para que una mala
+ * (un reloj atrasado, un corte de más de siete días) no tumbe a las demás.
+ */
 export const esquemaBitacoraCortes = z.object({
-  cortes: z.array(corte).max(MAX_CORTES_POR_ENVIO).default([]),
-  sesiones: z.array(sesion).max(MAX_SESIONES_POR_ENVIO).default([]),
+  cortes: z.array(z.unknown()).max(MAX_CORTES_POR_ENVIO).default([]),
+  sesiones: z.array(z.unknown()).max(MAX_SESIONES_POR_ENVIO).default([]),
 });
 type Envio = z.infer<typeof esquemaBitacoraCortes>;
+
+/** Parte las filas en buenas y malas. De una mala se rescata el id, si se puede leer. */
+function separar<T>(filas: unknown[], esquema: z.ZodType<T>) {
+  const buenas: T[] = [];
+  const descartados: string[] = [];
+  let sinLeer = 0;
+  for (const fila of filas) {
+    const r = esquema.safeParse(fila);
+    if (r.success) {
+      buenas.push(r.data);
+      continue;
+    }
+    const suyo = id.safeParse((fila as { id?: unknown } | null)?.id);
+    if (suyo.success) descartados.push(suyo.data);
+    else sinLeer++;
+  }
+  return { buenas, descartados, sinLeer };
+}
 
 const texto = (ms: number | null | undefined) =>
   ms == null ? null : new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
@@ -147,10 +197,10 @@ const SQL_CORTE = `INSERT OR IGNORE INTO ubicacion_cortes (
     lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, ultima_lectura_en,
     v_pantalla, v_reposo, v_reposo_ligero, v_cargando, v_red, v_bateria, v_ahorro, v_exenta,
     v_permiso_fondo, v_grupo_uso, v_restringida, v_servicio, v_primer_plano, a_primer_plano, antes,
-    muerte_razon, muerte_importancia, muerte_en, muerte_detalle, muerte_senal,
+    muerte_razon, muerte_importancia, muerte_en, muerte_senal,
     marca, modelo, android, version)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 const SQL_SESION = `INSERT OR IGNORE INTO conexion_sesiones (
     usuario_id, id, conectado_en, desconectado_en, ultima_actividad_en, cierre, motor,
     lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, cortes,
@@ -159,16 +209,30 @@ const SQL_SESION = `INSERT OR IGNORE INTO conexion_sesiones (
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 /**
- * Guarda lo que mandó el teléfono. Devuelve los ids que el teléfono ya puede soltar: los guardados,
- * los repetidos y los que pasaron del tope del día (esos no se guardan, pero tampoco vuelven).
+ * Guarda lo que mandó el teléfono, fila por fila. Devuelve:
+ * - `recibidos`: los ids tomados (guardados, repetidos y los que pasaron del tope del día, que no se
+ *   guardan pero tampoco vuelven);
+ * - `descartados`: los ids de las filas imposibles, que no se guardan;
+ * - `sinLeer`: cuántas filas ni siquiera traían un id legible.
+ * Con un 200 el teléfono suelta TODO lo que mandó: nada de esto vuelve.
  */
 export async function guardarBitacoraCortes(
   db: D1Database,
   usuarioId: string,
   d: Envio,
-): Promise<{ recibidos: string[]; guardados: number; sinCupo: number }> {
-  const recibidos = [...d.cortes.map((c) => c.id), ...d.sesiones.map((s) => s.id)];
-  if (!recibidos.length) return { recibidos, guardados: 0, sinCupo: 0 };
+): Promise<{
+  recibidos: string[];
+  descartados: string[];
+  sinLeer: number;
+  guardados: number;
+  sinCupo: number;
+}> {
+  const deCortes = separar(d.cortes, corte);
+  const deSesiones = separar(d.sesiones, sesion);
+  const recibidos = [...deCortes.buenas.map((x) => x.id), ...deSesiones.buenas.map((x) => x.id)];
+  const descartados = [...deCortes.descartados, ...deSesiones.descartados];
+  const sinLeer = deCortes.sinLeer + deSesiones.sinLeer;
+  if (!recibidos.length) return { recibidos, descartados, sinLeer, guardados: 0, sinCupo: 0 };
   // Una sola lectura: cuántas filas lleva hoy este conductor en cada tabla.
   const hoy = await db
     .prepare(
@@ -180,8 +244,11 @@ export async function guardarBitacoraCortes(
     )
     .bind(usuarioId)
     .first<{ cortes: number; sesiones: number }>();
-  const cortes = d.cortes.slice(0, Math.max(0, MAX_CORTES_AL_DIA - (hoy?.cortes ?? 0)));
-  const sesiones = d.sesiones.slice(0, Math.max(0, MAX_SESIONES_AL_DIA - (hoy?.sesiones ?? 0)));
+  const cortes = deCortes.buenas.slice(0, Math.max(0, MAX_CORTES_AL_DIA - (hoy?.cortes ?? 0)));
+  const sesiones = deSesiones.buenas.slice(
+    0,
+    Math.max(0, MAX_SESIONES_AL_DIA - (hoy?.sesiones ?? 0)),
+  );
   const sinCupo = recibidos.length - cortes.length - sesiones.length;
   const sentencias = [
     ...cortes.map((c) =>
@@ -224,7 +291,6 @@ export async function guardarBitacoraCortes(
           c.muerte?.razon ?? null,
           c.muerte?.importancia ?? null,
           texto(c.muerte?.en),
-          c.muerte?.detalle ?? null,
           c.muerte?.senal ?? null,
           c.marca,
           c.modelo,
@@ -267,5 +333,5 @@ export async function guardarBitacoraCortes(
     const r = await db.batch(sentencias);
     guardados = r.reduce((n, x) => n + (x.meta?.changes ?? 0), 0);
   }
-  return { recibidos, guardados, sinCupo };
+  return { recibidos, descartados, sinLeer, guardados, sinCupo };
 }

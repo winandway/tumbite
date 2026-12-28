@@ -7,6 +7,7 @@ export * from './motivosCarga';
 export * from './esquemas';
 export * from './appDeCuenta';
 export * from './api';
+export * from './resultadoToque';
 export * from './borrador';
 export * from './borradorAcceso';
 export * from './formularioPorPasos';

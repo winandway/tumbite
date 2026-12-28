@@ -120,23 +120,97 @@ export function causaConTelefono(
   return quitado(alVolver) || quitado(antes) ? 'primer_plano_quitado' : causa;
 }
 
-/** Por qué murió el proceso la última vez, tal como lo dice Android. Sin datos de la persona. */
+const CLAVES_SI_NO = [
+  'pantalla',
+  'reposo',
+  'reposoLigero',
+  'cargando',
+  'ahorro',
+  'exenta',
+  'permisoFondo',
+  'restringida',
+  'servicio',
+  'primerPlano',
+] as const;
+const REDES: readonly unknown[] = ['wifi', 'datos', 'otra', 'ninguna'];
+const entero = (x: unknown, min: number, max: number): number | null =>
+  typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? Math.round(x) : null;
+
+/**
+ * Lo que contestó el lado nativo, pasado por la lista de lo que la bitácora conoce: cada dato con su
+ * tipo, y nada más. Un dato raro falta; algo que no es un objeto es «sin dato» (null). Nunca lanza.
+ */
+export function telefonoLimpio(crudo: unknown): EstadoTelefonoCorte | null {
+  if (!crudo || typeof crudo !== 'object') return null;
+  const dato = new Map<string, unknown>(Object.entries(crudo));
+  const bateria = entero(dato.get('bateria'), 0, 100);
+  const grupoUso = entero(dato.get('grupoUso'), 0, 100);
+  const red = dato.get('red');
+  return {
+    ...Object.fromEntries(
+      CLAVES_SI_NO.flatMap((k) => (typeof dato.get(k) === 'boolean' ? [[k, dato.get(k)]] : [])),
+    ),
+    ...(REDES.includes(red) ? { red: red as EstadoTelefonoCorte['red'] } : {}),
+    ...(bateria === null ? {} : { bateria }),
+    ...(grupoUso === null ? {} : { grupoUso }),
+  };
+}
+
+/** Las razones de `ApplicationExitInfo` de Android, y «desconocida» para la que no esté aquí. */
+export const RAZONES_DE_MUERTE = [
+  'exit_self',
+  'signaled',
+  'low_memory',
+  'crash',
+  'crash_native',
+  'anr',
+  'initialization_failure',
+  'permission_change',
+  'excessive_resource_usage',
+  'user_requested',
+  'user_stopped',
+  'dependency_died',
+  'other',
+  'freezer',
+  'package_state_change',
+  'package_updated',
+  'desconocida',
+] as const;
+export type RazonDeMuerte = (typeof RAZONES_DE_MUERTE)[number];
+
+/**
+ * Por qué murió el proceso la última vez: SOLO la razón (lista cerrada), la importancia y la hora. El
+ * texto libre de Android (su «descripción», que puede nombrar otra app del teléfono) y el código de
+ * salida no salen de aquí aunque el lado nativo los entregue.
+ */
 export type MuerteDelProceso = {
-  razon: string;
+  razon: RazonDeMuerte;
   importancia: number;
   /** Cuándo (reloj del teléfono, ms). */
   en: number;
-  /** La descripción corta de Android, recortada. */
-  detalle?: string;
-  /** La señal o el código de salida. */
-  senal?: number;
 };
+
+/** La muerte que contestó el lado nativo, sin nada de texto libre. Sin hora o sin razón, «sin dato». */
+export function muerteLimpia(crudo: unknown): MuerteDelProceso | null {
+  if (!crudo || typeof crudo !== 'object') return null;
+  const dato = new Map<string, unknown>(Object.entries(crudo));
+  const en = entero(dato.get('en'), 1, Number.MAX_SAFE_INTEGER);
+  const razon = dato.get('razon');
+  if (en === null || typeof razon !== 'string') return null;
+  return {
+    razon: RAZONES_DE_MUERTE.find((r) => r === razon) ?? 'desconocida',
+    importancia: entero(dato.get('importancia'), 0, 2000) ?? 0,
+    en,
+  };
+}
 
 export type FichaDelTelefono = { marca: string; modelo: string; android: string; version: string };
 
 export type FilaCorte = {
   /** Lo pone el teléfono: mandar dos veces el mismo corte no lo duplica. */
   id: string;
+  /** De quién es: el id de la cuenta que estaba dentro cuando se anotó. Nunca viaja al servidor. */
+  dueno: string | null;
   sesionId: string | null;
   inicio: number;
   fin: number;
@@ -160,6 +234,8 @@ export type CierreDeSesion = (typeof CIERRES_DE_SESION)[number];
 
 export type FilaSesion = {
   id: string;
+  /** De quién es: el id de la cuenta que estaba dentro cuando se anotó. Nunca viaja al servidor. */
+  dueno: string | null;
   conectadoEn: number;
   /** null = nunca se desconectó (el proceso murió o pasó un día): vale `ultimaActividadEn`. */
   desconectadoEn: number | null;
@@ -168,16 +244,29 @@ export type FilaSesion = {
   motor: MotorRastreo;
   total: ContadoresRastreo;
   cortes: number;
+  /**
+   * El teléfono al conectarse y al desconectarse (null = sin dato). Con el de cada corte (`alVolver`)
+   * dice si perdió la exención de batería, o quedó «Restringida», DESPUÉS de conectarse.
+   */
+  alConectar: EstadoTelefonoCorte | null;
+  alDesconectar: EstadoTelefonoCorte | null;
 } & FichaDelTelefono;
 
 export type Libreta = {
   v: 1;
+  /**
+   * De quién es lo que se anota ahora (el id de la cuenta) y la huella de su sesión. Lo pendiente solo
+   * sale con esa sesión: en un teléfono compartido, los cortes de un conductor no viajan con otro.
+   */
+  dueno: string | null;
+  huella: string | null;
   sesion: {
     id: string;
     desde: number;
     motor: MotorRastreo;
     total: ContadoresRastreo;
     cortes: number;
+    alConectar: EstadoTelefonoCorte | null;
   } | null;
   /** Desde el último envío bueno. */
   tramo: ContadoresRastreo;
@@ -211,6 +300,8 @@ export const SESION_ABANDONADA_MS = 86_400_000;
 
 export const libretaNueva = (): Libreta => ({
   v: 1,
+  dueno: null,
+  huella: null,
   sesion: null,
   tramo: contadoresEnCero(),
   ultimaLecturaEn: null,
@@ -265,11 +356,18 @@ function conPendientes(l: Libreta, corte: FilaCorte | null, sesion: FilaSesion |
  */
 export function cerrarSesion(
   l: Libreta,
-  p: { ahora: number; cierre: CierreDeSesion; ficha: FichaDelTelefono },
+  p: {
+    ahora: number;
+    cierre: CierreDeSesion;
+    ficha: FichaDelTelefono;
+    /** El teléfono al desconectarse, si se pudo leer. */
+    telefono?: EstadoTelefonoCorte | null;
+  },
 ): Libreta {
   if (!l.sesion) return { ...l, tramo: contadoresEnCero(), ultimoEnvioEn: null };
   const fila: FilaSesion = {
     id: l.sesion.id,
+    dueno: l.dueno,
     conectadoEn: l.sesion.desde,
     desconectadoEn: p.cierre === 'desconectado' ? p.ahora : null,
     ultimaActividadEn: ultimaActividad(l),
@@ -277,6 +375,9 @@ export function cerrarSesion(
     motor: l.sesion.motor,
     total: l.sesion.total,
     cortes: l.sesion.cortes,
+    alConectar: l.sesion.alConectar ?? null,
+    // Solo vale el de quien se desconectó ahora: una sesión que quedó abierta no sabe cómo terminó.
+    alDesconectar: p.cierre === 'desconectado' ? (p.telefono ?? null) : null,
     ...p.ficha,
   };
   return {
@@ -299,17 +400,104 @@ export function cerrarSesion(
  */
 export function asegurarSesion(
   l: Libreta,
-  p: { ahora: number; id: string; motor: MotorRastreo; ficha: FichaDelTelefono },
+  p: {
+    ahora: number;
+    id: string;
+    motor: MotorRastreo;
+    ficha: FichaDelTelefono;
+    /** El teléfono al conectarse, si se pudo leer: queda en la fila de la conexión. */
+    telefono?: EstadoTelefonoCorte | null;
+  },
 ): Libreta {
-  let base = l;
-  if (l.sesion) {
-    const quieta = p.ahora - (ultimaActividad(l) ?? l.sesion.desde);
-    if (quieta <= SESION_ABANDONADA_MS && l.sesion.motor === p.motor) return l;
-    base = cerrarSesion(l, { ahora: p.ahora, cierre: 'sin_cerrar', ficha: p.ficha });
-  }
+  if (!abreSesionNueva(l, p)) return l;
+  const base = l.sesion
+    ? cerrarSesion(l, { ahora: p.ahora, cierre: 'sin_cerrar', ficha: p.ficha })
+    : l;
   return {
     ...base,
-    sesion: { id: p.id, desde: p.ahora, motor: p.motor, total: contadoresEnCero(), cortes: 0 },
+    sesion: {
+      id: p.id,
+      desde: p.ahora,
+      motor: p.motor,
+      total: contadoresEnCero(),
+      cortes: 0,
+      alConectar: p.telefono ?? null,
+    },
+  };
+}
+
+/** ¿`asegurarSesion` va a abrir una conexión nueva? Solo entonces hace falta leer el teléfono. */
+export function abreSesionNueva(l: Libreta, p: { ahora: number; motor: MotorRastreo }): boolean {
+  if (!l.sesion) return true;
+  const quieta = p.ahora - (ultimaActividad(l) ?? l.sesion.desde);
+  return quieta > SESION_ABANDONADA_MS || l.sesion.motor !== p.motor;
+}
+
+/**
+ * Una huella corta de la sesión (FNV-1a de 32 bits): sirve para saber si la sesión de ahora es la
+ * misma que declaró al dueño, sin guardar la llave. No es un secreto ni permite reconstruirla.
+ */
+export function huellaDeSesion(token: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < token.length; i += 1) {
+    h ^= token.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * Quién está dentro ahora (null = nadie: cerró sesión). Con la misma cuenta solo se pone al día la
+ * huella. Si la cuenta cambia, la conexión abierta se cierra con el nombre de su dueño, la cuenta
+ * empieza de cero y, al entrar alguien, lo pendiente que no es suyo se DESCARTA: no hay sesión con la
+ * que pueda salir. Al cerrar sesión lo pendiente se queda, rotulado, por si vuelve su dueño.
+ */
+export function conDueno(
+  l: Libreta,
+  p: { dueno: string | null; huella: string | null; ahora: number; ficha: FichaDelTelefono },
+): Libreta {
+  if (l.dueno === p.dueno) {
+    const huella = p.huella ?? l.huella;
+    return huella === l.huella ? l : { ...l, huella };
+  }
+  const cerrada = cerrarSesion(l, { ahora: p.ahora, cierre: 'sin_cerrar', ficha: p.ficha });
+  const suyo = (f: { dueno?: string | null }) => p.dueno === null || f.dueno === p.dueno;
+  return {
+    ...cerrada,
+    dueno: p.dueno,
+    huella: p.dueno === null ? null : p.huella,
+    pendientes: {
+      cortes: cerrada.pendientes.cortes.filter(suyo),
+      sesiones: cerrada.pendientes.sesiones.filter(suyo),
+    },
+  };
+}
+
+export const MAX_CORTES_POR_ENVIO = 10;
+export const MAX_SESIONES_POR_ENVIO = 5;
+
+/**
+ * Lo que puede salir AHORA: solo si la sesión de ahora es la que declaró al dueño, y solo las filas de
+ * ese dueño. Sin dueño, con otra sesión o con una fila sin rótulo, no sale nada. El rótulo se queda en
+ * el teléfono: el servidor sabe quién es por la sesión.
+ */
+export function paraMandar(
+  l: Libreta,
+  huellaAhora: string | null,
+): { cortes: Omit<FilaCorte, 'dueno'>[]; sesiones: Omit<FilaSesion, 'dueno'>[] } {
+  if (!l.dueno || !l.huella || l.huella !== huellaAhora) return { cortes: [], sesiones: [] };
+  const suyas = <T extends { dueno: string | null }>(filas: T[], tope: number) =>
+    filas
+      .filter((f) => f.dueno === l.dueno)
+      .slice(0, tope)
+      .map((f) => {
+        const { dueno, ...resto } = f;
+        void dueno;
+        return resto;
+      });
+  return {
+    cortes: suyas(l.pendientes.cortes, MAX_CORTES_POR_ENVIO),
+    sesiones: suyas(l.pendientes.sesiones, MAX_SESIONES_POR_ENVIO),
   };
 }
 
@@ -371,6 +559,7 @@ export function anotarEnvioBueno(
       : null;
   const fila: FilaCorte | null = p.corte && {
     id: p.corte.id,
+    dueno: l.dueno,
     sesionId: l.sesion?.id ?? null,
     inicio: p.corte.inicio,
     fin: p.ahora,
@@ -424,6 +613,8 @@ export const hayPendientes = (l: Libreta): boolean =>
 export function tocaGuardarLibreta(antes: Libreta, ahora: Libreta, reloj: number): boolean {
   const fallos = fallosDe;
   if (
+    antes.dueno !== ahora.dueno ||
+    antes.huella !== ahora.huella ||
     antes.sesion?.id !== ahora.sesion?.id ||
     antes.pendientes.cortes.length !== ahora.pendientes.cortes.length ||
     antes.pendientes.sesiones.length !== ahora.pendientes.sesiones.length ||

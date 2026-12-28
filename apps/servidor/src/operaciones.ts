@@ -52,7 +52,6 @@ import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
 import { avisarDirectoNoTomado } from './rutas/viajeDirecto';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
-import { sqlUbicadoAhora } from './senalDeVida';
 import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import {
@@ -434,7 +433,7 @@ export async function candidatosParaOperacion(
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos, unixepoch(e.ubicacion_en) AS capturada,
               EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
-              ${sqlUbicadoAhora('e.conductor_id', 'e.ubicacion_en')} AS fresca
+              (e.ubicacion_en > datetime('now', ?)) AS fresca
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
@@ -449,6 +448,7 @@ export async function candidatosParaOperacion(
     )
     .bind(
       op.id,
+      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
       op.servicioId,
       op.zonaId,
       `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
@@ -573,7 +573,7 @@ async function candidatosVisitantes(
         .prepare(
           `WITH viaje_x AS (SELECT ? AS categoria)
            SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
-                  ${sqlUbicadoAhora('e.conductor_id', 'e.ubicacion_en')} AS fresca
+                  (e.ubicacion_en > datetime('now', ?)) AS fresca
              FROM conductores_elegibles e
             WHERE e.conductor_id IN (SELECT value FROM json_each(?))
               AND e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
@@ -589,6 +589,7 @@ async function candidatosVisitantes(
         )
         .bind(
           viaje?.categoria ?? null,
+          `-${MINUTOS_UBICACION_VIGENTE} minutes`,
           JSON.stringify(g.ids),
           op.servicioId,
           op.zonaId,
@@ -1593,6 +1594,7 @@ export async function repartirOperaciones(
            creada_en = datetime('now'), respondida_en = NULL,
            -- C-OFERTAS-GUAYANA: la vuelta es otra oferta: su fuente, su aviso y su «vista» de cero.
            fuente = excluded.fuente, aviso_estado = NULL, vista_en = NULL,
+           toco_en = NULL, respuesta_tardo_ms = NULL, toque_recibido_en = NULL, toque_resultado = NULL,
            intentos = ofertas_operacion.intentos + 1
          WHERE ofertas_operacion.estado = 'vencida'
            AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')

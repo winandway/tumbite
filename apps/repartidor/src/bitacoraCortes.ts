@@ -1,21 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import {
+  abreSesionNueva,
   anotarEnvioBueno,
   anotarFallo,
   anotarLectura,
   asegurarSesion,
   cerrarSesion,
   conCorte,
-  hayPendientes,
+  conDueno,
+  huellaDeSesion,
   libretaDe,
+  muerteLimpia,
+  paraMandar,
   quitarEnviados,
   tocaGuardarLibreta,
   tocaLeerTelefono,
+  telefonoLimpio,
   type CausaBitacora,
   type ClaseDeFallo,
+  type EstadoTelefonoCorte,
   type FichaDelTelefono,
   type Libreta,
+  type MotorRastreo,
+  type MuerteDelProceso,
   type OrigenCorte,
 } from '@tumbite/compartido';
 import { URL_SERVIDOR, leerTokenConEstado, versionApp } from '@tumbite/movil';
@@ -38,21 +46,48 @@ import {
  * bien (`tocaGuardarLibreta`). La cuenta en sí está en `packages/compartido/src/bitacoraCortes.ts`.
  *
  * Nunca lanza y nunca frena el rastreo: si algo falla aquí, se anota en consola y el envío sigue.
+ *
+ * Lo pendiente tiene DUEÑO (`bitacoraDueno`): en un teléfono que usan dos conductores, los cortes de uno
+ * no salen con la sesión del otro. Y la lectura nativa del teléfono es opcional: si el módulo no está
+ * o falla, la fila sale con «sin dato».
  */
 export const LLAVE_LIBRETA = 'divoox.bitacora-cortes';
 /** El envío de la bitácora cabe en lo que queda del trabajo de la tarea de fondo. */
-const TOPE_BITACORA_MS = 4_000;
+export const TOPE_BITACORA_MS = 4_000;
 const ROL_APP = 'repartidor';
 
 let libreta: Libreta | null = null;
 let fila: Promise<unknown> = Promise.resolve();
 
-const ficha = (): FichaDelTelefono => ({
-  ...aparatoNativo(),
-  android: String(Platform.Version),
-  version: versionApp(),
-});
-const motor = () => (motorNativoEncendido() ? 'nuevo' : 'viejo');
+/**
+ * Toda llamada al puente nativo pasa por aquí: si el módulo no existe, le falta la función o lanza, es
+ * «sin dato» y la bitácora sigue.
+ */
+function nativo<T>(leer: () => T, sinDato: T): T {
+  try {
+    return leer() ?? sinDato;
+  } catch (e) {
+    console.warn('bitácora de cortes: el teléfono no dio el dato', e);
+    return sinDato;
+  }
+}
+const texto = (x: unknown) => (typeof x === 'string' ? x : '');
+const ficha = (): FichaDelTelefono => {
+  const aparato = nativo(aparatoNativo, { marca: '', modelo: '' });
+  return {
+    marca: texto(aparato.marca),
+    modelo: texto(aparato.modelo),
+    android: nativo(() => String(Platform.Version ?? ''), ''),
+    version: nativo(versionApp, ''),
+  };
+};
+const motor = (): MotorRastreo => (nativo(motorNativoEncendido, false) ? 'nuevo' : 'viejo');
+/** El teléfono ahora, con solo los datos que la bitácora conoce. null = sin dato. */
+const telefono = (): EstadoTelefonoCorte | null =>
+  nativo(() => telefonoLimpio(leerTelefonoNativo()), null);
+/** La última muerte del proceso: razón de lista cerrada, importancia y hora. Nada de texto libre. */
+const muerte = (): MuerteDelProceso | null =>
+  nativo(() => muerteLimpia(ultimaMuerteNativa()), null);
 const idNuevo = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 async function leer(): Promise<Libreta> {
@@ -86,24 +121,59 @@ function cambiar(
 }
 
 /** Se conectó (o ya estaba conectado y la app o el proceso volvieron): hay una sesión abierta. */
-export const bitacoraConectado = () =>
-  cambiar((l, ahora) =>
-    asegurarSesion(l, { ahora, id: idNuevo(), motor: motor(), ficha: ficha() }),
-  );
+export const bitacoraConectado = () => cambiar((l, ahora) => abrirSesion(l, ahora));
+
+/**
+ * La conexión nueva guarda cómo está el teléfono al conectarse (la exención de batería y la batería
+ * «Restringida»): con el de cada corte se ve si las perdió DESPUÉS. Si la conexión sigue, no se lee nada.
+ */
+function abrirSesion(l: Libreta, ahora: number): Libreta {
+  const m = motor();
+  if (!abreSesionNueva(l, { ahora, motor: m })) return l;
+  return asegurarSesion(l, {
+    ahora,
+    id: idNuevo(),
+    motor: m,
+    ficha: ficha(),
+    telefono: telefono(),
+  });
+}
 
 /** Se desconectó (o la sesión terminó): la conexión se cierra con su hora y queda por mandar. */
 export const bitacoraDesconectado = () =>
-  cambiar((l, ahora) => cerrarSesion(l, { ahora, cierre: 'desconectado', ficha: ficha() }));
+  cambiar((l, ahora) =>
+    cerrarSesion(l, {
+      ahora,
+      cierre: 'desconectado',
+      ficha: ficha(),
+      // Sin conexión abierta no hay fila que llenar: no se lee el teléfono.
+      telefono: l.sesion ? telefono() : null,
+    }),
+  );
+
+/**
+ * Quién está dentro (null = cerró sesión). Lo llama la entrada de Driver cada vez que cambia la cuenta.
+ * Lo pendiente de otra cuenta se descarta al entrar esta, y nada sale con una sesión que no sea la suya.
+ */
+export async function bitacoraDueno(id: string | null): Promise<void> {
+  try {
+    const token = id ? (await leerTokenConEstado()).token : null;
+    await cambiar((l, ahora) =>
+      conDueno(l, {
+        dueno: id,
+        huella: token ? huellaDeSesion(token) : null,
+        ahora,
+        ficha: ficha(),
+      }),
+    );
+  } catch (e) {
+    console.warn('bitácora de cortes: no se pudo anotar de quién es', e);
+  }
+}
 
 /** La tarea de fondo recibió un lote de lecturas del GPS. */
 export const bitacoraLecturas = (n: number) =>
-  cambiar((l, ahora) =>
-    anotarLectura(
-      l.sesion ? l : asegurarSesion(l, { ahora, id: idNuevo(), motor: motor(), ficha: ficha() }),
-      ahora,
-      n,
-    ),
-  );
+  cambiar((l, ahora) => anotarLectura(l.sesion ? l : abrirSesion(l, ahora), ahora, n));
 
 /** Un envío no salió. */
 export const bitacoraFallo = (clase: ClaseDeFallo | null) =>
@@ -122,8 +192,8 @@ export const bitacoraEnvioBueno = (p: {
       ahora,
       corte: p.corte && { id: idNuevo(), ...p.corte },
       conViaje: p.conViaje,
-      telefono: tocaLeerTelefono(l, ahora, Boolean(p.corte)) ? leerTelefonoNativo() : null,
-      muerte: p.corte ? ultimaMuerteNativa() : null,
+      telefono: tocaLeerTelefono(l, ahora, Boolean(p.corte)) ? telefono() : null,
+      muerte: p.corte ? muerte() : null,
       ficha: ficha(),
     }),
   );
@@ -135,11 +205,12 @@ export const bitacoraEnvioBueno = (p: {
 export async function mandarBitacora(): Promise<void> {
   try {
     const l = await leer();
-    if (!hayPendientes(l)) return;
+    if (!l.dueno || l.pendientes.cortes.length + l.pendientes.sesiones.length === 0) return;
     const { token } = await leerTokenConEstado();
     if (!token) return;
-    const cortes = l.pendientes.cortes.slice(0, 10);
-    const sesiones = l.pendientes.sesiones.slice(0, 5);
+    // Solo lo de quien está dentro, y solo con su sesión: lo de otra cuenta nunca viaja con esta.
+    const { cortes, sesiones } = paraMandar(l, huellaDeSesion(token));
+    if (cortes.length + sesiones.length === 0) return;
     const r = await conCorte(
       (signal) =>
         fetch(`${URL_SERVIDOR}/datos/repartidor/bitacora-cortes`, {

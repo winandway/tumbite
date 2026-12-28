@@ -572,10 +572,6 @@ CREATE TABLE IF NOT EXISTS repartidores (
   lat REAL,
   lng REAL,
   ubicacion_en TEXT,
-  -- C-SENAL-DE-VIDA (28 dic 2026): la última señal de vida («sigo vivo, sin lectura nueva»). Es otra
-  -- hora que la de la posición: un latido con posición vieja nunca toca `ubicacion_en`. En bases
-  -- viejas llega con COLUMNAS (esquema.ts).
-  senal_en TEXT,
   puntos INTEGER NOT NULL DEFAULT 0,
   zona_id TEXT NOT NULL DEFAULT 'US-FL-MIAMI',
   geohash TEXT,
@@ -606,6 +602,12 @@ CREATE TABLE IF NOT EXISTS ofertas (
   -- aceptó. Se escriben en el MISMO INSERT y el MISMO UPDATE de siempre: cero filas de más.
   km REAL,
   respondida_en TEXT,
+  -- C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026): cuándo tocó Aceptar o Rechazar según SU teléfono, cuánto le tardó
+  -- la respuesta (medido por el teléfono) y cuándo lo recibió el servidor. También en COLUMNAS.
+  toco_en TEXT,
+  respuesta_tardo_ms INTEGER,
+  toque_recibido_en TEXT,
+  toque_resultado TEXT, -- lo que vio el teléfono (RESULTADOS_TOQUE)
   PRIMARY KEY (pedido_id, repartidor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_repartidor ON ofertas(repartidor_id, estado);
@@ -1325,7 +1327,6 @@ CREATE TABLE IF NOT EXISTS ubicacion_cortes (
   muerte_razon TEXT,
   muerte_importancia INTEGER,
   muerte_en TEXT,
-  muerte_detalle TEXT,
   muerte_senal INTEGER,
   marca TEXT,
   modelo TEXT,
@@ -3539,6 +3540,11 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   fuente TEXT,
   aviso_estado TEXT,
   vista_en TEXT,
+  -- C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026): lo mismo que en `ofertas`. También en COLUMNAS.
+  toco_en TEXT,
+  respuesta_tardo_ms INTEGER,
+  toque_recibido_en TEXT,
+  toque_resultado TEXT, -- lo que vio el teléfono (RESULTADOS_TOQUE)
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);

@@ -161,6 +161,16 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ofertas_operacion', 'fuente', 'TEXT'],
   ['ofertas_operacion', 'aviso_estado', 'TEXT'],
   ['ofertas_operacion', 'vista_en', 'TEXT'],
+  // C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026, todos los países): la hora del toque según el teléfono, lo que
+  // tardó la respuesta y cuándo lo recibió el servidor. Sin estas líneas la base que ya existe no las tiene.
+  ['ofertas_operacion', 'toco_en', 'TEXT'],
+  ['ofertas_operacion', 'respuesta_tardo_ms', 'INTEGER'],
+  ['ofertas_operacion', 'toque_recibido_en', 'TEXT'],
+  ['ofertas_operacion', 'toque_resultado', 'TEXT'],
+  ['ofertas', 'toco_en', 'TEXT'],
+  ['ofertas', 'respuesta_tardo_ms', 'INTEGER'],
+  ['ofertas', 'toque_recibido_en', 'TEXT'],
+  ['ofertas', 'toque_resultado', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
@@ -646,9 +656,6 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y el tipo de la fila del modo
   // destino («destino» o «regreso») con su marca de uso contado.
   ['repartidores', 'zona_base_id', 'TEXT'],
-  // C-SENAL-DE-VIDA (28 dic 2026): la última señal de vida del conductor, aparte de la hora de su
-  // posición (el latido del servicio nativo de Driver).
-  ['repartidores', 'senal_en', 'TEXT'],
   ['modo_destino', 'tipo', "TEXT NOT NULL DEFAULT 'destino'"],
   ['modo_destino', 'uso_contado', 'INTEGER NOT NULL DEFAULT 0'],
   // C-CAMBIAR-DESTINO (2 dic 2026): el tipo de cambio de un viaje ('paradas' o 'destino') y, con
