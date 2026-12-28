@@ -1,0 +1,9 @@
+## C-RECARGA-AVISO-OPERACIONES (28 dic 2026, orden de Richard) — Venezuela (todo país con pago móvil) · servidor
+
+- **Qué pidió:** a «¿Autorizas romper el congelamiento de recargas para avisar también a Fernando y Loriana?» contestó «Sí, autorizo. Ese es algo importante.» Alcance: solo los avisos de recargas por pago móvil sin confirmar.
+- **Qué pasaba:** la solicitud nueva y el recordatorio de 30 minutos iban solo a la cuenta del responsable (el Gerente de Zona) y a la hora subía a los admins. Los Gerentes de Operaciones, que son quienes atienden, no recibían nada.
+- **Qué hace:** a los Gerentes de Operaciones activos (no pausados, quitados ni bloqueados) de ese agente, hallados por su celular confirmado, les llega la solicitud nueva (celular y campana), el recordatorio de 30 minutos y el de la hora (celular, campana y correo confirmado). Si sigue pendiente, UN recordatorio más al abrir el día siguiente, al responsable y a operaciones, con todas las suyas en un solo aviso. El texto lleva conductor, ciudad, monto, referencia, hora local de envío y cuánto lleva esperando, y abre `/es/gerente?vista=recargas` (`/manager?vista=recargas` en inglés).
+- **Dónde:** `apps/servidor/src/recargasAvisos.ts` (texto y destinos) y `recargasPagoMovil.ts` (reloj y solicitud nueva). Sin columna ni tabla nueva: la marca del día siguiente es una fila `siguiente:<recarga>` en `recargas_pm_avisos`.
+- **Candado en código:** `recargasAvisosOperaciones.test.ts` (8 pruebas). Vistas en rojo antes del arreglo.
+- **NO tocar:** el recordatorio del día siguiente va ANTES de la pasada y solo para lo ya subido (`escalada_en`) antes de hoy: así nadie recibe dos el mismo momento. El correo lleva `prioridad: 'momento'` (con el cupo del día lleno se omite; no sale mañana diciendo una hora vieja). El correo solo a `correo_confirmado_en` no nulo.
+- **Cómo comprobar:** `npx vitest run src/recargasAvisosOperaciones.test.ts src/recargasPagoMovil.test.ts` (en apps/servidor).
