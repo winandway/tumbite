@@ -81,6 +81,9 @@ export const sqlSusParejas = (zona: string) =>
   `(SELECT ${VECINA} AS zona FROM config k
      WHERE k.clave >= '${PREFIJO_VECINAS}' || ${zona} || ':' AND k.clave < '${PREFIJO_VECINAS}' || ${zona} || ';')`;
 
+/** ¿`zona` tiene alguna pareja encendida? Una entrada por la llave: sin ninguna no lee nada. */
+export const sqlTieneVecinas = (zona: string) => `EXISTS (${sqlVecinas(zona)})`;
+
 /** Los valores de `sqlElegiblesDelReparto('?', '?')`, en su orden. */
 export const valoresZonasDelReparto = (zona: string, servicio: string) =>
   [zona, zona, zona, servicio, servicio, zona] as const;

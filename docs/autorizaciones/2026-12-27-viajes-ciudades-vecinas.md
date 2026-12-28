@@ -42,3 +42,5 @@ Qué puede romper:
 Nota del autor (después de esta respuesta): el dueño leyó 000cc031090. Luego se corrigió que, al cerrar el servicio en la ciudad del viaje, el vecino deje de recibirlo, y que una ciudad de pruebas no se una con una real. Los papeles y la ayuda ahora dicen lo del dinero.
 
 Decisión de Richard (27 dic 2026, hacia las 23:10 UTC, con botón y transmitida por Control), después de la respuesta del dueño: «Autorizo» a la pregunta «Para que los conductores de Valencia y Guacara compartan viajes, ¿autorizas romper el congelamiento de despacho, viajes y superadmin-pantallas?».
+
+Nota del autor (28 dic 2026 UTC, después de la respuesta del dueño): la nube encontró que el sondeo del conductor libre leía de más aun con todo apagado (48 filas estimadas; el tope es 40). Ahora, si su ciudad no tiene pareja encendida, hace la misma consulta de antes; si la tiene, mira también la vecina. No cambia a quién se le ofrece un viaje.

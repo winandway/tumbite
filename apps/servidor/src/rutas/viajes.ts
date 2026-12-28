@@ -1,5 +1,5 @@
 import { agrupador } from '../agrupador';
-import { sqlViajeEnSuReparto, sqlZonasDelReparto } from '../ciudadesVecinas';
+import { sqlTieneVecinas, sqlViajeEnSuReparto } from '../ciudadesVecinas';
 import { type Celda, celdasEncendidas } from '../celdas';
 import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
 import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
@@ -287,11 +287,13 @@ const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? 
  * C-TURNO-REPARTO: un viaje que este conductor libre puede recibir y que nadie tiene ofrecido. La usan
  * el sondeo de sus ofertas (moverDespachoSiToca) y la pregunta corta (C-PREGUNTA-CORTA), con el
  * conductor como parámetro o como columna de la consulta que la rodea: es la misma pregunta.
+ * `conVecinas` en falso: su ciudad no tiene pareja encendida (C-CIUDADES-VECINAS) y solo se mira la suya,
+ * con las lecturas de siempre (C-REOFERTA-LECTURAS).
  */
-export const viajePorMoverSql = (conductor: string, columnas: string) =>
+export const viajePorMoverSql = (conductor: string, columnas: string, conVecinas = true) =>
   `SELECT ${columnas}
      FROM conductores_elegibles e JOIN operaciones o
-       ON o.servicio_id = e.servicio_id AND o.zona_id IN ${sqlZonasDelReparto('e.zona_id', 'e.servicio_id')}
+       ON o.servicio_id = e.servicio_id AND ${conVecinas ? sqlViajeEnSuReparto('o', 'e.zona_id') : 'o.zona_id = e.zona_id'}
     WHERE e.conductor_id = ${conductor} AND o.estado_general = 'buscando'
       AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ${conductor})
       AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ${conductor} AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
@@ -306,7 +308,7 @@ export const viajePorMoverSql = (conductor: string, columnas: string) =>
  * falla, aquella consulta no hallaría nada. Preparar la vista en D1 cuesta unos 2 ms y pasaba en cada
  * sondeo de ofertas de las Driver de antes de la pregunta corta, aunque no hubiera ningún viaje.
  */
-export const HAY_VIAJE_POR_MOVER_SQL = `SELECT 1 AS hay FROM repartidores r
+export const HAY_VIAJE_POR_MOVER_SQL = `SELECT 1 AS hay, ${sqlTieneVecinas('r.zona_id')} AS vecinas FROM repartidores r
   WHERE r.usuario_id = ?1
     AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
     AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ?1 AND a.estado = 'ofrecida'
@@ -329,7 +331,7 @@ async function moverDespachoSiToca(
   const puede = await junta
     .prepare(HAY_VIAJE_POR_MOVER_SQL)
     .bind(conductorId)
-    .first<{ hay: number }>()
+    .first<{ hay: number; vecinas: number }>()
     .catch((e: unknown) => {
       console.error('viajes: ¿puede haber un viaje que mover?', e);
       return null;
@@ -337,7 +339,11 @@ async function moverDespachoSiToca(
   if (!puede) return false;
   const hay = await db
     .prepare(
-      viajePorMoverSql('?1', 'o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng'),
+      viajePorMoverSql(
+        '?1',
+        'o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng',
+        puede.vecinas === 1,
+      ),
     )
     .bind(conductorId)
     .first<{
