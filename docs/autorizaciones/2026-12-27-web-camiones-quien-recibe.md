@@ -28,6 +28,7 @@ Revertir el commit por el tren, junto con el cambio del servidor.
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Qué gana: la política dice que se guardan la hora, el punto puesto en el mapa y el nombre y teléfono de quien recibe; que de los conductores solo ve esos dos el contratado, hasta que el flete queda pagado o se cancela; y que se borran con la cuenta.
+Qué puede romper: en el funcionamiento, nada; es solo texto. Publicada sin el servidor, prometería algo que todavía no pasa.
+¿Puede esperar a la 1.0?: no. Se guardan datos nuevos, algunos de otra persona, y la política tiene que decirlo desde el primer día.
+Decisión del revisor de calidad: firmo b49d88a4e9e para la política, con la condición de que salga junto con su servidor y con la palabra de Gerencia.
