@@ -156,6 +156,10 @@ describe('C-CONECTADO-DE-VERDAD · en el inicio', () => {
   });
   it('se mira al empezar a esperar, al volver y al cerrar la cortina de Android; la causa basta', () => {
     const aviso = leer('piezas/AvisoSinUbicacion.tsx');
+    // Con la app detrás no se mira: ni gasta batería ni enciende la franja sola.
+    expect(aviso).toMatch(
+      /const siDelante = \(\) => \{\s+if \(AppState\.currentState === 'active'\) void mirar\(\);\s+\};/,
+    );
     expect(aviso).toMatch(/siDelante\(\);\s+const reloj = setInterval\(siDelante, CADA_MS\);/);
     expect(aviso).toMatch(/desde\.current\.delante = Date\.now\(\);\s+void mirar\(\);/);
     expect(aviso).toContain("AppState.addEventListener('focus', siDelante)");

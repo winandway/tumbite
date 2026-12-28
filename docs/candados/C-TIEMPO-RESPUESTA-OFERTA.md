@@ -1,12 +1,10 @@
-## C-TIEMPO-RESPUESTA-OFERTA · A qué hora tocó Aceptar o Rechazar y cuánto tardó la respuesta (28 dic 2026) — todos los países · Driver (Android, iPhone y web) · necesita app nueva de Driver
+## C-TIEMPO-RESPUESTA-OFERTA · A qué hora tocó Aceptar o Rechazar y cuánto tardó la respuesta (28 dic 2026) — todos los países · Driver (Android, iPhone y web) y servidor · necesita app nueva de Driver
 
 - **Para qué:** saber si «la app se guinda» al responder una oferta es la señal, el servidor o la app.
-- **Qué se hizo:** `viajes/tiempoRespuesta.ts` (`conTiempo`) envuelve las cuatro respuestas (aceptar y rechazar, de viaje o envío y de comida). Anota la oferta, la hora del toque en el reloj del teléfono, los milisegundos hasta la respuesta y si fue «ok» o con qué código. Las últimas treinta, solo en el teléfono. Sin cuenta ni ubicación.
-- **No se manda al servidor: no tiene dónde guardarlo.** Falta, y va en un trabajo del servidor:
-  - `ofertas_operacion` guarda `respondida_en`, que es la hora en que el servidor procesó la respuesta, no la del toque. No hay columna para el toque ni para la demora.
-  - `ofertas` (comida) guarda `respondida_en` solo al aceptar; al rechazar no anota ninguna hora.
-  - Las rutas de aceptar y rechazar no leen el cuerpo: lo que se mandara se perdería.
-  - La demora solo se sabe cuando la respuesta ya llegó: no cabe en esa misma petición. Hace falta que viaje con la siguiente o en una ruta propia.
-  - Las columnas nuevas van en la migración (`COLUMNAS`), y la hora del teléfono necesita la del servidor al lado: puede estar corrida.
-- **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/viajes/tiempoRespuesta.test.ts`. Visto en ROJO sin anotar los fallos, sin guardar en fila y con Rechazar fuera de la medida.
-- **Qué NO tocar:** anotar nunca frena la respuesta ni cambia lo que devuelve. No se usa el registro de errores para esto.
+- **En el teléfono:** `viajes/tiempoRespuesta.ts`. `conTiempo` envuelve las cuatro respuestas (aceptar y rechazar, de viaje o envío y de comida) y anota la oferta, su vuelta, la hora del toque, los milisegundos hasta la respuesta y el resultado. Quedan las últimas treinta, sin cuenta ni ubicación. `enviarTiempos` manda lo pendiente al terminar cada respuesta, al abrir y al volver a la app; lo recibido queda marcado. Sin nada nuevo no hace ninguna petición.
+- **En el servidor:** `POST /datos/conductor/ofertas/tiempos` (`rutas/tiemposOferta.ts`) guarda en la fila de la oferta (`ofertas_operacion` y `ofertas`) `toco_en` (reloj del teléfono, UTC), `respuesta_tardo_ms` y `toque_recibido_en` (reloj del servidor). Las tres van en `schema.sql` y en `COLUMNAS`. Veinte por petición; cada una es una escritura como mucho y ninguna si ya estaba.
+- **La vuelta:** una oferta repetida al mismo conductor usa la misma fila. Por eso cada tiempo lleva el `expira_en` de lo que contestó (`creada_en` en comida) y la reoferta borra los tres datos: un toque viejo nunca se le pega a la vuelta nueva.
+- **De paso:** el rechazo de una comida ahora guarda `respondida_en`; antes no guardaba ninguna hora.
+- **Lo que no dice:** el servidor no guarda el resultado, así que una demora de treinta segundos puede ser «no contestó». Si toca dos veces la misma oferta queda el primer toque. El reloj del teléfono puede estar corrido: se compara con `toque_recibido_en`, que también incluye lo que tardó en salir.
+- **Cómo comprobar:** `npx vitest run --coverage=false apps/servidor/src/rutas/tiemposOferta.test.ts apps/repartidor/src/viajes/tiempoRespuesta.test.ts`. Visto en ROJO sin la columna en `COLUMNAS`, sin la hora del rechazo, sin borrar en la reoferta, sin la condición de una sola vez, sin mirar de quién es la oferta ni su vuelta, sin tope, con un dato malo tumbando el lote, y en la app reenviando lo enviado, preguntando sin nada, con dos envíos a la vez, sin tope de lote y sin mandar al abrir.
+- **Qué NO tocar:** anotar y mandar nunca frenan la respuesta ni cambian lo que devuelve. No se usa el registro de errores para esto.

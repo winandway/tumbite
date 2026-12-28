@@ -1576,7 +1576,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TICKET-CUENTA](docs/candados/C-TICKET-CUENTA.md) · C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION · Un ticket se entiende de un vistazo (2 dic 2026, Richard por Gerencia: «en el ticket no sé si la persona ya tiene cuenta») — todos los países
 - [C-TICKETS-EQUIPO](docs/candados/C-TICKETS-EQUIPO.md) · C-TICKETS-EQUIPO (29 oct 2026) — todos los países
 - [C-TICKETS](docs/candados/C-TICKETS.md) · C-TICKETS, C-SUPERADMIN y C-FRANQUICIAS (12 oct 2026, noche)
-- [C-TIEMPO-RESPUESTA-OFERTA](docs/candados/C-TIEMPO-RESPUESTA-OFERTA.md) · C-TIEMPO-RESPUESTA-OFERTA · A qué hora tocó Aceptar o Rechazar y cuánto tardó la respuesta (28 dic 2026) — todos los países · Driver (Android, iPhone y web) · necesita app nueva de Driver
+- [C-TIEMPO-RESPUESTA-OFERTA](docs/candados/C-TIEMPO-RESPUESTA-OFERTA.md) · C-TIEMPO-RESPUESTA-OFERTA · A qué hora tocó Aceptar o Rechazar y cuánto tardó la respuesta (28 dic 2026) — todos los países · Driver (Android, iPhone y web) y servidor · necesita app nueva de Driver
 - [C-TIENDA-SIN-ALERGIAS](docs/candados/C-TIENDA-SIN-ALERGIAS.md) · C-TIENDA-SIN-ALERGIAS · el carrito de una tienda no pide alergias (9 dic 2026) — todos los países
 - [C-TIENDAS-CATALOGO](docs/candados/C-TIENDAS-CATALOGO.md) · C-TIENDAS-CATALOGO · Catálogo de tiendas: ficha, oferta y planilla estándar (28 oct 2026)
 - [C-TIENDAS-CODIGO](docs/candados/C-TIENDAS-CODIGO.md) · C-TIENDAS-CODIGO · Rellenar la ficha con el código de barras (28 oct 2026)

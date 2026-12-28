@@ -12,10 +12,21 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     setItem: async (k: string, v: string) => void disco.datos.set(k, v),
   },
 }));
-import { LLAVE_TIEMPOS, TOPE_TIEMPOS, conTiempo } from './tiempoRespuesta';
+import {
+  LLAVE_TIEMPOS,
+  TIEMPOS_POR_ENVIO,
+  TOPE_TIEMPOS,
+  conTiempo,
+  enviarTiempos,
+} from './tiempoRespuesta';
 
 const anotados = () => JSON.parse(disco.datos.get(LLAVE_TIEMPOS) ?? '[]') as unknown[];
-const oferta = { de: 'viaje' as const, id: 'v1', accion: 'aceptar' as const };
+const oferta = {
+  de: 'viaje' as const,
+  id: 'v1',
+  vuelta: '2026-12-28 15:00:30',
+  accion: 'aceptar' as const,
+};
 const T0 = Date.UTC(2026, 11, 28, 15);
 
 describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
@@ -43,7 +54,7 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     const no = Object.assign(new Error('tomada'), { estado: 409 });
     await expect(conTiempo(oferta, () => Promise.reject(no))).rejects.toBe(no);
     const red = Object.assign(new Error('sin red'), { estado: 0 });
-    const rechazo = { de: 'pedido' as const, id: 'p1', accion: 'rechazar' as const };
+    const rechazo = { de: 'pedido' as const, id: 'p1', vuelta: 'x', accion: 'rechazar' as const };
     await expect(conTiempo(rechazo, () => Promise.reject(red))).rejects.toBe(red);
     await vi.advanceTimersByTimeAsync(0);
     expect(anotados()).toMatchObject([{ resultado: 409 }, { ...rechazo, resultado: 0 }]);
@@ -68,12 +79,70 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     expect(await conTiempo(oferta, async () => 'bien')).toBe('bien');
   });
 
+  const anotar = (n: number, desde = 0) =>
+    Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        conTiempo({ ...oferta, id: `v${desde + i}` }, async () => i),
+      ),
+    );
+
+  it('manda lo pendiente una sola vez y sin nada nuevo no pregunta', async () => {
+    const mandar = vi.fn<(t: unknown[]) => Promise<unknown>>(async () => ({ ok: true }));
+    await enviarTiempos(mandar);
+    expect(mandar).not.toHaveBeenCalled();
+    await anotar(1);
+    await enviarTiempos(mandar);
+    await enviarTiempos(mandar);
+    expect(mandar).toHaveBeenCalledTimes(1);
+    expect(mandar.mock.calls[0]?.[0]).toEqual([
+      { de: 'viaje', id: 'v0', vuelta: oferta.vuelta, tocoEn: T0, tardoMs: 0 },
+    ]);
+    expect(anotados()).toMatchObject([{ id: 'v0', enviado: true }]);
+  });
+
+  it('por lotes con tope, y lo que se anota mientras sale va en el siguiente', async () => {
+    await anotar(TIEMPOS_POR_ENVIO + 2);
+    const lotes: number[] = [];
+    await enviarTiempos(async (t) => {
+      if (!lotes.length) void anotar(1, 100);
+      lotes.push(t.length);
+    });
+    expect(lotes).toEqual([TIEMPOS_POR_ENVIO, 3]);
+    expect((anotados() as { enviado?: true }[]).every((t) => t.enviado)).toBe(true);
+  });
+
+  it('si no llegó, se queda para la próxima; dos a la vez no lo mandan dos veces', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await anotar(1);
+    await enviarTiempos(() => Promise.reject(new Error('sin red')));
+    expect(anotados()).not.toMatchObject([{ enviado: true }]);
+    const mandar = vi.fn(async () => undefined);
+    await Promise.all([enviarTiempos(mandar), enviarTiempos(mandar)]);
+    expect(mandar).toHaveBeenCalledTimes(1);
+  });
+
+  it('el lote cabe en el tope de la ruta del servidor', () => {
+    const ruta = readFileSync(
+      new URL('../../../servidor/src/rutas/tiemposOferta.ts', import.meta.url),
+      'utf8',
+    );
+    const tope = Number(/TIEMPOS_POR_PETICION = (\d+)/.exec(ruta)?.[1]);
+    expect(TIEMPOS_POR_ENVIO).toBeLessThanOrEqual(tope);
+  });
+
   it('Aceptar y Rechazar, de viaje y de comida, pasan por aquí', () => {
     const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
-    expect(inicio).toContain("conTiempo({ de: 'viaje', id, accion: 'aceptar' }");
-    expect(inicio).toContain("conTiempo({ de: 'pedido', id, accion: 'aceptar' }");
-    expect(inicio).toContain("conTiempo({ de, id, accion: 'rechazar' }");
-    expect(inicio).toContain("alRechazar={() => rechazarOferta('viaje', ofertaViaje.operacionId)}");
-    expect(inicio).toContain("alRechazar={() => rechazarOferta('pedido', ofertaComida.id)}");
+    expect(inicio).toContain("conTiempo({ de: 'viaje', id, vuelta, accion: 'aceptar' }");
+    expect(inicio).toContain("conTiempo({ de: 'pedido', id, vuelta, accion: 'aceptar' }");
+    expect(inicio).toContain("conTiempo({ de, id, vuelta, accion: 'rechazar' }");
+    expect(inicio).toMatch(
+      /alRechazar=\{\(\) =>\s*rechazarOferta\('viaje', ofertaViaje\.operacionId, ofertaViaje\.expiraEn\)/,
+    );
+    expect(inicio).toMatch(
+      /alRechazar=\{\(\) =>\s*rechazarOferta\('pedido', ofertaComida\.id, ofertaComida\.ofertaEn/,
+    );
+    // Sale al terminar cada respuesta (dos), al abrir y al volver a la app.
+    expect(inicio.match(/void mandarTiempos\(\);/g)).toHaveLength(4);
+    expect(inicio).toMatch(/if \(e === 'active'\) void mandarTiempos\(\);/);
   });
 });
