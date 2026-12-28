@@ -2955,8 +2955,10 @@ export function Inicio() {
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
   /** Rechazar una oferta (viaje, envío o comida), con su tiempo anotado (C-TIEMPO-RESPUESTA-OFERTA). */
+  /** `false` = no salió (C-OFERTA-NO-SE-QUEDA-MUDA: si sigue en pantalla, vuelve a sonar). */
   async function rechazarOferta(de: 'viaje' | 'pedido', id: string, vuelta: string) {
     setError('');
+    let salio = true;
     try {
       await conTiempo({ de, id, vuelta, accion: 'rechazar' }, () =>
         de === 'viaje'
@@ -2973,10 +2975,12 @@ export function Inicio() {
           : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
       );
     } catch (x) {
+      salio = false;
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
     void mandarTiempos();
     await cargar();
+    return salio;
   }
 
   /**

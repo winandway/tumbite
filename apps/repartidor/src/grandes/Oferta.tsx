@@ -20,10 +20,9 @@ import {
   RutaDriver,
   TOPE_LETRA_OFERTA,
   Text,
-  useRespuestaUnica,
 } from '@tumbite/movil';
 import { textosGrandes } from './textos';
-import { useAlarmaOferta } from '../sonidoOferta';
+import { useRespuestaOferta } from '../viajes/respuestaOferta';
 import { seVence, textoEsperaAceptar } from '../viajes/aceptarOferta';
 
 export type OfertaCompleta = {
@@ -72,6 +71,7 @@ export function Oferta({
   idioma: Idioma;
   /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
   alAceptar: () => unknown;
+  /** Devuelve `false` si el rechazo no salió: la oferta vuelve a sonar. */
   alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer?: () => void;
@@ -92,19 +92,15 @@ export function Oferta({
   const total = oferta.segundos ?? 45;
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
   const [vence] = useState(() => (desde ?? Date.now()) + total * 1000);
-  const callar = useAlarmaOferta(oferta.id, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
-  const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
-  const [tocoEn, setTocoEn] = useState<number | null>(null);
-  const aceptar = () => {
-    callar('aceptada');
-    if (!enCurso) setTocoEn(Date.now());
-    void correr('aceptar', alAceptar);
-  };
-  const rechazar = () => {
-    callar('rechazada');
-    void correr('rechazar', alRechazar);
-  };
+  const { enCurso, tocoEn, aceptar, rechazar } = useRespuestaOferta({
+    id: oferta.id,
+    venceEn: vence,
+    idioma,
+    alAceptar,
+    alRechazar,
+    sinRespuesta,
+  });
   // Revisor (18 nov 2026): sin `ofertaEn`, cuenta desde que llegó (antes nunca llegaba a 0).
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   useEffect(() => {

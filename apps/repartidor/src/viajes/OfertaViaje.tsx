@@ -26,14 +26,13 @@ import {
   RutaDriver,
   TOPE_LETRA_OFERTA,
   Text,
-  useRespuestaUnica,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
 import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
 import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
-import { useAlarmaOferta } from '../sonidoOferta';
+import { useRespuestaOferta } from './respuestaOferta';
 import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
 import { seVence, textoEsperaAceptar } from './aceptarOferta';
@@ -140,6 +139,7 @@ export function OfertaViajeModal({
   yo?: { lat: number; lng: number } | null;
   /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
   alAceptar: () => unknown;
+  /** Devuelve `false` si el rechazo no salió: la oferta vuelve a sonar. */
   alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer: () => void;
@@ -177,19 +177,15 @@ export function OfertaViajeModal({
   // dio el servidor; el reloj del teléfono (a veces corrido) no la da por vencida antes de tiempo.
   const [vence] = useState(() => venceOferta(oferta, Date.now()));
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
-  const callar = useAlarmaOferta(oferta.operacionId, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
-  const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
-  const [tocoEn, setTocoEn] = useState<number | null>(null);
-  const aceptar = () => {
-    callar('aceptada');
-    if (!enCurso) setTocoEn(Date.now());
-    void correr('aceptar', alAceptar);
-  };
-  const rechazar = () => {
-    callar('rechazada');
-    void correr('rechazar', alRechazar);
-  };
+  const { enCurso, tocoEn, aceptar, rechazar } = useRespuestaOferta({
+    id: oferta.operacionId,
+    venceEn: vence,
+    idioma,
+    alAceptar,
+    alRechazar,
+    sinRespuesta,
+  });
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
   useEffect(() => {
