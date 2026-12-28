@@ -10,7 +10,8 @@
 - **Cuándo se suelta:**
   - Entra el trabajo.
   - El servidor contesta que no: un rechazo claro, o una lectura buena sin ese trabajo pedida más de diez segundos después de que el envío terminó de verdad (o del «sí» sin datos). Un error no cuenta. Una lectura pedida antes, o con el envío todavía vivo, tampoco.
-  - Red de seguridad: sesenta segundos (`TOPE_ABRIENDO_MS`) desde la primera respuesta buena del servidor tras el Aceptar. Las siguientes no lo alargan, y si la red se vuelve a ir tampoco suelta.
+  - Red de seguridad, solo en duda: sesenta segundos seguidos con red (`TOPE_ABRIENDO_MS`) desde la primera respuesta buena del servidor. Sin red no corre, y al volver empieza entero.
+  - Ya confirmado por el servidor no hay tope: sigue «Abriendo tu viaje…» mientras las lecturas fallen. No queda atrapado: la app relee sola al menos cada minuto y reiniciarla lo suelta.
 - **Sin red** no hay tope, y se dice: «Sin conexión. Confirmando tu viaje…». Cerrar y abrir la app vuelve al inicio normal. «Pausar» también se esconde.
 - **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/viajes/abriendoSinDesconectar.test.ts apps/repartidor/src/servicios/barrasDelPanel.test.ts`.
 - **SIN MEDIR** en emulador ni teléfono con este arreglo.

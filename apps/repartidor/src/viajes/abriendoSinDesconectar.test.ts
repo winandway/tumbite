@@ -144,6 +144,37 @@ describe('C-ABRIENDO-SIN-DESCONECTAR', () => {
     expect(h.result.current).not.toBeNull();
   });
 
+  /** Reproducido por el revisor: el reloj seguía corriendo sin red y la barra salía al volver. */
+  it('con señal que va y viene, el tope no corre sin red y al volver empieza entero', () => {
+    const a = conRespuesta(aviso('duda'), T0 + 5);
+    const h = montar({ curso: null, aviso: a });
+    const red = (sinRed: boolean) => h.rerender({ curso: null, aviso: a, sinRed });
+    const pasan = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+    pasan(TOPE_ABRIENDO_MS - 10_000);
+    red(true);
+    pasan(TOPE_ABRIENDO_MS * 2);
+    red(false);
+    expect(h.result.current).toBe('Confirmando tu viaje…');
+    pasan(TOPE_ABRIENDO_MS - 1);
+    expect(h.result.current).toBe('Confirmando tu viaje…');
+    pasan(1);
+    expect(h.result.current).toBeNull();
+    // Vencido, se va la red y vuelve: otro plazo entero, no la barra en el acto.
+    red(true);
+    red(false);
+    expect(h.result.current).toBe('Confirmando tu viaje…');
+  });
+
+  it('confirmado por el servidor no hay tope: solo lo suelta una lectura buena', () => {
+    const a = conRespuesta(aviso('confirmado'), T0 + 5);
+    const h = montar({ curso: null, aviso: a });
+    act(() => void vi.advanceTimersByTime(TOPE_ABRIENDO_MS * 10));
+    expect(h.result.current).toBe('Abriendo tu viaje…');
+    const no = avisoTrasLectura(a, { de: 'viaje', suyos: [], ahora: T0 + 11_000 });
+    h.rerender({ curso: null, aviso: no });
+    expect(h.result.current).toBeNull();
+  });
+
   it('«Entendido» esconde la tira, pero no devuelve la barra antes de saberse', () => {
     for (const tipo of ['duda', 'confirmado'] as const)
       expect(cerrarAviso(aviso(tipo))).toMatchObject({ tipo, leido: true });
@@ -175,6 +206,10 @@ describe('C-ABRIENDO-SIN-DESCONECTAR', () => {
     expect(inicio).toContain("...(r.tipo === 'duda' ? { enviando: true } : {})");
     expect(inicio.match(/^\s*terminado,$|, terminado\)/gm)).toHaveLength(2);
     expect(inicio).toContain('sinRed: sinRedOfertas,');
+    // «Pausar» tampoco sale en ese hueco.
+    expect(inicio).toMatch(
+      /estado\?\.conectado && !activo && !abriendoTrabajo \? \(\s*<Boton\s*texto=\{tg\.pausa\.pausar\}/,
+    );
     expect(inicio).toContain('alCerrar={() => setAvisoAceptar(cerrarAviso)}');
     expect(leer('AvisoAceptar.tsx')).toContain('if (aviso.leido) return null;');
   });
