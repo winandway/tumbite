@@ -23,8 +23,20 @@ La salud de producción marca error desde las 00:24 UTC del 28 dic por un conduc
 
 ## Riesgo y consecuencias
 
-El riesgo es callar un error de verdad. Un cobro de más a un conductor que lo deje bajo cero sin pasar de su crédito ya no enciende esta alarma: se ve igual que una comisión financiada. Un conductor con dos ciudades se mide con la de límite mayor. Al revés, si una ciudad con límite mayor que el de fábrica lo baja, sus deudores altos saldrían en rojo sin haber error. No agrega escrituras y conserva la única pasada por el libro.
+El riesgo es callar un error de verdad. Cualquier cargo equivocado a un conductor (doble cargo, retiro, reverso, anulación o ajuste) que lo deje bajo cero sin pasar del tope ya no enciende esta alarma: no mira el concepto. El tope es generoso, lo máximo que se le pudo prestar: sirve para una alarma, no para decidir dinero. Un conductor con dos ciudades se mide con la de límite mayor. Al revés, si una ciudad con límite mayor que el de fábrica lo baja, sus deudores altos saldrían en rojo sin haber error. No agrega escrituras y conserva la única pasada por el libro.
 
 ## Cómo se vuelve atrás
 
 Se revierte el commit y se publica por el tren. No hay tablas ni datos que deshacer.
+
+## Respuesta del dueño
+
+Contesta: tesorero, dueño del módulo billetera (27 dic 2026). Leí el commit 5e4da0efc98 contra la rama principal, la regla nueva, sus pruebas, el crédito del conductor, el régimen de flota y los cargos principales al saldo. No ejecuté nada.
+
+Qué gana: la alarma deja de ponerse en rojo cuando un conductor usa su crédito dentro de lo prestado, y las dos puertas deciden igual. El equipo puede ver qué cuentas están en error sin que la salud pública las muestre. No cambian saldos, límites, comisiones ni reservas.
+
+Qué puede romper: ningún saldo. Puede callar un error real de hasta 10 dólares por conductor, o 50 en flota, y más donde la ciudad tenga un límite mayor. Vale para cualquier causa (doble cargo, retiro, reverso, anulación o ajuste), no solo comisión, y también para conductores con el crédito frenado. El tope es el mayor entre todas sus ciudades, incluidas las de viajes viejos, así que apagar el crédito en una puede no notarse. Una flota de un socio desactivado conserva su tope. Volver a guardar el límite de una ciudad devuelve el margen de fábrica. Al revés, puede dar un rojo falso si se baja un límite que era mayor que el de fábrica.
+
+¿Puede esperar a la 1.0?: No. Una alarma de dinero en rojo sin motivo tapa la siguiente que sí importe.
+
+Decisión del tesorero: ACEPTO, con la condición de que estos riesgos queden escritos en el papel y en el candado. Para después: que la alarma solo tolere saldo negativo que venga de comisiones.
