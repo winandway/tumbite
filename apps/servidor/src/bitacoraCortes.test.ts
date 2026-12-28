@@ -3,7 +3,12 @@ import { mundo } from './pruebas/ayuda';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLUMNAS_DEL_ESQUEMA } from './esquemaColumnas';
-import { MAX_CORTES_AL_DIA, MAX_CORTES_POR_ENVIO, MAX_SESIONES_AL_DIA } from './bitacoraCortes';
+import {
+  CAUSAS_BITACORA,
+  MAX_CORTES_AL_DIA,
+  MAX_CORTES_POR_ENVIO,
+  MAX_SESIONES_AL_DIA,
+} from './bitacoraCortes';
 
 /**
  * C-BITACORA-CORTES (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor.
@@ -212,7 +217,13 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
   it('guarda las horas de conectarse y desconectarse, los totales y los cortes', async () => {
     const { rep, mandar, filas } = await conductor();
     await mandar({
-      sesiones: [sesion(1), sesion(2, { cierre: 'sin_cerrar', desconectadoEn: null })],
+      sesiones: [
+        sesion(1, {
+          alConectar: { exenta: true, restringida: false },
+          alDesconectar: { exenta: false, restringida: true },
+        }),
+        sesion(2, { cierre: 'sin_cerrar', desconectadoEn: null }),
+      ],
     });
     const [a, b] = await filas('conexion_sesiones');
     expect(a).toMatchObject({
@@ -228,8 +239,49 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
       f_sin_red: 3,
       cortes: 1,
       marca: 'marca',
+      // Se conectó con la exención de batería y se desconectó sin ella y con la batería restringida.
+      c_exenta: 1,
+      c_restringida: 0,
+      d_exenta: 0,
+      d_restringida: 1,
     });
-    expect(b).toMatchObject({ cierre: 'sin_cerrar', desconectado_en: null });
+    // Un teléfono que no manda su estado (una versión anterior) deja las cuatro vacías.
+    expect(b).toMatchObject({
+      cierre: 'sin_cerrar',
+      desconectado_en: null,
+      c_exenta: null,
+      c_restringida: null,
+      d_exenta: null,
+      d_restringida: null,
+    });
+  });
+});
+
+describe('C-BITACORA-CORTES · las listas cerradas viven en el servidor', () => {
+  it('acepta las causas de los dos motores, los dos motores y los tres cierres de conexión', async () => {
+    const { mandar, filas } = await conductor();
+    expect(CAUSAS_BITACORA).toEqual(
+      expect.arrayContaining([
+        'bateria',
+        'mientras_se_usa',
+        'primer_plano_quitado',
+        'proceso_muerto',
+        'sin_lecturas',
+      ]),
+    );
+    expect(new Set(CAUSAS_BITACORA).size).toBe(CAUSAS_BITACORA.length);
+    const r = await mandar({
+      cortes: CAUSAS_BITACORA.slice(0, 10).map((causa, i) => corte(i, { causa, motor: 'nuevo' })),
+      sesiones: [sesion(9, { cierre: 'sesion_terminada', motor: 'nuevo' })],
+    });
+    expect(r.estado).toBe(200);
+    expect((await filas('ubicacion_cortes')).map((f) => f.causa).sort()).toEqual(
+      [...CAUSAS_BITACORA.slice(0, 10)].sort(),
+    );
+    expect((await filas('conexion_sesiones'))[0]).toMatchObject({
+      cierre: 'sesion_terminada',
+      motor: 'nuevo',
+    });
   });
 });
 

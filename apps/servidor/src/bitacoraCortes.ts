@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CAUSAS_BITACORA, CIERRES_DE_SESION, MOTORES_RASTREO } from '@tumbite/compartido';
 
 /**
  * C-BITACORA-CORTES (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor.
@@ -13,6 +12,35 @@ import { CAUSAS_BITACORA, CIERRES_DE_SESION, MOTORES_RASTREO } from '@tumbite/co
  * que pase del tope se da por recibido y no se guarda. SIN ubicación y sin datos de la persona: solo
  * su id.
  */
+
+/**
+ * Las listas cerradas, escritas aquí: el servidor no depende de la app para saber qué acepta. Son las
+ * causas del informe del corte de siempre, las que solo se saben mirando el teléfono y las del motor
+ * nativo. Una causa que esta lista todavía no tiene NO tumba el corte: se guarda sin causa.
+ */
+export const CAUSAS_BITACORA = [
+  'aviso',
+  'pulso',
+  'encendido',
+  'conductor',
+  'gps',
+  'permiso',
+  'aproximada',
+  'bateria',
+  'mientras_se_usa',
+  'negado',
+  'internet',
+  'primer_plano_quitado',
+  'sesion_terminada',
+  'permiso_quitado',
+  'gps_apagado',
+  'proceso_muerto',
+  'servicio_detenido',
+  'envio_fallo',
+  'sin_lecturas',
+] as const;
+export const MOTORES_RASTREO = ['viejo', 'nuevo'] as const;
+export const CIERRES_DE_SESION = ['desconectado', 'sin_cerrar', 'sesion_terminada'] as const;
 export const MAX_CORTES_POR_ENVIO = 10;
 export const MAX_SESIONES_POR_ENVIO = 5;
 export const MAX_CORTES_AL_DIA = 150;
@@ -73,10 +101,7 @@ const corte = z.object({
   s: z.number().int().min(1).max(604_800),
   origen: z.enum(['tarea', 'pantalla', 'arranque']),
   // Una causa que este servidor todavía no conoce no tumba el corte: queda sin causa.
-  causa: z
-    .enum(CAUSAS_BITACORA as [string, ...string[]])
-    .nullable()
-    .catch(null),
+  causa: z.enum(CAUSAS_BITACORA).nullable().catch(null),
   conViaje: z.boolean(),
   tramo: contadores,
   ultimaLecturaEn: hora.nullable(),
@@ -101,6 +126,10 @@ const sesion = z.object({
   cierre: z.enum(CIERRES_DE_SESION),
   total: contadores,
   cortes: cuenta,
+  // El teléfono al conectarse y al desconectarse: con el de cada corte dice si perdió la exención de
+  // batería (o quedó «Restringida») DESPUÉS de conectarse. Un teléfono que no lo manda, queda vacío.
+  alConectar: telefono.optional().default(null),
+  alDesconectar: telefono.optional().default(null),
   ...ficha,
 });
 export const esquemaBitacoraCortes = z.object({
@@ -125,8 +154,9 @@ const SQL_CORTE = `INSERT OR IGNORE INTO ubicacion_cortes (
 const SQL_SESION = `INSERT OR IGNORE INTO conexion_sesiones (
     usuario_id, id, conectado_en, desconectado_en, ultima_actividad_en, cierre, motor,
     lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, cortes,
+    c_exenta, c_restringida, d_exenta, d_restringida,
     marca, modelo, android, version)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 /**
  * Guarda lo que mandó el teléfono. Devuelve los ids que el teléfono ya puede soltar: los guardados,
@@ -221,6 +251,10 @@ export async function guardarBitacoraCortes(
           s.total.error429,
           s.total.descartado4xx,
           s.cortes,
+          bit(s.alConectar?.exenta),
+          bit(s.alConectar?.restringida),
+          bit(s.alDesconectar?.exenta),
+          bit(s.alDesconectar?.restringida),
           s.marca,
           s.modelo,
           s.android,
