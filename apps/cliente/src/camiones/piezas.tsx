@@ -8,6 +8,7 @@ import {
   MARCA_VERIFICADO,
   PASOS_CAMION,
   type PasoCamion,
+  conHora,
   diasParaElViaje,
   formatearMonto,
   numeroDePaso,
@@ -278,10 +279,12 @@ export function FranjaPasos({ paso, idioma }: { paso: PasoCamion; idioma: Idioma
 /** «Faltan 2 días para el viaje · lunes 28 de diciembre», en verde. Solo antes de recoger. */
 export function DiasQueFaltan({
   dia,
+  hora,
   idioma,
   zonaHoraria,
 }: {
   dia: string;
+  hora?: string | null;
   idioma: Idioma;
   /** La de la ciudad de recogida, si se sabe: desde otro país «hoy» puede ser otro día. */
   zonaHoraria?: string;
@@ -294,7 +297,7 @@ export function DiasQueFaltan({
     >
       {[
         t.faltan(diasParaElViaje(dia, hoyEn(zonaHoraria) ?? hoyDelTelefono())),
-        diaLargo(dia, idioma),
+        conHora(diaLargo(dia, idioma), hora, idioma === 'en' ? 'en' : 'es'),
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -424,7 +427,7 @@ export function ResumenAcuerdo({
 }: {
   acuerdo: Pick<
     AcuerdoDeCamion,
-    'queLleva' | 'recoger' | 'entregar' | 'dia' | 'precio' | 'moneda' | 'cuandoPaga'
+    'queLleva' | 'recoger' | 'entregar' | 'dia' | 'hora' | 'precio' | 'moneda' | 'cuandoPaga'
   >;
   idioma: Idioma;
   suelto?: boolean;
@@ -436,7 +439,7 @@ export function ResumenAcuerdo({
       filas={[
         [t.queSeLleva, cargaConPeso(a, idioma)],
         [t.ruta, t.deA(a.recoger, a.entregar)],
-        [t.diaDelViaje, diaTitulo(a.dia, idioma)],
+        [t.diaDelViaje, diaTitulo(a.dia, idioma, a.hora)],
         [t.precio, formatearMonto(a.precio, a.moneda, idioma), 'camiones-acuerdo-precio'],
         [t.cuandoPagas, textoCuandoPaga(a, idioma), 'camiones-acuerdo-cuando'],
       ]}

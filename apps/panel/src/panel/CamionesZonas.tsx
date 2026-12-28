@@ -5,6 +5,7 @@ import {
   type Idioma,
   almacenNavegador,
   enIdioma,
+  conHora,
   formatearMonto,
   type MomentoPago,
   partesDePago,
@@ -261,6 +262,7 @@ type Acuerdo = {
   recoger: string;
   entregar: string;
   dia: string;
+  hora?: string | null;
   cuandoPaga: MomentoPago;
   pagoCargaAvisadoEn: string | null;
   pagoCargaEn: string | null;
@@ -711,7 +713,7 @@ function TarjetaAcuerdo({
       <p>{a.queLleva}</p>
       <p>{`${a.recoger} → ${a.entregar}`}</p>
       <p>
-        {`${t.precio}: ${formatearMonto(a.precio, a.moneda, idioma)} · ${t.dia}: ${a.dia}`}
+        {`${t.precio}: ${formatearMonto(a.precio, a.moneda, idioma)} · ${t.dia}: ${conHora(a.dia, a.hora, idioma === 'en' ? 'en' : 'es')}`}
         {a.aceptadoEn ? ` · ${t.aceptado}: ${fechaSuper(a.aceptadoEn, idioma)}` : ''}
       </p>
       <p>{`${t.cuandoPaga}: ${textoCuandoPaga(a, idioma)}`}</p>

@@ -1,4 +1,10 @@
-import { type Idioma, type MomentoPago, type PasoCamion, pesoConUnidad } from '@tumbite/compartido';
+import {
+  type Idioma,
+  type MomentoPago,
+  type PasoCamion,
+  conHora,
+  pesoConUnidad,
+} from '@tumbite/compartido';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -111,10 +117,22 @@ const ES = {
   faltaRecoger: 'Escribe dónde se recoge la carga.',
   faltaEntregar: 'Escribe dónde se entrega la carga.',
   faltaDia: 'Elige el día del viaje: hoy o más adelante.',
+  hora: 'A qué hora (opcional)',
+  horaMala: 'Escribe la hora así: 8:00.',
+  creditoBarrios: 'Barrios: © colaboradores de OpenStreetMap',
+  usarEscrito: (texto: string) => `Usar «${texto}» y marcarlo en el mapa`,
+  quienRecibe: '¿Quién recibe al camión? (opcional)',
+  quienRecibeSub: 'Solo lo ve el conductor que contrates.',
+  recibeRecoger: 'Nombre de quien entrega la carga',
+  recibeEntregar: 'Nombre de quien la recibe',
+  recibeTelefono: 'Su teléfono',
   pesoMalo: 'Escribe los kilos en números, hasta 60.000.',
   publicarBoton: 'Publicar',
   // Cambiarla
-  cambiarCarga: 'Cambiar mi carga',
+  cambiarTitulo: 'Cambiar mi carga',
+  cambiarCarga: 'Cambiar el día, la hora o la ruta',
+  siCambiaTodo:
+    'Los camiones avisados se enteran del cambio. Si ya había un acuerdo, te lo mandan otra vez.',
   guardarCambios: 'Guardar los cambios',
   siCambias: 'Los camiones que ya te contestaron se enteran del cambio y revisan su precio.',
   // La carga publicada
@@ -160,14 +178,15 @@ const ES = {
   otroCamion: 'Pedir el otro camión con estos datos',
   // El día, desde su fila
   cambiarDia: 'Cambiar',
-  guardarDia: 'Guardar el día',
-  retiraAcuerdo: 'El acuerdo que te mandaron se retira y te envían otro con el día nuevo.',
+  guardarDia: 'Guardar el cambio',
+  retiraAcuerdo: 'El acuerdo que te mandaron se retira y te envían otro con el cambio.',
   cerrada: 'Cerraste esta carga. Los camiones ya no la ven.',
   vencida: 'Esta carga ya venció. Publícala otra vez con un día nuevo.',
   contratada: 'Ya contrataste un camión para esta carga.',
-  cerrarCarga: 'Cerrar esta carga',
-  cerrarCargaSeguro: '¿Cerrar esta carga? Los camiones dejarán de verla.',
-  siCerrar: 'Sí, cerrar',
+  cerrarCarga: 'Cancelar este pedido',
+  siCierras: 'Si lo cancelas, tu carga se cierra y ningún camión la ve más.',
+  cerrarCargaSeguro: '¿Cancelar este pedido? Tu carga se cierra y ningún camión la ve más.',
+  siCerrar: 'Sí, cancelar',
   no: 'No',
   // Los precios que contestaron
   // Sin punto final: la hora ya termina en «p. m.».
@@ -207,7 +226,7 @@ const ES = {
   pedirCambio: 'Pedir un cambio',
   queCambiar: '¿Qué quieres cambiar?',
   queCambiarEjemplo: 'Prefiero salir más temprano',
-  otraDireccion: 'Si es la dirección, corrígela tú en «Cambiar mi carga».',
+  otraDireccion: 'Si es la dirección, corrígela tú en «Cambiar el día, la hora o la ruta».',
   enviarCambio: (nombre: string) => `Enviar el cambio a ${nombre}`,
   cambioPedido: (nombre: string) => `Le pediste un cambio a ${nombre}. Te enviará otro acuerdo.`,
   acordado: 'Acuerdo aceptado',
@@ -247,6 +266,15 @@ const ES = {
   entregadaEn: (entregar: string) => `Carga entregada en ${entregar}`,
   precioCon: (nombre: string) => `Precio acordado con ${nombre}`,
   pagaPor: (monto: string) => `Paga ${monto} por pago móvil a`,
+  tuPago: 'Tu pago',
+  pagaras: (p: { nombre: string; carga: string; entrega: string; dia: string }) =>
+    p.carga
+      ? `Pagas ${p.carga}${p.dia && ` ${p.dia}`}, cuando ${p.nombre} recoja tu carga${p.entrega && `, y ${p.entrega} cuando la entregue`}.`
+      : `Pagas ${p.entrega} cuando ${p.nombre} entregue tu carga.`,
+  diaDePago: (dias: number, escrito: string) =>
+    dias < 0 ? '' : dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `el ${enMinuscula(escrito)}`,
+  cuandoSalePagar: (nombre: string, alCargar: boolean) =>
+    `Apenas ${nombre} marque que ${alCargar ? 'recogió' : 'entregó'} la carga, aquí te salen sus datos para pagarle y el botón «Ya pagué».`,
   banco: 'Banco',
   titular: 'Titular',
   pagoMovil: 'Pago móvil',
@@ -383,9 +411,21 @@ const EN: typeof ES = {
   faltaRecoger: 'Enter where the load is picked up.',
   faltaEntregar: 'Enter where the load is dropped off.',
   faltaDia: 'Choose the day of the haul: today or later.',
+  hora: 'What time (optional)',
+  horaMala: 'Type the time like this: 8:00.',
+  creditoBarrios: 'Neighborhoods: © OpenStreetMap contributors',
+  usarEscrito: (texto: string) => `Use “${texto}” and mark it on the map`,
+  quienRecibe: 'Who meets the truck? (optional)',
+  quienRecibeSub: 'Only the driver you hire sees it.',
+  recibeRecoger: 'Name of the person at pickup',
+  recibeEntregar: 'Name of the person at delivery',
+  recibeTelefono: 'Their phone',
   pesoMalo: 'Enter the weight in pounds, up to 132,277.',
   publicarBoton: 'Post',
-  cambiarCarga: 'Change my load',
+  cambiarTitulo: 'Change my load',
+  cambiarCarga: 'Change the day, time, or route',
+  siCambiaTodo:
+    'The trucks we notified hear about the change. If you already had an agreement, they send it again.',
   guardarCambios: 'Save changes',
   siCambias: 'Trucks that already replied hear about the change and check their price.',
   tuCarga: 'Your load',
@@ -426,15 +466,16 @@ const EN: typeof ES = {
   otraCarga: 'Post another load',
   otroCamion: 'Request the other truck with these details',
   cambiarDia: 'Change',
-  guardarDia: 'Save the day',
+  guardarDia: 'Save the change',
   retiraAcuerdo:
-    'The agreement you received is withdrawn, and you’ll get a new one with the new day.',
+    'The agreement you received is withdrawn, and you’ll get a new one with the change.',
   cerrada: 'You closed this load. Trucks no longer see it.',
   vencida: 'This load has expired. Post it again with a new day.',
   contratada: 'You already booked a truck for this load.',
-  cerrarCarga: 'Close this load',
-  cerrarCargaSeguro: 'Close this load? Trucks will stop seeing it.',
-  siCerrar: 'Yes, close it',
+  cerrarCarga: 'Cancel this request',
+  siCierras: 'If you cancel, your load closes and no truck sees it anymore.',
+  cerrarCargaSeguro: 'Cancel this request? Your load closes and no truck sees it anymore.',
+  siCerrar: 'Yes, cancel',
   no: 'No',
   publicadaHasta: (cuando: string) => `Your load stays posted until ${cuando}.`,
   preciosHasta: (cuando: string) => `These prices are good until ${cuando}.`,
@@ -468,7 +509,7 @@ const EN: typeof ES = {
   pedirCambio: 'Ask for a change',
   queCambiar: 'What would you like to change?',
   queCambiarEjemplo: 'I’d rather leave earlier',
-  otraDireccion: 'If it’s the address, update it yourself in “Change my load”.',
+  otraDireccion: 'If it’s the address, update it yourself in “Change the day, time, or route”.',
   enviarCambio: (nombre: string) => `Send the change to ${nombre}`,
   cambioPedido: (nombre: string) => `You asked ${nombre} for a change. They’ll send a new deal.`,
   acordado: 'Deal accepted',
@@ -507,6 +548,15 @@ const EN: typeof ES = {
   entregadaEn: (entregar: string) => `Load delivered to ${entregar}`,
   precioCon: (nombre: string) => `Price agreed with ${nombre}`,
   pagaPor: (monto: string) => `Pay ${monto} by pago móvil (Venezuelan mobile payment) to`,
+  tuPago: 'Your payment',
+  pagaras: (p: { nombre: string; carga: string; entrega: string; dia: string }) =>
+    p.carga
+      ? `You pay ${p.carga}${p.dia && ` ${p.dia}`}, when ${p.nombre} picks up your load${p.entrega && `, and ${p.entrega} when they deliver it`}.`
+      : `You pay ${p.entrega} when ${p.nombre} delivers your load.`,
+  diaDePago: (dias: number, escrito: string) =>
+    dias < 0 ? '' : dias === 0 ? 'today' : dias === 1 ? 'tomorrow' : `on ${escrito}`,
+  cuandoSalePagar: (nombre: string, alCargar: boolean) =>
+    `As soon as ${nombre} marks the load as ${alCargar ? 'picked up' : 'delivered'}, their payment details and the “I paid” button show up here.`,
   banco: 'Bank',
   titular: 'Account holder',
   pagoMovil: 'Pago móvil',
@@ -570,8 +620,8 @@ export function diaLargo(dia: string, idioma: Idioma): string {
 }
 
 /** El día al empezar un renglón: «Lunes 28 de diciembre». */
-export function diaTitulo(dia: string, idioma: Idioma): string {
-  const d = diaLargo(dia, idioma);
+export function diaTitulo(dia: string, idioma: Idioma, hora?: string | null): string {
+  const d = conHora(diaLargo(dia, idioma), hora, idioma === 'en' ? 'en' : 'es');
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 

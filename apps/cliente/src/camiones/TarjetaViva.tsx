@@ -4,11 +4,14 @@ import { router } from 'expo-router';
 import {
   type AcuerdoDeCamion,
   ErrorApi,
+  FRASE_PAGO,
   FRASE_PAGO_DESDE_FUERA,
   type Idioma,
   LARGO_PROBLEMA,
+  diasParaElViaje,
   formatearMonto,
   pagoQueToca,
+  partesDePago,
   useBorrador,
 } from '@tumbite/compartido';
 import {
@@ -38,7 +41,8 @@ import {
   ResumenAcuerdo,
   TarjetaConductor,
 } from './piezas';
-import { cargaConPeso, nombreDePaso, textosCamiones } from './textos';
+import { hoyEn } from './logica';
+import { cargaConPeso, diaTitulo, hoyDelTelefono, nombreDePaso, textosCamiones } from './textos';
 
 export type ContratoVivo = AcuerdoDeCamion & {
   conductorId: string;
@@ -97,7 +101,7 @@ export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; i
       </View>
       <FranjaPasos paso={paso} idioma={idioma} />
       {paso === 'contratado' ? (
-        <DiasQueFaltan dia={a.dia} idioma={idioma} zonaHoraria={a.zonaHoraria} />
+        <DiasQueFaltan dia={a.dia} hora={a.hora} idioma={idioma} zonaHoraria={a.zonaHoraria} />
       ) : null}
     </Pressable>
   );
@@ -174,7 +178,9 @@ export function PantallaFlete({
         avisado={avisado}
         idioma={idioma}
       />
-    ) : null;
+    ) : (
+      <LoQueVasAPagar contrato={contrato} idioma={idioma} />
+    );
 
   return (
     <PantallaDeCamiones
@@ -205,7 +211,12 @@ export function PantallaFlete({
           </Text>
         ) : null}
         {paso === 'contratado' ? (
-          <DiasQueFaltan dia={contrato.dia} idioma={idioma} zonaHoraria={contrato.zonaHoraria} />
+          <DiasQueFaltan
+            dia={contrato.dia}
+            hora={contrato.hora}
+            idioma={idioma}
+            zonaHoraria={contrato.zonaHoraria}
+          />
         ) : null}
         {paso === 'contratado' || paso === 'recogida' || paso === 'en_viaje' ? (
           <Text style={LETRA.titulo} accessibilityRole="header">
@@ -216,6 +227,7 @@ export function PantallaFlete({
                 : t.vaEnCamino}
           </Text>
         ) : null}
+        {paso === 'contratado' ? pago : null}
         {paso === 'contratado' ? <ResumenAcuerdo acuerdo={contrato} idioma={idioma} /> : null}
         <MoverElDia acuerdo={contrato} soy="cliente" idioma={idioma} alCambiar={alCambiar} />
         {paso === 'recogida' ? (
@@ -361,6 +373,42 @@ export function PantallaFlete({
         />
       </View>
     </PantallaDeCamiones>
+  );
+}
+
+/**
+ * C-CAMIONES-CUANDO-PAGA (27 dic 2026, Richard en su mudanza: «debería haber un botón acá»): mientras no
+ * toca pagar, dice cuánto, cuándo, cómo y qué falta para que salga el botón.
+ */
+function LoQueVasAPagar({ contrato: c, idioma }: { contrato: ContratoVivo; idioma: Idioma }) {
+  const t = textosCamiones(idioma);
+  const { carga, entrega } = partesDePago(c.cuandoPaga, c.precio);
+  const monto = (n: number) => (n ? formatearMonto(n, c.moneda, idioma) : '');
+  const frase = c.desdeFuera ? FRASE_PAGO_DESDE_FUERA : FRASE_PAGO;
+  const dias = diasParaElViaje(c.dia, hoyEn(c.zonaHoraria) ?? hoyDelTelefono());
+  return (
+    <View
+      testID="camiones-lo-que-vas-a-pagar"
+      style={{
+        gap: 6,
+        borderWidth: 1,
+        borderColor: COLOR.borde,
+        borderRadius: RADIO.l,
+        padding: 14,
+      }}
+    >
+      <Text style={[LETRA.pequeno, { fontWeight: '700' }]}>{t.tuPago}</Text>
+      <Text style={LETRA.subtitulo}>
+        {t.pagaras({
+          nombre: c.conductor,
+          carga: monto(carga),
+          entrega: monto(entrega),
+          dia: t.diaDePago(dias, diaTitulo(c.dia, idioma)),
+        })}
+      </Text>
+      <Text style={LETRA.secundario}>{idioma === 'en' ? frase.en : frase.es}</Text>
+      <Text style={LETRA.secundario}>{t.cuandoSalePagar(c.conductor, carga > 0)}</Text>
+    </View>
   );
 }
 

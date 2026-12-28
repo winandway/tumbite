@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import {
   type Idioma,
   estadoDeLaGuia,
@@ -148,6 +148,32 @@ export function MisFletes({
   );
 }
 
+/** C-CAMIONES-ENCARGADO: a quién buscar en cada punta. El servidor lo manda solo con el flete contratado. */
+function QuienRecibe({ a, idioma }: { a: AcuerdoMio; idioma: Idioma }) {
+  const t = useTextos(idioma);
+  const puntas = [
+    [t.teRecibe, a.encargados?.recoger],
+    [t.recibeLaCarga, a.encargados?.entregar],
+  ] as const;
+  return puntas.map(([titulo, quien]) =>
+    quien ? (
+      <View key={titulo} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={LETRA.secundario}>{titulo}</Text>
+          <Text style={LETRA.cuerpoFuerte}>{quien.nombre || quien.telefono}</Text>
+        </View>
+        {quien.telefono ? (
+          <EnlaceSuave
+            texto={t.llamarle}
+            alTocar={() => void Linking.openURL(`tel:${quien.telefono}`)}
+            testID={`camiones-llamar-${quien === a.encargados?.recoger ? 'recoger' : 'entregar'}`}
+          />
+        ) : null}
+      </View>
+    ) : null,
+  );
+}
+
 function TarjetaFlete({
   a,
   fletes,
@@ -219,7 +245,7 @@ function TarjetaFlete({
               testID="camiones-dias"
               style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.exito }}
             >
-              {`${dias} · ${diaLargo(a.dia, idioma)}`}
+              {`${dias} · ${diaLargo(a.dia, idioma, a.hora)}`}
             </Text>
           ) : null}
           {mudanza ? (
@@ -227,13 +253,14 @@ function TarjetaFlete({
               {mudanza}
             </Text>
           ) : null}
+          <QuienRecibe a={a} idioma={idioma} />
         </>
       ) : (
         <>
           <View style={{ gap: 2 }}>
             <Text style={LETRA.subtitulo}>{cargaConPeso(a, idioma)}</Text>
             <Text style={LETRA.secundario}>
-              {[a.cliente, diaLargo(a.dia, idioma), dias].filter(Boolean).join(' · ')}
+              {[a.cliente, diaLargo(a.dia, idioma, a.hora), dias].filter(Boolean).join(' · ')}
             </Text>
           </View>
           {a.estado === 'propuesto' ? (

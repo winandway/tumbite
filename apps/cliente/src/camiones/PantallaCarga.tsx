@@ -289,12 +289,15 @@ export function PantallaCarga() {
             testID="camiones-ver-otros"
           />
         ) : respuestas.length ? undefined : (
-          <Boton
-            secundario
-            texto={t.cambiarCarga}
-            alTocar={cambiar}
-            testID="camiones-cambiar-carga"
-          />
+          <View style={{ gap: 6 }}>
+            <Boton
+              secundario
+              texto={t.cambiarCarga}
+              alTocar={cambiar}
+              testID="camiones-cambiar-carga"
+            />
+            <Text style={[LETRA.pequeno, { textAlign: 'center' }]}>{t.siCambiaTodo}</Text>
+          </View>
         )
       }
     >
@@ -471,7 +474,9 @@ export function PantallaCarga() {
                 </View>
               </Pressable>
               <Ruta recoger={g.recoger} entregar={g.entregar} idioma={idioma} />
-              <Renglones filas={[[t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia]]} />
+              <Renglones
+                filas={[[t.diaCorto, diaTitulo(g.dia, idioma, g.hora), undefined, tocarDia]]}
+              />
               {editorDia}
             </>
           ) : respuestas.length ? (
@@ -487,7 +492,9 @@ export function PantallaCarga() {
                 </Text>
               </View>
               {abierta ? (
-                <Renglones filas={[[t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia]]} />
+                <Renglones
+                  filas={[[t.diaCorto, diaTitulo(g.dia, idioma, g.hora), undefined, tocarDia]]}
+                />
               ) : null}
               {editorDia}
             </>
@@ -509,7 +516,7 @@ export function PantallaCarga() {
                     .filter(Boolean)
                     .map((x): [string, string] => [t.cargaYPisos, x]),
                   [t.ruta, t.deA(g.recoger, g.entregar)],
-                  [t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia],
+                  [t.diaCorto, diaTitulo(g.dia, idioma, g.hora), undefined, tocarDia],
                 ]}
               />
               {editorDia}
@@ -623,47 +630,54 @@ export function PantallaCarga() {
               </View>
             </View>
           ) : (
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                columnGap: 8,
-              }}
-            >
-              {/* Con precios o esperando a uno, el pie es de otra cosa: aquí queda como enlace. */}
-              {respuestas.length || esperaAUno ? (
+            <View style={{ gap: 4 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  columnGap: 8,
+                }}
+              >
+                {/* Con precios o esperando a uno, el pie es de otra cosa: aquí queda como enlace. */}
+                {respuestas.length || esperaAUno ? (
+                  <Pressable
+                    onPress={cambiar}
+                    accessibilityRole="button"
+                    testID="camiones-cambiar-carga"
+                    style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+                  >
+                    <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                      {t.cambiarCarga}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 <Pressable
-                  onPress={cambiar}
+                  onPress={otraCarga}
                   accessibilityRole="button"
-                  testID="camiones-cambiar-carga"
+                  testID="camiones-otra-carga"
                   style={{ paddingVertical: 8, paddingHorizontal: 12 }}
                 >
                   <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                    {t.cambiarCarga}
+                    {paraOtroCamion ? t.otroCamion : t.otraCarga}
                   </Text>
                 </Pressable>
-              ) : null}
-              <Pressable
-                onPress={otraCarga}
-                accessibilityRole="button"
-                testID="camiones-otra-carga"
-                style={{ paddingVertical: 8, paddingHorizontal: 12 }}
-              >
-                <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                  {paraOtroCamion ? t.otroCamion : t.otraCarga}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setCerrando(true)}
-                accessibilityRole="button"
-                testID="camiones-cerrar-carga"
-                style={{ paddingVertical: 8, paddingHorizontal: 12 }}
-              >
-                <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                  {t.cerrarCarga}
-                </Text>
-              </Pressable>
+                <Pressable
+                  onPress={() => setCerrando(true)}
+                  accessibilityRole="button"
+                  testID="camiones-cerrar-carga"
+                  style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+                >
+                  <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                    {t.cerrarCarga}
+                  </Text>
+                </Pressable>
+              </View>
+              <Text style={[LETRA.pequeno, { textAlign: 'center' }]} testID="camiones-que-pasa">
+                {[respuestas.length || esperaAUno ? t.siCambiaTodo : '', t.siCierras]
+                  .filter(Boolean)
+                  .join(' ')}
+              </Text>
             </View>
           )}
           <HojaAbrir

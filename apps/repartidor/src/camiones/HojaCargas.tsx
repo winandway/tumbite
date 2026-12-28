@@ -245,7 +245,9 @@ function CargaDeLaHoja({
           </Text>
         ) : null}
         <Text style={LETRA.secundario}>
-          {[pesoEscrito(c.pesoKg, idioma), diaLargo(c.dia, idioma)].filter(Boolean).join(' · ')}
+          {[pesoEscrito(c.pesoKg, idioma), diaLargo(c.dia, idioma, c.hora)]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
         <Text style={[LETRA.secundario, { color: COLOR.texto }]}>{c.queLleva}</Text>
         {mudanza ? (

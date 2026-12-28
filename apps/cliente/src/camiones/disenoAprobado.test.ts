@@ -157,9 +157,13 @@ const APP = new Map<string, string[]>([
       t.pisoRecoger,
       t.pisoEntregar,
       ...LUGARES,
+      t.creditoBarrios,
       t.dia,
       TITULO_DIA,
+      t.hora,
       t.diaEnHora(DE),
+      t.quienRecibe,
+      t.quienRecibeSub,
       t.aQuien(3, DE),
       t.publicarBoton,
     ],
@@ -190,6 +194,7 @@ const APP = new Map<string, string[]>([
       t.diaCorto,
       TITULO_DIA,
       t.cambiarCarga,
+      t.siCambiaTodo,
     ],
   ],
   [
@@ -416,8 +421,11 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       'pregunta={t.pisoEntregar}',
       'etiqueta={t.recoger}',
       'etiqueta={t.entregar}',
+      '{t.creditoBarrios}',
       '<CampoFecha',
+      '<CampoHora',
       't.diaEnHora(',
+      '<QuienRecibe',
       'testID="camiones-a-quien"',
     ]);
   });
@@ -441,7 +449,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       'texto={t.abrirElChat}',
       'secundario',
       'texto={t.verOtros}',
-      // «Cambiar mi carga»: botón con borde en el pie, como en la demostración.
+      // «Cambiar el día, la hora o la ruta»: botón con borde en el pie, como en la demostración.
       'secundario',
       'texto={t.cambiarCarga}',
     ]);
@@ -510,6 +518,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<DiasQueFaltan',
       't.yaRecogio(',
       't.vaEnCamino',
+      "paso === 'contratado' ? pago",
       't.saleDe(',
       '<FotoRecogida',
       "paso === 'recogida' || paso === 'en_viaje' ? pago",

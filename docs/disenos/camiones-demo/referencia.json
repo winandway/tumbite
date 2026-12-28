@@ -382,6 +382,42 @@
       "texto": "Datos para la guía",
       "despuesDe": "Son opcionales. Solo los ve tu conductor contratado.",
       "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicada",
+      "texto": "Cambiar el día, la hora o la ruta",
+      "despuesDe": "Lunes 28 de diciembre",
+      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: el botón dice qué se puede cambiar."
+    },
+    {
+      "pantalla": "publicada",
+      "texto": "Los camiones avisados se enteran del cambio. Si ya había un acuerdo, te lo mandan otra vez.",
+      "despuesDe": "Cambiar el día, la hora o la ruta",
+      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: una línea con lo que pasa."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Barrios: © colaboradores de OpenStreetMap",
+      "despuesDe": "Valencia, Carabobo",
+      "motivo": "Añadido el 27 dic 2026: la licencia del mapa abierto pide nombrarlo donde se usan sus datos."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "A qué hora (opcional)",
+      "despuesDe": "Lunes 28 de diciembre",
+      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: faltaba la hora de recogida. Opcional, junto al día."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "¿Quién recibe al camión? (opcional)",
+      "despuesDe": "Día en la hora de El Vigía",
+      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: persona encargada en cada punta. Opcional y cerrada."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Solo lo ve el conductor que contrates.",
+      "despuesDe": "¿Quién recibe al camión? (opcional)",
+      "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: dice quién ve esos datos."
     }
   ],
   "pantallas": {
@@ -846,7 +882,12 @@
         "Cambiar mi carga"
       ],
       "piezas": ["aviso-verde", "titular", "texto gris", "tarjeta", "linea", "boton borde"],
-      "fuera": []
+      "fuera": [
+        {
+          "texto": "Cambiar mi carga",
+          "motivo": "Cambiado por orden de Richard del 27 dic 2026, usando la app en su mudanza: «Cambiar mi carga» no le decía qué podía cambiar."
+        }
+      ]
     },
     "conductorOferta": {
       "app": "driver",

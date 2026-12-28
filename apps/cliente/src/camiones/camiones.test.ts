@@ -94,7 +94,11 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     );
   });
 
+  // C-CAMIONES-ENCARGADO (Richard, 27 dic 2026): lo único que se pide es el de quien recibe al camión, y
+  // el conductor lo ve solo contratado (horaYEncargado.test.ts, en el servidor).
   it('ninguna pantalla muestra ni pide un número de teléfono, ni abre el marcador o WhatsApp', () => {
+    const piden = [...pantallas()].filter(([, f]) => f.includes('tipo="celular"'));
+    expect(piden.map(([nombre]) => nombre)).toEqual(['QuienRecibe.tsx']);
     for (const [nombre, f] of pantallas()) {
       expect(f, nombre).not.toMatch(/tel:|wa\.me|whatsapp|Linking\./i);
       expect(f, nombre).not.toMatch(/\.telefono|\.celular/);

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { type CargaPublicada, ErrorApi, type Idioma } from '@tumbite/compartido';
-import { Boton, COLOR, CampoFecha, LETRA, Text, useSesion } from '@tumbite/movil';
+import { Boton, COLOR, CampoFecha, CampoHora, LETRA, Text, useSesion } from '@tumbite/movil';
 import { diaVale } from './logica';
 import { textosCamiones } from './textos';
 
 /**
  * C-CAMIONES-SEGUIR-LA-CARGA (27 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier
- * país. El día de la carga se cambia debajo de su fila, sin abrir el formulario entero.
+ * país. El día y la hora de la carga se cambian debajo de su fila, sin abrir el formulario entero.
  */
 export function CambiarDia({
   carga: g,
@@ -26,16 +26,28 @@ export function CambiarDia({
   const t = textosCamiones(idioma);
   // Vacía: el día de ahora ya se lee en la fila, y así no hay que borrarlo para escribir el nuevo.
   const [dia, setDia] = useState('');
+  const [hora, setHora] = useState(g.hora ?? '');
+  // Una fecha o una hora sin terminar no se guarda a medias en silencio.
+  const [diaAMedias, setDiaAMedias] = useState(false);
+  const [horaAMedias, setHoraAMedias] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
 
   async function guardar() {
     if (ocupado) return;
-    if (!diaVale(dia, g.zonaHoraria)) return setError(t.faltaDia);
+    if (horaAMedias) return setError(t.horaMala);
+    const cambioHora = hora !== (g.hora ?? '');
+    // Sin día nuevo se cambia solo la hora.
+    const elDia = dia || (cambioHora ? g.dia : '');
+    if (diaAMedias || !diaVale(elDia, g.zonaHoraria)) return setError(t.faltaDia);
     setOcupado(true);
     setError('');
     try {
-      if (dia !== g.dia) await api.pedir('PUT', `/datos/camiones/cargas/${g.id}/dia`, { dia });
+      if (elDia !== g.dia || cambioHora)
+        await api.pedir('PUT', `/datos/camiones/cargas/${g.id}/dia`, {
+          dia: elDia,
+          ...(cambioHora ? { hora } : {}),
+        });
       await alGuardar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : t.sinRed);
@@ -54,7 +66,19 @@ export function CambiarDia({
         }}
         idioma={idioma}
         pais="VE"
+        aMedias={setDiaAMedias}
         testID="camiones-dia-de-la-carga"
+      />
+      <CampoHora
+        etiqueta={t.hora}
+        valor={hora}
+        cambiar={(x) => {
+          setHora(x);
+          setError('');
+        }}
+        idioma={idioma}
+        aMedias={setHoraAMedias}
+        testID="camiones-hora-de-la-carga"
       />
       <Text style={LETRA.secundario}>{t.diaEnHora(g.ciudad)}</Text>
       {aviso ? <Text style={LETRA.secundario}>{aviso}</Text> : null}

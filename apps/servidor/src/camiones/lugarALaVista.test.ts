@@ -307,7 +307,7 @@ describe('C-CAMIONES-SOLO-SECTOR: la dirección le llega al conductor cuando los
 });
 
 describe('C-CAMIONES-SOLO-SECTOR: qué se dice de cada punta', () => {
-  const zona = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', pais: 'VE' };
+  const zona = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', pais: 'VE', lat: 8.6135, lng: -71.657 };
   const nada = { recogida: null, entrega: null, recoger: RECOGER, entregar: ENTREGAR };
 
   it('sin sector conocido dice el pueblo y el municipio, y nunca lo que escribió el cliente', async () => {

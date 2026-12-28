@@ -395,6 +395,28 @@ export function horaLegible(hora: string | null | undefined, idioma: 'es' | 'en'
   return `${Number(h) % 12 || 12}:${m} ${mitad}`;
 }
 
+/**
+ * «8», «830», «8:30» o «1430» → «08:00», «08:30», «08:30», «14:30»; vacío si no es una hora. Sin tocar
+ * a. m. o p. m. se entiende la hora de trabajo: de 6 a 11 es la mañana; las 12 y de 1 a 5, la tarde.
+ */
+export function leerHora(texto: string, mitad: '' | 'am' | 'pm' = ''): string {
+  const t = texto.trim();
+  // Sin dos puntos, las dos últimas cifras de tres o cuatro son los minutos.
+  const conPuntos = /^\d{3,4}$/.test(t) ? `${t.slice(0, -2)}:${t.slice(-2)}` : t;
+  const [, a = '', b = ''] =
+    /^(\d{1,2}):(\d{2})$/.exec(conPuntos) ?? /^(\d{1,2})$/.exec(conPuntos) ?? [];
+  if (!a) return '';
+  const h = Number(a);
+  const m = Number(b || 0);
+  if (h > 23 || m > 59) return '';
+  const tarde = mitad ? mitad === 'pm' : h === 12 || (h >= 1 && h <= 5);
+  const hora = h === 0 || h > 12 ? h : (h % 12) + (tarde ? 12 : 0);
+  return `${String(hora).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** «14:30» → «2:30», para la casilla que lleva a. m. y p. m. al lado. */
+export const horaEscrita = (hora: string): string => horaLegible(hora, 'en').split(' ')[0] ?? '';
+
 /** El día ya escrito con su hora al lado, si la hay: «lunes 28 de diciembre, 8:00 a. m.». */
 export const conHora = (dia: string, hora: string | null | undefined, idioma: 'es' | 'en') =>
   [dia, horaLegible(hora, idioma)].filter(Boolean).join(', ');

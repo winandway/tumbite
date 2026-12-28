@@ -2,6 +2,7 @@ import { distanciaKm } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { catalogoDelSitio, lugarDePunto } from '../esperaLugar';
 import { barrioGoogle, ciudadDeZona, sectorDelPunto, sectoresDeLaCiudad } from '../sectorPunto';
+import { type Barrio, barriosDe } from './barrios';
 import type { FilaAcuerdo, Zona } from './comun';
 import type { FilaCarga } from './trato';
 
@@ -11,7 +12,7 @@ import type { FilaCarga } from './trato';
  * publicar o cambiar la carga, y se guarda con ella: aquí nunca sale lo que escribió el cliente.
  */
 
-type ZonaDePunta = Pick<Zona, 'id' | 'nombre' | 'pais'>;
+type ZonaDePunta = Pick<Zona, 'id' | 'nombre' | 'pais' | 'lat' | 'lng'>;
 type Punto = { lat: number; lng: number };
 type Idioma = 'es' | 'en';
 
@@ -37,11 +38,22 @@ const sinPalabraDeLugar = (t: string) =>
  * «en»). «Avenida Mérida» no es Mérida.
  */
 export function nombrado<T extends { nombre: string }>(lista: readonly T[], texto: string) {
-  const tramos = texto.split(',').flatMap((t) => {
+  const tramos = texto.split(/[,·]/).flatMap((t) => {
     const enLugar = / en ([^,]+)$/i.exec(t);
     return [t, ...(enLugar?.[1] ? [enLugar[1]] : [])].map(sinPalabraDeLugar);
   });
   return lista.find((l) => tramos.includes(llano(l.nombre))) ?? null;
+}
+
+/** Hasta dónde puede quedar el pin del centro del barrio que la persona nombró. */
+const KM_DE_SU_BARRIO = 3;
+
+/** C-CAMIONES-BARRIOS: el barrio que escribió la persona, si es uno conocido y el pin no lo contradice. */
+function suBarrio(barrios: readonly Barrio[], punto: Punto | null, texto: string) {
+  const posibles = barrios.filter(
+    (b) => b.sector && (!punto || !b.punto || distanciaKm(punto, b.punto) <= KM_DE_SU_BARRIO),
+  );
+  return nombrado(posibles, texto)?.nombre;
 }
 
 /** Una punta en una ciudad nuestra. Sin sector conocido, el pueblo y el municipio donde cae el punto. */
@@ -55,7 +67,9 @@ async function enSuCiudad(
   // Sin los lugares propios: «Farmacia tal» a 400 metros dice casi la dirección.
   const datos = { ...(await sectoresDeLaCiudad(db, zona.id)), lugares: [] };
   const ciudad = ciudadDeZona(zona.nombre);
-  if (!punto) return juntar(nombrado(datos.sectores, texto)?.nombre, ciudad);
+  const delCatalogo = suBarrio(await barriosDe(env, zona), punto, texto);
+  if (!punto) return juntar(nombrado(datos.sectores, texto)?.nombre ?? delCatalogo, ciudad);
+  if (delCatalogo) return juntar(delCatalogo, ciudad);
   const s = await sectorDelPunto(env, db, zona.id, datos, punto);
   if (s.sector) return juntar(s.sector, s.ciudad);
   const lugar = await lugarDePunto(env, punto.lat, punto.lng, zona.pais);

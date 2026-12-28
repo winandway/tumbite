@@ -28,6 +28,7 @@ export function CampoFecha({
   error,
   sinFuturo,
   alCompletar,
+  aMedias,
   testID,
 }: {
   etiqueta: string;
@@ -42,6 +43,8 @@ export function CampoFecha({
   sinFuturo?: boolean;
   /** Al escribir el último dígito del año: para pasar el foco a la casilla siguiente. */
   alCompletar?: () => void;
+  /** Hay algo escrito que todavía no es una fecha: quien guarda tiene que decirlo. */
+  aMedias?: (si: boolean) => void;
   testID?: string;
 }) {
   const orden = useMemo(() => ordenFecha({ paisCiudad: pais }), [pais]);
@@ -70,6 +73,7 @@ export function CampoFecha({
         setTexto(siguiente);
         setTocada(false);
         const r = leerFecha(siguiente, orden, reglas);
+        aMedias?.(Boolean(siguiente) && !r.iso);
         if ((r.iso ?? '') !== valor) cambiar(r.iso ?? '');
         if (r.iso && siguiente.length > texto.length) alCompletar?.();
       }}

@@ -128,6 +128,7 @@ export function ChatCarga({
         cargaId={cargaId}
         cliente={cliente}
         moneda={monedaAcuerdo}
+        hora={chat.carga.hora}
         inicial={acuerdoInicial(chat.carga, a, miPrecio, monedaAcuerdo)}
         cambio={a?.estado === 'cambio_pedido' ? a.cambio : null}
         alRecargar={alRecargar}
@@ -198,7 +199,7 @@ export function ChatCarga({
             <LineaFallo fallo={fallo} idioma={idioma} />
             {chat ? (
               <Text style={LETRA.secundario}>
-                {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}${chat.carga.km ? ` · ${t.kilometros(chat.carga.km)}` : ''}`}
+                {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma, chat.carga.hora)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}${chat.carga.km ? ` · ${t.kilometros(chat.carga.km)}` : ''}`}
               </Text>
             ) : fallo ? null : (
               <Text style={LETRA.secundario}>{t.cargando}</Text>

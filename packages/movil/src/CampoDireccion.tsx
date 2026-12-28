@@ -2,6 +2,7 @@ import { Icono, Text } from './diseno';
 import { Pressable, View, type TextInputProps } from 'react-native';
 import {
   type DireccionElegida,
+  type PedirLugares,
   avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
@@ -25,6 +26,7 @@ export function CampoDireccion({
   cerca,
   error,
   enMapa,
+  pedir,
   ...props
 }: Omit<TextInputProps, 'value' | 'onChangeText'> & {
   etiqueta: string;
@@ -34,6 +36,8 @@ export function CampoDireccion({
   pais?: string | null;
   cerca?: { lat: number; lng: number } | null;
   error?: string;
+  /** Otra forma de buscar (C-CAMIONES-BARRIOS: primero los barrios de esa ciudad). */
+  pedir?: PedirLugares;
   /** C-FIJAR-EN-MAPA: la fila para fijar el punto de esta casilla en el mapa. */
   enMapa?: {
     texto: string;
@@ -46,7 +50,11 @@ export function CampoDireccion({
   };
 }) {
   const { api, idioma } = useSesion();
-  const s = useSugerenciasDireccion({ pedir: api.pedir.bind(api) as never, pais, cerca });
+  const s = useSugerenciasDireccion({
+    pedir: pedir ?? (api.pedir.bind(api) as never),
+    pais,
+    cerca,
+  });
 
   async function elegir(id: string, texto: string) {
     cambiar(texto);

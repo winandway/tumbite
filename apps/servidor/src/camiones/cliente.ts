@@ -48,6 +48,7 @@ import {
   puntoDe,
 } from './anillos';
 import { avisarA, avisarCarga } from './avisos';
+import { barriosDe, buscarBarrios } from './barrios';
 import {
   agregarDocumento,
   documentosDe,
@@ -203,6 +204,16 @@ camionesCliente.get('/camiones/:id', async (c) => {
     throw new ErrorDatos('Ese camión ya no está disponible.', undefined, 404);
   sinCache(c);
   return c.json({ camion: r.camion });
+});
+
+/** C-CAMIONES-BARRIOS: los barrios de una ciudad con Camiones mientras se escribe. No toca la base de más. */
+camionesCliente.get('/camiones/barrios', limiteIntentos(240, 60_000), async (c) => {
+  exigir(c);
+  const zona = await zonaDe(base(c), c.req.query('zona') ?? '');
+  const texto = (c.req.query('q') ?? '').slice(0, LARGO_LUGAR);
+  const barrios = zona ? buscarBarrios(await barriosDe(c.env, zona), texto) : [];
+  sinCache(c);
+  return c.json({ barrios: barrios.map(({ nombre, punto }) => ({ nombre, punto })) });
 });
 
 // ---------------------------------------------------------------- publicar la carga

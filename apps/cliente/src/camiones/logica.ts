@@ -1,4 +1,12 @@
-import { type AcuerdoDeCamion, type CargaPublicada, esDia } from '@tumbite/compartido';
+import {
+  type AcuerdoDeCamion,
+  type CargaPublicada,
+  type Encargado,
+  type Encargados,
+  type Idioma,
+  errorCasilla,
+  esDia,
+} from '@tumbite/compartido';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela, visible desde cualquier país. Las decisiones de
@@ -106,4 +114,55 @@ export function tusCargas<
 export function fletePagado(a: AcuerdoDeCamion | null) {
   if (a?.estado !== 'aceptado' || a.paso !== 'pagado') return null;
   return { ...a, conductorId: '', pagoMovil: null, calificado: a.miCalificacion != null };
+}
+
+// C-CAMIONES-ENCARGADO: quién recibe al camión en cada punta, como lo guarda el formulario.
+export const SIN_QUIEN_RECIBE = {
+  recibeRecogerNombre: '',
+  recibeRecogerTelefono: '',
+  recibeEntregarNombre: '',
+  recibeEntregarTelefono: '',
+};
+export type DatosQuienRecibe = typeof SIN_QUIEN_RECIBE;
+
+const CASILLAS_QUIEN_RECIBE = [
+  ['recibeRecogerNombre', 'nombre'],
+  ['recibeRecogerTelefono', 'celular'],
+  ['recibeEntregarNombre', 'nombre'],
+  ['recibeEntregarTelefono', 'celular'],
+] as const;
+
+/* eslint-disable security/detect-object-injection -- `campo` es uno de cuatro nombres fijos */
+export const tieneQuienRecibe = (d: Partial<DatosQuienRecibe>) =>
+  CASILLAS_QUIEN_RECIBE.some(([campo]) => Boolean(d[campo]));
+
+export function erroresDeQuienRecibe(d: Partial<DatosQuienRecibe>, pais: string, idioma: Idioma) {
+  const mal: Partial<DatosQuienRecibe> = {};
+  for (const [campo, tipo] of CASILLAS_QUIEN_RECIBE) {
+    const error = errorCasilla(tipo, d[campo] ?? '', { idioma, pais, obligatorio: false });
+    if (error) mal[campo] = error;
+  }
+  return mal;
+}
+/* eslint-enable security/detect-object-injection */
+
+/** Lo que trae la carga, listo para las casillas. */
+export const quienRecibeDe = (
+  e: Encargados | null | undefined,
+  conRecogida: boolean,
+): DatosQuienRecibe => ({
+  recibeRecogerNombre: (conRecogida && e?.recoger?.nombre) || '',
+  recibeRecogerTelefono: (conRecogida && e?.recoger?.telefono) || '',
+  recibeEntregarNombre: e?.entregar?.nombre ?? '',
+  recibeEntregarTelefono: e?.entregar?.telefono ?? '',
+});
+
+/** Lo que se manda; `null` en la punta donde no puso a nadie, para que se pueda quitar. */
+export function quienRecibeAlGuardar(d: Partial<DatosQuienRecibe>) {
+  const una = (nombre = '', telefono = ''): Encargado | null =>
+    nombre.trim() || telefono.trim() ? { nombre: nombre.trim(), telefono: telefono.trim() } : null;
+  return {
+    recibeRecoger: una(d.recibeRecogerNombre, d.recibeRecogerTelefono),
+    recibeEntregar: una(d.recibeEntregarNombre, d.recibeEntregarTelefono),
+  };
 }

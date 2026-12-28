@@ -12,6 +12,7 @@ import {
   TEXTO_PASO_CAMION,
   capacidadKgDeCamion,
   pesoConUnidad,
+  conHora,
   diasParaElViaje,
   esDia,
   formatearMonto,
@@ -284,7 +285,7 @@ export function diaCorto(dia: string, idioma: Idioma): string {
 }
 
 /** «lunes 28 de diciembre» · «Monday, December 28». */
-export function diaLargo(dia: string, idioma: Idioma): string {
+export function diaLargo(dia: string, idioma: Idioma, hora?: string | null): string {
   if (!esDia(dia)) return dia;
   const texto = new Intl.DateTimeFormat(en(idioma) ? 'en-US' : 'es-US', {
     weekday: 'long',
@@ -292,12 +293,12 @@ export function diaLargo(dia: string, idioma: Idioma): string {
     month: 'long',
     timeZone: 'UTC',
   }).format(new Date(`${dia}T00:00:00Z`));
-  return en(idioma) ? texto : texto.replace(', ', ' ');
+  return conHora(en(idioma) ? texto : texto.replace(', ', ' '), hora, en(idioma) ? 'en' : 'es');
 }
 
 /** El día al empezar un renglón: «Lunes 28 de diciembre». */
-export function diaTitulo(dia: string, idioma: Idioma): string {
-  const d = diaLargo(dia, idioma);
+export function diaTitulo(dia: string, idioma: Idioma, hora?: string | null): string {
+  const d = diaLargo(dia, idioma, hora);
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 

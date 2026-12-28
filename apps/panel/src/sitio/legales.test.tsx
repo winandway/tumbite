@@ -753,7 +753,14 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
       'A los conductores avisados que confirmaron su correo también les puede llegar por correo, sin tu nombre. En Divoox Driver ven esos datos con tu nombre de pila',
     );
     expect(es).toContain(
-      'borramos de tu carga lo que ibas a llevar y los lugares. El resto del registro',
+      'borramos de tu carga lo que ibas a llevar, los lugares y quién recibía al camión. El resto del registro',
+    );
+    // C-CAMIONES-ENCARGADO: el nombre y el teléfono de otra persona, solo para el contratado.
+    expect(es).toContain(
+      'El nombre y el teléfono de quien recibe los ve solo ese conductor, desde que aceptas su acuerdo hasta que el flete termina o se cancela',
+    );
+    expect(en).toContain(
+      'Only that driver sees the name and phone number of whoever meets the truck',
     );
     expect(es).toContain(
       '(las ciudades, el día, el peso y los demás datos de la carga y, si contrataste, el precio y la comisión) se conserva sin tu nombre. Los avisos',
@@ -762,7 +769,9 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     expect(en).toContain(
       'Notified drivers who confirmed their email may also get it by email, without your name. In Divoox Driver they see those details with your first name',
     );
-    expect(en).toContain('we delete from your load what you were moving and the places. The rest');
+    expect(en).toContain(
+      'we delete from your load what you were moving, the places, and who was meeting the truck. The rest',
+    );
     expect(en).toContain(
       '(the cities, the day, the weight and other load details and, if you hired, the price and the commission) is kept without your name. Notif',
     );

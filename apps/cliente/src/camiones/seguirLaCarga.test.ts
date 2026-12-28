@@ -36,6 +36,21 @@ vi.mock('react-native', () => {
 vi.mock('react-native-safe-area-context', () => ({
   SafeAreaView: (p: P) => createElement('div', null, p.children),
 }));
+// El pin de siempre: al confirmarlo entrega su punto, la calle que adivinó y la referencia.
+vi.mock('../PuntoExacto', () => ({
+  PuntoExacto: (p: P) =>
+    createElement('button', {
+      'data-testid': 'poner-pin',
+      'data-direccion': (p.inicial as { direccion: string }).direccion,
+      onClick: () =>
+        (p.confirmar as (x: object) => void)({
+          punto: { lat: 8.61, lng: -71.66 },
+          direccion: 'Calle 5',
+          referencia: 'portón azul',
+          apto: '',
+        }),
+    }),
+}));
 vi.mock('expo-clipboard', () => ({ setStringAsync: () => Promise.resolve(true) }));
 vi.mock('@tumbite/movil', () => {
   const api = { pedir };
@@ -60,8 +75,19 @@ vi.mock('@tumbite/movil', () => {
     Boton: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
     Campo: casilla('onChangeText'),
-    CampoDireccion: casilla('cambiar'),
+    CampoDireccion: (p: P) =>
+      createElement(
+        'div',
+        null,
+        casilla('cambiar')(p),
+        createElement('button', {
+          'data-testid': (p.enMapa as { testID: string }).testID,
+          onClick: (p.enMapa as { abrir: () => void }).abrir,
+        }),
+      ),
     CampoFecha: casilla('cambiar'),
+    CampoHora: casilla('cambiar'),
+    Modal: (p: P) => (p.visible ? createElement('div', null, p.children) : null),
     alSalirTelefono: () => () => undefined,
     almacenTelefono: {
       leer: async (k: string) => guardado.get(k) ?? null,
@@ -356,5 +382,112 @@ describe('el día se cambia desde su fila', () => {
     fireEvent.click(screen.getByTestId('camiones-dia-guardar'));
     expect(mandadas('PUT')).toEqual([]);
     expect(screen.getByTestId('camiones-dia-error').textContent).toContain('Elige el día');
+  });
+});
+
+describe('C-CAMIONES-HORA: la hora de recogida', () => {
+  it('se escribe al publicar, junto al día, y es opcional', async () => {
+    params.valor = { zona: 'z1', carga: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    fireEvent.change(screen.getByTestId('camiones-hora'), { target: { value: '08:00' } });
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ hora: '08:00', recibeRecoger: null });
+  });
+
+  it('se lee en su fila y se cambia ahí, sin tener que escribir el día otra vez', async () => {
+    detalle = { ...DETALLE, carga: { ...CARGA, hora: '08:00' } };
+    render(createElement(PantallaCarga));
+    const fila = await screen.findByTestId('camiones-cambiar-dia');
+    expect(fila.textContent).toContain('8:00 a. m.');
+    fireEvent.click(fila);
+    fireEvent.change(await screen.findByTestId('camiones-hora-de-la-carga'), {
+      target: { value: '09:30' },
+    });
+    fireEvent.click(screen.getByTestId('camiones-dia-guardar'));
+    await waitFor(() =>
+      expect(mandadas('PUT')).toEqual([
+        ['PUT', '/datos/camiones/cargas/g1/dia', { dia: '2099-12-28', hora: '09:30' }],
+      ]),
+    );
+  });
+});
+
+describe('C-CAMIONES-BARRIOS y C-CAMIONES-ENCARGADO en el formulario', () => {
+  it('con el pin puesto a mano se queda el nombre que escribió, no la calle que adivina el mapa', async () => {
+    params.valor = { zona: 'z1', carga: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    fireEvent.change(screen.getByTestId('camiones-entregar'), {
+      target: { value: 'Barrio Rosa Virginia' },
+    });
+    fireEvent.click(screen.getByTestId('camiones-entregar-en-mapa'));
+    const pin = await screen.findByTestId('poner-pin');
+    expect(pin.getAttribute('data-direccion')).toBe('Barrio Rosa Virginia');
+    fireEvent.click(pin);
+    await waitFor(() =>
+      expect(valor('camiones-entregar')).toBe('Barrio Rosa Virginia · Ref.: portón azul'),
+    );
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ entregarLat: 8.61, entregarLng: -71.66 });
+  });
+
+  it('un barrio que no está en la lista se publica con ESE nombre, aunque no ponga el pin (Richard, 27 dic)', async () => {
+    params.valor = { zona: 'z1', carga: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    fireEvent.change(screen.getByTestId('camiones-entregar'), {
+      target: { value: 'Barrio Rosa Virginia' },
+    });
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ entregar: 'Barrio Rosa Virginia' });
+  });
+
+  it('mover solo el pin de una carga publicada también se guarda', async () => {
+    params.valor = { cambiar: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    fireEvent.click(screen.getByTestId('camiones-recoger-en-mapa'));
+    fireEvent.click(await screen.findByTestId('poner-pin'));
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('PUT')).toHaveLength(1));
+    expect(mandadas('PUT')[0]?.[2]).toMatchObject({ recogerLat: 8.61 });
+  });
+
+  it('quien recibe está cerrado hasta tocarlo, se manda, y un teléfono malo se dice', async () => {
+    params.valor = { zona: 'z1', carga: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    expect(screen.queryByTestId('camiones-recibe-recoger-nombre')).toBeNull();
+    fireEvent.click(screen.getByTestId('camiones-quien-recibe'));
+    const poner = (id: string, value: string) =>
+      fireEvent.change(screen.getByTestId(id), { target: { value } });
+    poner('camiones-recibe-recoger-nombre', 'Marta');
+    poner('camiones-recibe-recoger-telefono', '123');
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await act(async () => {});
+    expect(mandadas('POST')).toEqual([]);
+    poner('camiones-recibe-recoger-telefono', '04125550177');
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({
+      recibeRecoger: { nombre: 'Marta', telefono: '04125550177' },
+      recibeEntregar: null,
+    });
+  });
+});
+
+describe('los botones dicen lo que hacen', () => {
+  it('qué se puede cambiar, qué pasa al cambiar y qué pasa al cancelar', async () => {
+    const { container } = render(createElement(PantallaCarga));
+    expect((await screen.findByTestId('camiones-cambiar-carga')).textContent).toBe(
+      'Cambiar el día, la hora o la ruta',
+    );
+    expect(container.textContent).toContain('Los camiones avisados se enteran del cambio.');
+    expect(screen.getByTestId('camiones-cerrar-carga').textContent).toBe('Cancelar este pedido');
+    expect(container.textContent).toContain('ningún camión la ve más');
   });
 });

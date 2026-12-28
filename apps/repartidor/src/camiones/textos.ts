@@ -101,6 +101,10 @@ export const TEXTOS_CAMIONES = {
     acuerdo: 'Tarjeta de acuerdo',
     acuerdoTexto: (x: string) =>
       `Revisa los datos. Cuando ${x} lo acepte, quedas contratado y ves la dirección exacta.`,
+    horaDelCliente: (x: string) => `El cliente quiere que llegues a las ${x}`,
+    teRecibe: 'Te entrega la carga',
+    recibeLaCarga: 'Recibe la carga',
+    llamarle: 'Llamarle',
     rutaDelCliente: (x: string) =>
       `Si cambia el lugar, ${x} lo corrige en su carga y tú le mandas la tarjeta otra vez.`,
     queLleva: 'Qué lleva',
@@ -311,6 +315,10 @@ export const TEXTOS_CAMIONES = {
     acuerdo: 'Agreement',
     acuerdoTexto: (x: string) =>
       `Check the details. Once ${x} accepts, you’re booked and you see the exact address.`,
+    horaDelCliente: (x: string) => `The customer wants you there at ${x}`,
+    teRecibe: 'Meets you at pickup',
+    recibeLaCarga: 'Meets you at delivery',
+    llamarle: 'Call',
     rutaDelCliente: (x: string) =>
       `If the place changes, ${x} updates it in the load and you send the card again.`,
     queLleva: 'What’s being hauled',

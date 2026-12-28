@@ -16,13 +16,21 @@ describe('C-CAMIONES-SEGUIR-LA-CARGA: lo escrito se guarda', () => {
       .filter((f) => f.endsWith('.tsx'))
       .map((f) => [`${c}/${f}`, readFileSync(join(RAIZ, c, f), 'utf8')] as const),
   ).filter(([, x]) => x.includes('onChangeText='));
+  /** Piezas sin estado propio: escriben en el borrador de la pantalla que las usa. */
+  const DENTRO_DE = new Map([
+    ['QuienRecibe.tsx', 'apps/cliente/src/camiones/PantallaPublicar.tsx'],
+  ]);
 
   it('encuentra las pantallas que tienen casillas', () => {
     expect(pantallas.length).toBeGreaterThan(6);
   });
-  it.each(pantallas)('%s', (_nombre, x) => {
+  it.each(pantallas)('%s', (nombre, suyo) => {
+    const pieza = nombre.split('/').pop() ?? '';
+    const pantalla = DENTRO_DE.get(pieza);
+    const x = pantalla ? readFileSync(join(RAIZ, pantalla), 'utf8') : suyo;
+    if (pantalla) expect(x).toContain(`<${pieza.replace('.tsx', '')}`);
     // `onChangeText={setAlgo}` es un useState suelto: al salir de la pantalla se borra.
-    expect(x).not.toMatch(/onChangeText=\{set[A-Z]/);
+    expect(suyo).not.toMatch(/onChangeText=\{set[A-Z]/);
     expect(x).toMatch(/useBorrador|useContestar/);
   });
 });

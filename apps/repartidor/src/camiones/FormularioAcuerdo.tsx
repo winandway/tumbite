@@ -6,6 +6,7 @@ import {
   PAISES_CAMIONES,
   diasParaElViaje,
   esDia,
+  horaLegible,
   formatearMonto,
   montoEscrito,
   useBorrador,
@@ -37,6 +38,7 @@ export function FormularioAcuerdo({
   cliente,
   moneda,
   inicial,
+  hora,
   cambio,
   alEnviar,
   alRecargar,
@@ -45,6 +47,8 @@ export function FormularioAcuerdo({
   cliente: string;
   moneda: string;
   inicial: BorradorAcuerdo;
+  /** C-CAMIONES-HORA: la pone el cliente; aquí se ve junto al día. */
+  hora?: string | null;
   cambio: AcuerdoMio['cambio'];
   alEnviar: () => void;
   alRecargar: () => void;
@@ -159,6 +163,11 @@ export function FormularioAcuerdo({
           error={ver(errores.dia)}
           testID="camiones-acuerdo-dia"
         />
+        {hora ? (
+          <Text style={LETRA.secundario} testID="camiones-acuerdo-hora">
+            {t.horaDelCliente(horaLegible(hora, idioma === 'en' ? 'en' : 'es'))}
+          </Text>
+        ) : null}
         {fleteElMismoDia(fletes, v.dia, cargaId) ? (
           <AvisoSuave titulo={t.mismoDia} testID="camiones-mismo-dia">
             {t.mismoDiaTexto}

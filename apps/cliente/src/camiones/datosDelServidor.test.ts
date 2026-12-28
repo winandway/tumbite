@@ -44,6 +44,7 @@ vi.mock('react-native', () => {
       ),
   };
 });
+vi.mock('../PuntoExacto', () => ({ PuntoExacto: () => null }));
 vi.mock('expo-clipboard', () => ({ setStringAsync: () => Promise.resolve(true) }));
 vi.mock('@tumbite/movil', () => {
   const api = { pedir };
@@ -77,6 +78,8 @@ vi.mock('@tumbite/movil', () => {
         casilla('cambiar')(p),
       ),
     CampoFecha: casilla('cambiar'),
+    CampoHora: casilla('cambiar'),
+    Modal: () => null,
     alSalirTelefono: () => () => undefined,
     almacenTelefono: { leer: async () => null, guardar: async () => {}, borrar: async () => {} },
     useFotoPrivada: () => null,
@@ -378,4 +381,28 @@ describe('los días que faltan se cuentan en la hora de la ciudad de recogida', 
     render(pintar());
     expect(screen.getByTestId('camiones-dias').textContent).toContain('Falta 1 día para el viaje');
   });
+
+  it.each([
+    ['al_cargar', 'Pagas $100.00 mañana, cuando José recoja tu carga.', 'marque que recogió'],
+    [
+      'mitad',
+      'Pagas $50.00 mañana, cuando José recoja tu carga, y $50.00 cuando la entregue.',
+      'marque que recogió',
+    ],
+    ['al_entregar', 'Pagas $100.00 cuando José entregue tu carga.', 'marque que entregó'],
+  ] as const)(
+    'C-CAMIONES-CUANDO-PAGA: recién contratado (%s) ya dice cuánto, cuándo, cómo y qué falta',
+    (cuandoPaga, cuanto, falta) => {
+      vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+      const c = { ...contrato, conductor: 'José', precio: 10000, cuandoPaga, desdeFuera: true };
+      render(
+        createElement(PantallaFlete, { contrato: c, idioma: 'es', alCambiar: () => undefined }),
+      );
+      const tarjeta = screen.getByTestId('camiones-lo-que-vas-a-pagar').textContent;
+      for (const x of [cuanto, falta, '«Ya pagué»', 'pago móvil', 'un familiar allá'])
+        expect(tarjeta).toContain(x);
+      // Lo explica; el botón sale cuando toca pagar.
+      expect(screen.queryByTestId('camiones-ya-pague')).toBeNull();
+    },
+  );
 });

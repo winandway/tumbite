@@ -86,6 +86,7 @@ camionesEquipo.get('/admin/camiones', async (c) => {
     db
       .prepare(
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
+                (SELECT g.hora FROM camiones_cargas g WHERE g.id = a.carga_id) AS hora,
                 a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
                 a.comision_cobrada, a.comision_anulada_en, ${SQL_APARTADA} AS comision_apartada, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
                 a.cuando_paga AS cuandoPaga, a.pago_carga_avisado_en AS pagoCargaAvisadoEn, a.pago_carga_en AS pagoCargaEn,

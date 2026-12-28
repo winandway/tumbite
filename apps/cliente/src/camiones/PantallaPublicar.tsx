@@ -3,10 +3,15 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type CargaPublicada,
+  type Encargados,
   ErrorApi,
   FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
+  direccionConReferencia,
+  lineaReferencia,
+  textoFijarEnMapa,
+  textosPuntoExacto,
   PISO_MAXIMO,
   llaveBorrador,
   nombreDePiso,
@@ -27,15 +32,29 @@ import {
   Campo,
   CampoDireccion,
   CampoFecha,
+  CampoHora,
   LETRA,
+  Modal,
   Opciones,
   Text,
   alSalirTelefono,
   almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
+import { PuntoExacto } from '../PuntoExacto';
 import { EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Armazon';
-import { type Punto, diaVale, lugaresAlGuardar } from './logica';
+import { buscadorConBarrios } from './barrios';
+import { QuienRecibe } from './QuienRecibe';
+import {
+  type DatosQuienRecibe,
+  type Punto,
+  SIN_QUIEN_RECIBE,
+  erroresDeQuienRecibe,
+  quienRecibeAlGuardar,
+  quienRecibeDe,
+  diaVale,
+  lugaresAlGuardar,
+} from './logica';
 import { textosCamiones } from './textos';
 
 type Borrador = {
@@ -51,9 +70,11 @@ type Borrador = {
   recoger: string;
   entregar: string;
   dia: string;
+  /** «HH:MM» en la ciudad de recogida, o vacía. Un borrador de antes no la trae. */
+  hora: string;
   puntoRecoger: Punto;
   puntoEntregar: Punto;
-};
+} & DatosQuienRecibe;
 const VACIO: Borrador = {
   queLleva: '',
   peso: '',
@@ -65,6 +86,8 @@ const VACIO: Borrador = {
   recoger: '',
   entregar: '',
   dia: '',
+  hora: '',
+  ...SIN_QUIEN_RECIBE,
   puntoRecoger: null,
   puntoEntregar: null,
 };
@@ -77,9 +100,18 @@ type MiCarga = {
   puntoRecoger: Punto;
   puntoEntregar: Punto;
   zonaEntregaId: string | null;
+  encargados?: Encargados | null;
 };
 /** Lo que puede cargar el camión más grande que se registra (el mismo tope del servidor). */
 const PESO_MAXIMO_KG = 60_000;
+/** «Rosa Virginia · Ref.: portón azul» → sus dos partes, para volver a abrir el pin. */
+const partesDelLugar = (texto: string) => {
+  const [direccion = '', referencia = ''] = texto.split(' · Ref.: ');
+  return { direccion, referencia };
+};
+/** ¿Movió el pin? Sin pin nuevo se queda el que tenía la carga. */
+const movido = (ahora: Punto, antes: Punto) =>
+  Boolean(ahora && (ahora.lat !== antes?.lat || ahora.lng !== antes.lng));
 /** El borrador de una carga nueva. */
 const FORMULARIO = 'camiones-publicar-carga';
 
@@ -116,7 +148,7 @@ export function PantallaPublicar() {
   const deCarga = editando || params.carga || '';
   const textos = textosCamiones(idioma);
   const t = editando
-    ? { ...textos, publicarTitulo: textos.cambiarCarga, publicarBoton: textos.guardarCambios }
+    ? { ...textos, publicarTitulo: textos.cambiarTitulo, publicarBoton: textos.guardarCambios }
     : textos;
   const [ciudad, setCiudad] = useState<Ciudad | null>(null);
   // C-CAMIONES-CERCA-DE-LA-CIUDAD: quien contrata desde otro país busca en la ciudad del flete, no en la suya.
@@ -134,6 +166,9 @@ export function PantallaPublicar() {
   const [errores, setErrores] = useState<Partial<Record<keyof Borrador, string>>>({});
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [horaAMedias, setHoraAMedias] = useState(false);
+  // C-PUNTO-EXACTO: qué punta se está marcando, y el nombre que escogió si no tenía punto.
+  const [marcando, setMarcando] = useState<'recoger' | 'entregar' | null>(null);
   // La carga de la que salen los datos: con ella se sabe la hora de su ciudad de recogida.
   const [previa, setPrevia] = useState<{
     carga: CargaPublicada;
@@ -217,6 +252,7 @@ export function PantallaPublicar() {
           puntoRecoger,
           puntoEntregar,
           zonaEntregaId,
+          encargados,
         } = await api.pedir<MiCarga>('GET', `/datos/camiones/cargas/${origen}`);
         if (!vivo) return;
         // Escogió otra ciudad: la recogida de la carga anterior no es de ahí. Un camión de una ciudad
@@ -235,6 +271,9 @@ export function PantallaPublicar() {
           entregar: g.entregar,
           // Al publicar otra, un día que ya pasó no sirve: es lo único que le falta escoger.
           dia: editando || (!otroDia && diaVale(g.dia, g.zonaHoraria)) ? g.dia : '',
+          hora: g.hora ?? '',
+          // Escogió otra ciudad: quien entregaba en la anterior no está ahí.
+          ...quienRecibeDe(encargados, !otraCiudad),
           puntoRecoger: otraCiudad ? null : puntoRecoger,
           puntoEntregar,
         };
@@ -269,10 +308,40 @@ export function PantallaPublicar() {
     valor: String(n),
     texto: nombreDePiso(n, idioma === 'en' ? 'en' : 'es'),
   }));
+  const pais = ciudad?.pais ?? 'VE';
   const cambiar = (parte: Partial<Borrador>) => {
     borrador.setValores({ ...b, ...parte });
     setErrores({});
     setError('');
+  };
+  const casilla = {
+    recoger: { texto: 'recoger', punto: 'puntoRecoger', mapa: 'recogida' },
+    entregar: { texto: 'entregar', punto: 'puntoEntregar', mapa: 'entrega' },
+  } as const;
+  /** Lo que las dos casillas de dirección comparten: barrios primero y su fila para poner el pin. */
+  const lugar = (punta: 'recoger' | 'entregar') => {
+    // eslint-disable-next-line security/detect-object-injection -- `punta` es una de dos palabras fijas
+    const c = casilla[punta];
+    const marcado = Boolean(b[c.punto]);
+    return {
+      pedir: buscadorConBarrios({
+        pedir: api.pedir.bind(api) as never,
+        zona,
+        ciudad: ciudad?.nombre ?? '',
+        usarEscrito: t.usarEscrito,
+        alSinPunto: (nombre) => {
+          cambiar({ [c.texto]: nombre, [c.punto]: null });
+          setMarcando(punta);
+        },
+      }),
+      enMapa: {
+        texto: textoFijarEnMapa(idioma, c.mapa, marcado),
+        marcado,
+        ajustar: textosPuntoExacto(idioma).ajustar,
+        abrir: () => setMarcando(punta),
+        testID: `camiones-${punta}-en-mapa`,
+      },
+    };
   };
 
   async function enviar() {
@@ -290,6 +359,8 @@ export function PantallaPublicar() {
     if (b.entregar.trim().length < 3) faltan.entregar = t.faltaEntregar;
     // Con la hora de la ciudad de recogida, nunca la del teléfono; si no se sabe, decide el servidor.
     if (!diaVale(b.dia, previa?.carga.zonaHoraria)) faltan.dia = t.faltaDia;
+    if (horaAMedias) faltan.hora = t.horaMala;
+    Object.assign(faltan, erroresDeQuienRecibe(b, pais, idioma));
     setErrores(faltan);
     if (Object.keys(faltan).length) return;
     const cambio =
@@ -306,11 +377,18 @@ export function PantallaPublicar() {
             'recoger',
             'entregar',
             'dia',
+            'hora',
+            'recibeRecogerNombre',
+            'recibeRecogerTelefono',
+            'recibeEntregarNombre',
+            'recibeEntregarTelefono',
           ] as const
         ).some(
-          // eslint-disable-next-line security/detect-object-injection -- `k` es uno de nueve campos fijos
+          // eslint-disable-next-line security/detect-object-injection -- `k` es uno de catorce campos fijos
           (k) => String(b[k] ?? '').trim() !== previa.valores[k],
-        ));
+        ) ||
+        movido(b.puntoRecoger, previa.valores.puntoRecoger) ||
+        movido(b.puntoEntregar, previa.valores.puntoEntregar));
     // Guardar sin cambiar nada no molesta a nadie ni retira un acuerdo que ya le mandaron.
     if (editando && !cambio) {
       await borrador.limpiar();
@@ -336,6 +414,8 @@ export function PantallaPublicar() {
         recoger: b.recoger.trim(),
         entregar: b.entregar.trim(),
         dia: b.dia,
+        hora: b.hora ?? '',
+        ...quienRecibeAlGuardar(b),
         ...(lugares.puntoRecoger
           ? { recogerLat: lugares.puntoRecoger.lat, recogerLng: lugares.puntoRecoger.lng }
           : {}),
@@ -473,8 +553,9 @@ export function PantallaPublicar() {
         valor={b.recoger}
         cambiar={(recoger) => cambiar({ recoger, puntoRecoger: null })}
         alElegir={(d) => cambiar({ recoger: d.direccion, puntoRecoger: d.punto })}
-        pais={ciudad?.pais ?? 'VE'}
+        pais={pais}
         cerca={centro}
+        {...lugar('recoger')}
         maxLength={LARGO_LUGAR}
         error={errores.recoger}
         testID="camiones-recoger"
@@ -484,29 +565,53 @@ export function PantallaPublicar() {
         valor={b.entregar}
         cambiar={(entregar) => cambiar({ entregar, puntoEntregar: null })}
         alElegir={(d) => cambiar({ entregar: d.direccion, puntoEntregar: d.punto })}
-        pais={ciudad?.pais ?? 'VE'}
+        pais={pais}
         cerca={b.puntoRecoger ?? centro}
+        {...lugar('entregar')}
         maxLength={LARGO_LUGAR}
         error={errores.entregar}
         testID="camiones-entregar"
       />
+      <Text style={LETRA.pequeno} testID="camiones-credito-barrios">
+        {t.creditoBarrios}
+      </Text>
       <CampoFecha
         etiqueta={t.dia}
         valor={b.dia}
         cambiar={(dia) => cambiar({ dia })}
         idioma={idioma}
-        pais={ciudad?.pais ?? 'VE'}
+        pais={pais}
         error={errores.dia}
         testID="camiones-dia"
+      />
+      <CampoHora
+        etiqueta={t.hora}
+        valor={b.hora ?? ''}
+        cambiar={(hora) => cambiar({ hora })}
+        idioma={idioma}
+        error={errores.hora}
+        aMedias={(si) => {
+          setHoraAMedias(si);
+          setErrores({});
+        }}
+        testID="camiones-hora"
       />
       {nombreCiudad ? (
         <Text style={LETRA.secundario} testID="camiones-dia-hora">
           {t.diaEnHora(nombreCiudad)}
         </Text>
       ) : null}
+      <QuienRecibe
+        // Un borrador de antes no trae estas casillas.
+        datos={{ ...SIN_QUIEN_RECIBE, ...b }}
+        cambiar={cambiar}
+        errores={errores}
+        pais={pais}
+        idioma={idioma}
+      />
       <Text style={LETRA.secundario} testID="camiones-a-quien">
         {editando
-          ? t.siCambias
+          ? t.siCambiaTodo
           : params.camion
             ? t.siDesconectado
             : !ciudad
@@ -520,6 +625,37 @@ export function PantallaPublicar() {
           {idioma === 'es' ? FRASE_PAGO_DESDE_FUERA.es : FRASE_PAGO_DESDE_FUERA.en}
         </Text>
       ) : null}
+      {/* C-NUNCA-EN-BLANCO: una sola hoja con el pin, la de siempre. */}
+      <Modal
+        visible={marcando != null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setMarcando(null)}
+        testID="camiones-punto-exacto"
+      >
+        {marcando ? (
+          <PuntoExacto
+            key={marcando}
+            tipo={marcando === 'recoger' ? 'envio' : 'entrega'}
+            // eslint-disable-next-line security/detect-object-injection -- `marcando` es una de dos palabras fijas
+            inicial={{ punto: b[casilla[marcando].punto] ?? null, ...partesDelLugar(b[marcando]) }}
+            cerca={centro}
+            conApto={false}
+            volver={() => setMarcando(null)}
+            confirmar={(p) => {
+              // Lo que escribió manda sobre la calle que adivina el mapa: es su barrio.
+              // eslint-disable-next-line security/detect-object-injection -- `marcando` es una de dos palabras fijas
+              const suyo = partesDelLugar(b[marcando]).direccion.trim() || p.direccion;
+              cambiar({
+                [marcando]: direccionConReferencia(suyo, lineaReferencia(p)).slice(0, LARGO_LUGAR),
+                // eslint-disable-next-line security/detect-object-injection -- `marcando` es una de dos palabras fijas
+                [casilla[marcando].punto]: p.punto,
+              });
+              setMarcando(null);
+            }}
+          />
+        ) : null}
+      </Modal>
     </PantallaDeCamiones>
   );
 }
