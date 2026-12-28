@@ -2356,6 +2356,23 @@ export function hayQueReescribirPosicion(
 }
 
 /**
+ * C-RASTREO-NATIVO: cuántos segundos faltan para que el piso deje guardar otra posición de alguien
+ * quieto (null si ya se puede o no se sabe). Se calcula con la ficha ya leída: no consulta nada.
+ */
+export function faltaParaGuardarS(
+  ficha: { ubicacion_en?: unknown },
+  ahora: number,
+  libre: boolean,
+): number | null {
+  if (!ficha.ubicacion_en) return null;
+  const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
+  if (!Number.isFinite(en)) return null;
+  const piso = libre ? REFRESCO_LIBRE_S : REFRESCO_POSICION_S;
+  const falta = Math.ceil((piso * 1000 - (ahora - en)) / 1000);
+  return falta > 0 ? falta : null;
+}
+
+/**
  * C-ESCRITURAS-GPS: la nueva lectura deja igual todo lo que tiene índice en la ficha (zona, área y
  * celda del mapa). `null` en zona o área significa «se queda la que tenía» (como el COALESCE).
  */
@@ -2435,8 +2452,21 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+  return c.json({
+    ...(await recibirUbicacion(c, u.id, db, ficha, d)),
+    conectado: sigueConectado(ficha),
+  });
 });
+
+/**
+ * C-RASTREO-NATIVO: la respuesta de la ubicación dice si el conductor sigue conectado, para que el
+ * motor nativo de Driver se apague solo cuando el servidor lo desconectó (con la app muerta nadie más
+ * se lo dice). Junto a ella va «guardado» (ver `recibirUbicacion`). Sale de la ficha que la ruta YA leyó: ni una consulta ni una escritura más. Las apps de
+ * hoy ignoran el campo. No reconecta a nadie ni cambia qué se guarda.
+ */
+function sigueConectado(ficha: Record<string, unknown>): boolean {
+  return Number(ficha.conectado) === 1;
+}
 
 /**
  * C-RASTREO-NATIVO: ¿este conductor usa el motor nativo de rastreo? Driver lo pregunta una vez al
@@ -2523,6 +2553,7 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   return c.json({
     ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
     recibidos: d.puntos.length,
+    conectado: sigueConectado(ficha),
   });
 });
 
@@ -2612,7 +2643,7 @@ async function recibirUbicacion(
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_simulado', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return { ok: true, simulada: true };
+    return { ok: true, simulada: true, guardado: false };
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
@@ -2620,15 +2651,15 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
+  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true, guardado: false };
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
     // Repetición del mismo punto: confirmar sin renovar la señal.
     return ficha.lat === d.lat && ficha.lng === d.lng
-      ? { ok: true }
-      : { ok: true, lecturaVieja: true };
+      ? { ok: true, guardado: false }
+      : { ok: true, lecturaVieja: true, guardado: false };
   }
   const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
@@ -2641,15 +2672,19 @@ async function recibirUbicacion(
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return { ok: true, salto: true };
+    return { ok: true, salto: true, guardado: false };
   }
-  if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
+  // C-RASTREO-NATIVO: la respuesta dice si la posición quedó GUARDADA (un 200 no lo decía y el motor
+  // de Driver lo suponía mal). Sale de lo que la ruta ya hace: el resultado de su propia escritura.
+  const ahora = Date.now();
+  let guardado = false;
+  if (hayQueReescribirPosicion(ficha, d, ahora, libre === true)) {
     const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;
     const celda = geohash(d.lat, d.lng);
-    await db.batch([
+    const [escrita] = await db.batch([
       // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
       // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
       soloPosicion(ficha, zona, area, celda)
@@ -2667,6 +2702,7 @@ async function recibirUbicacion(
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
     ]);
+    guardado = (escrita?.meta?.changes ?? 0) > 0;
     // C-DESPACHO-VISITANTE: si cruzó a una zona de otro estado (o volvió al suyo), la visita se pone al
     // día; la misma zona no escribe nada (memoria por instancia).
     if (zona && Number(ficha.conectado) === 1)
@@ -2689,7 +2725,9 @@ async function recibirUbicacion(
   );
   if (c.env.ESPERAR_DESPUES) c.env.ESPERAR_DESPUES(llegada);
   else await llegada;
-  return { ok: true };
+  if (guardado) return { ok: true, guardado: true };
+  const faltaS = faltaParaGuardarS(ficha, ahora, libre === true);
+  return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}) };
 }
 
 /**

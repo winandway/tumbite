@@ -33,6 +33,8 @@ async function mesa() {
   return { m, rep, admin, zona, poner, pregunta };
 }
 
+import { REFRESCO_LIBRE_S } from './rutas/operacion';
+
 describe('C-RASTREO-NATIVO · la regla del interruptor', () => {
   const quien = { conductorId: 'conductor-1', zonaId: 'zona-1' };
   it('de fábrica está apagado', () => {
@@ -223,5 +225,115 @@ describe('C-RASTREO-NATIVO · la escritura es del equipo', () => {
       admin.token,
     );
     expect(largas.estado).toBe(400);
+  });
+});
+
+describe('C-RASTREO-NATIVO · la ruta de ubicación dice si el conductor sigue conectado', () => {
+  const PUNTO = { lat: 10.0, lng: -67.0, precision: 8, edadMs: 400, enviadaEn: Date.now() };
+  async function conductor() {
+    const { m, rep } = await mesa();
+    // La ficha nace con su primera pregunta.
+    await m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token);
+    const poner = (conectado: 0 | 1) =>
+      m.DB.prepare('UPDATE repartidores SET conectado = ? WHERE usuario_id = ?')
+        .bind(conectado, rep.id)
+        .run();
+    const punto = () => m.llamar('POST', '/datos/repartidor/ubicacion', PUNTO, rep.token);
+    const lote = () =>
+      m.llamar('POST', '/datos/repartidor/ubicaciones', { puntos: [PUNTO] }, rep.token);
+    return { m, rep, poner, punto, lote };
+  }
+
+  it('conectado: la respuesta trae «conectado: true», en el punto y en el lote', async () => {
+    const { poner, punto, lote } = await conductor();
+    await poner(1);
+    const r = await punto();
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({ ok: true, conectado: true });
+    expect((await lote()).datos).toMatchObject({ conectado: true });
+  });
+
+  it('desconectado por el servidor: sigue contestando 200, con «conectado: false»', async () => {
+    const { poner, punto, lote } = await conductor();
+    await poner(0);
+    const r = await punto();
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({ ok: true, conectado: false });
+    const l = await lote();
+    expect(l.estado).toBe(200);
+    expect(l.datos).toMatchObject({ conectado: false });
+  });
+
+  it('dice si GUARDÓ la posición: la primera sí; la repetida dentro del piso no, con lo que falta', async () => {
+    const { m, poner, punto, lote } = await conductor();
+    await poner(1);
+    const primera = await punto();
+    expect(primera.datos).toMatchObject({ ok: true, guardado: true });
+    expect(primera.datos).not.toHaveProperty('faltaS');
+    const sentencias: string[] = [];
+    const base = m.DB as unknown as { prepare(sql: string): unknown };
+    const original = base.prepare.bind(base);
+    base.prepare = (sql: string) => {
+      sentencias.push(sql);
+      return original(sql);
+    };
+    const repetida = await punto();
+    base.prepare = original;
+    expect(repetida.estado).toBe(200);
+    expect(repetida.datos).toMatchObject({ ok: true, guardado: false });
+    const falta = (repetida.datos as { faltaS: number }).faltaS;
+    expect(falta).toBeGreaterThan(0);
+    expect(falta).toBeLessThanOrEqual(REFRESCO_LIBRE_S);
+    // Y de verdad no escribió la ficha: «guardado: false» no es una forma de hablar.
+    expect(sentencias.filter((x) => /UPDATE repartidores SET lat/i.test(x))).toHaveLength(0);
+    expect((await lote()).datos).toMatchObject({ guardado: false, recibidos: 1 });
+  });
+
+  it('una lectura vieja o simulada nunca dice «guardado»', async () => {
+    const { m, rep, poner } = await conductor();
+    await poner(1);
+    const vieja = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicacion',
+      { ...PUNTO, edadMs: 3_600_000 },
+      rep.token,
+    );
+    expect(vieja.datos).toMatchObject({ lecturaVieja: true, guardado: false });
+    const simulada = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicacion',
+      { ...PUNTO, simulada: true },
+      rep.token,
+    );
+    expect(simulada.datos).toMatchObject({ simulada: true, guardado: false });
+  });
+
+  it('decirlo no cuesta nada: ni una consulta ni una escritura más que antes, y no reconecta a nadie', async () => {
+    const { m, rep, poner, punto } = await conductor();
+    await poner(0);
+    const contar = async () => {
+      const sentencias: string[] = [];
+      const base = m.DB as unknown as { prepare(sql: string): unknown };
+      const original = base.prepare.bind(base);
+      base.prepare = (sql: string) => {
+        sentencias.push(sql);
+        return original(sql);
+      };
+      await punto();
+      base.prepare = original;
+      return sentencias;
+    };
+    const sentencias = await contar();
+    // «conectado» sale de la ficha que la ruta ya leía: ninguna sentencia nueva la pide.
+    expect(sentencias.filter((x) => /SELECT\s+conectado\b/i.test(x))).toHaveLength(0);
+    expect(
+      sentencias.filter((x) => /UPDATE repartidores SET[^;]*\bconectado\s*=/i.test(x)),
+    ).toHaveLength(0);
+    const ficha = await m.DB.prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
+      .bind(rep.id)
+      .first<{ conectado: number }>();
+    expect(ficha?.conectado).toBe(0);
+    const rutas = readFileSync(join(__dirname, 'rutas/operacion.ts'), 'utf8');
+    expect(rutas.match(/conectado: sigueConectado\(ficha\)/g)).toHaveLength(2);
   });
 });
