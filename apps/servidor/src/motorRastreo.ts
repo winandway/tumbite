@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { alcanceEsTotal, type Alcance } from '@tumbite/compartido';
+import { ErrorDatos } from './validar';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026; todos los países · servidor). El interruptor del motor nativo de
@@ -45,6 +47,20 @@ export function usaMotorNativo(
   if (a.modo !== 'listas') return false;
   if (a.conductores.includes(quien.conductorId)) return true;
   return quien.zonaId != null && a.zonas.includes(quien.zonaId);
+}
+
+/**
+ * Cambiar el interruptor es de toda la empresa: solo con alcance total. `null` = el superadmin de
+ * siempre, sin ficha de equipo. La capa de permisos ya se lo niega a quien tiene ciudades limitadas;
+ * esta guarda es la segunda, por si un día ese permiso deja de exigir alcance total.
+ */
+export function exigirAlcanceTotalMotor(acceso: { alcance: Alcance } | null | undefined) {
+  if (acceso && !alcanceEsTotal(acceso.alcance))
+    throw new ErrorDatos(
+      'Esto es de toda la empresa: lo hace alguien con alcance total.',
+      'permiso',
+      403,
+    );
 }
 
 /** Lo guardado; si falta o no se puede leer, apagado. */

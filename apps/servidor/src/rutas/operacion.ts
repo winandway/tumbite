@@ -171,7 +171,7 @@ import {
 import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
-import { alcanceEsTotal, zNombreOpcional } from '@tumbite/compartido';
+import { zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -261,6 +261,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import {
   AJUSTES_MOTOR_DE_FABRICA,
   esquemaAjustesMotor,
+  exigirAlcanceTotalMotor,
   guardarAjustesMotor,
   leerAjustesMotor,
   motorDelConductor,
@@ -2454,13 +2455,7 @@ operacion.get('/admin/motor-rastreo', async (c) => {
 
 operacion.put('/admin/motor-rastreo', async (c) => {
   const yo = exigir(c, 'admin');
-  const acceso = accesoDe(c);
-  if (acceso && !alcanceEsTotal(acceso.alcance))
-    throw new ErrorDatos(
-      'Esto es de toda la empresa: lo hace alguien con alcance total.',
-      'permiso',
-      403,
-    );
+  exigirAlcanceTotalMotor(accesoDe(c));
   const db = base(c);
   const d = await leerCuerpo(c, esquemaAjustesMotor);
   const antes = await leerAjustesMotor(db);
