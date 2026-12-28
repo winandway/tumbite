@@ -109,7 +109,12 @@ function avisoYaSobra() {
 }
 
 /** La oferta que hay en pantalla. Respondida no suena, ni al frente ni detrás, mientras viaja la respuesta. */
-type OfertaViva = { id: string; venceEn: number; idioma: Idioma; respondida: boolean };
+type OfertaViva = {
+  id: string;
+  venceEn: number;
+  idioma: Idioma;
+  respondida: 'no' | 'en_camino' | 'si';
+};
 let ofertaViva: OfertaViva | null = null;
 /** La oferta que quedó sonando por su aviso al pasar la app atrás. */
 let avisoRepuesto: string | null = null;
@@ -160,7 +165,10 @@ async function reponerAviso(oferta: OfertaViva) {
   try {
     const { OfertaBloqueo } = await import('@tumbite/oferta-bloqueo');
     // Volvió, respondió o venció mientras tanto.
-    if (ofertaViva !== oferta || oferta.respondida || AppState.currentState === 'active') return;
+    if (ofertaViva !== oferta || oferta.respondida === 'si' || AppState.currentState === 'active')
+      return;
+    // Aceptó encima del bloqueo: está poniendo su clave.
+    if (oferta.respondida === 'en_camino' && OfertaBloqueo?.sobreBloqueo()) return;
     if (oferta.venceEn <= Date.now()) return;
     if (
       OfertaBloqueo?.avisoPuesto?.(oferta.id) ||
@@ -279,8 +287,8 @@ export function pararAlarmaOferta(motivo: MotivoParada = 'sesion') {
 /** Su respuesta no llegó y la hoja sigue ahí: suena otra vez, con el tono al frente o con su aviso detrás. */
 export function reanudarOferta(id: string) {
   const oferta = ofertaViva;
-  if (oferta?.id !== id || !oferta.respondida) return;
-  oferta.respondida = false;
+  if (oferta?.id !== id || oferta.respondida === 'no') return;
+  oferta.respondida = 'no';
   if (AppState.currentState === 'active') alarmaOferta.empezar(id, oferta.venceEn);
   else void reponerAviso(oferta);
 }
@@ -292,15 +300,21 @@ export function reanudarOferta(id: string) {
  */
 export function useAlarmaOferta(id: string, venceEn: number, idioma: Idioma) {
   useEffect(() => {
-    const esta: OfertaViva = { id, venceEn, idioma, respondida: false };
+    const esta: OfertaViva = { id, venceEn, idioma, respondida: 'no' };
     ofertaViva = esta;
     // C-OFERTA-SUENA-EN-SEGUNDO-PLANO: detrás suena el aviso del sistema; la alarma propia, solo al
     // frente (detrás sus relojes se frenan y no se callaba al vencer).
     if (AppState.currentState === 'active') alarmaOferta.empezar(id, venceEn);
     else void reponerAviso(esta);
     const sub = AppState.addEventListener('change', (e) => {
-      // Ya respondió: ni aviso al irse ni tono al volver, aunque la hoja espere al servidor.
-      if (ofertaViva !== esta || esta.respondida) return;
+      if (ofertaViva !== esta || esta.respondida === 'si') return;
+      // C-ACEPTAR-NO-SE-CUELGA: el Aceptar va de camino. Detrás los relojes se frenan y nadie podría
+      // hacerla sonar después: sale su aviso ya. Al volver se quita y la hoja lleva la cuenta.
+      if (esta.respondida === 'en_camino') {
+        if (e !== 'active') void reponerAviso(esta);
+        else if (avisoRepuesto === id) motorReal.quitarAviso?.(id);
+        return;
+      }
       if (e === 'active') alarmaOferta.empezar(id, venceEn);
       else {
         alarmaOferta.parar('fondo', id);
@@ -317,8 +331,10 @@ export function useAlarmaOferta(id: string, venceEn: number, idioma: Idioma) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   // Al tocar aceptar o rechazar se calla en el acto, sin esperar la respuesta del servidor.
-  return (motivo: 'aceptada' | 'rechazada') => {
-    if (ofertaViva?.id === id) ofertaViva.respondida = true;
-    return alarmaOferta.parar(motivo, id);
+  // «Aceptada» es que tocó; hasta «confirmada» el servidor no ha dicho que sí.
+  return (motivo: 'aceptada' | 'rechazada' | 'confirmada') => {
+    if (ofertaViva?.id === id) ofertaViva.respondida = motivo === 'aceptada' ? 'en_camino' : 'si';
+    const parada = alarmaOferta.parar(motivo === 'confirmada' ? 'aceptada' : motivo, id);
+    if (!parada && avisoRepuesto === id) motorReal.quitarAviso?.(id);
   };
 }

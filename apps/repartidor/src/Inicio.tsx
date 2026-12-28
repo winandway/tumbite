@@ -84,10 +84,12 @@ import {
 } from './piezas/AvisoDesconectado';
 import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
 import {
+  MS_CERRAR_DUDA,
   MS_REPREGUNTAR_AVISO,
   aceptarTrabajo,
   avisoTrasLectura,
   type AvisoAceptar as AvisoDeAceptar,
+  esDuda,
 } from './viajes/aceptarOferta';
 import { AvisoAceptar } from './viajes/AvisoAceptar';
 import { conTiempo, enviarTiempos } from './viajes/tiempoRespuesta';
@@ -296,8 +298,10 @@ import {
   claveOferta,
   claveOfertaComida,
   comidaALaVista,
+  soltarAlVencer,
   viajeALaVista,
 } from './viajes/ofertaTiempo';
+import { envioConTope } from './viajes/envioConTope';
 import { cargaViva, crearNumeroDeCarga } from './cargaViva';
 import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
@@ -1707,6 +1711,11 @@ export function Inicio() {
     },
     [api, recargarPanel, preguntaCorta, numeros, pintarEstado, irAlInicio],
   );
+  // C-ACEPTAR-NO-SE-CUELGA: volvió la red con un «Aceptar» en duda. Una sola pregunta por vuelta.
+  useEffect(() => {
+    if (!sinRedOfertas && avisoAceptarRef.current?.tipo === 'duda') void cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sinRedOfertas]);
   useEffect(() => {
     cargarUltima.current = cargar;
     apiUltima.current = api;
@@ -1801,6 +1810,12 @@ export function Inicio() {
     | { de: 'pedido'; oferta: Pedido; confirmada: boolean }
     | null
   >(null);
+  // C-ACEPTAR-NO-SE-CUELGA: al vencer, la que se estaba aceptando también suelta la pantalla. Si el servidor
+  // dijo que sí, el viaje sale al preguntar.
+  const vencerHoja = (clave: string) => {
+    vencer(clave);
+    setAceptando((a) => soltarAlVencer(a, clave));
+  };
   const ofertaViaje = viajeALaVista(aceptando, ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
@@ -2955,31 +2970,51 @@ export function Inicio() {
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
   /** Rechazar una oferta (viaje, envío o comida), con su tiempo anotado (C-TIEMPO-RESPUESTA-OFERTA). */
-  /** `false` = no salió (C-OFERTA-NO-SE-QUEDA-MUDA: si sigue en pantalla, vuelve a sonar). */
-  async function rechazarOferta(de: 'viaje' | 'pedido', id: string, vuelta: string) {
+  /**
+   * `false` = no salió (C-OFERTA-NO-SE-QUEDA-MUDA: si sigue en pantalla, vuelve a sonar). Lo demás se carga
+   * detrás: esperarlo dejaba el botón girando con la red muerta (C-ACEPTAR-NO-SE-CUELGA).
+   */
+  async function rechazarOferta(
+    de: 'viaje' | 'pedido',
+    id: string,
+    vuelta: string,
+    topeMs: number,
+  ) {
     setError('');
     let salio = true;
     try {
-      await conTiempo({ de, id, vuelta, accion: 'rechazar' }, () =>
-        de === 'viaje'
-          ? api.pedir(
-              'POST',
-              `/datos/conductor/operaciones/${id}/rechazar`,
-              {},
-              {
-                cabeceras: {
-                  'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-                },
-              },
-            )
-          : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
+      await conTiempo(
+        { de, id, vuelta, accion: 'rechazar' },
+        () =>
+          envioConTope(topeMs, idioma, () =>
+            de === 'viaje'
+              ? api.pedir(
+                  'POST',
+                  `/datos/conductor/operaciones/${id}/rechazar`,
+                  {},
+                  {
+                    cabeceras: {
+                      'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                    },
+                  },
+                )
+              : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
+          ),
+        topeMs,
       );
     } catch (x) {
-      salio = false;
+      salio = !esDuda(x);
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
     void mandarTiempos();
-    await cargar();
+    // El servidor contestó, sí o no: esta vuelta ya no se ofrece.
+    if (salio)
+      vencer(
+        de === 'viaje'
+          ? claveOferta({ operacionId: id, expiraEn: vuelta })
+          : claveOfertaComida({ id, ofertaEn: vuelta }),
+      );
+    void cargar();
     return salio;
   }
 
@@ -2989,6 +3024,7 @@ export function Inicio() {
    */
   async function aceptarOferta(
     cual: { de: 'viaje'; oferta: OfertaViaje } | { de: 'pedido'; oferta: Pedido },
+    topeMs: number,
   ) {
     // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
     if (sobreBloqueo()) pedirDesbloqueo();
@@ -2996,13 +3032,17 @@ export function Inicio() {
     const vuelta = (cual.de === 'viaje' ? cual.oferta.expiraEn : cual.oferta.ofertaEn) ?? '';
     const clave = cual.de === 'viaje' ? claveOferta(cual.oferta) : claveOfertaComida(cual.oferta);
     setError('');
+    const enDuda = avisoAceptarRef.current?.id === id;
     setAvisoAceptar(null);
     setAceptando({ ...cual, confirmada: false });
+    const esEsta = (a: NonNullable<typeof aceptando>) =>
+      (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id;
     const comunes = {
       id,
+      enDuda,
       alResolver: numeros.cortar,
       alConfirmar: () => {
-        setAceptando((a) => a && { ...a, confirmada: true });
+        setAceptando((a) => (a && esEsta(a) ? { ...a, confirmada: true } : a));
         // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
         if (cual.de === 'viaje' && usuario?.id) void medirConductorActivo(usuario.id);
       },
@@ -3010,9 +3050,7 @@ export function Inicio() {
     /** Todo en el mismo cuadro: la hoja se va, el trabajo sale y la alarma no vuelve a sonar. */
     const alTrabajo = () => {
       // Si llega tarde y ya está aceptando otra, la hoja de la otra no se toca.
-      setAceptando((a) =>
-        a && (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id ? null : a,
-      );
+      setAceptando((a) => (a && esEsta(a) ? null : a));
       setAvisoAceptar((a) => (a?.id === id ? null : a));
       vencer(clave);
       irAlInicio();
@@ -3022,17 +3060,22 @@ export function Inicio() {
         ? await aceptarTrabajo({
             ...comunes,
             mandar: () =>
-              conTiempo({ de: 'viaje', id, vuelta, accion: 'aceptar' }, () =>
-                api.pedir(
-                  'POST',
-                  `/datos/conductor/operaciones/${id}/aceptar`,
-                  {},
-                  {
-                    cabeceras: {
-                      'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-                    },
-                  },
-                ),
+              conTiempo(
+                { de: 'viaje', id, vuelta, accion: 'aceptar' },
+                () =>
+                  envioConTope(topeMs, idioma, () =>
+                    api.pedir(
+                      'POST',
+                      `/datos/conductor/operaciones/${id}/aceptar`,
+                      {},
+                      {
+                        cabeceras: {
+                          'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                        },
+                      },
+                    ),
+                  ),
+                topeMs,
               ),
             leer: async () => {
               const n = numeros.nueva();
@@ -3056,8 +3099,13 @@ export function Inicio() {
         : await aceptarTrabajo({
             ...comunes,
             mandar: () =>
-              conTiempo({ de: 'pedido', id, vuelta, accion: 'aceptar' }, () =>
-                api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+              conTiempo(
+                { de: 'pedido', id, vuelta, accion: 'aceptar' },
+                () =>
+                  envioConTope(topeMs, idioma, () =>
+                    api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+                  ),
+                topeMs,
               ),
             leer: async () => {
               const n = numeros.nueva();
@@ -3074,7 +3122,7 @@ export function Inicio() {
           });
     void mandarTiempos();
     if (r.tipo === 'listo') return void cargar();
-    setAceptando(null);
+    setAceptando((a) => (a && esEsta(a) ? null : a));
     // Sin respuesta y con tiempo todavía, la oferta sigue ahí para tocar otra vez (el servidor no la da
     // dos veces: si ya era suya, contesta que sí). Al llegar a cero se cierra sola.
     if (r.tipo !== 'duda') {
@@ -3084,11 +3132,12 @@ export function Inicio() {
     // Una carga de por medio ya lo pudo pintar: no hay nada que avisar.
     if (r.tipo === 'prueba' || viajeActivoRef.current?.id === id) return void cargar();
     const x = r.tipo === 'rechazado' ? r.error : null;
+    const en = Date.now();
     setAvisoAceptar({
       tipo: r.tipo,
       de: cual.de,
       id,
-      en: Date.now(),
+      en,
       ...(x ? { motivo: x instanceof ErrorApi ? x.message : String(x) } : {}),
     });
     if (x) {
@@ -3099,11 +3148,21 @@ export function Inicio() {
       }
       return void cargar();
     }
+    if (r.tipo === 'duda') {
+      // C-ACEPTAR-NO-SE-CUELGA: ya se preguntó al cortarse. Queda una al volver la red (el efecto de
+      // abajo de `cargar`), una al volver al frente y esta, que cierra la duda.
+      if (r.error instanceof ErrorApi && r.error.sinConexion) indicarSinRed(true);
+      setTimeout(() => {
+        const a = avisoAceptarRef.current;
+        if (a?.id === id && a.en === en && a.tipo === 'duda') void cargar();
+      }, MS_CERRAR_DUDA);
+      return;
+    }
     // C-VIAJE-AL-ACEPTAR: mientras no se sepa, se vuelve a preguntar enseguida.
     MS_REPREGUNTAR_AVISO.forEach((ms) =>
       setTimeout(() => {
         const a = avisoAceptarRef.current;
-        if (a?.id === id && (a.tipo === 'confirmado' || a.tipo === 'duda')) void cargar();
+        if (a?.id === id && a.tipo === 'confirmado') void cargar();
       }, ms),
     );
   }
@@ -3465,11 +3524,13 @@ export function Inicio() {
           idioma={idioma}
           yo={aqui}
           pais={paisDelCodigoZona(estado?.zonaId)}
-          alAceptar={() => aceptarOferta({ de: 'viaje', oferta: ofertaViaje })}
+          alAceptar={(tope) => aceptarOferta({ de: 'viaje', oferta: ofertaViaje }, tope)}
           sinRespuesta={avisoAceptar?.id === ofertaViaje.operacionId}
           confirmada={Boolean(aceptando?.confirmada)}
-          alRechazar={() => rechazarOferta('viaje', ofertaViaje.operacionId, ofertaViaje.expiraEn)}
-          alVencer={() => vencer(claveOferta(ofertaViaje))}
+          alRechazar={(tope) =>
+            rechazarOferta('viaje', ofertaViaje.operacionId, ofertaViaje.expiraEn, tope)
+          }
+          alVencer={() => vencerHoja(claveOferta(ofertaViaje))}
         />
       ) : null}
       {ofertaComida ? (
@@ -3477,11 +3538,13 @@ export function Inicio() {
           key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
-          alAceptar={() => aceptarOferta({ de: 'pedido', oferta: ofertaComida })}
+          alAceptar={(tope) => aceptarOferta({ de: 'pedido', oferta: ofertaComida }, tope)}
           sinRespuesta={avisoAceptar?.id === ofertaComida.id}
           confirmada={Boolean(aceptando?.confirmada)}
-          alRechazar={() => rechazarOferta('pedido', ofertaComida.id, ofertaComida.ofertaEn ?? '')}
-          alVencer={() => vencer(claveOfertaComida(ofertaComida))}
+          alRechazar={(tope) =>
+            rechazarOferta('pedido', ofertaComida.id, ofertaComida.ofertaEn ?? '', tope)
+          }
+          alVencer={() => vencerHoja(claveOfertaComida(ofertaComida))}
         />
       ) : null}
     </>

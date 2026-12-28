@@ -171,14 +171,23 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
 
   it('Aceptar y Rechazar, de viaje y de comida, pasan por aquí', () => {
     const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
-    expect(inicio).toContain("conTiempo({ de: 'viaje', id, vuelta, accion: 'aceptar' }");
-    expect(inicio).toContain("conTiempo({ de: 'pedido', id, vuelta, accion: 'aceptar' }");
-    expect(inicio).toContain("conTiempo({ de, id, vuelta, accion: 'rechazar' }");
+    // C-ACEPTAR-NO-SE-CUELGA: los tres envíos van con su tope, y el tiempo anotado sabe cuál era.
+    for (const de of [
+      "{ de: 'viaje', id, vuelta, accion: 'aceptar' }",
+      "{ de: 'pedido', id, vuelta, accion: 'aceptar' }",
+      "{ de, id, vuelta, accion: 'rechazar' }",
+    ]) {
+      const [, despues = ''] = inicio.split(de);
+      expect(despues.slice(0, 120), de).toMatch(
+        /^,\s*\(\) =>\s*envioConTope\(topeMs, idioma, \(\) =>/,
+      );
+      expect(despues.slice(0, 900), de).toMatch(/\),\s*topeMs,\s*\)/);
+    }
     expect(inicio).toMatch(
-      /alRechazar=\{\(\) =>\s*rechazarOferta\('viaje', ofertaViaje\.operacionId, ofertaViaje\.expiraEn\)/,
+      /alRechazar=\{\(tope\) =>\s*rechazarOferta\('viaje', ofertaViaje\.operacionId, ofertaViaje\.expiraEn, tope\)/,
     );
     expect(inicio).toMatch(
-      /alRechazar=\{\(\) =>\s*rechazarOferta\('pedido', ofertaComida\.id, ofertaComida\.ofertaEn/,
+      /alRechazar=\{\(tope\) =>\s*rechazarOferta\('pedido', ofertaComida\.id, ofertaComida\.ofertaEn \?\? '', tope\)/,
     );
     // Sale al terminar cada respuesta (dos), al abrir y al volver a la app.
     expect(inicio.match(/void mandarTiempos\(\);/g)).toHaveLength(4);

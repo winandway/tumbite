@@ -151,7 +151,7 @@ describe('C-ACEPTAR-NO-SE-PEGA', () => {
         () => enMs(800, suyo),
       );
       await vi.advanceTimersByTimeAsync(30_000);
-      expect(await r).toEqual({ tipo: 'duda' });
+      expect(await r).toMatchObject({ tipo: 'duda', error: { estado: 0 } });
       expect(t.confirmado).toBe(false);
       expect(t.viaje).toBeNull();
       await vi.advanceTimersByTimeAsync(800);
@@ -202,11 +202,10 @@ describe('C-ACEPTAR-NO-SE-PEGA', () => {
 });
 
 describe('C-ACEPTAR-NO-SE-PEGA · lo que ve mientras tanto', () => {
-  it('la cuenta en cero no cierra la hoja con el aceptar de camino', () => {
-    expect(seVence(0, 'aceptar')).toBe(false);
-    expect(seVence(0, null)).toBe(true);
-    expect(seVence(0, 'rechazar')).toBe(true);
-    expect(seVence(3, null)).toBe(false);
+  it('la cuenta en cero cierra la hoja, aunque el envío siga colgado; solo se queda si ya es suya', () => {
+    expect(seVence(0, true)).toBe(false);
+    expect(seVence(0, false)).toBe(true);
+    expect(seVence(3, false)).toBe(false);
   });
 
   it('la espera se dice a los tres segundos, y que ya es suyo solo cuando el servidor lo dijo', () => {

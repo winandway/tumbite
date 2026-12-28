@@ -24,7 +24,7 @@ describe('la reoferta del mismo pedido de comida se muestra', () => {
     const f = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
     expect(f).toMatch(/comidaALaVista\(\s*aceptando,\s*ofertas,\s*vencidasAqui,/);
     expect(f).toContain('key={claveOfertaComida(ofertaComida)}');
-    expect(f).toContain('vencer(claveOfertaComida(ofertaComida))');
+    expect(f).toContain('vencerHoja(claveOfertaComida(ofertaComida))');
     expect(f).not.toMatch(/comida@\$\{o(fertaComida)?\.id\}`/);
   });
 });

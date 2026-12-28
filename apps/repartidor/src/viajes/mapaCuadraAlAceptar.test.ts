@@ -56,6 +56,7 @@ describe('C-MAPA-CUADRA-AL-ACEPTAR', () => {
     // C-ACEPTAR-NO-SE-PEGA: los mismos ratos, y sigue preguntando mientras no se sepa de quién es.
     expect(MS_REPREGUNTAR_AVISO.slice(0, 3)).toEqual([...MS_REPREGUNTAR_TRAS_ACEPTAR]);
     expect(inicio).toMatch(/MS_REPREGUNTAR_AVISO\.forEach/);
-    expect(inicio).toMatch(/a\.tipo === 'confirmado' \|\| a\.tipo === 'duda'\)\) void cargar\(\)/);
+    // En duda (C-ACEPTAR-NO-SE-CUELGA) pregunta al cortarse, al volver y una última vez: su prueba está allí.
+    expect(inicio).toMatch(/a\?\.id === id && a\.tipo === 'confirmado'\) void cargar\(\)/);
   });
 });

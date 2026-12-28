@@ -70,9 +70,9 @@ export function Oferta({
   oferta: OfertaCompleta;
   idioma: Idioma;
   /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
-  alAceptar: () => unknown;
+  alAceptar: (topeMs: number) => unknown;
   /** Devuelve `false` si el rechazo no salió: la oferta vuelve a sonar. */
-  alRechazar: () => unknown;
+  alRechazar: (topeMs: number) => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer?: () => void;
   /** C-ACEPTAR-NO-SE-PEGA: el servidor ya dijo que es suyo y se están trayendo sus datos. */
@@ -100,14 +100,15 @@ export function Oferta({
     alAceptar,
     alRechazar,
     sinRespuesta,
+    confirmada,
   });
   // Revisor (18 nov 2026): sin `ofertaEn`, cuenta desde que llegó (antes nunca llegaba a 0).
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   useEffect(() => {
-    // C-ACEPTAR-NO-SE-PEGA: con el «Aceptar» de camino no se cierra: decide el servidor.
-    if (seVence(quedan, enCurso)) alVencer?.();
+    // C-ACEPTAR-NO-SE-CUELGA: en cero se cierra aunque el envío siga colgado, menos si ya es suya.
+    if (seVence(quedan, confirmada)) alVencer?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quedan, enCurso]);
+  }, [quedan, confirmada]);
   const espera = textoEsperaAceptar({
     idioma,
     de: 'pedido',

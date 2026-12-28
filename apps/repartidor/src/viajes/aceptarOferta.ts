@@ -18,6 +18,8 @@ export const MS_REPREGUNTAR_AVISO = [...MS_REPREGUNTAR_TRAS_ACEPTAR, 15_000, 30_
  * procesando el «Aceptar» o que la base vaya un paso atrás.
  */
 export const MARGEN_SIN_VIAJE_MS = 10_000;
+/** En duda se pregunta al cortarse, al volver (la app o la red) y una última vez aquí. Nada más. */
+export const MS_CERRAR_DUDA = MARGEN_SIN_VIAJE_MS + 2_000;
 /** Desde cuándo la espera se dice con palabras. */
 export const ESPERA_CALLADA_S = 3;
 
@@ -31,7 +33,7 @@ export type ResultadoAceptar =
   /** El servidor dijo que no, con su motivo. */
   | { tipo: 'rechazado'; error: unknown }
   /** Sin respuesta: puede que sí y puede que no. */
-  | { tipo: 'duda' };
+  | { tipo: 'duda'; error?: unknown };
 
 /** Un 4xx es un «no» claro. Sin red, por tiempo o con el servidor en apuros no se sabe. */
 export function esDuda(error: unknown): boolean {
@@ -49,6 +51,8 @@ export async function aceptarTrabajo<T>(p: {
   /** El trabajo que se está aceptando. */
   id: string;
   mandar: () => Promise<unknown>;
+  /** Un «Aceptar» anterior de esta oferta se quedó sin respuesta: pudo haber llegado. */
+  enDuda?: boolean;
   leer: () => Promise<{ trabajo: T; suyos: readonly string[] } | null>;
   pintar: (trabajo: T) => void;
   /** El servidor contestó (sí, no, o se acabó la espera): lo pedido antes ya no vale. */
@@ -59,37 +63,46 @@ export async function aceptarTrabajo<T>(p: {
   const buscar = () =>
     p.leer().then(
       (r) => {
-        if (!r?.suyos.includes(p.id)) return false;
+        if (!r?.suyos.includes(p.id)) return 'no' as const;
         p.pintar(r.trabajo);
-        return true;
+        return 'suyo' as const;
       },
       (e: unknown) => {
         console.warn('aceptar: no se pudo leer el trabajo', e);
-        return false;
+        return 'no_se' as const;
       },
     );
+  const buscarConTope = async () => {
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const r = await Promise.race([
+      buscar(),
+      new Promise<'no_se'>((listo) => {
+        reloj = setTimeout(() => listo('no_se'), TOPE_LECTURA_MS);
+      }),
+    ]);
+    clearTimeout(reloj);
+    return r;
+  };
   let respuesta: unknown;
   try {
     respuesta = await p.mandar();
   } catch (error) {
     p.alResolver();
-    if (!esDuda(error)) return { tipo: 'rechazado', error };
+    if (!esDuda(error)) {
+      if (!p.enDuda) return { tipo: 'rechazado', error };
+      // C-ACEPTAR-NO-SE-CUELGA: el anterior pudo quedar aceptado. Antes de decirle que no, se pregunta.
+      const r = await buscarConTope();
+      if (r === 'suyo') return { tipo: 'listo' };
+      return r === 'no' ? { tipo: 'rechazado', error } : { tipo: 'duda', error };
+    }
     // Se pregunta detrás: la hoja se quita ya, con el aviso, y si resulta suyo sale solo.
     void buscar();
-    return { tipo: 'duda' };
+    return { tipo: 'duda', error };
   }
   p.alResolver();
   if ((respuesta as { prueba?: unknown } | null)?.prueba === true) return { tipo: 'prueba' };
   p.alConfirmar();
-  let reloj: ReturnType<typeof setTimeout> | undefined;
-  const pintado = await Promise.race([
-    buscar(),
-    new Promise<boolean>((listo) => {
-      reloj = setTimeout(() => listo(false), TOPE_LECTURA_MS);
-    }),
-  ]);
-  clearTimeout(reloj);
-  return { tipo: pintado ? 'listo' : 'confirmado' };
+  return { tipo: (await buscarConTope()) === 'suyo' ? 'listo' : 'confirmado' };
 }
 
 export type Trabajo = 'viaje' | 'pedido';
@@ -121,9 +134,11 @@ export function avisoTrasLectura(
   return aviso;
 }
 
-/** La cuenta atrás en cero cierra la oferta, menos con el «Aceptar» de camino: ahí manda el servidor. */
-export const seVence = (quedan: number, enCurso: string | null) =>
-  quedan === 0 && enCurso !== 'aceptar';
+/**
+ * La cuenta atrás en cero cierra la oferta, también con un envío colgado (C-ACEPTAR-NO-SE-CUELGA). Solo se
+ * queda si el servidor ya dijo que es suya.
+ */
+export const seVence = (quedan: number, confirmada: boolean) => quedan === 0 && !confirmada;
 
 const T = {
   es: {

@@ -94,7 +94,7 @@ async function hoja(segundos = 30) {
     });
   const venceEn = Date.now() + segundos * 1000;
   const r = renderHook(
-    ({ sinRespuesta }: { sinRespuesta: boolean }) =>
+    ({ sinRespuesta, confirmada }: { sinRespuesta: boolean; confirmada?: boolean }) =>
       useRespuestaOferta({
         id: 'of-1',
         venceEn,
@@ -102,6 +102,7 @@ async function hoja(segundos = 30) {
         alAceptar: envio,
         alRechazar: envio,
         sinRespuesta,
+        confirmada: Boolean(confirmada),
       }),
     { initialProps: { sinRespuesta: false } },
   );
@@ -198,10 +199,12 @@ describe('el envío de la respuesta falla y la oferta sigue en pantalla', () => 
     const inicio = leer('../Inicio.tsx');
     const rechazar = inicio.slice(inicio.indexOf('async function rechazarOferta('));
     expect(rechazar).toMatch(
-      /catch \(x\) \{\s*salio = false;[\s\S]{0,200}await cargar\(\);\s*return salio;/,
+      /catch \(x\) \{\s*salio = !esDuda\(x\);[\s\S]{0,600}if \(salio\)\s*vencer\([\s\S]{0,250}void cargar\(\);\s*return salio;/,
     );
     for (const h of ['OfertaViaje.tsx', '../grandes/Oferta.tsx'])
-      expect(leer(h), h).toMatch(/useRespuestaOferta\(\{[\s\S]{0,200}sinRespuesta,\s*\}\)/);
+      expect(leer(h), h).toMatch(
+        /useRespuestaOferta\(\{[\s\S]{0,200}sinRespuesta,\s*confirmada,\s*\}\)/,
+      );
   });
 
   it('Inicio le dice a cada hoja que su Aceptar se quedó sin respuesta', () => {

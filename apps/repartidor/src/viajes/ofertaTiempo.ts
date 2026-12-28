@@ -85,3 +85,15 @@ export function comidaALaVista<P extends { id: string; ofertaEn?: string }>(
   if (aceptando && !suyos.includes(aceptando.oferta.id)) return aceptando.oferta;
   return ofertaComidaParaMostrar(ofertas, vencidas);
 }
+
+/** Al vencer, la hoja que se estaba aceptando se suelta, menos si el servidor ya dijo que es suya. */
+export function soltarAlVencer<
+  A extends
+    | { de: 'viaje'; oferta: { operacionId: string; expiraEn: string }; confirmada: boolean }
+    | { de: 'pedido'; oferta: { id: string; ofertaEn?: string }; confirmada: boolean },
+>(aceptando: A | null, clave: string): A | null {
+  if (!aceptando || aceptando.confirmada) return aceptando;
+  const suya =
+    aceptando.de === 'viaje' ? claveOferta(aceptando.oferta) : claveOfertaComida(aceptando.oferta);
+  return suya === clave ? null : aceptando;
+}

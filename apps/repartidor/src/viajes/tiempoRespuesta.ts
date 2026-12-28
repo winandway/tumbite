@@ -85,6 +85,8 @@ export async function enviarTiempos(
 export async function conTiempo<T>(
   p: Pick<TiempoRespuesta, 'de' | 'id' | 'vuelta' | 'accion'>,
   mandar: () => Promise<T>,
+  /** Cuánto se esperaba la respuesta. */
+  topeMs = TIEMPO_PEDIDO_MS,
 ): Promise<T> {
   const tocoEn = Date.now();
   const anotar = (cual: (tardoMs: number) => ResultadoToque) => {
@@ -96,7 +98,7 @@ export async function conTiempo<T>(
     anotar(() => (p.accion === 'aceptar' ? 'aceptada' : 'rechazada'));
     return r;
   } catch (e) {
-    anotar((tardoMs) => resultadoDeError(e, tardoMs, TIEMPO_PEDIDO_MS));
+    anotar((tardoMs) => resultadoDeError(e, tardoMs, topeMs));
     throw e;
   }
 }

@@ -97,7 +97,7 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
     const pide = aceptar.indexOf('if (sobreBloqueo()) pedirDesbloqueo();');
     expect(pide).toBeGreaterThan(-1);
     expect(pide).toBeLessThan(aceptar.indexOf('await aceptarTrabajo('));
-    expect(inicio.match(/alAceptar=\{\(\) => aceptarOferta\(/g)).toHaveLength(2);
+    expect(inicio.match(/alAceptar=\{\(tope\) => aceptarOferta\(/g)).toHaveLength(2);
     const kotlin = readFileSync(
       join(
         __dirname,
