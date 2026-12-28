@@ -69,3 +69,6 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         tres dueños contestaron que puede esperar. Hay un borrador con sus pruebas, solo en local: rama
         `fase-zona-prueba-listas-limpia-27dic`, commit c3a9c59d740. Falta que el código de invitación tampoco
         copie esa zona. Mientras tanto, esas zonas se cuidan a mano.
+23. [ ] 28 dic · `billetera` · Que la alarma del libro solo tolere el saldo negativo que venga de comisiones; hoy
+        tolera cualquier cargo dentro del crédito del conductor. Pedido del tesorero, anotado por Gerencia.
+        Detalle: `docs/candados/C-LIBRO-NEGATIVO-CON-CREDITO.md`.
