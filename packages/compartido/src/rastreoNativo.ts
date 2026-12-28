@@ -274,6 +274,11 @@ export function desconectoElServidor(
   return modo === 'libre' && conectado === false;
 }
 
+/** Al elegir motor, ¿hay que parar el nativo? Solo si lo usaba y deja de usarlo: el que corre no se toca. */
+export function paraAlElegir(antes: boolean, despues: boolean): boolean {
+  return antes && !despues;
+}
+
 /** Cada cuánto sale un envío aunque no se haya movido. */
 export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
   if (!confirmado) return REPETIR_SIN_CONFIRMAR_MS;

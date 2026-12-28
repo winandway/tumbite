@@ -101,6 +101,8 @@ type RastreoNativo = {
    * Driver. Con un viaje en curso no cambia nada. Devuelve si el motor queda encendido.
    */
   elegirMotor(si: boolean): boolean;
+  /** Deja escrito en el registro del motor que JavaScript detuvo el motor de siempre, y por qué. */
+  anotarParadaDeSiempre(motivo: string): boolean;
   /** El cuadro directo de exención de batería de Android, si esta compilación lo lleva. */
   pedirExencionBateria(): RespuestaCuadroBateria;
   /**

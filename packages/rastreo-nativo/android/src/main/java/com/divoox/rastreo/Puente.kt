@@ -53,11 +53,23 @@ object Puente {
     if (!Motor.presente(ctx)) return false
     val sesion = Sesion.leer(ctx)
     if (sesion != null && (sesion.viajeId != null || sesion.modo == Modo.ACTIVO)) return antes
-    if (antes && !si) ServicioRastreo.detener(ctx, "cambio_de_motor")
     Motor.elegir(ctx, si)
     val ahora = Motor.encendido(ctx)
+    // Solo se para si la elección CAMBIÓ de verdad. Con la misma elección (o en la copia de pruebas,
+    // donde manda siempre) un motor que ya corre no se toca: apagarlo y volverlo a encender deja al
+    // conductor un rato sin servicio y arriesga el primer plano.
+    if (Reglas.paraAlElegir(antes, ahora)) ServicioRastreo.detener(ctx, "cambio_de_motor")
     if (ahora != antes) Bitacora.anotar(Bitacora.MOTOR_ELEGIDO, if (ahora) "nativo" else "el de siempre")
     return ahora
+  }
+
+  /**
+   * JavaScript detuvo el motor de siempre (la tarea de expo-location): queda escrito en el registro de
+   * este motor, con el motivo, para poder probar el orden del cambio en un teléfono.
+   */
+  fun anotarParadaDeSiempre(motivo: String): Boolean {
+    Bitacora.anotar(Bitacora.MOTOR_DE_SIEMPRE_PARADO, motivo.take(40))
+    return true
   }
 
   /** El cuadro directo de exención de batería: «sin_cuadro», «ya», «pedido» o «negado». */

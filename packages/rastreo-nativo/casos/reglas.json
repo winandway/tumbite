@@ -1630,5 +1630,37 @@
       "conectado": null,
       "espera": false
     }
+  ],
+  "paraAlElegir": [
+    {
+      "nombre": "lo usaba y lo sigue usando (Driver se reabre con el motor corriendo): no se toca",
+      "antes": true,
+      "despues": true,
+      "espera": false
+    },
+    {
+      "nombre": "lo usaba y el servidor dice que ya no: se para",
+      "antes": true,
+      "despues": false,
+      "espera": true
+    },
+    {
+      "nombre": "no lo usaba y ahora sí: nada que parar",
+      "antes": false,
+      "despues": true,
+      "espera": false
+    },
+    {
+      "nombre": "no lo usaba y sigue sin usarlo: nada",
+      "antes": false,
+      "despues": false,
+      "espera": false
+    },
+    {
+      "nombre": "la copia de pruebas lo usa siempre: aunque el servidor diga que no, sigue encendido y no se toca",
+      "antes": true,
+      "despues": true,
+      "espera": false
+    }
   ]
 }

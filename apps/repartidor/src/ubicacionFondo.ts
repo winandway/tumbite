@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   acordarMotorConServidor,
+  anotarParadaDeSiempre,
   detenerMotorNativo,
   iniciarMotorNativo,
   motorNativoEncendido,
@@ -833,7 +834,7 @@ async function iniciarConMotorNativo(causa: string): Promise<boolean> {
     detenerMotorNativo('no_arranco');
     return false;
   }
-  await detenerTareaDeSiempre();
+  await detenerTareaDeSiempre('cambio_a_nativo');
   // El servicio también se entera de que el viaje ya no es suyo (al vaciar su cola): misma pantalla roja.
   dejarDeOirNativo ??= alPerderViajeNativo((viajeId) => {
     if (viajeRastreado !== viajeId) return;
@@ -848,13 +849,16 @@ export async function detenerUbicacionFondo(): Promise<void> {
   detenerMotorNativo('desconectado');
   dejarDeOirNativo?.();
   dejarDeOirNativo = null;
-  await detenerTareaDeSiempre();
+  await detenerTareaDeSiempre('desconectado');
 }
 
-async function detenerTareaDeSiempre(): Promise<void> {
+/** Detiene el motor de siempre, si estaba, y lo deja escrito con su motivo JUSTO después de pararlo. */
+async function detenerTareaDeSiempre(motivo: string): Promise<void> {
   try {
-    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))
+    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) {
       await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
+      anotarParadaDeSiempre(motivo);
+    }
   } catch {
     // ya estaba detenida
   }

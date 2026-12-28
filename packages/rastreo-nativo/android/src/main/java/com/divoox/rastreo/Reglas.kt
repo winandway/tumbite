@@ -290,6 +290,12 @@ object Reglas {
   fun desconectoElServidor(modo: Modo, conectado: Boolean?): Boolean =
     modo == Modo.LIBRE && conectado == false
 
+  /**
+   * Al elegir motor, ¿hay que parar este? (`paraAlElegir`). Solo si lo usaba y deja de usarlo. Con la
+   * misma elección no se toca: un motor que ya corre no se apaga para volver a encenderlo.
+   */
+  fun paraAlElegir(antes: Boolean, despues: Boolean): Boolean = antes && !despues
+
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {
     if (intentos <= 0) return 0L

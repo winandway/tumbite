@@ -123,7 +123,7 @@ export const ESPERA_MOTOR_MS = 3_000;
 /**
  * Driver le pregunta al servidor, UNA vez al conectarse, si este conductor usa el motor nativo, y elige.
  * Si la ruta no existe, falla, contesta otra cosa o tarda, la respuesta es «no»: sigue el motor de
- * siempre, sin ningún aviso. En viaje no pregunta ni cambia nada. Sin el motor en el paquete no gasta
+ * siempre, sin ningún aviso (salvo que el nativo ya esté corriendo: entonces no se toca). En viaje no pregunta ni cambia nada. Sin el motor en el paquete no gasta
  * la petición. Nunca lanza.
  */
 export async function acordarMotorConServidor(d: {
@@ -138,7 +138,8 @@ export async function acordarMotorConServidor(d: {
     console.warn('motor nativo: no se pudo leer su estado', e);
     return;
   }
-  let si = false;
+  // `null` = el servidor no dijo nada claro (sin red, tardó, error, respuesta ilegible).
+  let dicho: boolean | null = null;
   if (d.token) {
     const corte = new AbortController();
     const reloj = setTimeout(() => corte.abort(), ESPERA_MOTOR_MS);
@@ -147,14 +148,30 @@ export async function acordarMotorConServidor(d: {
         headers: { Authorization: `Bearer ${d.token}` },
         signal: corte.signal,
       });
-      if (r.ok) si = ((await r.json()) as { nativo?: unknown }).nativo === true;
+      if (r.ok) {
+        const nativo = ((await r.json()) as { nativo?: unknown }).nativo;
+        if (typeof nativo === 'boolean') dicho = nativo;
+      }
     } catch {
       // Sin red, cortado por tardar o respuesta ilegible: «no».
     } finally {
       clearTimeout(reloj);
     }
   }
-  elegirMotorNativo(si);
+  // Driver se reabre con el nativo YA corriendo: solo un «no» claro del servidor lo cambia. Una
+  // respuesta que no dice nada no apaga un motor que anda (se vuelve a preguntar al conectarse).
+  if (dicho === null && motorNativoVivo() === true) return;
+  elegirMotorNativo(dicho === true);
+}
+
+/** Deja escrito en el registro del motor nativo que se detuvo el motor de siempre, con su motivo. */
+export function anotarParadaDeSiempre(motivo: string): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    RastreoNativo?.anotarParadaDeSiempre?.(motivo);
+  } catch (e) {
+    console.warn('motor nativo: no se pudo anotar la parada del motor de siempre', e);
+  }
 }
 
 /**

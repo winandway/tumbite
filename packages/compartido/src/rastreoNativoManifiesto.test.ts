@@ -468,6 +468,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'ponerViaje',
       'estado',
       'elegirMotor',
+      'anotarParadaDeSiempre',
       'pedirExencionBateria',
     ];
     // C-BITACORA-CORTES: tres lecturas del teléfono, que no pasan por `Puente` ni arrancan nada.
@@ -701,8 +702,10 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     const pasos = [
       'if (!Motor.presente(ctx)) return false',
       'if (sesion != null && (sesion.viajeId != null || sesion.modo == Modo.ACTIVO)) return antes',
-      'if (antes && !si) ServicioRastreo.detener(ctx, "cambio_de_motor")',
       'Motor.elegir(ctx, si)',
+      'val ahora = Motor.encendido(ctx)',
+      // Solo se para si la elección cambió de verdad: el que ya corre con la misma elección no se toca.
+      'if (Reglas.paraAlElegir(antes, ahora)) ServicioRastreo.detener(ctx, "cambio_de_motor")',
     ].map((x) => cuerpo.indexOf(x));
     expect(pasos.every((x) => x > -1)).toBe(true);
     expect([...pasos].sort((x, y) => x - y)).toEqual(pasos);

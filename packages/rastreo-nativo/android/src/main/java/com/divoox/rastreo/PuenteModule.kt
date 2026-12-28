@@ -71,6 +71,10 @@ class PuenteModule : Module() {
       Puente.elegirMotor(c, si)
     }
 
+    Function("anotarParadaDeSiempre") { motivo: String ->
+      Puente.anotarParadaDeSiempre(motivo)
+    }
+
     Function("pedirExencionBateria") {
       val c = contexto ?: return@Function Bateria.SIN_CUADRO
       Puente.pedirExencionBateria(c)

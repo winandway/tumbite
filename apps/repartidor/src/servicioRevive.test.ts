@@ -11,6 +11,8 @@ const tel = vi.hoisted(() => ({
   tareas: {} as Record<string, Tarea>,
   disco: {} as Record<string, string>,
   pasos: [] as string[],
+  /** Las paradas del motor de siempre que quedaron escritas en el registro del motor nativo. */
+  paradas: [] as string[],
   app: 'background',
   registrada: true,
   servicio: { vivo: false, motivo: null, detalle: null, en: 1 } as {
@@ -178,6 +180,10 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
       tel.nativo.oyentes.push(f);
       return { remove: () => void tel.nativo.oyentes.splice(tel.nativo.oyentes.indexOf(f), 1) };
     },
+    anotarParadaDeSiempre: (motivo: string) => {
+      tel.paradas.push(`${motivo}@${tel.pasos.length}`);
+      return true;
+    },
     detener: (motivo: string) => {
       tel.pasos.push(`nativo:detener:${motivo}`);
       tel.nativo = { ...tel.nativo, vivo: false, sesion: null };
@@ -210,6 +216,7 @@ beforeEach(() => {
   Object.assign(tel, {
     disco: {},
     pasos: [],
+    paradas: [],
     app: 'background',
     registrada: true,
     servicio: { vivo: false, motivo: null, detalle: null, en: 1 },
@@ -637,6 +644,15 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.pasos.at(-1)).toBe('DETENER');
     expect(tel.pasos.indexOf('nativo:iniciar:conectar')).toBeLessThan(tel.pasos.indexOf('DETENER'));
     expect(tel.nativo.vivo).toBe(true);
+    // La parada del de siempre queda escrita en el registro del motor, con su motivo, DESPUÉS de
+    // detenerlo: así el orden se puede probar en un teléfono.
+    expect(tel.paradas).toEqual([`cambio_a_nativo@${tel.pasos.length}`]);
+    // Sin nada que detener no se escribe nada.
+    tel.registrada = false;
+    tel.paradas.length = 0;
+    tel.nativo.vivo = false;
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
+    expect(tel.paradas).toEqual([]);
   });
 
   it('con la marca: si el nativo NO arranca, el de siempre que estaba vivo no se toca y el nativo queda parado', async () => {

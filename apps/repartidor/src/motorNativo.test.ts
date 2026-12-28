@@ -9,6 +9,8 @@ const tel = vi.hoisted(() => ({
   enElPaquete: true,
   elegidos: [] as boolean[],
   rompe: false,
+  /** El servicio nativo ya está corriendo (Driver se reabre con el conductor en línea). */
+  vivo: false,
 }));
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android', Version: 35 } }));
@@ -16,7 +18,11 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
   RastreoNativo: {
     estado: () => {
       if (tel.rompe) throw new Error('módulo a medias');
-      return { motor: 'apagado', enElPaquete: tel.enElPaquete };
+      return {
+        motor: tel.vivo ? 'nativo' : 'apagado',
+        vivo: tel.vivo,
+        enElPaquete: tel.enElPaquete,
+      };
     },
     elegirMotor: (si: boolean) => {
       if (tel.rompe) throw new Error('módulo a medias');
@@ -36,6 +42,7 @@ beforeEach(() => {
   tel.enElPaquete = true;
   tel.elegidos = [];
   tel.rompe = false;
+  tel.vivo = false;
   pedidos.length = 0;
   contesta = async () => new Response(JSON.stringify({ nativo: true }), { status: 200 });
   vi.stubGlobal('fetch', (url: string, o: RequestInit) => {
@@ -94,6 +101,36 @@ describe('C-RASTREO-NATIVO · Driver acuerda el motor con el servidor', () => {
     await espera;
     expect(ESPERA_MOTOR_MS).toBeLessThanOrEqual(4_000);
     expect(tel.elegidos).toEqual([false]);
+  });
+
+  it.each([
+    ['la ruta no existe (404)', async () => new Response('no', { status: 404 })],
+    ['el servidor falla (500)', async () => new Response('{}', { status: 500 })],
+    ['contesta algo que no es JSON', async () => new Response('<html>', { status: 200 })],
+    [
+      'no hay red',
+      async () => {
+        throw new TypeError('Network request failed');
+      },
+    ],
+  ])(
+    'con el nativo YA corriendo, %s: no se toca (no se apaga un motor que anda por una respuesta que no dice nada)',
+    async (_, respuesta) => {
+      tel.vivo = true;
+      contesta = respuesta as typeof contesta;
+      await expect(acordarMotorConServidor(datos)).resolves.toBeUndefined();
+      expect(tel.elegidos).toEqual([]);
+    },
+  );
+
+  it('con el nativo ya corriendo, un «no» CLARO del servidor sí lo cambia, y un «sí» lo deja como está', async () => {
+    tel.vivo = true;
+    contesta = async () => new Response(JSON.stringify({ nativo: false }), { status: 200 });
+    await acordarMotorConServidor(datos);
+    expect(tel.elegidos).toEqual([false]);
+    contesta = async () => new Response(JSON.stringify({ nativo: true }), { status: 200 });
+    await acordarMotorConServidor(datos);
+    expect(tel.elegidos).toEqual([false, true]);
   });
 
   it('en viaje no pregunta ni cambia nada', async () => {
