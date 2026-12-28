@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador
 Ordenó: Richard
 Cita: «Sí, autorizo. Ese es algo importante.»
-Commit: f6ee2a4a49e
+Commit: 758ebfa1bd1
 
 La pregunta que contestó, literal: «¿Autorizas romper el congelamiento de recargas para avisar también a Fernando y Loriana?» (28 dic 2026). Alcance: solo los avisos de recargas por pago móvil sin confirmar. No cubre saldos, montos, topes, aprobar ni rechazar.
 
@@ -23,7 +23,7 @@ No toca acreditar, rechazar, saldo, tasa, topes ni la subida a Gerencia. Lo que 
 
 ## Cómo se vuelve atrás
 
-Revertir el commit `f6ee2a4a49e` y publicar. No hay columna, tabla ni migración; las filas `siguiente:` de `recargas_pm_avisos` no estorban a nada.
+Revertir los commits `758ebfa1bd1` y `f6ee2a4a49e` y publicar. No hay columna, tabla ni migración; las filas `siguiente:` de `recargas_pm_avisos` no estorban a nada.
 
 ## Respuesta del dueño
 
