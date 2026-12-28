@@ -1,5 +1,7 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] Revisar C-TABULADOR-OPERACIONES en fase-precios-operaciones-zona, alcance individual, firma de cambios y revocación.
+
 ## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)
 
 - [ ] [para: revisor-calidad] `fase-recargas-aviso-operaciones-28dic` (C-RECARGA-AVISO-OPERACIONES, Venezuela): falta la «Respuesta del dueño» (tesorero o revisor) en `docs/autorizaciones/2026-12-28-recargas-avisos-operaciones.md`, el visto del revisor y la verificación completa en la nube. No entra a main sin eso.

@@ -430,6 +430,10 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect((await revisar('PUT', '/agent/language', 'language', { idioma: 'en' })).estado).toBe(
       200,
     );
+    expect((await revisar('GET', '/agent/tabulador', 'tabulador')).estado).toBe(403);
+    expect(
+      (await revisar('POST', '/agent/tabulador/propuestas', 'tabulador/propuestas', {})).estado,
+    ).toBe(403);
     const gestion = await revisar('POST', '/agent/zone-tasks/follow-up', 'zone-tasks/follow-up', {
       id: 'fuera-de-zona',
       dias: 3,

@@ -155,6 +155,12 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import {
+  esquemaPrecioOperaciones,
+  propuestaPublica,
+  proponer,
+  tabuladorDeZona,
+} from '../tabuladorZona';
 import { permisosDe } from '../permisosGerente';
 import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
@@ -730,12 +736,67 @@ agentes.post('/agent/password', async (c) => {
 
 // ───────────────────────────── El panel del agente ─────────────────────────────
 
+// C-TABULADOR-OPERACIONES. La sesión no hereda los derechos del titular.
+// Se vuelve a resolver la concesión individual contra la zona original en cada petición.
+async function accesoTabuladorOperaciones(db: D1Database, a: QuienOpera) {
+  if (!a.operador || !a.zona_id || !a.usuario_id) return null;
+  const fila = await db
+    .prepare(
+      `SELECT z.id AS zona, u.id AS titular, o.id AS operador
+    FROM gerentes_operaciones o
+    JOIN agentes a ON a.id=o.agente_id AND a.estado='activo'
+    JOIN operaciones_perfil p ON p.operador_id=o.id AND p.agente_id=a.id AND p.zona_id=a.zona_id
+    JOIN zonas z ON z.id=a.zona_id AND z.activa=1
+    JOIN usuarios u ON u.id=a.usuario_id AND u.activo=1
+    JOIN gerentes_zona g ON g.usuario_id=u.id AND g.zona_id=z.id AND g.fin_en IS NULL
+    JOIN config c ON c.clave='tabulador_operaciones:'||o.id AND c.valor=a.id||':'||z.id
+    WHERE o.estado='activo' AND o.bloqueado_en IS NULL AND o.id=? AND a.id=? AND z.id=? AND u.id=?`,
+    )
+    .bind(a.operador.id, a.id, a.zona_id, a.usuario_id)
+    .first<{ zona: string; titular: string; operador: string }>();
+  return fila;
+}
+
+async function exigirTabuladorOperaciones(c: C) {
+  const a = await exigirAgente(c);
+  const acceso = await accesoTabuladorOperaciones(base(c), a);
+  if (!acceso)
+    throw new ErrorDatos(
+      'Sin permiso para actualizar precios en esta zona.',
+      undefined,
+      403,
+      'sin_permiso_gerente',
+    );
+  return acceso;
+}
+
+agentes.get('/agent/tabulador', async (c) => {
+  const { zona } = await exigirTabuladorOperaciones(c);
+  const datos = await tabuladorDeZona(base(c), zona);
+  return c.json({ zonas: [{ zona: datos.zona, sectores: datos.sectores }] });
+});
+
+agentes.post('/agent/tabulador/propuestas', async (c) => {
+  const { zona, operador, titular } = await exigirTabuladorOperaciones(c);
+  const d = await leerCuerpo(c, esquemaPrecioOperaciones);
+  if (d.zona.toUpperCase() !== zona)
+    throw new ErrorDatos('Solo puedes proponer precios de tu propia zona.', 'zona', 403);
+  const p = await proponer(
+    base(c),
+    'operaciones:' + operador,
+    { ...d, zona },
+    { delegacion: { operadorId: operador, titularId: titular } },
+  );
+  return c.json({ propuesta: propuestaPublica(p) }, 201);
+});
+
 agentes.get('/agent/me', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   const r = await resumenAgente(db, a);
   // C-PALANCAS-GERENTE: lo que esta persona tiene encendido (el panel esconde lo que no ve).
   const permisos = await permisosDe(db, a);
+  if (await accesoTabuladorOperaciones(db, a)) permisos['tabulador.zona'] = true;
   const alcanceEquipo = await sha256(
     JSON.stringify([
       'equipo',

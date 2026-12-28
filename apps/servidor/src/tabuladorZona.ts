@@ -224,6 +224,36 @@ const esquemaPropuesta = z.object({
   nota: z.string().trim().max(300).optional().nullable(),
 });
 
+export const esquemaPrecioOperaciones = esquemaPropuesta
+  .pick({
+    zona: true,
+    servicio: true,
+    lugar: true,
+    precio: true,
+  })
+  .strict();
+
+// Operaciones solo propone importes. La ubicación y el grupo provienen de la ruta activa.
+async function rutaOperaciones(
+  db: D1Database,
+  zona: Zona,
+  d: z.infer<typeof esquemaPrecioOperaciones>,
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, hasta_nombre AS lugar, grupo, hasta_lat AS lat, hasta_lng AS lng, hasta_radio_km AS radioKm, revisar
+    FROM rutas_precio_zona WHERE zona_id=? AND servicio_id=? AND activa=1 AND moneda=? AND lower(hasta_nombre)=lower(?) LIMIT 2`,
+    )
+    .bind(zona.id, d.servicio, zona.moneda, d.lugar)
+    .all<
+      Punto & { id: string; lugar: string; grupo: string | null; radioKm: number; revisar: number }
+    >();
+  const ruta = results[0];
+  if (!ruta || results.length !== 1 || ruta.revisar !== 0 || !puntoSeguro(zona, ruta))
+    throw new ErrorDatos('Este sector requiere revisión antes de cambiar su precio.', 'lugar', 409);
+  return ruta;
+}
+
 /** Recibe una propuesta y la deja aplicada, pendiente o en revisar (una sola pieza para todos). */
 export async function proponer(
   db: D1Database,
@@ -233,9 +263,19 @@ export async function proponer(
    * `revisar`: entra a revisión aunque tenga punto y rango (precios que NO puso el Gerente, como la
    * propuesta de Divoox de Guayana: esperan a que el Gerente guarde los suyos o a un toque del equipo).
    */
-  opciones: { revisar?: boolean } = {},
+  opciones: { revisar?: boolean; delegacion?: { operadorId: string; titularId: string } } = {},
 ): Promise<FilaPropuesta> {
   const zona = await zonaDe(db, d.zona);
+  const ruta = opciones.delegacion ? await rutaOperaciones(db, zona, d) : null;
+  if (ruta)
+    d = {
+      ...d,
+      lugar: ruta.lugar,
+      grupo: ruta.grupo,
+      lat: ruta.lat,
+      lng: ruta.lng,
+      radioKm: ruta.radioKm,
+    };
   const hoy = await db
     .prepare(
       "SELECT COUNT(*) AS n FROM tabulador_propuestas WHERE propuesta_por = ? AND creada_en >= date('now')",
@@ -283,6 +323,9 @@ export async function proponer(
       salida,
       actor,
     );
+    // Si la ruta dejó de estar activa, nunca se ejecuta el INSERT de la vía general.
+    if (ruta && (ap.nueva || ap.rutaId !== ruta.id))
+      throw new ErrorDatos('La ruta cambió. Actualiza la lista.', 'lugar', 409);
     fila.ruta_id = ap.rutaId;
     fila.ruta_nueva = ap.nueva ? 1 : 0;
     fila.precio_anterior = ap.anterior;
@@ -326,7 +369,22 @@ export async function proponer(
            AND estado IN ('pendiente', 'revisar')`,
       )
       .bind(actor, fila.zona_id, fila.servicio_id, fila.lugar, id),
-    auditoria(db, actor, `tabulador.propuesta.${fila.estado}`, id, null, fila),
+    // actor_id referencia usuarios. La firma de Operaciones queda individual en la propuesta y la auditoría.
+    auditoria(
+      db,
+      opciones.delegacion?.titularId ?? actor,
+      `tabulador.propuesta.${fila.estado}`,
+      id,
+      null,
+      opciones.delegacion
+        ? {
+            ...fila,
+            rol: 'operaciones',
+            titular_id: opciones.delegacion.titularId,
+            operador_id: opciones.delegacion.operadorId,
+          }
+        : fila,
+    ),
   ]);
   if (fila.estado === 'aplicada') olvidarLugaresDe(zona.id);
   return (await propuesta(db, id)) as FilaPropuesta;
@@ -455,6 +513,10 @@ async function tabuladorDe(db: D1Database, zona: Zona) {
   };
 }
 
+export async function tabuladorDeZona(db: D1Database, zonaId: string) {
+  return tabuladorDe(db, await zonaDe(db, zonaId));
+}
+
 // ── El Gerente de Zona ─────────────────────────────────────────────────────────────────────────────
 
 tabuladorZona.get('/gerente-zona/tabulador', async (c) => {
@@ -465,7 +527,7 @@ tabuladorZona.get('/gerente-zona/tabulador', async (c) => {
   const out = [];
   for (const { id, fleetPartner } of zonas)
     out.push({
-      ...(await tabuladorDe(db, await zonaDe(db, id))),
+      ...(await tabuladorDeZona(db, id)),
       ...(fleetPartner ? { fleetPartner: true } : {}),
     });
   return c.json({ zonas: out });
