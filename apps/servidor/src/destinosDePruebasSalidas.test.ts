@@ -49,6 +49,7 @@ const NO_AVISAN = new Map([
   ['bolivarConnect.ts', 'pasarela de pagos'],
   ['camila/modelo.ts', 'modelo de IA'],
   ['camila/percepcion/transcriptor.ts', 'transcribe audios'],
+  ['camiones/barrios.ts', 'archivos del propio sitio (ASSETS): la lista de barrios'],
   ['celdas.ts', 'entrada del propio servidor'],
   ['destinoEnElPais.ts', 'mapas'],
   ['dominioCorreo.ts', 'consulta DNS'],
