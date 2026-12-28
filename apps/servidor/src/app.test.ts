@@ -91,6 +91,39 @@ describe('servidor', () => {
     expect(archivo.status).toBe(404);
   });
 
+  // C-ESTADO-HTML-FRESCO: tampoco se conserva una plantilla sin medición.
+  it.each(['/status', '/es/status'])(
+    '%s no revalida el archivo estático ni permite guardarlo',
+    async (ruta) => {
+      const ASSETS = {
+        fetch: async (req: Request) => {
+          if (req.headers.has('if-none-match') || req.headers.has('if-modified-since'))
+            return new Response(null, { status: 304 });
+          return new Response('<html><body>Estado</body></html>', {
+            headers: {
+              'content-type': 'text/html',
+              etag: '"plantilla"',
+              'last-modified': 'Thu, 24 Dec 2026 12:00:00 GMT',
+              'cache-control': 'public, max-age=14400',
+            },
+          });
+        },
+      };
+      const headers = {
+        'if-none-match': '"plantilla"',
+        'if-modified-since': 'Thu, 24 Dec 2026 12:00:00 GMT',
+      };
+      for (const method of ['GET', 'HEAD']) {
+        const r = await app.request(ruta, { headers, method }, { ASSETS });
+        expect(r.status).toBe(200);
+        expect(r.headers.get('cache-control')).toBe('no-store');
+        expect(r.headers.has('etag')).toBe(false);
+        expect(r.headers.has('last-modified')).toBe(false);
+      }
+      expect((await app.request('/terms', { headers }, { ASSETS })).status).toBe(304);
+    },
+  );
+
   // C-DOCS-404 (12 dic 2026): /es/docs/zzzz-no-existe respondía 200 con la portada genérica.
   it('una dirección de Docs que no existe responde 404 con la página amable, sin indexar', async () => {
     const paginas: Record<string, string> = {

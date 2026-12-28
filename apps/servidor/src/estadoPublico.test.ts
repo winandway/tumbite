@@ -997,7 +997,13 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
     await medida(m);
     const html = new Response(
       '<html><body><main><p class="est-cargando" role="status">Loading status…</p></main></body></html>',
-      { headers: { 'content-type': 'text/html' } },
+      {
+        headers: {
+          'content-type': 'text/html',
+          etag: '"plantilla"',
+          'last-modified': 'Thu, 24 Dec 2026 12:00:00 GMT',
+        },
+      },
     );
     // Un reescritor mínimo (las pruebas no corren en Workers): cambia el párrafo y agrega al <body>.
     class Reescritor {
@@ -1037,7 +1043,9 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
       expect(t.split('</main>')[0]).toContain('<table>');
       expect(t).toContain('Incident history');
       expect(t).not.toContain('Loading status');
-      expect(r.headers.get('cache-control')).toContain('s-maxage=45');
+      expect(r.headers.get('cache-control')).toBe('no-store');
+      expect(r.headers.has('etag')).toBe(false);
+      expect(r.headers.has('last-modified')).toBe(false);
       // Otra página no se toca.
       const otra = new Response('<html><body></body></html>', {
         headers: { 'content-type': 'text/html' },

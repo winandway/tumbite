@@ -985,17 +985,24 @@ export async function conEstadoInicial(
   ruta: string,
   db: D1Database | undefined,
 ): Promise<Response> {
-  if (!esPaginaEstado(ruta) || !db || typeof HTMLRewriter === 'undefined') return res;
-  if (!res.headers.get('content-type')?.includes('text/html')) return res;
+  if (!esPaginaEstado(ruta) || !res.headers.get('content-type')?.includes('text/html')) return res;
+  // C-ESTADO-HTML-FRESCO: la plantilla no identifica el estado actual. Evitar que el
+  // navegador o el borde guarden también el HTML de respaldo si falla la lectura.
+  const pagina = new Response(res.body, res);
+  pagina.headers.set('Cache-Control', 'no-store');
+  pagina.headers.delete('etag');
+  pagina.headers.delete('last-modified');
+  pagina.headers.delete('content-length');
+  if (!db || !pagina.body || typeof HTMLRewriter === 'undefined') return pagina;
   let e: EstadoPublico;
   try {
     e = await estadoPublicoConCache(db);
   } catch (x) {
     console.error('estado público: no se pudo poner en la página', x);
-    return res;
+    return pagina;
   }
   const idioma = ruta.startsWith('/es/') ? 'es' : 'en';
-  const salida = new HTMLRewriter()
+  return new HTMLRewriter()
     .on('p.est-cargando', {
       element(el) {
         el.setInnerContent(resumenEstado(e, idioma));
@@ -1010,9 +1017,7 @@ export async function conEstadoInicial(
         );
       },
     })
-    .transform(res);
-  salida.headers.set('Cache-Control', 'public, max-age=0, s-maxage=45');
-  return salida;
+    .transform(pagina);
 }
 
 // ─────────────────────────────── Escribir (equipo, publicación y reloj)

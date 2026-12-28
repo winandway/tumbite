@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Caché de estado público (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Revisar `fase-cache-estado-28dic` (C-ESTADO-HTML-FRESCO), respuestas condicionales de ambos idiomas y caché interna de 45 segundos. Falta la verificación en la nube antes de Trenes.
+
 ## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)
 
 - [ ] [para: revisor-calidad] `fase-recargas-aviso-operaciones-28dic` (C-RECARGA-AVISO-OPERACIONES, Venezuela): falta la «Respuesta del dueño» (tesorero o revisor) en `docs/autorizaciones/2026-12-28-recargas-avisos-operaciones.md`, el visto del revisor y la verificación completa en la nube. No entra a main sin eso.

@@ -1496,9 +1496,16 @@ app.notFound(async (c) => {
   const esPagina =
     (c.req.method === 'GET' || c.req.method === 'HEAD') && !/\.[a-z0-9]+$/i.test(c.req.path);
   const esHtml = (c.req.method === 'GET' || c.req.method === 'HEAD') && /\.html$/i.test(c.req.path);
+  // C-ESTADO-HTML-FRESCO: un 304 de la plantilla impediría insertar la medición nueva.
+  const paginaEstado = esPaginaEstado(c.req.path);
+  const cabecerasArchivo = paginaEstado ? new Headers(c.req.raw.headers) : c.req.raw.headers;
+  if (paginaEstado) {
+    cabecerasArchivo.delete('if-none-match');
+    cabecerasArchivo.delete('if-modified-since');
+  }
   const pedir = (ruta: string) =>
     c.env.ASSETS!.fetch(
-      new Request(new URL(ruta, c.req.url), { method: c.req.method, headers: c.req.raw.headers }),
+      new Request(new URL(ruta, c.req.url), { method: c.req.method, headers: cabecerasArchivo }),
     );
   /** C-TROZOS-UNA-VEZ: pone el pie y la barra de Docs en la página (null si falta un trozo). */
   let anunciosFechados = false;
@@ -1559,7 +1566,10 @@ app.notFound(async (c) => {
     }
     if (res.status === 404) res = null;
   }
-  if (!res) res = await c.env.ASSETS.fetch(c.req.raw);
+  if (!res)
+    res = await c.env.ASSETS.fetch(
+      paginaEstado ? new Request(c.req.raw, { headers: cabecerasArchivo }) : c.req.raw,
+    );
   // C-DOCS-404: una página de Docs que no existe (o la propia página del 404 pedida a mano).
   if (esPagina && esRutaDeDocs(c.req.path) && res.status === 404) {
     const portada = portadaDeDocs(c.req.path);
@@ -1615,8 +1625,7 @@ app.notFound(async (c) => {
   // C-META-MEDICION: el guion de medición (y el píxel de Meta, si está su ID) en cada página pública.
   if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env, c.req.url);
   // C-ESTADO-MEDIDO: la página de estado llega con sus datos (nunca se queda en «Cargando…»).
-  if (res.ok && esPaginaEstado(c.req.path))
-    respuesta = await conEstadoInicial(respuesta, c.req.path, c.env.DB);
+  if (res.ok && paginaEstado) respuesta = await conEstadoInicial(respuesta, c.req.path, c.env.DB);
   return respuesta;
 });
 
