@@ -2,6 +2,7 @@
 
 ## Driver: parte de app de la versión que sale (28 dic 2026)
 
+- [ ] [para: revisor-calidad] Motor nativo de Driver, sobre lo ya aprobado: servidor `642da382ebc` en `fase-servidor-motor-rastreo-28dic` («conectado» cuenta el trabajo en curso, Flex incluido, y no va cuando la ruta no lo sabe; total exacto de sentencias) y app `bc4b9583d23` más el commit siguiente en `fase-driver-version-28dic` (caso de Flex; envío al cambiar de modo; línea omitida con metros y segundos; casos del viaje entero). Motivo: condición de Gerencia antes de la firma.
 - [ ] [para: revisor-calidad] Motor nativo de Driver, tres cambios sobre lo ya revisado (ramas locales `fase-driver-version-28dic` y `fase-servidor-motor-rastreo-28dic`): la respuesta de la ubicación dice «conectado» y «guardado»; el motor se apaga del todo si el servidor lo desconectó y cuenta el piso con lo que el servidor guardó; reabrir Driver no toca un motor que ya corre. Motivo: son condición de Gerencia para encender el motor. Todos los países.
 - [ ] [para: desarrollador] Motor nativo de rastreo de Driver, versión siguiente (C-RASTREO-NATIVO): trabajo periódico de quince minutos y despertar por aviso; umbrales mandados por el servidor; filas de bitácora de cortes del motor nuevo.
 - [ ] [para: desarrollador] Motor nativo de rastreo de Driver, versión siguiente (C-RASTREO-NATIVO): que el servidor le diga al motor cuándo desconectó al conductor y si guardó el punto; trabajo periódico de quince minutos y despertar por aviso; umbrales mandados por el servidor; filas de bitácora de cortes del motor nuevo.
