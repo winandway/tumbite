@@ -7,7 +7,8 @@ import {
   corteNativo,
   esperaFuente,
   cadaCuanto,
-  guardoSeguro,
+  guardadoSupuesto,
+  proximoQuieto,
   puedeArrancar,
   latidoSirve,
   desconectoElServidor,
@@ -85,12 +86,22 @@ type Casos = {
     conectado: boolean | null;
     espera: boolean;
   }[];
-  guardoSeguro: {
+  guardadoSupuesto: {
     nombre: string;
     modo: ModoRastreo;
-    desde: number | null;
-    ahora: number;
+    primeraRespuestaEn: number | null;
+    enviadoEn: number;
     espera: boolean;
+  }[];
+  proximoQuieto: {
+    nombre: string;
+    modo: ModoRastreo;
+    guardado: boolean | null;
+    faltaS: number | null;
+    enviadoEn: number;
+    respondidoEn: number;
+    primeraRespuestaEn: number | null;
+    espera: number;
   }[];
   edad: {
     nombre: string;
@@ -120,7 +131,8 @@ const GRUPOS = [
   'edad',
   'esperaFuente',
   'cadaCuanto',
-  'guardoSeguro',
+  'guardadoSupuesto',
+  'proximoQuieto',
   'puedeArrancar',
   'latidoSirve',
   'desconectoElServidor',
@@ -169,8 +181,21 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
     expect(cadaCuanto(c.modo, c.confirmado)).toBe(c.espera);
   });
 
-  it.each(casos.guardoSeguro)('¿ya es seguro que el servidor guardó? $nombre', (c) => {
-    expect(guardoSeguro(c.modo, c.desde, c.ahora)).toBe(c.espera);
+  it.each(casos.guardadoSupuesto)('¿ya se puede suponer guardado? $nombre', (c) => {
+    expect(guardadoSupuesto(c.modo, c.enviadoEn, c.primeraRespuestaEn)).toBe(c.espera);
+  });
+
+  it.each(casos.proximoQuieto)('¿cuándo toca el próximo de alguien quieto? $nombre', (c) => {
+    expect(
+      proximoQuieto(
+        c.modo,
+        c.guardado,
+        c.faltaS,
+        c.enviadoEn,
+        c.respondidoEn,
+        c.primeraRespuestaEn,
+      ),
+    ).toBe(c.espera);
   });
 
   it.each(casos.puedeArrancar)('¿se puede pedir el servicio? $nombre', (c) => {

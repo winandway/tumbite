@@ -52,13 +52,17 @@ export const CANDADO_TOPE_MS = 30_000;
 export const CANDADO_TOPE_SEGUIDO_MS = 120_000;
 /**
  * «200» no es «guardado». El servidor contesta 200 pero no reescribe la posición de un conductor quieto
- * antes de su piso (`REFRESCO_LIBRE_S` y `REFRESCO_POSICION_S` de la ruta de ubicación), y la respuesta
- * no dice si guardó. El motor se acomoda al piso: sin confirmar repite cada 30 s; confirmado, el
- * conductor libre manda justo al piso, para que cada envío se guarde.
+ * antes de su piso (`REFRESCO_LIBRE_S` y `REFRESCO_POSICION_S` de la ruta de ubicación). La respuesta
+ * lo dice («guardado» y lo que falta); la de un servidor de antes, no. El motor se acomoda al piso:
+ * sin saberlo repite cada 30 s; guardado, el conductor libre manda justo al piso (`proximoQuieto`).
  */
 export const PISO_GUARDADO_LIBRE_MS = 90_000;
 export const PISO_GUARDADO_ACTIVO_MS = 60_000;
 export const REPETIR_SIN_CONFIRMAR_MS = 30_000;
+/** Si la respuesta tardó, el piso se cuenta desde el envío más esto (el servidor guardó al llegarle). */
+export const HOLGURA_RESPUESTA_MS = 3_000;
+/** Servidor de antes: margen sobre el piso, que se cuenta desde la respuesta. */
+export const MARGEN_SUPUESTO_MS = 3_000;
 
 /** Los números que Kotlin tiene que repetir igual, con el mismo nombre que en `Reglas.kt`. */
 export const CONSTANTES_RASTREO_NATIVO = {
@@ -90,6 +94,8 @@ export const CONSTANTES_RASTREO_NATIVO = {
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   REPETIR_SIN_CONFIRMAR_MS,
+  HOLGURA_RESPUESTA_MS,
+  MARGEN_SUPUESTO_MS,
 } as const;
 
 /** Por qué se cortó, de lo que más manda a lo que menos (plano, sección 6). */
@@ -274,10 +280,42 @@ export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
   return modo === 'activo' ? LATIDO_UBICACION_MS : PISO_GUARDADO_LIBRE_MS;
 }
 
-/** ¿Ya es seguro que el servidor guardó? Solo tras un piso entero mandando desde el primer 200. */
-export function guardoSeguro(modo: ModoRastreo, desde: number | null, ahora: number): boolean {
+/**
+ * Servidor de antes, que no dice si guardó: ¿ya se puede SUPONER guardado? Solo cuando este envío sale
+ * un piso entero, más el margen, después de la primera RESPUESTA (no del primer envío).
+ */
+export function guardadoSupuesto(
+  modo: ModoRastreo,
+  enviadoEn: number,
+  primeraRespuestaEn: number | null,
+): boolean {
   const piso = modo === 'activo' ? PISO_GUARDADO_ACTIVO_MS : PISO_GUARDADO_LIBRE_MS;
-  return desde != null && ahora - desde >= piso;
+  return primeraRespuestaEn != null && enviadoEn - primeraRespuestaEn >= piso + MARGEN_SUPUESTO_MS;
+}
+
+/**
+ * Cuándo toca el próximo envío de alguien quieto, según lo que contestó el servidor. «guardado» es la
+ * verdad: el piso se cuenta desde la respuesta (si tardó, desde el envío más una holgura). Si no
+ * guardó, cuando se cumpla lo que falta o a los 30 s. Si no lo dice (servidor de antes), cada 30 s
+ * hasta poder suponerlo y después piso más margen contados desde la respuesta.
+ */
+export function proximoQuieto(
+  modo: ModoRastreo,
+  guardado: boolean | null,
+  faltaS: number | null,
+  enviadoEn: number,
+  respondidoEn: number,
+  primeraRespuestaEn: number | null,
+): number {
+  if (guardado === true)
+    return Math.min(respondidoEn, enviadoEn + HOLGURA_RESPUESTA_MS) + cadaCuanto(modo, true);
+  if (guardado === false) {
+    const falta = faltaS != null && faltaS > 0 ? faltaS * 1000 : REPETIR_SIN_CONFIRMAR_MS;
+    return respondidoEn + Math.min(falta, REPETIR_SIN_CONFIRMAR_MS);
+  }
+  return guardadoSupuesto(modo, enviadoEn, primeraRespuestaEn)
+    ? respondidoEn + cadaCuanto(modo, true) + MARGEN_SUPUESTO_MS
+    : enviadoEn + REPETIR_SIN_CONFIRMAR_MS;
 }
 
 /**

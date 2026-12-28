@@ -987,6 +987,28 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     );
   });
 
+  it('el ritmo de alguien quieto sale de lo que el servidor dice que guardó, nunca de darlo por hecho', () => {
+    const envio = sinComentarios(kotlin.Envio!);
+    // Una sola cuenta: la de la regla, con la hora del envío y la de la respuesta.
+    expect(envio.match(/Reglas\.proximoQuieto\(/g)).toHaveLength(1);
+    expect(envio).toContain(
+      'Reglas.proximoQuieto(modo, guardado, faltaDe(cuerpo), enviadoEn, respondidoEn, primeraRespuestaEn)',
+    );
+    expect(envio).toContain('JSONObject(cuerpo).opt("guardado") as? Boolean');
+    expect(envio).toContain('(JSONObject(cuerpo).opt("faltaS") as? Number)?.toLong()');
+    // Sin respuesta no entra un punto por lectura: al encolar, el siguiente queda a 30 s.
+    expect(envio).toContain('proximoQuietoEn = t + Reglas.REPETIR_SIN_CONFIRMAR_MS');
+    // Lo que el servidor no dice se SUPONE: la palabra «confirmado» no vuelve a escribirse.
+    expect(kotlin.Envio!).not.toMatch(/guardado confirmado/);
+    expect(envio).toContain('"guardado supuesto (el servidor no lo dice)');
+    // Y el servidor contesta con esos mismos nombres, sin consulta de más.
+    const ruta = readFileSync(join(raiz, 'apps/servidor/src/rutas/operacion.ts'), 'utf8');
+    expect(ruta).toContain('if (guardado) return { ok: true, guardado: true };');
+    expect(ruta).toContain('return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}) };');
+    expect(ruta).toContain('guardado = (escrita?.meta?.changes ?? 0) > 0;');
+    expect(ruta.match(/conectado: sigueConectado\(ficha\)/g)).toHaveLength(2);
+  });
+
   it('las coordenadas del conductor nunca se escriben en el registro: solo precisión y edad', () => {
     const servicio = sinComentarios(kotlin.ServicioRastreo!);
     const desde = servicio.indexOf('private fun describir(');

@@ -69,12 +69,14 @@ class Envio(
   private var ultimoEncolado: Marca? = null
   private var ultima: Lectura? = null
   /**
-   * «200» no es «guardado»: el servidor no dice si reescribió la posición. Desde el primer 200 se repite
-   * cada 30 s hasta llevar un piso entero; ahí queda confirmado y cada envío siguiente va espaciado
-   * para que el servidor lo guarde (`Reglas.cadaCuanto`).
+   * «200» no es «guardado». Cuándo toca el próximo envío de alguien quieto lo dice la respuesta del
+   * servidor (`Reglas.proximoQuieto`): «guardado» es la verdad; si no guardó, se reintenta cuando se
+   * cumpla el piso. Al entrar un punto en la cola queda a 30 s, hasta que la respuesta diga otra cosa.
    */
-  private var sinConfirmarDesde: Long? = null
-  private var confirmado = false
+  private var proximoQuietoEn: Long? = null
+  /** Solo con un servidor que no dice si guardó: cuándo llegó la primera respuesta (para suponerlo). */
+  private var primeraRespuestaEn: Long? = null
+  private var supuestoDicho = false
   private var fallos = 0
   private var proximoIntento = 0L
   /** Los viajes que el servidor ya dijo que no son suyos: sus puntos siguen saliendo, sin el viaje. */
@@ -114,7 +116,8 @@ class Envio(
     ultimaLecturaEn = l.recibidaEn
     val t = ahora()
     val u = ultimoEncolado
-    val cumplido = u != null && datos.modo != Modo.APAGADO && t - u.en >= Reglas.cadaCuanto(datos.modo, confirmado)
+    val toca = proximoQuietoEn
+    val cumplido = u != null && toca != null && datos.modo != Modo.APAGADO && t >= toca
     if (!forzada && !cumplido && !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)) {
       anotar(ENVIO_OMITIDO, "no toca (modo ${datos.modo.texto})")
       // Si quedó algo guardado, esta lectura sirve de ocasión para reintentar (respeta el espaciado).
@@ -122,6 +125,8 @@ class Envio(
     }
     cola.agregar(l, datos.viajeId)
     ultimoEncolado = Marca(l.lat, l.lng, t)
+    // Sin respuesta todavía (o sin red): el siguiente de alguien quieto, a los 30 s. Nunca uno por lectura.
+    proximoQuietoEn = t + Reglas.REPETIR_SIN_CONFIRMAR_MS
     return vaciar(forzado = false)
   }
 
@@ -146,25 +151,36 @@ class Envio(
     enCola = 0
     ultimoEncolado = null
     ultima = null
-    confirmado = false
-    sinConfirmarDesde = null
+    proximoQuietoEn = null
+    primeraRespuestaEn = null
+    supuestoDicho = false
     fallos = 0
     fallosSeguidos = 0
     proximoIntento = 0
     rechazados.clear()
   }
 
-  /** Un 200 que no es «lectura vieja»: ¿ya se puede dar por guardado? */
-  private fun confirmar(modo: Modo, t: Long) {
-    if (confirmado) return
-    val desde = sinConfirmarDesde
-    if (desde == null) {
-      sinConfirmarDesde = t
-    } else if (Reglas.guardoSeguro(modo, desde, t)) {
-      confirmado = true
-      sinConfirmarDesde = null
-      anotar(RESPUESTA, "guardado confirmado: los envíos van al piso del servidor")
+  /**
+   * Un 200 que no es «lectura vieja»: cuándo toca el próximo envío si sigue quieto. `enviadoEn` es
+   * cuando salió la petición; la respuesta acaba de llegar.
+   */
+  private fun acomodarAlPiso(modo: Modo, enviadoEn: Long, cuerpo: String) {
+    val respondidoEn = ahora()
+    val guardado = guardadoDe(cuerpo)
+    if (guardado == null) {
+      if (primeraRespuestaEn == null) primeraRespuestaEn = respondidoEn
+      // El servidor no lo dice: se SUPONE, nunca se da por confirmado.
+      if (!supuestoDicho && Reglas.guardadoSupuesto(modo, enviadoEn, primeraRespuestaEn)) {
+        supuestoDicho = true
+        anotar(RESPUESTA, "guardado supuesto (el servidor no lo dice): los envíos van al piso, contado desde la respuesta")
+      }
+    } else {
+      primeraRespuestaEn = null
+      supuestoDicho = false
     }
+    val toca = Reglas.proximoQuieto(modo, guardado, faltaDe(cuerpo), enviadoEn, respondidoEn, primeraRespuestaEn)
+    proximoQuietoEn = toca
+    if (guardado == false) anotar(RESPUESTA, "el servidor no guardó: reintento en ${(toca - respondidoEn) / 1000} s")
   }
 
   private fun vaciar(forzado: Boolean): Resultado {
@@ -225,11 +241,12 @@ class Envio(
           // sale enseguida (C-LECTURA-VIEJA-NO-ES-ENVIO).
           if (esLecturaVieja(r.cuerpo)) {
             ultimoEncolado = null
-            confirmado = false
-            sinConfirmarDesde = null
+            proximoQuietoEn = null
+            primeraRespuestaEn = null
+            supuestoDicho = false
           } else {
             ultimoRecibidoEn = t
-            confirmar(datos.modo, t)
+            acomodarAlPiso(datos.modo, t, r.cuerpo)
           }
           resultado = Resultado.RECIBIDO
         }
@@ -394,6 +411,20 @@ class Envio(
     /** «conectado» de la respuesta: `null` si no viene (servidor de antes) o no es un sí o un no. */
     fun conectadoDe(cuerpo: String): Boolean? = try {
       JSONObject(cuerpo).opt("conectado") as? Boolean
+    } catch (e: Exception) {
+      null
+    }
+
+    /** «guardado» de la respuesta: `null` si no viene (servidor de antes) o no es un sí o un no. */
+    fun guardadoDe(cuerpo: String): Boolean? = try {
+      JSONObject(cuerpo).opt("guardado") as? Boolean
+    } catch (e: Exception) {
+      null
+    }
+
+    /** Los segundos que faltan del piso, si el servidor los dice. */
+    fun faltaDe(cuerpo: String): Long? = try {
+      (JSONObject(cuerpo).opt("faltaS") as? Number)?.toLong()
     } catch (e: Exception) {
       null
     }

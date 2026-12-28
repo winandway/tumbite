@@ -1317,55 +1317,174 @@
       "espera": 90000
     }
   ],
-  "guardoSeguro": [
+  "guardadoSupuesto": [
     {
-      "nombre": "sin primer 200 no hay nada que confirmar",
+      "nombre": "sin primera respuesta no hay nada que suponer",
       "modo": "libre",
-      "desde": null,
-      "ahora": 1000000000000,
+      "primeraRespuestaEn": null,
+      "enviadoEn": 1000000000000,
       "espera": false
     },
     {
-      "nombre": "libre a los 60 s: todavía no",
+      "nombre": "libre, envío a los 60 s de la primera RESPUESTA: todavía no",
       "modo": "libre",
-      "desde": 1000000000000,
-      "ahora": 1000000060000,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000060000,
       "espera": false
     },
     {
-      "nombre": "libre a un milisegundo del piso: todavía no",
+      "nombre": "libre, al piso justo, sin el margen: todavía no",
       "modo": "libre",
-      "desde": 1000000000000,
-      "ahora": 1000000089999,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000090000,
       "espera": false
     },
     {
-      "nombre": "libre al cumplir el piso de 90 s: sí",
+      "nombre": "libre, a un milisegundo del piso más el margen: todavía no",
       "modo": "libre",
-      "desde": 1000000000000,
-      "ahora": 1000000090000,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000092999,
+      "espera": false
+    },
+    {
+      "nombre": "libre, piso más margen desde la primera respuesta: sí",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000093000,
       "espera": true
     },
     {
-      "nombre": "con trabajo a los 30 s: todavía no",
+      "nombre": "con trabajo, a su piso de 60 s sin el margen: todavía no",
       "modo": "activo",
-      "desde": 1000000000000,
-      "ahora": 1000000030000,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000060000,
       "espera": false
     },
     {
-      "nombre": "con trabajo al cumplir su piso de 60 s: sí",
+      "nombre": "con trabajo, su piso más el margen: sí",
       "modo": "activo",
-      "desde": 1000000000000,
-      "ahora": 1000000060000,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000063000,
       "espera": true
     },
     {
       "nombre": "el reloj fue hacia atrás: no",
       "modo": "libre",
-      "desde": 1000000000000,
-      "ahora": 999999995000,
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 999999995000,
       "espera": false
+    }
+  ],
+  "proximoQuieto": [
+    {
+      "nombre": "guardó y contestó rápido: el piso se cuenta desde la respuesta",
+      "modo": "libre",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000090400
+    },
+    {
+      "nombre": "guardó y tardó 8 s en contestar: se cuenta desde el envío más la holgura, no desde la respuesta",
+      "modo": "libre",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": null,
+      "espera": 1000000093000
+    },
+    {
+      "nombre": "con trabajo y guardó: el latido de siempre",
+      "modo": "activo",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000120400
+    },
+    {
+      "nombre": "no guardó y el servidor dice cuánto falta: justo cuando se cumple",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 5,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000005400
+    },
+    {
+      "nombre": "no guardó y falta más de 30 s: se reintenta a los 30 s",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 80,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000030400
+    },
+    {
+      "nombre": "no guardó y no dice cuánto falta: a los 30 s de la respuesta",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": null,
+      "espera": 1000000038000
+    },
+    {
+      "nombre": "no guardó y un «falta» que no sirve (cero): a los 30 s",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 0,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000030400
+    },
+    {
+      "nombre": "servidor de antes, primera respuesta: repite a los 30 s del envío",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000030000
+    },
+    {
+      "nombre": "servidor de antes, antes del piso contado desde la primera respuesta: sigue a los 30 s",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000090000,
+      "respondidoEn": 1000000098000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000120000
+    },
+    {
+      "nombre": "servidor de antes, ya pasó el piso más el margen: piso más margen desde la RESPUESTA",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000120000,
+      "respondidoEn": 1000000128000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000221000
+    },
+    {
+      "nombre": "servidor de antes, con trabajo y ya supuesto: latido más margen desde la respuesta",
+      "modo": "activo",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000090000,
+      "respondidoEn": 1000000090400,
+      "primeraRespuestaEn": 1000000000400,
+      "espera": 1000000213400
     }
   ],
   "puedeArrancar": [

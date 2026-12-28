@@ -233,14 +233,113 @@ object EnvioCasos {
       return salidas
     }
 
-    caso("libre y quieto: el primer 200 no se da por guardado; repite a los 30 s hasta el piso y luego va al piso del servidor") {
-      val m = Mesa(Modo.LIBRE, null)
-      igual(quieto(m, 370), listOf(0, 30, 60, 90, 180, 270, 360), "segundos de cada envío")
+    /**
+     * El servidor de mentira, con SU piso: guarda si pasaron 90 s desde lo último guardado (hora de
+     * llegada) y si no, no. `sube` y `baja` son lo que tarda la petición en llegar y la respuesta en
+     * volver (el reloj de la mesa avanza). `dice` = contesta «guardado» y lo que falta; si no, solo «ok».
+     */
+    class Servidor(val m: Mesa, val dice: Boolean, val sube: Long, val baja: Long, var guardadoEn: Long? = null) {
+      val guardados = mutableListOf<Long>()
+      init {
+        m.red.contesta = {
+          m.reloj += sube
+          val g = guardadoEn
+          val guarda = g == null || m.reloj - g >= 90_000
+          val falta = if (g == null) 0 else (90_000 - (m.reloj - g) + 999) / 1000
+          if (guarda) {
+            guardadoEn = m.reloj
+            guardados.add(m.reloj)
+          }
+          m.reloj += baja
+          val cuerpo = when {
+            !dice -> """{"ok":true}"""
+            guarda -> """{"ok":true,"guardado":true,"conectado":true}"""
+            else -> """{"ok":true,"guardado":false,"faltaS":$falta,"conectado":true}"""
+          }
+          RespuestaHttp(200, null, cuerpo)
+        }
+      }
+
+      /** El conductor quieto, una lectura por segundo, durante `segundos`. */
+      fun correr(segundos: Int) {
+        val fin = m.reloj + segundos * 1000L
+        while (m.reloj < fin) {
+          m.envio.alLeer(m.lectura())
+          m.reloj += 1_000
+        }
+      }
+
+      /** Los huecos, en segundos, entre un guardado y el siguiente (el primero, desde `desde`). */
+      fun huecos(desde: Long): List<Long> = (listOf(desde) + guardados).zipWithNext { a, b -> (b - a) / 1000 }
     }
 
-    caso("con viaje y quieto: repite hasta su piso de 60 s y luego vuelve al latido") {
+    caso("libre y quieto, respuestas de 8 s, el servidor dice si guardó: nunca más de 100 s entre guardados y casi una petición por guardado") {
+      val m = Mesa(Modo.LIBRE, null)
+      val s = Servidor(m, dice = true, sube = 4_000, baja = 4_000)
+      val arranque = m.reloj
+      s.correr(900)
+      val huecos = s.huecos(arranque)
+      igual(huecos.first() <= 10, true, "el primero se guarda enseguida (${huecos.first()} s)")
+      igual(huecos.drop(1).all { it in 90..100 }, true, "huecos en régimen $huecos")
+      igual(s.guardados.size >= 9, true, "guardados en 15 min (${s.guardados.size})")
+      igual(m.red.pedidos.size <= s.guardados.size + 3, true, "peticiones ${m.red.pedidos.size} para ${s.guardados.size} guardados")
+    }
+
+    caso("lo medido el 28 dic: otro guardó 85 s antes y las respuestas tardan 8 s. Ni un hueco de más de 120 s tras el arranque, ni de más de 100 después") {
+      val m = Mesa(Modo.LIBRE, null)
+      val antes = m.reloj - 85_000
+      val s = Servidor(m, dice = true, sube = 4_000, baja = 4_000, guardadoEn = antes)
+      s.correr(900)
+      val huecos = s.huecos(antes)
+      igual(huecos.first() <= 120, true, "primer hueco tras el arranque (${huecos.first()} s)")
+      igual(huecos.drop(1).all { it in 90..100 }, true, "huecos en régimen $huecos")
+    }
+
+    caso("un «no guardado» con lo que falta: el reintento sale justo cuando se cumple el piso, no 30 s después") {
+      val m = Mesa(Modo.LIBRE, null)
+      val antes = m.reloj - 80_000
+      val s = Servidor(m, dice = true, sube = 200, baja = 200, guardadoEn = antes)
+      s.correr(60)
+      igual(s.guardados.size, 1, "guardados")
+      val hueco = (s.guardados.first() - antes) / 1000
+      igual(hueco in 90..93, true, "guardó a los $hueco s de lo anterior")
+      igual(m.red.pedidos.size, 2, "dos peticiones: la que no guardó y la que sí")
+    }
+
+    caso("servidor de antes (no dice si guardó), respuestas de 8 s: repite a los 30 s hasta un piso contado desde la RESPUESTA y nunca dice «confirmado»") {
+      val m = Mesa(Modo.LIBRE, null)
+      val s = Servidor(m, dice = false, sube = 4_000, baja = 4_000)
+      val arranque = m.reloj
+      s.correr(900)
+      val huecos = s.huecos(arranque)
+      // Sin que el servidor lo diga no se puede saber cuál de los envíos del arranque guardó: al pasar al
+      // piso puede quedar UN hueco más largo (aquí, 131 s). Después, piso más margen más ida y vuelta.
+      igual(huecos.drop(1).all { it <= 135 }, true, "huecos $huecos")
+      igual(huecos.count { it > 105 } <= 1, true, "un solo hueco largo, el del paso al piso $huecos")
+      igual(huecos.takeLast(5).all { it in 90..102 }, true, "huecos en régimen $huecos")
+      igual(m.notas.none { it.contains("confirmado") }, true, "nunca «guardado confirmado»")
+      igual(m.notas.count { it.contains("guardado supuesto") }, 1, "«guardado supuesto», una vez")
+    }
+
+    caso("el servidor dice si guardó: las notas nunca hablan de supuesto ni de confirmado") {
+      val m = Mesa(Modo.LIBRE, null)
+      Servidor(m, dice = true, sube = 200, baja = 200).correr(300)
+      igual(m.notas.none { it.contains("supuesto") || it.contains("confirmado") }, true, "notas")
+    }
+
+    caso("con viaje y quieto, servidor de antes: repite hasta pasar su piso de 60 s más el margen y luego vuelve al latido") {
       val m = Mesa()
-      igual(quieto(m, 310), listOf(0, 30, 60, 180, 300), "segundos de cada envío")
+      igual(quieto(m, 330), listOf(0, 30, 60, 90, 210, 330), "segundos de cada envío")
+    }
+
+    caso("sin respuesta (sin red) y quieto: no entra un punto por lectura, sino uno cada 30 s") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.sinRed()
+      repeat(95) {
+        m.envio.alLeer(m.lectura())
+        m.reloj += 1_000
+      }
+      igual(m.cola.tamano(), 4, "puntos en la cola en 95 s")
     }
 
     caso("el servidor dijo «lectura vieja»: la cuenta de lo no confirmado empieza de nuevo") {
@@ -254,6 +353,7 @@ object EnvioCasos {
       val desde = m.red.pedidos.size
       igual(desde, antes + 1, "salió la vieja")
       igual(quieto(m, 100), listOf(0, 30, 60, 90), "vuelve a repetir a los 30 s")
+      igual(m.notas.count { it.contains("guardado supuesto") }, 1, "tras la vieja no hereda lo supuesto")
     }
 
     caso("desconectarse olvida lo confirmado: la conexión siguiente no hereda la cuenta") {

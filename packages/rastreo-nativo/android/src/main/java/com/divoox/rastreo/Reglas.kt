@@ -45,6 +45,8 @@ object Reglas {
   const val PISO_GUARDADO_LIBRE_MS = 90_000L
   const val PISO_GUARDADO_ACTIVO_MS = 60_000L
   const val REPETIR_SIN_CONFIRMAR_MS = 30_000L
+  const val HOLGURA_RESPUESTA_MS = 3_000L
+  const val MARGEN_SUPUESTO_MS = 3_000L
 
   /** Las causas de un corte, de la que más manda a la que menos (CAUSAS_CORTE_NATIVO). */
   val CAUSAS_CORTE = listOf(
@@ -206,15 +208,16 @@ object Reglas {
 
   /**
    * «200» no es «guardado». El servidor contesta 200 pero NO reescribe la posición de un conductor quieto
-   * antes de su piso (90 s libre, 60 s con trabajo), y la respuesta no dice si guardó. El piso es del
-   * servidor y no se toca: el motor se acomoda a él.
+   * antes de su piso (90 s libre, 60 s con trabajo). El servidor de hoy lo dice en la respuesta
+   * («guardado» y lo que falta); el de antes, no. El piso es del servidor y no se toca: el motor se
+   * acomoda a él.
    */
   fun pisoGuardado(modo: Modo): Long =
     if (modo == Modo.ACTIVO) PISO_GUARDADO_ACTIVO_MS else PISO_GUARDADO_LIBRE_MS
 
   /**
-   * Cada cuánto sale un envío aunque no se haya movido (`cadaCuanto`). Sin confirmar que el servidor
-   * guardó, se repite cada 30 s. Confirmado: libre, al piso del servidor (así cada envío se guarda);
+   * Cada cuánto sale un envío aunque no se haya movido (`cadaCuanto`). Sin saber que el servidor
+   * guardó, se repite cada 30 s. Guardado: libre, al piso del servidor (así cada envío se guarda);
    * con trabajo, el latido de siempre.
    */
   fun cadaCuanto(modo: Modo, confirmado: Boolean): Long = when {
@@ -224,11 +227,41 @@ object Reglas {
   }
 
   /**
-   * ¿Ya es seguro que el servidor guardó? (`guardoSeguro`). Solo cuando se lleva un piso entero mandando
-   * desde el primer 200 sin confirmar: lo que hubiera guardado de otro lado ya venció. `desde` null = no.
+   * Servidor de antes, que no dice si guardó: ¿ya se puede SUPONER guardado? (`guardadoSupuesto`). Solo
+   * cuando este envío sale un piso entero, más el margen, después de la primera RESPUESTA (no del primer
+   * envío: la respuesta puede tardar, y el servidor guarda con la hora en que le llega).
    */
-  fun guardoSeguro(modo: Modo, desde: Long?, ahora: Long): Boolean =
-    desde != null && ahora - desde >= pisoGuardado(modo)
+  fun guardadoSupuesto(modo: Modo, enviadoEn: Long, primeraRespuestaEn: Long?): Boolean =
+    primeraRespuestaEn != null && enviadoEn - primeraRespuestaEn >= pisoGuardado(modo) + MARGEN_SUPUESTO_MS
+
+  /**
+   * Cuándo toca el próximo envío de alguien quieto, según lo que contestó el servidor (`proximoQuieto`).
+   * - Dijo «guardado»: es la verdad. El piso se cuenta desde la respuesta; si tardó, desde el envío más
+   *   una holgura (el servidor guardó con la hora de llegada, que es anterior a la respuesta).
+   * - Dijo que NO guardó: se reintenta cuando se cumpla lo que falta del piso, o a los 30 s.
+   * - No lo dice (servidor de antes): cada 30 s hasta poder suponerlo; después, piso más margen
+   *   contados desde la RESPUESTA.
+   */
+  fun proximoQuieto(
+    modo: Modo,
+    guardado: Boolean?,
+    faltaS: Long?,
+    enviadoEn: Long,
+    respondidoEn: Long,
+    primeraRespuestaEn: Long?,
+  ): Long = when (guardado) {
+    true -> min(respondidoEn, enviadoEn + HOLGURA_RESPUESTA_MS) + cadaCuanto(modo, true)
+    false -> {
+      val falta = if (faltaS != null && faltaS > 0) faltaS * 1000 else REPETIR_SIN_CONFIRMAR_MS
+      respondidoEn + min(falta, REPETIR_SIN_CONFIRMAR_MS)
+    }
+    null ->
+      if (guardadoSupuesto(modo, enviadoEn, primeraRespuestaEn)) {
+        respondidoEn + cadaCuanto(modo, true) + MARGEN_SUPUESTO_MS
+      } else {
+        enviadoEn + REPETIR_SIN_CONFIRMAR_MS
+      }
+  }
 
   /**
    * ¿Se puede pedir el servicio? (`puedeArrancar`). Pedirlo sin poder ponerlo en primer plano hace que
