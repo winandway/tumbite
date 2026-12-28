@@ -171,6 +171,7 @@ import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
 import { Camiones } from './camiones/Camiones';
 import { type DestinoCamiones, destinoDelAviso, esperaAlViaje } from './camiones/logica';
+import { camionesEnEstaCompilacion } from './camiones/enEstaCompilacion';
 import { FilaCamiones } from './camiones/FilaCamiones';
 import { useEntradaCamiones } from './camiones/useEntradaCamiones';
 import { HojaCargas } from './camiones/HojaCargas';
@@ -904,6 +905,9 @@ const T = {
 /** En el aviso de abajo: se desconectó de todo, no de un servicio. */
 const TODO = 'todo';
 
+/** C-CAMIONES-FUERA-DE-TIENDA: el paquete de tienda sin Camiones no abre ni pinta nada de esa sección. */
+const CON_CAMIONES = camionesEnEstaCompilacion();
+
 export function Inicio() {
   // C-UNIDAD-ELEGIDA: millas o kilómetros, lo que el repartidor eligió (vale para toda la app).
   const unidadDistancia = useUnidadDistancia();
@@ -1094,7 +1098,7 @@ export function Inicio() {
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
     // C-CAMIONES-AVISO-DICE-DONDE: el correo de una carga (divoox.com/carga/<id>) abre ESA carga, y
     // divoox.com/cargas, la lista.
-    const deCarga = cargaDeEnlace(enlaceEntrante);
+    const deCarga = CON_CAMIONES && cargaDeEnlace(enlaceEntrante);
     if (deCarga) {
       setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: { seccion: 'cargas', ...deCarga } }));
       setVista('camiones');
@@ -1359,7 +1363,7 @@ export function Inicio() {
         return;
       }
       // C-CAMIONES-CLASIFICADOS: una carga nueva, un mensaje o un flete abre Camiones en ese caso.
-      const camiones = destinoDelAviso(d);
+      const camiones = CON_CAMIONES && destinoDelAviso(d);
       if (camiones) {
         // En medio de un viaje, una carga nueva espera: le salta en la hoja al terminar.
         if (viajeActivoRef.current && esperaAlViaje(camiones)) return;
@@ -3674,13 +3678,15 @@ export function Inicio() {
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
           {/* C-CAMIONES-CLASIFICADOS: las cargas para su camión, cuando nada más ocupa la pantalla. */}
-          <HojaCargas
-            hoja={hojaCargas}
-            alRecargar={() => {
-              hojaCargas.cerrar();
-              verSaldoViajes();
-            }}
-          />
+          {CON_CAMIONES ? (
+            <HojaCargas
+              hoja={hojaCargas}
+              alRecargar={() => {
+                hojaCargas.cerrar();
+                verSaldoViajes();
+              }}
+            />
+          ) : null}
           {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
             C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
             iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
@@ -4646,7 +4652,7 @@ export function Inicio() {
   if (vista === 'asiTeVen')
     return lienzo('perfil', <AsiTeVen api={api} idioma={idioma} />, false, true);
   // C-CAMIONES-CLASIFICADOS: trae su propia cabecera (vuelve un nivel) y su propio desplazamiento.
-  if (vista === 'camiones')
+  if (CON_CAMIONES && vista === 'camiones')
     return lienzo(
       'cuenta',
       <Camiones

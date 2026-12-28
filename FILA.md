@@ -2,6 +2,8 @@
 
 ## Política de privacidad: la bitácora de cortes de Driver (28 dic 2026)
 
+- [ ] [para: revisor-calidad] Rama local `fase-driver-sin-camiones-tienda-28dic`, sin empujar (sobre 36f5053d011): Driver de Android sin la sección Camiones con `DIVOOX_CAMIONES=0` (C-CAMIONES-FUERA-DE-TIENDA). Falta compilar y medir en el emulador.
+- [ ] [para: jefe-operaciones] Orden de salida: la rama `fase-servidor-camiones-donde-contestar-28dic` (88f53c41cb0) tiene que estar en vivo ANTES de que llegue a los teléfonos una Driver sin Camiones.
 - [ ] [para: revisor-calidad] Rama local `fase-driver-oferta-sobre-pantallas-28dic`, sin empujar (sobre 2df89366742): la oferta sale y suena encima de «El pasajero canceló la carrera», y esa pantalla queda hasta «Entendido» (C-OFERTA-SOBRE-PERDIDA). Falta compilar y medir en el emulador.
 - [ ] [para: desarrollador] Driver, versión siguiente: otras pantallas que tapan una oferta. Con sonido pero quizá tapada si se abren después que la oferta: batería, cámara del código QR, modo destino, anuncio interno, elegir ciudad, divulgación de ubicación, permisos y foto.
 - [ ] [para: revisor-calidad] Rama local `fase-politica-bitacora-28dic`, sin empujar: un párrafo en «Datos técnicos» de la política, en los dos idiomas. Falta la «Respuesta del dueño» en `docs/autorizaciones/2026-12-28-web-politica-bitacora.md` y la firma en un commit aparte (módulo web, riesgo medio).

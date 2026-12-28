@@ -31,7 +31,7 @@ const TIENDA = COMUN;
 const PRUEBAS = `${COMUN}righttps://staging.tumbite.com.android`;
 
 /** Un paquete falso con el código que se le pase y lo que las demás comprobaciones exigen. */
-function paquete(carpeta, nombre, codigo, { sinSonido } = {}) {
+function paquete(carpeta, nombre, codigo, { sinSonido, sinCamiones } = {}) {
   const d = mkdtempSync(join(carpeta, 'arma-'));
   const poner = (ruta, texto) => {
     mkdirSync(dirname(join(d, ruta)), { recursive: true });
@@ -43,6 +43,10 @@ function paquete(carpeta, nombre, codigo, { sinSonido } = {}) {
     const base = nombre.endsWith('.aab') ? 'base/' : '';
     poner(`${base}assets/index.android.bundle`, codigo);
     poner(`${base}${base ? 'manifest/' : ''}AndroidManifest.xml`, 'AIzaEjemplo');
+    poner(
+      `${base}assets/app.config`,
+      JSON.stringify({ extra: sinCamiones ? { camiones: false } : {} }),
+    );
     poner('classes.dex', 'Lcom/facebook/appevents/AppEventsLogger;');
     // C-SONIDOS-EN-EL-PAQUETE: con otro nombre, como los deja Android en el APK.
     for (const app of APPS)
@@ -60,10 +64,10 @@ function paquete(carpeta, nombre, codigo, { sinSonido } = {}) {
 }
 
 /** Corre compilar.mjs entero; el «npx» falso anota su TMPDIR y entrega el paquete dado. */
-function compilar(app, perfil, codigo, { cambiarPerfil, sinSonido } = {}) {
+function compilar(app, perfil, codigo, { cambiarPerfil, sinSonido, sinCamiones, entorno } = {}) {
   const t = mkdtempSync(join(tmpdir(), 'compilar-'));
   const tipo = perfil === 'production' ? 'aab' : 'apk';
-  const listo = paquete(t, `falso.${tipo}`, codigo, { sinSonido });
+  const listo = paquete(t, `falso.${tipo}`, codigo, { sinSonido, sinCamiones });
   mkdirSync(join(t, 'apps', app), { recursive: true });
   const eas = JSON.parse(readFileSync(join(REPO, 'apps', app, 'eas.json'), 'utf8'));
   if (cambiarPerfil)
@@ -83,6 +87,7 @@ function compilar(app, perfil, codigo, { cambiarPerfil, sinSonido } = {}) {
     `#!/bin/sh
 case "$*" in *build:version:get*) echo '{"versionCode":"1"}'; exit 0;; esac
 echo "$TMPDIR" >> "${t}/temporales"
+echo "$DIVOOX_CAMIONES" >> "${t}/camiones"
 ls -A "$TMPDIR" >> "${t}/sobras"
 echo x > "$TMPDIR/metro-cache"
 while [ $# -gt 1 ]; do [ "$1" = --output ] && cp "${listo}" "$2"; shift; done
@@ -99,6 +104,7 @@ while [ $# -gt 1 ]; do [ "$1" = --output ] && cp "${listo}" "$2"; shift; done
         DIVOOX_CONFIG_DIR: join(t, 'conf'),
         DIVOOX_META_DIR: join(t, 'conf'),
         DIVOOX_COMPILACIONES_DIR: join(t, 'cuenta'),
+        ...entorno,
       },
     });
   const r = correr();
@@ -141,6 +147,33 @@ describe('C-PAQUETE-A-SU-SERVIDOR: compilar.mjs para si el paquete le habla a ot
       expect(existsSync(`${c.salida}.SIN-SONIDOS`)).toBe(true);
     },
   );
+  it('C-CAMIONES-FUERA-DE-TIENDA: la variable llega a EAS y pasa el paquete sin Camiones', () => {
+    const c = compilar('repartidor', 'production', TIENDA, {
+      sinCamiones: true,
+      entorno: { DIVOOX_CAMIONES: '0' },
+    });
+    expect(c.r.status, c.texto).toBe(0);
+    expect(c.texto).toContain('el archivo va SIN Camiones');
+    expect(readFileSync(join(c.t, 'camiones'), 'utf8')).toBe('0\n');
+  });
+  it('C-CAMIONES-FUERA-DE-TIENDA: si salió al revés de lo pedido, se aparta', () => {
+    for (const [sinCamiones, valor] of [
+      [false, '0'],
+      [true, ''],
+    ]) {
+      const c = compilar('repartidor', 'production', TIENDA, {
+        sinCamiones,
+        entorno: { DIVOOX_CAMIONES: valor },
+      });
+      expect(c.r.status, c.texto).toBe(1);
+      expect(existsSync(c.salida)).toBe(false);
+      expect(existsSync(`${c.salida}.CAMIONES-AL-REVES`)).toBe(true);
+    }
+  });
+  it('C-CAMIONES-FUERA-DE-TIENDA: solo se acepta para Driver', () => {
+    const c = compilar('cliente', 'production', TIENDA, { entorno: { DIVOOX_CAMIONES: '0' } });
+    expect(c.r.status, c.texto).toBe(2);
+  });
   it('un perfil cruzado en eas.json ni siquiera se compila', () => {
     for (const [perfil, url] of [
       ['production', 'https://staging.tumbite.com'],

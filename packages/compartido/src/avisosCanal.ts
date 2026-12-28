@@ -33,6 +33,13 @@ export const CAPACIDAD_TIMBRE_BIENVENIDA = 'timbre-bienvenida';
 export const CAPACIDAD_OFERTA_PANTALLA_COMPLETA = 'oferta-pantalla-completa';
 export const TIPO_OFERTA_PANTALLA = 'oferta_pantalla';
 
+/**
+ * C-CAMIONES-AVISO-DICE-DONDE (28 dic 2026): la Driver que trae la sección Camiones lo declara con esta
+ * capacidad. Sin ella, el aviso de una carga dice que se contesta en divoox.com/cargas. No se mira el
+ * número de versión: las copias con Camiones y las de tienda sin él comparten la misma cuenta.
+ */
+export const CAPACIDAD_CAMIONES = 'camiones';
+
 /** Lo que trae el aviso de datos de una oferta sobre el bloqueo (todo en texto, como lo manda FCM). */
 export type OfertaPantalla = {
   id: string;
@@ -158,6 +165,7 @@ export const CAPACIDADES_AVISOS: readonly string[] = [
   CAPACIDAD_OFERTAS_BUCLE,
   CAPACIDAD_TIMBRE_BIENVENIDA,
   CAPACIDAD_OFERTA_PANTALLA_COMPLETA,
+  CAPACIDAD_CAMIONES,
   ...CANALES_EXTRA.map(capacidadCanal),
 ];
 

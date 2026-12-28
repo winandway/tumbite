@@ -192,6 +192,19 @@ export function archivoSinSdkMeta(app, ruta) {
  */
 const huella = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+/** C-CAMIONES-FUERA-DE-TIENDA: ¿la configuración que va dentro del paquete dice «sin Camiones»? */
+export function configSinCamiones(textoConfig) {
+  return JSON.parse(textoConfig).extra?.camiones === false;
+}
+
+/** Lo mismo, abriendo un AAB o APK. */
+export function archivoSinCamiones(ruta) {
+  const dentro = ruta.endsWith('.aab') ? 'base/assets/app.config' : 'assets/app.config';
+  return configSinCamiones(
+    execFileSync('unzip', ['-p', ruta, dentro], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }),
+  );
+}
+
 /** Los sonidos que la app declara y que no están entre los del paquete (nombre de cada uno). */
 export function sonidosQueFaltan(declarados, sonidosDelPaquete) {
   const dentro = new Set(sonidosDelPaquete.map(huella));

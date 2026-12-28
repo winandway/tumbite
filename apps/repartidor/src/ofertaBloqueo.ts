@@ -7,6 +7,7 @@ import {
   leerOfertaPantalla,
 } from '@tumbite/compartido';
 import { registrarCapacidadesExtra } from '@tumbite/movil';
+import { capacidadesDeCamiones } from './camiones/enEstaCompilacion';
 import { avisoSobraConAppAbierta } from './ofertaBloqueoLogica';
 
 /**
@@ -27,9 +28,10 @@ export function puedeOfertaSobreBloqueo(): boolean {
 
 // El registro del teléfono (useAvisosCelular) se lo dice al servidor; al activar el permiso y volver
 // a la app, se registra de nuevo solo.
-registrarCapacidadesExtra(() =>
-  puedeOfertaSobreBloqueo() ? [CAPACIDAD_OFERTA_PANTALLA_COMPLETA] : [],
-);
+registrarCapacidadesExtra(() => [
+  ...(puedeOfertaSobreBloqueo() ? [CAPACIDAD_OFERTA_PANTALLA_COMPLETA] : []),
+  ...capacidadesDeCamiones(),
+]);
 
 /**
  * La tarea de fondo recibió un aviso de datos: si es una oferta, se pinta. Con la app a la vista no

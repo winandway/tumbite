@@ -44,8 +44,12 @@ const motorNativo = conMotorNativo.opcionesMotor(
   require('./motor-nativo.json'),
   esPruebas,
 );
+// C-CAMIONES-FUERA-DE-TIENDA: con DIVOOX_CAMIONES=0 el paquete sale sin la sección Camiones.
+const {
+  conCamionesSegunElInterruptor,
+} = require('../../packages/compartido/camionesEnPaquete.cjs');
 const segunElInterruptor = (config) =>
-  motorNativo.motor ? conMotorNativo(config, motorNativo) : config;
+  conCamionesSegunElInterruptor(motorNativo.motor ? conMotorNativo(config, motorNativo) : config);
 
 module.exports = ({ config }) =>
   segunElInterruptor(
