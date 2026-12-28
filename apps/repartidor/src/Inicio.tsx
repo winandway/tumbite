@@ -47,6 +47,7 @@ import {
   fijarViajeRastreado,
   iniciarUbicacionFondo,
   marcarLectura,
+  vaciarColaGps,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -82,6 +83,8 @@ import {
   usePantallaEncendidaWeb,
 } from './piezas/AvisoDesconectado';
 import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
+import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
+import { TEXTOS_SIN_UBICACION } from './piezas/sinUbicacionLogica';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -2067,6 +2070,40 @@ export function Inicio() {
       vigilante.current = null;
     };
   }, [modoGps, api, tg.fondo]);
+
+  // C-CONECTADO-DE-VERDAD: esperando viajes, ¿el servidor está recibiendo su ubicación?
+  const ubicacionPerdida = useSinUbicacion(
+    Boolean(estado?.conectado) &&
+      !estado?.activo &&
+      !estado?.ocupadoEn &&
+      !estado?.pausado &&
+      !viajeActivo,
+  );
+  async function mandarUbicacionYa() {
+    const ultima = ultimaLectura.current as
+      (Location.LocationObject & { recibidaEn?: number }) | null;
+    const reciente = ultima && Date.now() - (ultima.recibidaEn ?? 0) < 30_000 ? ultima : null;
+    const p = reciente ?? (await ubicacionConLimite().then((x) => x && marcarLectura(x)));
+    if (!p) return 'sin_lectura' as const;
+    ultimaLectura.current = p;
+    try {
+      // Lo guardado sale primero: con lecturas en la cola, la nueva se quedaría esperando detrás.
+      await vaciarColaGps();
+    } catch (e) {
+      console.warn('ubicación: lo guardado no salió', e);
+      return 'sin_red' as const;
+    }
+    await enviarUbicacionConCola(cuerpoUbicacion(p), modoGps ?? 'libre', true);
+    return 'mandada' as const;
+  }
+  const franjaSinUbicacion = ubicacionPerdida.sin ? (
+    <AvisoSinUbicacion
+      idioma={idioma}
+      sinRed={sinRedUbicacion}
+      mandar={mandarUbicacionYa}
+      alLlegar={ubicacionPerdida.llego}
+    />
+  ) : null;
 
   // C-ZONAS-ANTES-DE-CONECTAR: desconectado también se ve el mapa de zonas con más pedidos (como
   // Dasher): es cuando el repartidor decide adónde ir. Se lee la ubicación UNA vez y solo si ya dio
@@ -5936,6 +5973,7 @@ export function Inicio() {
       ) : null}
     </View>
   ) : null;
+  const avisoServicio = estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
       {/* C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, grande, con el motivo y el botón. */}
@@ -5949,7 +5987,8 @@ export function Inicio() {
         />
       ) : null}
       {/* C-SERVICIO-NO-TUMBA: Android no deja el servicio de ubicación; el motivo y su botón. */}
-      {estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null}
+      {/* C-CONECTADO-DE-VERDAD: si además no está llegando su ubicación, solo esa franja. */}
+      {franjaSinUbicacion ?? avisoServicio}
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
@@ -6194,7 +6233,11 @@ export function Inicio() {
       ? idioma === 'en'
         ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
         : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
-      : undefined;
+      : ubicacionPerdida.sin
+        ? idioma === 'en'
+          ? TEXTOS_SIN_UBICACION.en
+          : TEXTOS_SIN_UBICACION.es
+        : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
@@ -6237,6 +6280,8 @@ export function Inicio() {
       arriba={
         hojaRecogida ? (
           <>
+            {/* C-CONECTADO-DE-VERDAD: sin su ubicación no le llega nada; va lo primero. */}
+            {franjaSinUbicacion}
             {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
             <TarjetaMapaSinSenal conectado />
           </>

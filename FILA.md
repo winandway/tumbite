@@ -1,5 +1,11 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 28 dic 2026 · «Conectado» que miente y Aceptar que se queda pegado (todos los países, Driver siguiente)
+
+- [ ] [para: revisor-calidad] `fase-driver-conectado-y-aceptar-28dic`, sin empujar: C-CONECTADO-DE-VERDAD (la franja con un botón cuando el servidor no recibe la ubicación). Falta la verificación completa.
+- [ ] [para: desarrollador] En el emulador, con la Driver compilada: quitar el permiso, apagar la ubicación y cortar el internet más de tres minutos. Sale la franja, el botón arregla o dice un solo paso, y se va sola.
+- [ ] [para: desarrollador] Cuando esté en Play, sumar la franja a la guía de Docs de permisos para conectarse, en los dos idiomas y con su captura.
+
 ## Driver Android: los cierres del servicio de ubicación (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Revisar `fase-driver-servicio-ubicacion-28dic` (C-SERVICIO-NO-TUMBA): parche nativo de Expo, reintento, puntos que llegan juntos y constancia. Falta la verificación completa en la nube.
