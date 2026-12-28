@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Política de privacidad: la bitácora de cortes de Driver (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-politica-bitacora-28dic`, sin empujar: un párrafo en «Datos técnicos» de la política, en los dos idiomas. Falta la «Respuesta del dueño» en `docs/autorizaciones/2026-12-28-web-politica-bitacora.md` y la firma en un commit aparte (módulo web, riesgo medio).
+
 ## Driver: parte de app de la versión que sale (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Motor nativo de Driver, sobre lo ya aprobado: servidor `642da382ebc` en `fase-servidor-motor-rastreo-28dic` («conectado» cuenta el trabajo en curso, Flex incluido, y no va cuando la ruta no lo sabe; total exacto de sentencias) y app `bc4b9583d23` más el commit siguiente en `fase-driver-version-28dic` (caso de Flex; envío al cambiar de modo; línea omitida con metros y segundos; casos del viaje entero). Motivo: condición de Gerencia antes de la firma.
