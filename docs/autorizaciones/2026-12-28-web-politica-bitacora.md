@@ -1,0 +1,36 @@
+# Web pública de Divoox · la política de privacidad cuenta la bitácora de cortes de Divoox Driver
+
+Módulo: web
+Tipo: normal
+Autor: desarrollador (rama fase-politica-bitacora-28dic)
+Ordenó: Richard
+Cita: «autorización de Richard del 28 dic 2026, transmitida por Gerencia, solo este párrafo» — son las palabras con que Gerencia la transmitió a esta sesión. Las palabras exactas de Richard las tiene Gerencia: esta sesión no las recibió y no las inventa; Gerencia las pone aquí antes de firmar.
+Commit: 738352d8759
+
+## Qué se cambia
+
+Un párrafo al final de «Datos técnicos» (sección 2) de la política de privacidad, en `apps/panel/src/sitio/legales.ts`, en español e inglés, tal como lo redactó el auditor de tiendas, sin cambiar una palabra. La fecha de la política pasa al 28 de diciembre de 2026 y su prueba se pone al día. Ningún otro texto legal ni de la web cambia. Ninguna pantalla nueva ni nada que aceptar.
+
+## Por qué
+
+La versión de Divoox Driver que sale guarda una bitácora de cortes ligada a la cuenta. El párrafo de «Datos técnicos» no nombraba la pantalla, el reposo, la red, el nivel de batería, la exención de batería, el motivo de cierre ni los envíos. El auditor de tiendas puso como condición que la política lo diga antes de subir la versión.
+
+Las dos condiciones del auditor, comprobadas en el código antes de este cambio:
+
+- Borrar la cuenta borra la bitácora: `apps/servidor/src/borrarCuenta.ts`, líneas 599 y 600, borra las filas de `ubicacion_cortes` y `conexion_sesiones` del usuario.
+- No lleva ubicación ni texto libre: las dos tablas no tienen columna de coordenadas, y en el servidor de `fase-servidor-bitacora-28dic` la muerte del proceso guarda solo razón (nombre de código), importancia y hora. La app descarta la descripción de Android antes de enviar (`fase-driver-version1-app-28dic`). En la rama `fase-driver-rastreo-nativo-28dic` el servidor viejo todavía recibe ese texto: esa versión del servidor no debe publicarse.
+
+## Riesgo y consecuencias
+
+Es solo texto. Si la política se publica y la versión de Driver no sale, la política cuenta algo que todavía no ocurre; no daña a nadie. Si se publicara el servidor viejo de la bitácora, la frase «de una lista fija» dejaría de ser cierta.
+
+## Cómo se vuelve atrás
+
+Revertir el commit por el tren. No hay datos que deshacer.
+
+## Respuesta del dueño
+
+Contesta:
+Qué gana:
+Qué puede romper:
+¿Puede esperar a la 1.0?:
