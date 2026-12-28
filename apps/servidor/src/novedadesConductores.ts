@@ -4,6 +4,7 @@
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_28_camiones_hora from './novedades/novedad-2026-12-28-camiones-hora';
+import novedad_2026_12_28_camiones_fotos from './novedades/novedad-2026-12-28-camiones-fotos';
 import novedad_2026_12_27_camiones_sector from './novedades/novedad-2026-12-27-camiones-sector';
 import novedad_2026_12_26_pedido_de_nuevo from './novedades/novedad-2026-12-26-pedido-de-nuevo';
 import novedad_2026_12_26_foto_del_vehiculo from './novedades/novedad-2026-12-26-foto-del-vehiculo';
@@ -59,6 +60,7 @@ export type { NovedadConductores } from './novedades/tipo';
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_28_camiones_hora,
+  novedad_2026_12_28_camiones_fotos,
   novedad_2026_12_27_camiones_sector,
   novedad_2026_12_26_pedido_de_nuevo,
   novedad_2026_12_26_foto_del_vehiculo,

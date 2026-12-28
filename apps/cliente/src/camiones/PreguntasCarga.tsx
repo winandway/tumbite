@@ -200,6 +200,8 @@ export function PreguntaCuando({
         ]}
         valor={elegido}
         cambiar={(x) => {
+          // Tocar el que ya está escogido no lo quita.
+          if (!x) return;
           setOtro(x === 'otro');
           if (dias && x === 'hoy') cambiar({ dia: dias.hoy });
           if (dias && x === 'manana') cambiar({ dia: dias.manana });
@@ -210,7 +212,11 @@ export function PreguntaCuando({
         <CampoFecha
           etiqueta={t.dia}
           valor={b.dia}
-          cambiar={(dia) => cambiar({ dia })}
+          cambiar={(dia) => {
+            // Al borrar el que venía puesto, la casilla sigue ahí para escribir otro.
+            setOtro(true);
+            cambiar({ dia });
+          }}
           idioma={idioma}
           pais={pais}
           error={error}

@@ -243,6 +243,22 @@ describe('C-CAMIONES-ASISTENTE: cuatro preguntas y el resumen', () => {
     expect(valor('camiones-recoger')).toBe('Rosa Virginia');
   });
 
+  it('borrar el día que venía puesto no se lleva la casilla', async () => {
+    await alResumen();
+    tocar('camiones-fila-cuando');
+    tocar('camiones-que-dia-otro');
+    escribir('camiones-dia', '2099-12-30');
+    tocar('camiones-siguiente');
+    tocar('camiones-fila-cuando');
+    // Tocar el que ya está escogido no lo quita.
+    tocar('camiones-que-dia-otro');
+    escribir('camiones-dia', '');
+    escribir('camiones-dia', '2099-12-31');
+    tocar('camiones-siguiente');
+    await enviar();
+    expect(screen.getByTestId('camiones-fila-cuando').textContent).toContain('31 de diciembre');
+  });
+
   it('el punto que llega tarde no borra lo que ya escribió al volver', async () => {
     render(createElement(PantallaPublicar));
     await screen.findByTestId('camiones-que-llevas');

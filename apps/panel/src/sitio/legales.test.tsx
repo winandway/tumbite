@@ -738,8 +738,12 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     const en = texto(PRIVACIDAD.en);
     expect(es).toMatch(/cuando publicas una carga, guardamos qué vas a llevar, los lugares de/);
     expect(es).toMatch(
-      /el peso aproximado, el tipo de carga, quién la carga y descarga, los pisos/,
+      /el peso aproximado, el tipo de carga, cuántos ayudantes necesitas, los pisos y si hay ascensor/,
     );
+    // C-CAMIONES-ASISTENTE: las fotos, quién las ve y cuándo se borran, en los dos idiomas.
+    expect(es).toContain('Las fotos las ven los conductores que pueden contestar tu carga');
+    expect(es).toContain('a los 14 días si no llegaste a enviar la carga');
+    expect(en).toContain('Your photos are seen by the drivers who can reply to your load');
     expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
     // C-CAMIONES-SOLO-SECTOR: la dirección, solo para el contratado.
     expect(es).toContain(
@@ -777,7 +781,9 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(en).toMatch(/are deleted after 30 days, and emails already sent stay in their inbox/);
     expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
-    expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
+    expect(en).toMatch(
+      /the approximate weight, the type of load, how many helpers you need, the floors and whether there is an elevator/,
+    );
     expect(en).toMatch(/Before you hire anyone, truck drivers in that city.* can see it/);
     expect(en).toContain('only the area or the city, with the distance between the two');
     expect(en).toContain(
