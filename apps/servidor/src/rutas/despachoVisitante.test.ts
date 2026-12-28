@@ -4,7 +4,7 @@ import { envDeCelda, olvidarSesionesMudadas } from '../celdas';
 import type { Env } from '../env';
 import { dineroAjeno, pasoDeMudanza } from '../mudanza';
 import { olvidarFormaDeTablas } from '../mudanzaCuenta';
-import { repartirOperaciones } from '../operaciones';
+import { candidatosParaOperacion, repartirOperaciones } from '../operaciones';
 import { mundo } from '../pruebas/ayuda';
 import { crearBasePruebas } from '../pruebas/d1';
 import { conductorListoEn } from '../pruebas/motoVe';
@@ -231,6 +231,31 @@ describe(
         ).estado,
       ).toBe(200);
       expect(await celdaDeLaVisita(s.envCentral(), s.aragua.rep.id)).toBeUndefined();
+    });
+
+    // C-REPARTO-SIN-QUIEN-PIDE: el que está de visita tampoco es candidato de su propio viaje.
+    it('si el viaje lo pide el mismo conductor de visita, no sale entre los candidatos; si lo pide otra persona, sí', async () => {
+      const s = await escenario();
+      const con = await s.enSuBase(s.aragua.rep.token, 'POST', '/datos/repartidor/conectar', {
+        conectado: true,
+        ...VALENCIA,
+      });
+      expect(con.estado, JSON.stringify(con.datos)).toBe(200);
+      const enCarabobo = envDeCelda(s.envCentral(), 'VE-CAR');
+      if ('error' in enCarabobo) throw new Error(enCarabobo.error);
+      const candidatos = async (clienteId: string) =>
+        (
+          await candidatosParaOperacion(enCarabobo.env, s.CAR, {
+            id: 'viaje-de-prueba',
+            servicioId: 'moto',
+            zonaId: 'VE-CAR-VALENCIA',
+            lat: VALENCIA.lat,
+            lng: VALENCIA.lng,
+            clienteId,
+          })
+        ).candidatos.map((c) => c.conductorId);
+      expect(await candidatos(s.ana.id)).toEqual([s.aragua.rep.id]);
+      expect(await candidatos(s.aragua.rep.id)).toEqual([]);
     });
 
     it('si cruza a Valencia con su ubicación ya conectado, entra; y al volver a Maracay sale', async () => {

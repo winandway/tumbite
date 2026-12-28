@@ -192,6 +192,7 @@ describe('Carga cobra la comisión de Carro en todos lados (C-CARGA-COMISION-UNA
       { ...AJUSTES_AGENTE_DE_FABRICA, silencioDesde: 0, silencioHasta: 0 },
       {
         id: 'flete-de-prueba',
+        cliente_id: null,
         servicio_id: 'carga',
         zona_id: MIAMI,
         zona: 'Miami',
