@@ -4,6 +4,12 @@
 
 - [!] [para: revisor-calidad] Rama local `fase-driver-primer-plano-real-28dic`: el servicio al que Android le quitó el primer plano lo vuelve a pedir en cada arranque; el pulso no dice «éxito» sin comprobarlo; batería restringida a la vista. Falta compilar y repetir la prueba del emulador.
 
+## Driver: bitácora de cortes con causa y núcleo del rastreo nativo (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-driver-rastreo-nativo-28dic`, sin empujar: núcleo del motor nativo (apagado en la tienda), C-SENAL-DE-VIDA (servidor) y C-BITACORA-CORTES (Driver y servidor). Motivo: cambia el envío del motor de siempre (anota cada fallo y espera la bitácora dentro de la tarea de fondo) y agrega dos tablas y una ruta.
+- [ ] [para: tiendas-lanzamientos] Primera compilación de Driver con esto: confirmar que el módulo compila con `PuenteModule` (tres funciones nuevas de solo lectura) y medir en el emulador lo que lista `docs/candados/C-BITACORA-CORTES.md` en «Sin medir».
+- [ ] [para: auditor-tiendas] La bitácora manda marca, modelo, estado del teléfono y motivo de la última muerte del proceso junto al id del conductor, sin ubicación: confirmar que cabe en la declaración de datos de Google Play (diagnóstico).
+
 ## Driver Android: servicio nativo de rastreo, paso 1 (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-driver-rastreo-nativo-28dic`, sin empujar: tres correcciones a C-SERVICIO-REVIVE y el esqueleto apagado del servicio nativo (C-RASTREO-NATIVO). Sin compilar la app; falta la verificación completa en la nube.

@@ -186,7 +186,7 @@ describe('C-BITACORA-CORTES · primer plano quitado por el sistema', () => {
   });
 
   it('una causa más concreta del propio teléfono (GPS, permiso, aproximada, batería restringida) gana', () => {
-    for (const c of ['gps', 'permiso', 'aproximada', 'bateria'] as const)
+    for (const c of ['gps', 'permiso', 'aproximada', 'bateria', 'mientras_se_usa'] as const)
       expect(causaConTelefono(c, vivoSinPrimerPlano, vivoSinPrimerPlano)).toBe(c);
   });
 

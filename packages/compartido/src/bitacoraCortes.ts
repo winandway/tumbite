@@ -107,8 +107,14 @@ export function causaConTelefono(
   alVolver: EstadoTelefonoCorte | null,
   antes: EstadoTelefonoCorte | null,
 ): CausaBitacora | null {
-  if (causa === 'gps' || causa === 'permiso' || causa === 'aproximada' || causa === 'bateria')
-    return causa;
+  const CONCRETAS: readonly CausaBitacora[] = [
+    'gps',
+    'permiso',
+    'aproximada',
+    'bateria',
+    'mientras_se_usa',
+  ];
+  if (causa && CONCRETAS.includes(causa)) return causa;
   const quitado = (t: EstadoTelefonoCorte | null) =>
     t?.servicio === true && t.primerPlano === false;
   return quitado(alVolver) || quitado(antes) ? 'primer_plano_quitado' : causa;
