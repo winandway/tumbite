@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T23:40:00Z",
+  "actualizado": "2026-12-28T01:07:00Z",
   "version": "3e6bf90",
   "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
-  "proximo": "Que un conductor vea cómo entrar a una casa solo después de aceptar el viaje (en pruebas), medir las ofertas de Driver en el sitio de pruebas y volver a probar ahí el timbre de llamada.",
+  "proximo": "Medir las llamadas y las ofertas de Driver en el sitio de pruebas, publicar las mejoras de Camila para que nadie quede sin respuesta, y después cerrar los arreglos de Camiones.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "Publicado, falta medirlo: cómo entrar a una casa se ve solo al aceptar",
+      "texto": "Todos los países, en viajes, Comida y rutas de paquetes. Antes, un conductor podía leer en la oferta una referencia como «portón negro» sin haber aceptado. Desde las 8:03 p. m. de Michigan la ve completa solo al aceptar, y deja de verla al terminar. Pasó todas las pruebas; falta verlo en una oferta real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "Publicado, falta medirlo: Camila comprueba la ciudad y las recargas piden su motivo",
