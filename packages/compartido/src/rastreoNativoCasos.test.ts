@@ -13,6 +13,7 @@ import {
   latidoSirve,
   desconectoElServidor,
   paraAlElegir,
+  publicaAviso,
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   esperaReintento,
@@ -81,6 +82,7 @@ type Casos = {
     espera: string;
   }[];
   latidoSirve: { nombre: string; edadMs: number; espera: boolean }[];
+  publicaAviso: { nombre: string; puesto: string | null; texto: string; espera: boolean }[];
   paraAlElegir: { nombre: string; antes: boolean; despues: boolean; espera: boolean }[];
   desconectoElServidor: {
     nombre: string;
@@ -139,6 +141,7 @@ const GRUPOS = [
   'latidoSirve',
   'desconectoElServidor',
   'paraAlElegir',
+  'publicaAviso',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -215,6 +218,10 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.paraAlElegir)('al elegir motor, ¿se para el nativo? $nombre', (c) => {
     expect(paraAlElegir(c.antes, c.despues)).toBe(c.espera);
+  });
+
+  it.each(casos.publicaAviso)('¿se publica el aviso? $nombre', (c) => {
+    expect(publicaAviso(c.puesto, c.texto)).toBe(c.espera);
   });
 
   it('el piso del motor es el del servidor: si el servidor lo cambia, esto cae', () => {

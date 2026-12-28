@@ -1012,6 +1012,21 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     expect(ruta.match(/conectado: sigueConectado\(ficha\)/g)).toHaveLength(2);
   });
 
+  it('el aviso de alerta sale UNA vez: mismo número, «solo avisar una vez», y no se vuelve a publicar si ya está', () => {
+    const avisos = sinComentarios(kotlin.Avisos!);
+    const desde = avisos.indexOf('private fun alerta(');
+    const cuerpo = avisos.slice(desde, avisos.indexOf('\n  }\n', desde));
+    expect(cuerpo).toContain('.setOnlyAlertOnce(true)');
+    expect(cuerpo).toContain('.notify(ID_ALERTA, aviso)');
+    // Antes de publicar se mira lo que ya está a la vista.
+    const mira = cuerpo.indexOf('if (!Reglas.publicaAviso(alertaPuesta(ctx), texto)) return true');
+    expect(mira).toBeGreaterThan(0);
+    expect(mira).toBeLessThan(cuerpo.indexOf('.notify('));
+    expect(avisos).toMatch(/activeNotifications\s*\.firstOrNull \{ it\.id == ID_ALERTA \}/);
+    // Todos los avisos de alerta pasan por ahí: ninguno publica por su cuenta.
+    expect(avisos.match(/\.notify\(/g)).toHaveLength(1);
+  });
+
   it('las coordenadas del conductor nunca se escriben en el registro: solo precisión y edad', () => {
     const servicio = sinComentarios(kotlin.ServicioRastreo!);
     const desde = servicio.indexOf('private fun describir(');

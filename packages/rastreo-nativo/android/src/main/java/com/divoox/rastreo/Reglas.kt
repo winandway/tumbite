@@ -296,6 +296,12 @@ object Reglas {
    */
   fun paraAlElegir(antes: Boolean, despues: Boolean): Boolean = antes && !despues
 
+  /**
+   * ¿Se publica el aviso? (`publicaAviso`). Si el mismo texto ya está a la vista, no: el servicio que
+   * vuelve y la alarma que dispara diez segundos después piden el mismo aviso, y sale UNA vez.
+   */
+  fun publicaAviso(puesto: String?, texto: String): Boolean = puesto != texto
+
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {
     if (intentos <= 0) return 0L

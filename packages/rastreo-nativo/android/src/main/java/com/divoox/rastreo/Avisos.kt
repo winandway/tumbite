@@ -96,6 +96,8 @@ object Avisos {
 
   private fun alerta(ctx: Context, texto: String): Boolean {
     if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+    // Uno solo y una sola vez: si ese mismo aviso ya está a la vista, no se vuelve a publicar.
+    if (!Reglas.publicaAviso(alertaPuesta(ctx), texto)) return true
     canal(ctx, CANAL_ALERTA, NotificationManager.IMPORTANCE_HIGH)
     val aviso = NotificationCompat.Builder(ctx, CANAL_ALERTA)
       .setSmallIcon(icono(ctx))
@@ -114,6 +116,23 @@ object Avisos {
     } catch (e: SecurityException) {
       false
     }
+  }
+
+  /** El texto del aviso de alerta que está a la vista ahora mismo, o null si no hay ninguno. */
+  private fun alertaPuesta(ctx: Context): String? = try {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+      null
+    } else {
+      (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        .activeNotifications
+        .firstOrNull { it.id == ID_ALERTA }
+        ?.notification
+        ?.extras
+        ?.getCharSequence(Notification.EXTRA_TEXT)
+        ?.toString()
+    }
+  } catch (e: RuntimeException) {
+    null
   }
 
   fun quitarAbreDriver(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(ID_ALERTA)

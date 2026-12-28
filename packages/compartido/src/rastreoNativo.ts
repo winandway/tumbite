@@ -279,6 +279,11 @@ export function paraAlElegir(antes: boolean, despues: boolean): boolean {
   return antes && !despues;
 }
 
+/** ¿Se publica el aviso? Si el mismo texto ya está a la vista, no: sale una sola vez. */
+export function publicaAviso(puesto: string | null, texto: string): boolean {
+  return puesto !== texto;
+}
+
 /** Cada cuánto sale un envío aunque no se haya movido. */
 export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
   if (!confirmado) return REPETIR_SIN_CONFIRMAR_MS;

@@ -1662,5 +1662,43 @@
       "despues": true,
       "espera": false
     }
+  ],
+  "publicaAviso": [
+    {
+      "nombre": "no hay ningún aviso puesto: se publica",
+      "puesto": null,
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": true
+    },
+    {
+      "nombre": "el mismo aviso ya está a la vista (volvió el servicio y a los diez segundos disparó la alarma): no se publica otra vez",
+      "puesto": "Toca para seguir recibiendo viajes",
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": false
+    },
+    {
+      "nombre": "hay otro aviso puesto: el nuevo lo reemplaza",
+      "puesto": "Toca para seguir recibiendo viajes",
+      "texto": "Quedaste desconectado. Toca para volver a recibir viajes",
+      "espera": true
+    },
+    {
+      "nombre": "el mismo en inglés ya está a la vista: no se publica otra vez",
+      "puesto": "Tap to keep receiving trips",
+      "texto": "Tap to keep receiving trips",
+      "espera": false
+    },
+    {
+      "nombre": "cambió el idioma del teléfono: se publica el nuevo",
+      "puesto": "Tap to keep receiving trips",
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": true
+    },
+    {
+      "nombre": "un aviso puesto sin texto: se publica",
+      "puesto": "",
+      "texto": "Abre Driver para volver a entrar",
+      "espera": true
+    }
   ]
 }
