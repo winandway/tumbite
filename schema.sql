@@ -602,6 +602,11 @@ CREATE TABLE IF NOT EXISTS ofertas (
   -- aceptó. Se escriben en el MISMO INSERT y el MISMO UPDATE de siempre: cero filas de más.
   km REAL,
   respondida_en TEXT,
+  -- C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026): cuándo tocó Aceptar o Rechazar según SU teléfono, cuánto le tardó
+  -- la respuesta (medido por el teléfono) y cuándo lo recibió el servidor. También en COLUMNAS.
+  toco_en TEXT,
+  respuesta_tardo_ms INTEGER,
+  toque_recibido_en TEXT,
   PRIMARY KEY (pedido_id, repartidor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_repartidor ON ofertas(repartidor_id, estado);
@@ -3443,6 +3448,10 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   fuente TEXT,
   aviso_estado TEXT,
   vista_en TEXT,
+  -- C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026): lo mismo que en `ofertas`. También en COLUMNAS.
+  toco_en TEXT,
+  respuesta_tardo_ms INTEGER,
+  toque_recibido_en TEXT,
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);

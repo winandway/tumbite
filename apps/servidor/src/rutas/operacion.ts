@@ -3503,7 +3503,7 @@ operacion.post('/repartidor/ofertas/:id/rechazar', async (c) => {
   const { u, db } = await miFicha(c);
   await db
     .prepare(
-      "UPDATE ofertas SET estado = 'rechazada' WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
+      "UPDATE ofertas SET estado = 'rechazada', respondida_en = datetime('now') WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
     )
     .bind(c.req.param('id'), u.id)
     .run();
