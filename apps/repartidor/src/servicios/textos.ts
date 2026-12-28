@@ -100,6 +100,9 @@ const es = {
   avisoTexto: 'Lo demás sigue conectado.',
   avisoTextoUltimo: 'Ya no te llegan ofertas.',
   avisoVolver: 'Para volver, desliza su tarjeta.',
+  // C-DESCONECTARSE-SECUNDARIO: al desconectar todo, se dice.
+  avisoTodoTitulo: 'Te desconectaste.',
+  avisoTodoTexto: 'Ya no te llegan ofertas. Para volver, desliza para conectarte.',
   nombres: {
     comida: 'Comida',
     envios: 'Envíos',
@@ -319,6 +322,8 @@ const en: typeof es = {
   avisoTexto: 'Everything else is still on.',
   avisoTextoUltimo: 'You won’t get offers now.',
   avisoVolver: 'To go back online, slide its card.',
+  avisoTodoTitulo: 'You went offline.',
+  avisoTodoTexto: 'You won’t get offers now. To go back, slide to go online.',
   nombres: {
     comida: 'Food',
     envios: 'Deliveries',

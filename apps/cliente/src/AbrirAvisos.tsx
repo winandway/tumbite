@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useAvisosPrimerPlano, useToqueAviso } from '@tumbite/movil';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { rutaDeAvisoDeCamiones } from './camiones/rutaDeAviso';
 import { rutaDelViaje } from './viajes/rutaDelViaje';
 
@@ -13,10 +14,14 @@ import { rutaDelViaje } from './viajes/rutaDelViaje';
  */
 export function AbrirAvisos() {
   const alTocar = useCallback((datos: Record<string, unknown>) => {
+    // C-LLAMADA-SUENA: primero esto, antes de abrir el viaje: el timbre de la app no se suma al del aviso.
+    alTocarAvisoDeLlamada(datos);
     const viaje = typeof datos.viajeId === 'string' ? rutaDelViaje(datos) : null;
     // C-CAMIONES-CLASIFICADOS: un precio, un mensaje, un acuerdo o un paso del flete abren su carga.
     const camiones = rutaDeAvisoDeCamiones(datos);
     if (camiones) router.push(camiones);
+    // C-LLAMADA-WEB: con el viaje ya abierto no se apila otro igual: sonarían dos ventanas de llamada.
+    else if (viaje?.params.llamada) router.navigate(viaje);
     else if (viaje) router.push(viaje);
     // C-FLEX-COMPRADOR: el aviso del paquete (etapa, mensaje o llamada) abre su ficha.
     else if (datos.tipo === 'flex_paquete')

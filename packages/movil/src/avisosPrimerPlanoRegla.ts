@@ -4,6 +4,7 @@
  */
 
 import { TIPO_DESPERTAR_UBICACION, TIPO_OFERTA_PANTALLA } from '@tumbite/compartido';
+import { queHacerConElTimbre } from './timbreLlamadaRegla';
 
 /** Los tipos de oferta que tienen hoja con alarma propia en Driver. */
 export const OFERTAS_CON_HOJA = new Set(['oferta_operacion', 'oferta_pedido']);
@@ -57,6 +58,18 @@ export function comoMostrarEnPrimerPlano(
   comportamiento: ComportamientoAviso;
 } {
   const tipo = typeof datos?.tipo === 'string' ? datos.tipo : '';
+  // C-LLAMADA-SUENA: una sola llamada, un solo timbre, y ninguno si ya se contestó o se cerró.
+  const timbre = queHacerConElTimbre(datos);
+  if (timbre)
+    return {
+      esOferta: false,
+      comportamiento: {
+        shouldShowBanner: false,
+        shouldShowList: timbre === 'suena',
+        shouldPlaySound: timbre === 'suena',
+        shouldSetBadge: false,
+      },
+    };
   // C-DESPERTAR-SIN-SENAL: el aviso silencioso que despierta a Driver nunca se muestra ni suena.
   if (tipo === TIPO_DESPERTAR_UBICACION)
     return {

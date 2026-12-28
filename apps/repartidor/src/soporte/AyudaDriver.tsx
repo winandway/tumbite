@@ -14,11 +14,14 @@ import { textosSoporte } from './textos';
  */
 export function AyudaDriver({
   enChat,
+  altoBarra,
   alChat,
   alCasos,
 }: {
   /** El chat abierto: lo sabe la pantalla que lo contiene, porque ahí no desliza (`CHAT_FIJO`). */
   enChat: boolean;
+  /** Lo que mide la barra de pestañas: queda debajo del chat y el teclado la tapa primero. */
+  altoBarra: number;
   alChat: (abierto: boolean) => void;
   /** Abre «Soporte» del perfil (reportar un problema y los casos). */
   alCasos: () => void;
@@ -44,7 +47,7 @@ export function AyudaDriver({
     return (
       <AnchoDriver estilo={CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : undefined}>
         {volver}
-        <ChatSoporteApp />
+        <ChatSoporteApp debajo={altoBarra} />
       </AnchoDriver>
     );
 

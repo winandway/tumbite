@@ -651,9 +651,9 @@ describe('C-COMMIT-SIN-PRUEBAS-LOCALES: el commit solo revisa formato y secretos
 describe('C-DEPENDENCIAS-GUARDADAS: las dependencias se instalan una vez por archivo de candados', () => {
   const pieza = leer('.github/actions/dependencias/action.yml');
   const llave =
-    "key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}";
+    "key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json', 'scripts/parches/**') }}";
 
-  it('la llave es el archivo de candados exacto, sin llaves parecidas de respaldo', () => {
+  it('la llave es el archivo de candados exacto más nuestros parches, sin llaves parecidas de respaldo', () => {
     expect(pieza).toContain(llave);
     expect(pieza).not.toContain('restore-keys');
     expect(pieza).toMatch(

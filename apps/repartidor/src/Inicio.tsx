@@ -13,7 +13,15 @@ import { RecargaTarjeta } from './cobros/RecargaTarjeta';
 import { ubicacionParaConectar } from './ubicacionParaConectar';
 import { comoLlegar } from './comoLlegar';
 import { esperaSuCiudad } from './esperaSuCiudad';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -61,7 +69,8 @@ import {
   sobreBloqueo,
   soltarBloqueo,
 } from './ofertaBloqueo';
-import { pasoAlCerrarOferta } from './ofertaBloqueoLogica';
+import { cargaDiceQueOfertasHay, crearGuardiaBloqueo } from './ofertaBloqueoLogica';
+import { enPantalla } from './tapaBloqueoLogica';
 import {
   HojaTimbreBienvenida,
   TarjetaTimbreBienvenida,
@@ -72,6 +81,7 @@ import {
   AvisoWebSegundoPlano,
   usePantallaEncendidaWeb,
 } from './piezas/AvisoDesconectado';
+import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -139,6 +149,13 @@ import {
   diaDelTelefono,
   diaDelTelefonoDeServidor,
 } from '@tumbite/compartido';
+import { AvisoDeLlamada } from '@tumbite/movil/src/AvisoDeLlamada';
+import {
+  type ToqueLlamada,
+  llamadaDelToque,
+  sePuedeVolverALlamar,
+} from '@tumbite/movil/src/llamadaTocada';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { CabeceraBilletera, TarjetaFondos, Accion, Nota } from './billetera/Portada';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -278,7 +295,7 @@ import {
   ofertaParaMostrar,
 } from './viajes/ofertaTiempo';
 import { MS_REPREGUNTAR_TRAS_ACEPTAR, cargaViva } from './cargaViva';
-import { pararAlarmaOferta } from './sonidoOferta';
+import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import {
   type RespuestaCierre,
@@ -870,6 +887,9 @@ const T = {
   },
 };
 
+/** En el aviso de abajo: se desconectó de todo, no de un servicio. */
+const TODO = 'todo';
+
 export function Inicio() {
   // C-UNIDAD-ELEGIDA: millas o kilómetros, lo que el repartidor eligió (vale para toda la app).
   const unidadDistancia = useUnidadDistancia();
@@ -970,6 +990,8 @@ export function Inicio() {
   // C-MOTO-CIUDAD: la ciudad pide la selfie con casco antes de aceptar viajes en moto.
   const [pideCasco, setPideCasco] = useState(false);
   const [cambiando, setCambiando] = useState(false);
+  // C-CADA-BARRA-SU-ORDEN: una sola orden a la vez, también si llegan dos en el mismo instante.
+  const ordenEnCurso = useRef(false);
   const [rutaFlex, setRutaFlex] = useState<RutaFlexInicio | null>(null);
   // C-FLEX-PARADA-ACTUAL: el botón fijo «Parada actual» de «Mi ruta», fuera de lo que se desplaza.
   const [pieFlex, setPieFlex] = useState<ReactNode>(null);
@@ -1269,12 +1291,17 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
+  // C-LLAMADA-WEB: la llamada de un aviso tocado (si ya terminó, se dice) y «Volver a llamar».
+  const [llamadaTocada, setLlamadaTocada] = useState<ToqueLlamada | null>(null);
+  const [volverALlamar, setVolverALlamar] = useState(0);
   // C-AVISOS-GENERALES: tocar en el celular un aviso de Divoox abre «Avisos» con ese aviso abierto.
   const [avisoGeneralDelToque, setAvisoGeneralDelToque] = useState<string | null>(null);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
       // C-VEHICULO-SIN-FOTOS: vino por un aviso; en esta apertura no se le abren las fotos solas.
       fotosSolasVistas.current = true;
+      // C-LLAMADA-SUENA: el timbre de la app no se suma al del aviso que tocó.
+      alTocarAvisoDeLlamada(d);
       // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
       // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
       // la hoja de la oferta ya la muestra (el sondeo la trae).
@@ -1309,6 +1336,13 @@ export function Inicio() {
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
+        return;
+      }
+      // C-LLAMADA-WEB: si sigue sonando, el viaje la hace sonar aquí; si terminó, `AvisoDeLlamada` lo dice.
+      const llamada = llamadaDelToque(d);
+      if (llamada) {
+        setVista('inicio');
+        setLlamadaTocada({ ...llamada, vez: Date.now() });
         return;
       }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
@@ -1524,11 +1558,19 @@ export function Inicio() {
       comoAntesTodoCadaMs: 60_000,
     }),
   );
+  // C-OFERTA-SOBRE-BLOQUEO: cuántas cargas hechas con la app a la vista dijeron qué ofertas hay.
+  const [ofertasSabidas, setOfertasSabidas] = useState(0);
+  const vecesAlFrente = useRef(0);
   // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
-  const libreAntes = useRef(false);
+  // C-OFERTA-SOBRE-BLOQUEO: si la abrió una oferta encima del bloqueo, la primera carga también las pide a
+  // la vez que el estado (si resulta que no puede recibirlas, la carga las vacía, como siempre).
+  const [abiertaPorOferta] = useState(sobreBloqueo);
+  const libreAntes = useRef(abiertaPorOferta);
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
+      const aLaVista = AppState.currentState === 'active';
+      const vuelta = vecesAlFrente.current;
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1594,6 +1636,14 @@ export function Inicio() {
           const { estado: s, viaje: v } = r;
           indicarSinRed(false);
           libreAntes.current = r.libre;
+          if (
+            cargaDiceQueOfertasHay({
+              aLaVista,
+              mismaVuelta: vuelta === vecesAlFrente.current,
+              ofertasLeidas: r.ofertasLeidas,
+            })
+          )
+            setOfertasSabidas((n) => n + 1);
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
@@ -1648,6 +1698,14 @@ export function Inicio() {
   // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
   // el servidor la tiene apagada).
   useSondeo(preguntaCorta.vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-OFERTA-SOBRE-BLOQUEO: abierta por una oferta, la carga sale ya, sin esperar la pregunta corta. Una
+  // sola vez y solo en esa apertura.
+  const cargaDeOferta = useRef(abiertaPorOferta);
+  useEffect(() => {
+    if (!cargaDeOferta.current) return;
+    cargaDeOferta.current = false;
+    void cargar('critico');
+  }, [cargar]);
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());
@@ -1689,26 +1747,43 @@ export function Inicio() {
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
   const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
-  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo.
+  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo. Al arrancar todavía
+  // no hay oferta: se espera a que cargue (antes se soltaba ahí mismo y la oferta salía muda).
   const hayOfertaAVista = Boolean(ofertaViaje || ofertaComida);
   const conViajeAhora = Boolean(viajeActivo);
+  const [guardiaBloqueo] = useState(() =>
+    crearGuardiaBloqueo({ sobreBloqueo, soltar: soltarBloqueo, pedirDesbloqueo }),
+  );
+  // La tapa (TapaBloqueo.tsx) cubre la app encima del bloqueo mientras no haya oferta a la vista.
+  useLayoutEffect(() => {
+    const tapaElViaje = Boolean(viajeMostrado) && !ofertasSobreCierre;
+    enPantalla.poner({ hayOferta: hayOfertaAVista && !tapaElViaje, conViaje: conViajeAhora });
+  }, [hayOfertaAVista, conViajeAhora, viajeMostrado, ofertasSobreCierre]);
+  useEffect(() => () => enPantalla.poner({ hayOferta: false, conViaje: false }), []);
   useEffect(() => {
-    const paso = pasoAlCerrarOferta({
-      sobreBloqueo: sobreBloqueo(),
-      hayOferta: hayOfertaAVista,
-      conViaje: conViajeAhora,
-    });
-    if (paso === 'desbloquear') pedirDesbloqueo();
-    else if (paso === 'soltar') soltarBloqueo();
-  }, [hayOfertaAVista, conViajeAhora]);
-  // Con la app a la vista, los avisos viejos de oferta y de «ya no es tuya» se van de la bandeja.
+    guardiaBloqueo.revisar({ hayOferta: hayOfertaAVista, conViaje: conViajeAhora });
+  }, [guardiaBloqueo, hayOfertaAVista, conViajeAhora]);
+  // El aviso de la oferta suena hasta que suena la alarma propia, o hasta que el servidor dice que ya no
+  // hay ninguna (venció o la tomó otro).
+  useEffect(() => {
+    if (!ofertasSabidas || hayOfertaAVista) return;
+    callarAvisosDeOfertaVieja();
+    guardiaBloqueo.sinOferta();
+  }, [guardiaBloqueo, ofertasSabidas, hayOfertaAVista]);
+  // Con la app a la vista, los avisos viejos de «ya no es tuya» se van de la bandeja.
   useEffect(() => {
     void limpiarAvisosAlAbrir();
     const sub = AppState.addEventListener('change', (e) => {
-      if (e === 'active') void limpiarAvisosAlAbrir();
+      if (e !== 'active') return;
+      vecesAlFrente.current += 1;
+      void limpiarAvisosAlAbrir();
+      guardiaBloqueo.alVolver();
     });
-    return () => sub.remove();
-  }, []);
+    return () => {
+      sub.remove();
+      guardiaBloqueo.fin();
+    };
+  }, [guardiaBloqueo]);
   const pantallaCompleta = usePedirPantallaCompleta(!!estado?.conectado);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
@@ -2291,19 +2366,29 @@ export function Inicio() {
   }
   const textoDeFalta = (f: FaltaTelefono) => (f === 'bateria' ? t.sinBateria : t.sinUbicacionFondo);
 
-  async function alternar() {
-    if (cambiando) return;
+  /**
+   * C-CADA-BARRA-SU-ORDEN (27 dic 2026): cada barra manda SU orden, nunca «lo contrario de lo que haya».
+   * La barra que se dibuja sale del panel de servicios y `estado` es otra consulta: si una se queda
+   * atrás, «Desliza para conectarte» desconectaba. Repetir una orden ya cumplida no hace daño: el
+   * servidor deja lo mismo que había.
+   */
+  async function mandarConexion(orden: 'conectar' | 'desconectar') {
+    if (cambiando || ordenEnCurso.current) return;
+    ordenEnCurso.current = true;
     setError('');
     setAviso('');
     setMotivoConexion(null);
+    setDesconectado(null);
     setCambiando(true);
-    const conectando = !estado?.conectado;
+    const conectando = orden === 'conectar';
     // C-FOTO-CARA-A-LA-VISTA: el motivo de no poder conectarse va pegado a la barra, a la vista.
     const motivo = (texto: string, campo?: string, calma?: boolean) =>
       conectando ? setMotivoConexion({ texto, campo, calma }) : setError(texto);
     try {
-      if (estado?.conectado) {
+      if (!conectando) {
         await api.pedir('POST', '/datos/repartidor/conectar', { conectado: false });
+        // C-DESCONECTARSE-SECUNDARIO: se dice, para que quien no quería lo note y vuelva.
+        setDesconectado({ id: TODO, nombre: '', texto: '' });
         return await cargar();
       }
       if (!(await permisoUbicacion())) return motivo(t.sinUbicacion, 'ubicacion');
@@ -2331,6 +2416,7 @@ export function Inicio() {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
       else motivo(t.ubicacionTarda);
     } finally {
+      ordenEnCurso.current = false;
       setCambiando(false);
       void cargarFaltas();
       void recargarPapeles();
@@ -3294,8 +3380,18 @@ export function Inicio() {
             reconecta (para volver, se desliza la tarjeta). */}
           <AvisoDeshacer
             visible={Boolean(desconectado)}
-            titulo={desconectado ? ts.avisoTitulo(desconectado.nombre, desconectado.id) : ''}
-            texto={`${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`}
+            titulo={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTitulo
+                : desconectado
+                  ? ts.avisoTitulo(desconectado.nombre, desconectado.id)
+                  : ''
+            }
+            texto={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTexto
+                : `${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`
+            }
             alCerrar={() => setDesconectado(null)}
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
@@ -3375,6 +3471,23 @@ export function Inicio() {
             </View>
           </View>
         </Modal>
+        {/* C-LLAMADA-WEB: «Esta llamada ya terminó», encima de cualquier pantalla. */}
+        <AvisoDeLlamada
+          toque={llamadaTocada}
+          idioma={idioma}
+          puedeLlamar={
+            viajeMostrado?.id === llamadaTocada?.viajeId &&
+            vista === 'inicio' &&
+            sePuedeVolverALlamar(
+              viajeMostrado
+                ? { estado: viajeMostrado.estado, llamada: viajeMostrado.llamada_app }
+                : null,
+            )
+          }
+          refrescar={() => cargar()}
+          alLlamar={() => setVolverALlamar((n) => n + 1)}
+          alCerrar={() => setLlamadaTocada(null)}
+        />
       </>
     );
     const estilo = [e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }];
@@ -4282,13 +4395,14 @@ export function Inicio() {
       'inicio',
       <AyudaDriver
         enChat={ayudaEnChat}
+        altoBarra={altoBarra}
         alChat={setAyudaEnChat}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');
         }}
       />,
-      // El chat no desliza la pantalla: la línea y «Enviar» quedan fijos abajo y deslizan los mensajes.
+      // El chat no desliza la pantalla: la casilla y «Enviar» quedan fijos abajo y desliza la conversación.
       ayudaEnChat && CHAT_FIJO,
     );
   // Divoox Flex: las rutas de paquetes de las empresas (una ruta = un solo trabajo activo).
@@ -4782,6 +4896,7 @@ export function Inicio() {
           pais={paisDelCodigoZona(estado?.zonaId)}
           paisLlamada={paisEmergencia}
           abrirChat={chatDelAviso}
+          volverALlamar={volverALlamar}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.
             subirFoto: (foto, ruta) => api.subirFoto(foto, ruta),
@@ -5829,10 +5944,12 @@ export function Inicio() {
           desconexion={desconexionVisible}
           idioma={idioma}
           cargando={cambiando}
-          alVolver={() => void alternar()}
+          alVolver={() => void mandarConexion('conectar')}
           alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
         />
       ) : null}
+      {/* C-SERVICIO-NO-TUMBA: Android no deja el servicio de ubicación; el motivo y su botón. */}
+      {estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null}
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
@@ -6105,8 +6222,8 @@ export function Inicio() {
       cambiando={cambiando ? 'todo' : cambiandoServicio}
       alConectarServicio={conectarServicio}
       alDesconectarServicio={desconectarServicio}
-      alConectarTodo={() => alternar()}
-      alDesconectarTodo={() => alternar()}
+      alConectarTodo={() => mandarConexion('conectar')}
+      alDesconectarTodo={() => mandarConexion('desconectar')}
       alVerServicio={(sv) => {
         setServicioAgregar(sv);
         setVista('agregar');

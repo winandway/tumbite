@@ -20,16 +20,22 @@ import {
   type LlamadaAppDelViaje,
   type OpcionLlamada,
   FINES_CON_NUMERO,
+  esperaConNumero,
   enlaceWhatsApp,
   accionAlTocarLlamar,
   opcionesDeLlamada,
   faseAlCambiarEntrante,
+  faseTrasFallar,
+  esLlamadaCerrada,
+  esperarOtraLlamada,
+  rastroLlamada,
   esFalloDeMicrofono,
   finSegunServidor,
   lineaDeEstado,
   telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
+import { callarLlamada, sonarLlamada } from './timbreLlamada';
 
 /**
  * C-LLAMADA-WEB: lo último que se le pidió al servidor por cada viaje o flete. Mientras una llamada suena,
@@ -107,6 +113,13 @@ export function LlamadaPorApp({
     faseRef.current = fase;
   });
   const ruta = rutaPropia ?? `/datos/viajes/${viajeId}/llamada-app`;
+  // Lo que trae ahora el viaje, para quien espera fuera del dibujo; y las llamadas que ya se contestaron
+  // o rechazaron aquí, que no vuelven a sonar.
+  const alDia = useRef({ ruta, entrante: llamada?.entrante ?? null, alCambiar });
+  useEffect(() => {
+    alDia.current = { ruta, entrante: llamada?.entrante ?? null, alCambiar };
+  });
+  const atendidas = useRef(new Set<string>());
   const quien = quienOtro ?? (soy === 'cliente' ? t.conductor : t.pasajero);
   const titulo = nombreOtro ? `${quien} · ${nombreOtro}` : quien;
 
@@ -127,12 +140,16 @@ export function LlamadaPorApp({
   }, [setSilencio, setAltavoz]);
 
   const terminar = useCallback(
-    async (motivo: FinLlamada) => {
+    async (motivo: FinLlamada, noSePudo = false) => {
       const corte = salirDeSala();
       const mio = turno.current;
       await corte;
       if (turno.current !== mio) return;
-      setFase({ tipo: 'fin', motivo });
+      setFase(
+        noSePudo
+          ? faseTrasFallar(motivo, alDia.current.entrante, atendidas.current)
+          : { tipo: 'fin', motivo },
+      );
       alCambiar?.();
     },
     [alCambiar, salirDeSala],
@@ -177,6 +194,8 @@ export function LlamadaPorApp({
         }
       }
       if (!sigue()) return;
+      // Ya conectó quien contestó: ahora sí «En llamada», y el reloj corre.
+      setFase((f) => (f.tipo === 'en_curso' && f.desde === null ? { ...f, desde: Date.now() } : f));
       // Si el otro ya estaba (contestó antes de que esta app terminara de entrar).
       if (r.remoteParticipants.size > 0 && faseRef.current.tipo === 'saliente')
         setFase({ tipo: 'en_curso', id: e.id, desde: Date.now() });
@@ -187,7 +206,8 @@ export function LlamadaPorApp({
   const fallo = useCallback(
     async (id: string | null, x: unknown) => {
       if (id) void api.pedir('POST', `${ruta}/${id}/terminar`, {}).catch(() => undefined);
-      await terminar(esFalloDeMicrofono(x) ? 'sin_microfono' : 'fallo');
+      if (id) atendidas.current.add(id);
+      await terminar(esFalloDeMicrofono(x) ? 'sin_microfono' : 'fallo', true);
     },
     [api, ruta, terminar],
   );
@@ -228,9 +248,7 @@ export function LlamadaPorApp({
       if (!l) return;
       id = l.id;
       setFase(
-        l.estado === 'en_curso'
-          ? { tipo: 'en_curso', id, desde: Date.now() }
-          : { tipo: 'saliente', id },
+        l.estado === 'en_curso' ? { tipo: 'en_curso', id, desde: null } : { tipo: 'saliente', id },
       );
       await entrar(l, mio);
     } catch (x) {
@@ -240,19 +258,57 @@ export function LlamadaPorApp({
 
   const contestar = useCallback(async () => {
     if (fase.tipo !== 'entrante') return;
-    const id = fase.id;
     const mio = (turno.current += 1);
-    setFase({ tipo: 'en_curso', id, desde: Date.now() });
-    try {
+    const sigue = () => turno.current === mio;
+    let id = fase.id;
+    const contestarEsta = async () => {
+      atendidas.current.add(id);
+      setFase({ tipo: 'en_curso', id, desde: null });
       const l = await pedirEnTurno(mio, `${ruta}/${id}/contestar`);
+      if (l && id !== fase.id) rastroLlamada(id, 'nueva, contestada');
       if (l) await entrar(l, mio);
+    };
+    const deEsteViaje = () => (alDia.current.ruta === ruta ? alDia.current.entrante : null);
+    const de = soy === 'cliente' ? 'conductor' : 'cliente';
+    try {
+      try {
+        await contestarEsta();
+      } catch (x) {
+        if (!sigue()) return;
+        if (!esLlamadaCerrada(x)) throw x;
+        rastroLlamada(id, 'contestar → 409');
+        // El otro colgó y volvió a llamar: se contesta la nueva, una sola vez.
+        const nueva = await esperarOtraLlamada({
+          fallida: { id, de },
+          entrante: deEsteViaje,
+          sigue,
+          refrescar: () => alDia.current.alCambiar?.(),
+        });
+        if (!sigue()) return rastroLlamada(id, 'espera cortada');
+        if (!nueva) {
+          const otra = deEsteViaje();
+          if (otra && otra.id !== id) rastroLlamada(otra.id, 'nueva, de otra persona: suena');
+          else rastroLlamada(id, 'la nueva no llegó');
+          return await terminar('terminada', true);
+        }
+        id = nueva;
+        await contestarEsta();
+      }
     } catch (x) {
-      if (turno.current === mio) await fallo(id, x);
+      if (!sigue()) return;
+      if (esLlamadaCerrada(x)) {
+        rastroLlamada(id, 'nueva, contestar → 409');
+        await terminar('terminada', true);
+      } else await fallo(id, x);
     }
-  }, [pedirEnTurno, ruta, fase, entrar, fallo]);
+  }, [pedirEnTurno, ruta, fase, soy, entrar, fallo, terminar]);
 
   const colgar = useCallback(async () => {
     const f = faseRef.current;
+    if (f.tipo === 'entrante') {
+      atendidas.current.add(f.id);
+      callarLlamada(f.id);
+    }
     // Primero se corta de este lado: el micrófono no espera a que conteste el servidor.
     const corte = salirDeSala();
     const mio = turno.current;
@@ -288,13 +344,29 @@ export function LlamadaPorApp({
     if (nueva) setFase(nueva);
   }
 
-  // Mientras suena, el celular vibra como una llamada.
-  const sonando = fase.tipo === 'entrante';
+  // Mientras suena, el celular vibra y timbra como una llamada (C-LLAMADA-SUENA). Contestar, rechazar, que
+  // el otro cuelgue, que venza o salir de la pantalla cambian la fase, y ahí mismo calla.
+  const sonando = fase.tipo === 'entrante' ? fase.id : null;
+  const textoTimbre = useRef({ titulo: '', cuerpo: '' });
+  useEffect(() => {
+    textoTimbre.current = { titulo, cuerpo: lineaDeEstado(fase, t, 0) };
+  });
   useEffect(() => {
     if (!sonando) return undefined;
     Vibration.vibrate([0, 900, 700], true);
-    return () => Vibration.cancel();
+    const callar = sonarLlamada(sonando, textoTimbre.current);
+    return () => {
+      Vibration.cancel();
+      callar();
+    };
   }, [sonando]);
+
+  // Toda llamada que pasa a «en curso» calla por su id, haya timbrado aquí o no: la nueva que se contesta
+  // sola, o la del otro cuando los dos se llaman a la vez. Su aviso no suena encima de la conversación.
+  const enCurso = fase.tipo === 'en_curso' ? fase.id : null;
+  useEffect(() => {
+    if (enCurso) callarLlamada(enCurso);
+  }, [enCurso]);
 
   // Quien llama pregunta cada 2 s si le contestaron, rechazaron o se venció el timbre.
   useEffect(() => {
@@ -317,14 +389,17 @@ export function LlamadaPorApp({
 
   // El reloj de la llamada en curso y el cierre solo del aviso final.
   useEffect(() => {
-    if (fase.tipo === 'en_curso') {
+    if (fase.tipo === 'en_curso' && fase.desde !== null) {
       const r = setInterval(() => setAhora(Date.now()), 1000);
       return () => clearInterval(r);
     }
     if (fase.tipo === 'fin') {
       // Con «Llamar a su número» a la vista, la pantalla espera más para que dé tiempo a tocarlo.
       const conNumero = Boolean(llamada?.telefonoOtro) && FINES_CON_NUMERO.has(fase.motivo);
-      const r = setTimeout(() => setFase({ tipo: 'nada' }), conNumero ? 10_000 : 3500);
+      const r = setTimeout(
+        () => setFase({ tipo: 'nada' }),
+        conNumero ? esperaConNumero(fase.motivo) : 3500,
+      );
       return () => clearTimeout(r);
     }
     return undefined;

@@ -39,7 +39,15 @@ export async function cargaViva<
   C,
   V extends { operacion?: unknown },
   O,
->(p: CargaViva<E, C, V, O>): Promise<{ estado: E; viaje: V; libre: boolean }> {
+>(
+  p: CargaViva<E, C, V, O>,
+): Promise<{
+  estado: E;
+  viaje: V;
+  libre: boolean;
+  /** false: no se pudo leer si hay ofertas (no es lo mismo que «no hay»). */
+  ofertasLeidas: boolean;
+}> {
   const leer = () => p.ofertasViaje().catch(() => null);
   // Mientras la carga no decide, la respuesta temprana se puede mostrar; después, manda la decisión.
   let temprano = true;
@@ -55,8 +63,9 @@ export async function cargaViva<
     p.alViaje(v);
     const libre = libreParaViaje(s, v);
     temprano = false;
-    p.alOfertasViaje(libre ? ((temprana ? await temprana : null) ?? (await leer()) ?? []) : []);
-    return { estado: s, viaje: v, libre };
+    const ofertas = libre ? ((temprana ? await temprana : null) ?? (await leer())) : [];
+    p.alOfertasViaje(ofertas ?? []);
+    return { estado: s, viaje: v, libre, ofertasLeidas: ofertas !== null };
   } finally {
     temprano = false;
   }

@@ -18,7 +18,7 @@ describe('app del repartidor en la web', () => {
   it('«Conectarme» tiene tope de tiempo, atrapa errores y no los borra la recarga', () => {
     const inicio = leer('repartidor', 'src', 'Inicio.tsx');
     expect(inicio).toMatch(/ubicacionConLimite/);
-    expect(inicio).toMatch(/async function alternar\(\) \{[\s\S]*try \{[\s\S]*catch/);
+    expect(inicio).toMatch(/async function mandarConexion\([^)]*\) \{[\s\S]*try \{[\s\S]*catch/);
     expect(inicio).toMatch(/setErrorCarga\(''\)/);
   });
 

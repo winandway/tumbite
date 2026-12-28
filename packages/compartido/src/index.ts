@@ -28,6 +28,7 @@ export * from './llegada';
 export * from './viajeSinIniciar';
 export * from './latidoUbicacion';
 export * from './rastreoConductor';
+export * from './servicioUbicacion';
 export * from './diaDelTelefono';
 export * from './colaPuntosGps';
 export * from './decisionesMercado';

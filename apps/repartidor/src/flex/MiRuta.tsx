@@ -3185,7 +3185,9 @@ export function MiRuta({
     }
   }, [api]);
   useSondeo(leerContacto, 10_000);
-  const entrantes = Object.entries(contacto).filter(([, c]) => c.llamada.entrante);
+  // C-LLAMADA-WEB: montada mientras se pueda llamar, no solo mientras suena. Al contestar, el servidor deja
+  // de decir que suena: si se quitara ahí, la siguiente lectura cortaría la llamada.
+  const entrantes = Object.entries(contacto).filter(([, c]) => c.llamada.disponible);
   return (
     <View style={{ flex: 1, backgroundColor: FONDO }}>
       <View

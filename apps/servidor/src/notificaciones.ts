@@ -7,6 +7,8 @@ import {
   type CanalAviso,
   SONIDO_OFERTAS,
   canalParaAparato,
+  capacidadCanal,
+  etiquetaLlamada,
   formatearMonto,
 } from '@tumbite/compartido';
 import type { Env } from './env';
@@ -456,6 +458,11 @@ export type Aviso = {
    */
   canal?: CanalAviso;
   /**
+   * C-LLAMADA-SUENA: dos avisos con la misma etiqueta son uno solo en el teléfono: el nuevo reemplaza
+   * al anterior y lo calla. Solo va al teléfono que declaró el `canal` del aviso.
+   */
+  etiqueta?: string;
+  /**
    * C-OFERTA-NO-DISPONIBLE (8 dic 2026): segundos que sirve el aviso. Una oferta dura 30 o 45 s: si
    * el teléfono estaba sin señal o apagado, Expo/Google/Apple y el navegador NO lo entregan después
    * (antes lo guardaban hasta un mes y llegaba una oferta que ya no existía).
@@ -539,15 +546,44 @@ export async function notificar(
   return { enviados: expo.enviados + web, tickets: expo.tickets, telefonos: expo.telefonos };
 }
 
+/**
+ * C-LLAMADA-SUENA (27 dic 2026, todos los países): quien llamaba colgó. «Llamada perdida», callada y con
+ * la etiqueta de la que sonaba, la reemplaza y la calla. Solo a los teléfonos que saben hacerlo (los demás
+ * no timbran largo). No va a la campana ni a la web, y si falla
+ * solo queda en el registro: no escribe nada (salvo apagar un teléfono que ya no existe). Nunca frena el
+ * colgar.
+ */
+export async function avisarLlamadaPerdida(
+  env: Env,
+  db: D1Database,
+  destino: { id: string; app: AppDeCelular },
+  ll: { id: string; quien: string; datos: Record<string, string> },
+) {
+  const aviso = avisoPara((i) => ({
+    titulo: i === 'en' ? 'Missed call' : 'Llamada perdida',
+    cuerpo: i === 'en' ? `${ll.quien} called you.` : `${ll.quien} te llamó.`,
+    datos: ll.datos,
+    canal: 'llamada_perdida',
+    etiqueta: etiquetaLlamada(ll.id),
+    vigenciaSegundos: 10 * 60,
+  }));
+  const sale = notificarExpo(env, db, destino.id, aviso, destino.app, 'llamada_perdida').catch(
+    (e: unknown) => console.error('llamada perdida: no se pudo avisar', String(e)),
+  );
+  if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(sale);
+  else await sale;
+}
+
 async function notificarExpo(
   env: Env,
   db: D1Database,
   usuarioId: string,
   enIdioma: (i: Idioma) => Aviso,
   app: AppDeCelular | null = null,
+  soloConCanal: CanalAviso | null = null,
 ) {
   // C-CUENTA-UNICA-AVISOS: con la app del papel, solo sus tokens (y los viejos, sin app guardada).
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
       `SELECT d.token, d.visto_en, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
          LEFT JOIN usuarios u ON u.id = d.usuario_id WHERE d.usuario_id = ?1 AND d.activo = 1
@@ -561,6 +597,9 @@ async function notificarExpo(
       capacidades: string | null;
       idioma_cuenta: string | null;
     }>();
+  const results = soloConCanal
+    ? todos.filter((d) => (d.capacidades ?? '').split(',').includes(capacidadCanal(soloConCanal)))
+    : todos;
   const nada = {
     enviados: 0,
     tickets: [] as { token: string; id: string; visto_en: string }[],
@@ -601,9 +640,12 @@ async function notificarExpo(
       title: aviso.titulo,
       body: aviso.cuerpo,
       data: aviso.datos ?? {},
-      sound: via.sound,
+      ...(via.sound ? { sound: via.sound } : {}),
       priority: 'high',
       channelId: via.channelId,
+      ...(aviso.etiqueta && via.channelId === aviso.canal
+        ? { tag: aviso.etiqueta, collapseId: aviso.etiqueta }
+        : {}),
       ...(aviso.vigenciaSegundos != null
         ? { ttl: Math.max(0, Math.round(aviso.vigenciaSegundos)) }
         : {}),
@@ -611,16 +653,22 @@ async function notificarExpo(
       ...(aviso.canal === 'panico' ? { interruptionLevel: 'time-sensitive' } : {}),
     };
   });
+  // C-LLAMADA-SUENA: un aviso que solo informa («Llamada perdida») no ensucia lo que mira la salud si
+  // falla: ni el conteo, ni la lista de personas sin aviso, ni el último error. Solo el registro.
+  const informa = soloConCanal !== null;
+  const anotar = (motivo: string) => {
+    if (!informa) ultimoErrorAviso = { cuando: new Date().toISOString(), motivo };
+    console.error(informa ? `avisos (${soloConCanal}):` : 'avisos:', motivo);
+  };
+  const sumar = async (codigo: string, n: number, persona: string | null) => {
+    if (!informa) await contar(db, codigo, n, persona);
+  };
   try {
     const res = await mandarAExpo(env, mensajes);
     const r = { data: res.data };
     if (!r.data) {
-      ultimoErrorAviso = {
-        cuando: new Date().toISOString(),
-        motivo: `Expo respondió ${res.status}`,
-      };
-      console.error('avisos:', ultimoErrorAviso.motivo);
-      await contar(db, res.codigo ?? `http_${res.status}`, mensajes.length, usuarioId);
+      anotar(`Expo respondió ${res.status}`);
+      await sumar(res.codigo ?? `http_${res.status}`, mensajes.length, usuarioId);
       return nada;
     }
     // Un teléfono que ya no existe (app borrada) se apaga para no insistir.
@@ -635,17 +683,11 @@ async function notificarExpo(
     const fallos = r.data.filter(
       (d) => d.status === 'error' && d.details?.error !== 'DeviceNotRegistered',
     );
-    if (fallos.length) {
-      ultimoErrorAviso = {
-        cuando: new Date().toISOString(),
-        motivo: fallos[0]?.message ?? 'error',
-      };
-      console.error('avisos:', ultimoErrorAviso.motivo);
-    }
+    if (fallos.length) anotar(fallos[0]?.message ?? 'error');
     const enviados = r.data.filter((d) => d.status === 'ok').length;
     // C-AVISOS-CONTADOS: la persona cuenta como «sin aviso» solo si no le llegó a ningún teléfono.
     for (const [codigo, n] of contarPorCodigo(fallos.map((d) => d.details?.error ?? 'error')))
-      await contar(db, codigo, n, enviados ? null : usuarioId);
+      await sumar(codigo, n, enviados ? null : usuarioId);
     const tickets = r.data.flatMap((d, i) => {
       const token = mensajes.at(i)?.to;
       return d.status === 'ok' && d.id && token
@@ -656,9 +698,8 @@ async function notificarExpo(
     const omitidos = r.data.filter((d) => d.status === 'omitido').length;
     return { enviados, tickets, telefonos: results.length - omitidos };
   } catch (e) {
-    ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
-    console.error('avisos: no se pudo hablar con Expo', e);
-    await contar(db, 'red', mensajes.length, usuarioId);
+    anotar(`no se pudo hablar con Expo: ${String(e)}`);
+    await sumar('red', mensajes.length, usuarioId);
     return nada;
   }
 }

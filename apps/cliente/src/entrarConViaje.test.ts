@@ -89,7 +89,7 @@ describe('C-ENTRAR-CON-VIAJE: entrar con un viaje en curso', () => {
     pila = enrutador.getInitialState(opciones);
     if (inicial[0] !== 'index') ir('REPLACE', inicial[0]!);
     for (const n of inicial.slice(1)) ir('PUSH', n);
-    m.llave = pila.routes.find((r) => r.name === 'sign-in')!.key;
+    m.llave = pila.routes.find((r) => r.name === 'sign-in')?.key ?? '';
     const { default: Entrar } = await import('./app/sign-in');
     const { useVolverAlViaje } = await import('./viajes/useVolverAlViaje');
     const contestar: ((v: unknown) => void)[] = [];
@@ -147,6 +147,14 @@ describe('C-ENTRAR-CON-VIAJE: entrar con un viaje en curso', () => {
     await app.entra();
     await app.contestaLaPuerta();
     expect(nombres()).toEqual(['index']);
+    await app.contestaElViaje(viaje);
+    expect(nombres()).toEqual(['index', 'ride']);
+  });
+
+  it('C-LLAMADA-WEB: si un aviso ya abrió su viaje, la portada no abre otro encima', async () => {
+    const app = await abrir(['index']);
+    await app.entra();
+    ir('PUSH', 'ride', { viaje: 'viaje-0001', servicio: 'moto' });
     await app.contestaElViaje(viaje);
     expect(nombres()).toEqual(['index', 'ride']);
   });

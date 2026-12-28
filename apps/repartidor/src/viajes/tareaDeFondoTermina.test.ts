@@ -49,6 +49,7 @@ vi.mock('../sonidoOferta', () => ({ avisoCorto: vi.fn(), callarAvisoCorto: vi.fn
 vi.mock('../divulgacionFondo', () => ({ pedirDivulgacion: vi.fn() }));
 vi.mock('../permisosDeTrabajo', () => ({ informarEstadoTelefono: vi.fn() }));
 vi.mock('../estadoRed', () => ({ marcarRed: vi.fn() }));
+vi.mock('@tumbite/oferta-bloqueo', () => ({ OfertaBloqueo: null }));
 vi.mock('../ofertaBloqueo', () => ({ ofertaDesdeFondo: vi.fn() }));
 vi.mock('./pasosSinSenal', () => ({
   fijarAntesDeLosPasos: vi.fn(),

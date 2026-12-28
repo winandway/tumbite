@@ -59,11 +59,10 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
   return true;
 }
 
-/** Con la app a la vista: quita los avisos que ya sobran (la oferta y «ya no es tuya»). */
+/** Con la app a la vista: quita los avisos que ya sobran («ya no es tuya»); el de la oferta, no. */
 export async function limpiarAvisosAlAbrir(): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
-    OfertaBloqueo?.quitar(null);
     const avisos = await Notifications.getPresentedNotificationsAsync();
     for (const a of avisos)
       if (avisoSobraConAppAbierta(a.request.content.data as Record<string, unknown>))
@@ -78,6 +77,15 @@ export function sobreBloqueo(): boolean {
     return OfertaBloqueo?.sobreBloqueo() ?? false;
   } catch {
     return false;
+  }
+}
+
+/** ¿El teléfono sigue bloqueado? Si no se puede saber, se da por bloqueado (nada queda a la vista). */
+export function telefonoBloqueado(): boolean {
+  try {
+    return OfertaBloqueo?.bloqueado() ?? true;
+  } catch {
+    return true;
   }
 }
 

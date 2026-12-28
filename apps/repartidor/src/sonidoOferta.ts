@@ -1,7 +1,13 @@
 import { useEffect } from 'react';
 import { AppState, Platform, Vibration } from 'react-native';
 import { vibracionOferta } from './grandes/accesibilidad';
-import { crearAlarmaOferta, type MotivoParada, type MotorAlarma } from './alarmaOferta';
+import { CANAL_OFERTAS, type Idioma } from '@tumbite/compartido';
+import {
+  crearAlarmaOferta,
+  suenaPorElAviso,
+  type MotivoParada,
+  type MotorAlarma,
+} from './alarmaOferta';
 import tonoBucle from '../assets/sonidos/oferta_bucle.wav';
 
 /**
@@ -17,6 +23,10 @@ type Reproductor = {
   play(): void;
   pause(): void;
   seekTo(s: number): Promise<void>;
+  addListener(
+    e: 'playbackStatusUpdate',
+    fn: (s: { playing: boolean; isBuffering?: boolean }) => void,
+  ): unknown;
 };
 let reproductor: Reproductor | null = null;
 let preparando: Promise<Reproductor | null> | null = null;
@@ -33,6 +43,12 @@ function prepararNativo(): Promise<Reproductor | null> {
       const p = audio.createAudioPlayer(tonoBucle) as unknown as Reproductor;
       p.loop = true;
       p.volume = 1;
+      // El aviso del sistema se calla solo cuando este tono ya suena de verdad: nunca hay un hueco sin
+      // sonido, y si este no llega a sonar, queda el aviso (27 dic 2026, la oferta salía muda).
+      p.addListener('playbackStatusUpdate', (s) => {
+        // Mientras carga, Android ya dice «playing» sin que se oiga nada.
+        if (s.playing && !s.isBuffering) avisoYaSobra();
+      });
       reproductor = p;
       return p;
     } catch (e) {
@@ -62,6 +78,44 @@ function sonarWeb() {
   }
 }
 
+/** La alarma propia ya suena con la app a la vista: el aviso del sistema sobra, una vez por oferta. */
+let avisoQuitadoDe: string | null = null;
+function avisoYaSobra() {
+  const id = alarmaOferta.sonando();
+  if (!id || id === avisoQuitadoDe || AppState.currentState !== 'active') return;
+  avisoQuitadoDe = id;
+  motorReal.quitarAviso?.(id);
+}
+
+/** Lo que dice el aviso si hay que ponerlo con la app a la vista. */
+let avisoDe: { venceEn: number; idioma: Idioma } = { venceEn: 0, idioma: 'es' };
+
+/**
+ * C-OFERTA-CON-VOLUMEN-EN-CERO: con el volumen multimedia en cero (o casi), la oferta suena por su aviso:
+ * si ya está puesto, se deja; si la app estaba a la vista y no hay ninguno, se pone.
+ */
+async function sonarPorElAviso(id: string): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const { OfertaBloqueo } = await import('@tumbite/oferta-bloqueo');
+    if (!OfertaBloqueo || !suenaPorElAviso(OfertaBloqueo.volumenes?.())) return false;
+    // Aceptó o venció mientras tanto: ya no hay nada que hacer sonar.
+    if (!quiereSonar || alarmaOferta.sonando() !== id) return true;
+    if (OfertaBloqueo.avisoPuesto?.(id)) return true;
+    const en = avisoDe.idioma === 'en';
+    return OfertaBloqueo.mostrar(
+      id,
+      en ? 'You have an offer' : 'Tienes una oferta',
+      en ? 'Answer before time runs out.' : 'Responde antes de que se acabe el tiempo.',
+      Math.ceil(Math.max(0, avisoDe.venceEn - Date.now()) / 1000),
+      CANAL_OFERTAS,
+    );
+  } catch (e) {
+    console.warn('alarma de oferta: no se pudo sonar por el aviso', e);
+    return false;
+  }
+}
+
 async function quitarAvisosDeOferta() {
   if (Platform.OS === 'web') return;
   // C-OFERTA-SOBRE-BLOQUEO: el aviso a pantalla completa también se quita (si no, suenan dos).
@@ -84,15 +138,19 @@ export const motorReal: MotorAlarma = {
   sonar() {
     quiereSonar = true;
     if (Platform.OS === 'web') return sonarWeb();
-    void prepararNativo().then((p) => {
+    // La oferta que suena (sin ella es el aviso corto de «No has iniciado el viaje»).
+    const id = alarmaOferta.sonando();
+    void (async () => {
+      if (id && (await sonarPorElAviso(id))) return;
+      const p = await prepararNativo();
       if (!p || !quiereSonar) return;
-      void p.seekTo(0).then(() => {
-        if (quiereSonar) p.play();
-      });
-    });
+      await p.seekTo(0);
+      if (quiereSonar) p.play();
+    })().catch((e: unknown) => console.warn('alarma de oferta: no pudo sonar', e));
   },
   callar() {
     quiereSonar = false;
+    avisoQuitadoDe = null;
     audioWeb?.pause();
     reproductor?.pause();
   },
@@ -136,6 +194,12 @@ export function callarAvisoCorto() {
   motorReal.dejarDeVibrar();
 }
 
+/** Con la app a la vista y el servidor diciendo que no hay ninguna oferta: su aviso ya no debe sonar. */
+export function callarAvisosDeOfertaVieja() {
+  if (AppState.currentState !== 'active' || alarmaOferta.sonando()) return;
+  motorReal.quitarAviso?.('');
+}
+
 /** Para cerrar sesión o cualquier salida que no pase por la pantalla de la oferta. */
 export function pararAlarmaOferta(motivo: MotivoParada = 'sesion') {
   alarmaOferta.parar(motivo);
@@ -145,8 +209,9 @@ export function pararAlarmaOferta(motivo: MotivoParada = 'sesion') {
  * Suena mientras la oferta `id` está en pantalla, hasta `venceEn`. Se calla al desmontar (aceptar,
  * rechazar, vencer o retirarse la oferta la quitan de la pantalla) y si la app se va al fondo.
  */
-export function useAlarmaOferta(id: string, venceEn: number) {
+export function useAlarmaOferta(id: string, venceEn: number, idioma: Idioma) {
   useEffect(() => {
+    avisoDe = { venceEn, idioma };
     // C-OFERTA-SUENA-EN-SEGUNDO-PLANO: detrás suena el aviso del sistema; la alarma propia, solo al
     // frente (detrás sus relojes se frenan y no se callaba al vencer).
     if (AppState.currentState === 'active') alarmaOferta.empezar(id, venceEn);

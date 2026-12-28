@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   archivoSinSdkMeta,
+  archivoSinSonidos,
   autorizarCompilacion,
   entornoLocal,
   faltasDelPaquete,
@@ -128,6 +129,16 @@ if (!nube && plataforma === 'android') {
     process.exit(1);
   }
   if (app !== 'restaurante') console.log('Comprobado: el archivo lleva el SDK de Meta.');
+  // C-SONIDOS-EN-EL-PAQUETE: todos los sonidos que declara la app van adentro.
+  const sinSonido = archivoSinSonidos(app, salida, raiz);
+  if (sinSonido.length > 0) {
+    renameSync(salida, `${salida}.SIN-SONIDOS`);
+    console.error(
+      `\nLa compilación salió SIN estos sonidos: ${sinSonido.join(', ')}. Quedó apartada: ${salida}.SIN-SONIDOS`,
+    );
+    process.exit(1);
+  }
+  console.log('Comprobado: el archivo lleva todos los sonidos de la app.');
 }
 // C-PAQUETE-A-SU-SERVIDOR: la tienda nunca hacia pruebas, pruebas nunca hacia producción. Las que
 // llevan el cliente de desarrollo no traen el código adentro: no hay nada que mirar.

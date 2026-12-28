@@ -1,4 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
+import { cabeElZoom, chatEnFila, hojaEnSuTope, topeDeLaHoja } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -323,6 +324,7 @@ export function ViajeActivo({
   yo = null,
   curso = null,
   abrirChat = 0,
+  volverALlamar = 0,
   sinSenal,
   avisos = null,
   alModoMapa,
@@ -350,6 +352,8 @@ export function ViajeActivo({
   curso?: { rumbo: number | null; velocidad: number | null } | null;
   /** C-CHAT-VIAJE-LLEGA: cada vez que se toca un aviso de mensaje cambia y el chat se abre. */
   abrirChat?: number;
+  /** C-LLAMADA-WEB: cada vez que sube, hace lo del botón «Llamar» (desde una llamada que ya terminó). */
+  volverALlamar?: number;
   /** C-SERVICIOS-CONECTADOS: «Estás llevando…» y lo que quedó en pausa; van en los detalles. */
   avisos?: ReactNode;
   /**
@@ -476,6 +480,7 @@ export function ViajeActivo({
     });
     return () => alVolver.remove();
   }, []);
+  const [altoPantalla, setAltoPantalla] = useState<number | null>(null);
   const [altoLetrero, setAltoLetrero] = useState(116);
   const [altoHoja, setAltoHoja] = useState(250);
   const [codigoAbierto, setCodigoAbierto] = useState(false);
@@ -1344,6 +1349,58 @@ export function ViajeActivo({
       : viaje.total != null
         ? t.pagaConTarjeta
         : null;
+  // C-ESCUDO-LIBRE: si no caben sin tapar el escudo de seguridad, ceden los − y +.
+  const zoomCabe = cabeElZoom({
+    altoPantalla,
+    altoLetrero,
+    altoHoja,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
+  const conNavegar = viaje.estado !== 'conductor_llego' && !enParada;
+  const conLlamada = formasDeLlamar.length > 0 || Boolean(viaje.llamada_oculta);
+  // Sin mapa, siempre en fila; con mapa, solo si en columna taparían «Navegar».
+  const botonesEnFila =
+    sinIniciar ||
+    chatEnFila({
+      altoPantalla,
+      altoLetrero,
+      altoHoja,
+      conNavegar,
+      botones: 1 + (conLlamada ? 1 : 0) + (siguiendo ? 0 : 1),
+    });
+  const topeHoja = topeDeLaHoja({
+    altoPantalla,
+    altoLetrero: sinIniciar ? null : altoLetrero,
+    conNavegar,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
+  // C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. Va al final del resumen,
+  // pegado al botón; con la hoja en su tope ese final queda escondido, y entonces va arriba.
+  const avisoArriba = hojaEnSuTope(altoHoja, topeHoja);
+  const avisoAbordaje =
+    abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
+      <View
+        testID="viaje-abordaje-confirmado"
+        accessibilityRole="summary"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          borderWidth: 1.5,
+          borderColor: '#1E7F43',
+          borderRadius: 14,
+          padding: 14,
+          marginTop: avisoArriba ? 0 : -8,
+          marginBottom: avisoArriba ? 0 : 8,
+          backgroundColor: DK.blanco,
+        }}
+      >
+        <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
+        <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
+          {t.abordajeConfirmado}
+        </Text>
+      </View>
+    ) : null;
   const accionDeLaHoja = <AccionFijaEnLinea registro={accionHoja} />;
 
   return (
@@ -1351,6 +1408,7 @@ export function ViajeActivo({
       <View
         testID="viaje-activo"
         style={{ flex: 1, backgroundColor: sinIniciar ? DK.fondo : '#E9EEF5' }}
+        onLayout={(ev) => setAltoPantalla(Math.round(ev.nativeEvent.layout.height))}
       >
         {sinIniciar ? (
           <ViajeSinIniciar
@@ -1434,7 +1492,7 @@ export function ViajeActivo({
                 alignItems: 'flex-end',
                 gap: 10,
                 // Sin mapa, en fila: la pantalla de la espera se queda con el alto.
-                flexDirection: sinIniciar ? 'row' : 'column',
+                flexDirection: botonesEnFila ? 'row' : 'column',
               }}
             >
               {/* C-HOJA-MINIMA: el chat y la llamada flotan sobre el mapa, a la derecha (con la hoja
@@ -1449,7 +1507,7 @@ export function ViajeActivo({
                   setHojaAbierta(true);
                 }}
               />
-              {formasDeLlamar.length || viaje.llamada_oculta ? (
+              {conLlamada ? (
                 <BotonRedondoMapa
                   icono="call-outline"
                   etiqueta={tm.llamar}
@@ -1472,7 +1530,7 @@ export function ViajeActivo({
             </View>
           </View>
         )}
-        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar ? (
+        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar && zoomCabe ? (
           <ZoomViaje
             arriba={altoLetrero}
             acercar={tm.acercar}
@@ -1498,6 +1556,7 @@ export function ViajeActivo({
         ) : null}
         <HojaViaje
           abierta={hojaAbierta}
+          altoMaximo={topeHoja}
           alAlternar={() => setHojaAbierta((x) => !x)}
           etiquetaAlternar={
             !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa
@@ -1517,28 +1576,6 @@ export function ViajeActivo({
                     secundario={Boolean(viaje.paquete_foto || fotoLocal)}
                   />
                 ) : null}
-                {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. */}
-                {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
-                  <View
-                    testID="viaje-abordaje-confirmado"
-                    accessibilityRole="summary"
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 10,
-                      borderWidth: 1.5,
-                      borderColor: '#1E7F43',
-                      borderRadius: 14,
-                      padding: 14,
-                      backgroundColor: DK.blanco,
-                    }}
-                  >
-                    <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
-                    <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
-                      {t.abordajeConfirmado}
-                    </Text>
-                  </View>
-                ) : null}
                 {accionDeLaHoja}
                 {pideCodigoRecogida || pideCodigoEntrega ? (
                   <BotonDriver
@@ -1556,6 +1593,7 @@ export function ViajeActivo({
           }
           resumen={
             <View style={{ gap: 8 }}>
+              {avisoArriba ? avisoAbordaje : null}
               {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 || sinRed ? (
                 <View
                   testID="viaje-sin-senal"
@@ -1671,6 +1709,7 @@ export function ViajeActivo({
                   <Text style={{ color: COLOR.aviso, fontWeight: '800' }}>{tm.verDetalles}</Text>
                 </Pressable>
               ) : null}
+              {avisoArriba ? null : avisoAbordaje}
             </View>
           }
         >
@@ -1797,7 +1836,7 @@ export function ViajeActivo({
           <LlamadaPorApp
             viajeId={viaje.id}
             llamada={viaje.llamada_app}
-            pedirLlamada={pedirLlamada}
+            pedirLlamada={pedirLlamada + volverALlamar}
             soy="conductor"
             // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
             nombreOtro={

@@ -25,6 +25,10 @@ export function rutaDelViaje(d: Record<string, unknown>) {
     params: {
       servicio,
       viaje: d.viajeId,
+      // C-LLAMADA-WEB: el aviso de una llamada dice cuál era y cuándo se tocó (si ya terminó, se dice).
+      ...(typeof d.llamadaApp === 'string' && ID_VIAJE.test(d.llamadaApp)
+        ? { llamada: d.llamadaApp, toque: String(Date.now()) }
+        : {}),
       ...(d.mensaje === '1' ? { chat: String(Date.now()) } : {}),
     },
   };

@@ -73,7 +73,7 @@ export function EditorParadas({
   return (
     <View style={{ gap: 8 }} testID={`${prefijo}-editor`}>
       {paradas.map((p, i) => (
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <CampoDireccion
               etiqueta={t.parada(i + 1)}
@@ -106,7 +106,8 @@ export function EditorParadas({
               borderColor: '#C9CDD3',
               alignItems: 'center',
               justifyContent: 'center',
-              marginBottom: 4,
+              // A la altura de la casilla, debajo de su etiqueta; con sugerencias a la vista no se mueve.
+              marginTop: 30,
             }}
           >
             <Text style={{ fontSize: 20, color: C.secundario, fontWeight: '700' }}>×</Text>

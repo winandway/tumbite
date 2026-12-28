@@ -40,6 +40,16 @@ type Reloj = {
   cancelar(id: unknown): void;
 };
 
+/**
+ * C-OFERTA-CON-VOLUMEN-EN-CERO (27 dic 2026): la alarma propia sale por el volumen multimedia. Por debajo
+ * de esto (0, 1 o 2 de 15) no se oye, y Android igual dice que «suena». Entonces suena el aviso del
+ * sistema, por el volumen de notificaciones, y la alarma propia ni empieza (nunca las dos).
+ */
+export const VOLUMEN_MINIMO = 0.2;
+export function suenaPorElAviso(v: { multimedia: number; avisos: number } | null | undefined) {
+  return v != null && v.multimedia < VOLUMEN_MINIMO && v.avisos > v.multimedia;
+}
+
 const relojReal: Reloj = {
   ahora: () => Date.now(),
   programar: (fn, ms) => setTimeout(fn, ms),
@@ -68,11 +78,14 @@ export function crearAlarmaOferta(motor: MotorAlarma, reloj: Reloj = relojReal) 
     } catch (e) {
       console.warn('alarma de oferta: no se pudo dejar de vibrar', e);
     }
-    try {
-      motor.quitarAviso?.(ofertaId);
-    } catch (e) {
-      console.warn('alarma de oferta: no se pudo quitar el aviso', e);
-    }
+    // Al fondo, el aviso del sistema se queda: es lo único que puede sonar. Si llega otra oferta, sus
+    // avisos se van cuando la alarma nueva suena de verdad.
+    if (motivo !== 'fondo' && motivo !== 'otra')
+      try {
+        motor.quitarAviso?.(ofertaId);
+      } catch (e) {
+        console.warn('alarma de oferta: no se pudo quitar el aviso', e);
+      }
     return true;
   }
 

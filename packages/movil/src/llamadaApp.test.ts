@@ -84,12 +84,13 @@ describe('C-LLAMADA-NUMERO en las apps', () => {
     expect(telefonoVisible('+51 987 654 321')).toBe('+51987654321');
   });
 
-  it('tras una llamada por la app que no se pudo se ofrece el número; tras colgar, no', () => {
+  it('tras una llamada por la app que no se pudo se ofrece el número; tras hablar, no', () => {
     expect(FINES_CON_NUMERO.has('fallo')).toBe(true);
     expect(FINES_CON_NUMERO.has('sin_respuesta')).toBe(true);
     expect(FINES_CON_NUMERO.has('rechazada')).toBe(true);
     expect(FINES_CON_NUMERO.has('terminada')).toBe(false);
-    expect(FINES_CON_NUMERO.has('colgada')).toBe(false);
+    // C-LLAMADA-SUENA: «colgada» es solo de quien llamó y colgó sin que le contestaran.
+    expect(FINES_CON_NUMERO.has('colgada')).toBe(true);
   });
 
   it('los textos dicen la verdad: con el número a la vista no se promete que nadie lo ve', () => {

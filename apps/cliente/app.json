@@ -139,7 +139,7 @@
         {
           "android": {
             "enableMinifyInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": false,
             "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**\n-keep class com.facebook.** { *; }"
           }
         }
@@ -180,7 +180,9 @@
             "./assets/sonidos/aviso.wav",
             "./assets/sonidos/llego.wav",
             "./assets/sonidos/dinero.wav",
-            "./assets/sonidos/panico.wav"
+            "./assets/sonidos/panico.wav",
+            "./assets/sonidos/llamada.wav",
+            "./assets/sonidos/llamada_larga.wav"
           ]
         }
       ],
@@ -195,6 +197,7 @@
       "../../plugins/gradle-memoria",
       "../../plugins/pantalla-vertical-opcional",
       "../../plugins/red-no-se-cuelga-android",
+      "../../plugins/avisos-con-grupo-android",
       "../../plugins/meta-sdk-android",
       "../../plugins/firma-ios-local",
       "../../plugins/stripe-espanol",
@@ -276,7 +279,9 @@
       "canalesAvisos": {
         "llego": "llego.wav",
         "dinero": "dinero.wav",
-        "panico": "panico.wav"
+        "panico": "panico.wav",
+        "llamada": "llamada_larga.wav",
+        "llamada_perdida": "ninguno"
       },
       "eas": {
         "projectId": "0f62355b-be8a-44a8-b4b4-098976dc8f90"

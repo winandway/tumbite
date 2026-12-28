@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -168,6 +169,28 @@ class OfertaBloqueoModule : Module() {
       null
     }
 
+    // C-OFERTA-CON-VOLUMEN-EN-CERO (27 dic 2026): la alarma propia sale por el volumen multimedia y el
+    // aviso por el de notificaciones. Los dos, de 0 a 1; solo se leen, nunca se suben.
+    Function("volumenes") {
+      val am = contexto?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        ?: return@Function null
+      fun parte(canal: Int): Double {
+        if (am.isStreamMute(canal)) return 0.0
+        return am.getStreamVolume(canal).toDouble() / am.getStreamMaxVolume(canal).coerceAtLeast(1)
+      }
+      mapOf(
+        "multimedia" to parte(AudioManager.STREAM_MUSIC),
+        "avisos" to parte(AudioManager.STREAM_NOTIFICATION),
+      )
+    }
+
+    // ¿El aviso de ESTA oferta sigue puesto?
+    Function("avisoPuesto") { id: String ->
+      val c = contexto ?: return@Function false
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      nm.activeNotifications.any { it.tag == EstadoBloqueo.TAG && it.id == id.hashCode() }
+    }
+
     // ¿Driver está abierto ahora mismo encima del bloqueo por una oferta?
     Function("sobreBloqueo") { EstadoBloqueo.sobreBloqueo }
 
@@ -181,6 +204,35 @@ class OfertaBloqueoModule : Module() {
     Function("soltar") {
       if (!EstadoBloqueo.desbloqueando) EstadoBloqueo.actividad?.get()?.let { EstadoBloqueo.soltar(it) }
       null
+    }
+
+    // C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026): mientras el chat de ayuda está abierto, el teclado no
+    // sube la ventana; al salir vuelve ADJUST_PAN, el modo de app.json. No toca nada de la oferta.
+    Function("ventanaQuietaConTeclado") { quieta: Boolean ->
+      val a = appContext.currentActivity ?: return@Function false
+      @Suppress("DEPRECATION")
+      val ajuste = if (quieta) {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+      } else {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+      }
+      a.runOnUiThread { a.window.setSoftInputMode(ajuste) }
+      true
+    }
+
+    // C-SERVICIO-NO-TUMBA (28 dic 2026): ¿vive el servicio de ubicación en ESTE proceso, y si no, por qué
+    // lo negó Android? Lo deja escrito el servicio (scripts/parches/expoServicioNoTumba.cjs). Solo se lee.
+    Function("servicioUbicacion") {
+      val prefs = contexto?.getSharedPreferences("divoox.servicio-ubicacion", Context.MODE_PRIVATE)
+        ?: return@Function null
+      if (!prefs.contains("en")) return@Function null
+      val deEsteProceso = prefs.getInt("pid", -1) == android.os.Process.myPid()
+      mapOf(
+        "vivo" to (deEsteProceso && prefs.getBoolean("vivo", false)),
+        "motivo" to prefs.getString("motivo", null),
+        "detalle" to prefs.getString("detalle", null),
+        "en" to prefs.getLong("en", 0L).toDouble(),
+      )
     }
 
     // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.

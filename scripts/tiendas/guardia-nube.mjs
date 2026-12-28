@@ -4,6 +4,7 @@
 // `--nube` y avisando. Esta pieza es la única puerta: niega la nube sin la bandera y cuenta las
 // compilaciones de cada día en ~/.config/tumbite/compilaciones/AAAA-MM-DD.txt.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -182,4 +183,42 @@ export function archivoSinSdkMeta(app, ruta) {
     execFileSync('unzip', ['-p', ruta, n], { maxBuffer: 512 * 1024 * 1024 }),
   );
   return faltaSdkMeta(app, dexes);
+}
+
+/**
+ * C-SONIDOS-EN-EL-PAQUETE (27 dic 2026): Divoox salió desde el 5 dic sin sus sonidos: el optimizador
+ * quita los recursos que solo se piden por su nombre, y la app sonaba con el tono normal del teléfono.
+ * Se compara por contenido, no por nombre: en el APK, Android acorta los nombres de los archivos.
+ */
+const huella = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/** Los sonidos que la app declara y que no están entre los del paquete (nombre de cada uno). */
+export function sonidosQueFaltan(declarados, sonidosDelPaquete) {
+  const dentro = new Set(sonidosDelPaquete.map(huella));
+  return declarados.filter((s) => !dentro.has(huella(s.bytes))).map((s) => s.nombre);
+}
+
+/** Los sonidos que declara apps/<app>/app.json en expo-notifications, con su contenido. */
+export function sonidosDeclarados(app, raiz) {
+  const carpetaApp = join(raiz, 'apps', app);
+  const { plugins } = JSON.parse(readFileSync(join(carpetaApp, 'app.json'), 'utf8')).expo;
+  const avisos = plugins.find((p) => Array.isArray(p) && p[0] === 'expo-notifications');
+  return (avisos?.[1]?.sounds ?? []).map((ruta) => ({
+    nombre: ruta.split('/').pop(),
+    bytes: readFileSync(join(carpetaApp, ruta)),
+  }));
+}
+
+/** Abre un AAB o APK y dice qué sonidos de la app no lleva dentro. Vacío = están todos. */
+export function archivoSinSonidos(app, ruta, raiz) {
+  const nombres = execFileSync('unzip', ['-Z1', ruta], {
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  })
+    .split('\n')
+    .filter((n) => /(^|\/)res\/.*\.wav$/.test(n));
+  return sonidosQueFaltan(
+    sonidosDeclarados(app, raiz),
+    nombres.map((n) => execFileSync('unzip', ['-p', ruta, n], { maxBuffer: 64 * 1024 * 1024 })),
+  );
 }
