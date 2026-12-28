@@ -2,6 +2,7 @@
 
 ## Driver: parte de app de la versión que sale (28 dic 2026)
 
+- [ ] [para: revisor-calidad] Rama local `fase-driver-version-28dic`, sin empujar: la versión única de Driver (motor nativo encendible por conductor, interruptor de compilación, cuadro de batería, parte de app y main). Tres correcciones del revisor aplicadas. Falta medir en el emulador lo posterior al primer arranque y la verificación completa en la nube. El commit del servidor del interruptor es separable.
 - [ ] [para: revisor-calidad] Rama local `fase-driver-version1-app-28dic`, sin empujar: la franja «Reconectando tu ubicación…», la señal de vida fuera (revert de C-SENAL-DE-VIDA) y las correcciones a la bitácora de cortes (dueño de lo pendiente, sin texto libre, exención al conectarse y desconectarse, lectura nativa opcional). Falta la verificación completa en la nube.
 - [ ] [para: desarrollador] Módulo nativo: `Telefono.kt` sigue entregando la descripción de Android y el código de salida de la última muerte; JavaScript los descarta, pero conviene no leerlos.
 - [ ] [para: tiendas-lanzamientos] Medir en el emulador, con la Driver compilada: quitar el primer plano al servicio y ver «Reconectando tu ubicación…» y, a los treinta segundos, la franja.
