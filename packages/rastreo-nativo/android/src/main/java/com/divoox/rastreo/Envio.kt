@@ -43,6 +43,7 @@ class Envio(
   private val anotar: (que: String, detalle: String?) -> Unit,
   private val alTerminarSesion: () -> Unit,
   private val alPerderViaje: (viajeId: String) -> Unit = {},
+  private val alDesconectar: () -> Unit = {},
 ) {
   enum class Resultado {
     SIN_SESION,
@@ -57,6 +58,8 @@ class Envio(
     REINTENTAR,
     DESCARTADO,
     SESION_TERMINADA,
+    /** El servidor dijo que ya no está conectado: el motor se apaga del todo. */
+    DESCONECTADO,
     VIAJE_NO_ES_TUYO,
   }
 
@@ -209,6 +212,10 @@ class Envio(
       val ids = grupo.map { it.id }
       when (que) {
         "recibido" -> {
+          if (Reglas.desconectoElServidor(datos.modo, conectadoDe(r.cuerpo))) {
+            alDesconectar()
+            return Resultado.DESCONECTADO
+          }
           cola.soltar(ids)
           enCola = cola.tamano()
           fallos = 0
@@ -276,8 +283,13 @@ class Envio(
     anotar(RESPUESTA, "${r.estado} $que en ${ahora() - t} ms (latido)")
     return when (que) {
       "recibido" -> {
-        ultimoLatidoEn = t
-        Resultado.LATIDO
+        if (Reglas.desconectoElServidor(datos.modo, conectadoDe(r.cuerpo))) {
+          alDesconectar()
+          Resultado.DESCONECTADO
+        } else {
+          ultimoLatidoEn = t
+          Resultado.LATIDO
+        }
       }
       "sesion_terminada" -> {
         alTerminarSesion()
@@ -375,6 +387,13 @@ class Envio(
     /** El `codigo` del cuerpo de un error del servidor, si lo trae. */
     fun codigoDe(cuerpo: String): String? = try {
       JSONObject(cuerpo).optString("codigo").takeIf { it.isNotEmpty() }
+    } catch (e: Exception) {
+      null
+    }
+
+    /** «conectado» de la respuesta: `null` si no viene (servidor de antes) o no es un sí o un no. */
+    fun conectadoDe(cuerpo: String): Boolean? = try {
+      JSONObject(cuerpo).opt("conectado") as? Boolean
     } catch (e: Exception) {
       null
     }

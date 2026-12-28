@@ -9,6 +9,7 @@ import {
   iniciarMotorNativo,
   motorNativoEncendido,
   motorNativoVivo,
+  motorNativoDesconectadoPorServidor,
   ponerViajeNativo,
   alPerderViajeNativo,
 } from './motorNativo';
@@ -887,6 +888,9 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     })
   )
     return false;
+  // C-RASTREO-NATIVO: el servidor lo desconectó y el motor nativo se apagó del todo. Desde atrás no se
+  // levanta ningún motor (ni el de siempre): vuelve cuando el conductor se conecte en Driver.
+  if (motorNativoDesconectadoPorServidor()) return false;
   // C-RASTREO-NATIVO (solo la copia de pruebas): el aviso levanta el servicio nativo; el de siempre no.
   if (mandaElNativo()) {
     if (iniciando) await iniciando;

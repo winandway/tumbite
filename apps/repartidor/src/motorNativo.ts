@@ -42,6 +42,23 @@ export function motorNativoVivo(): boolean | null {
   }
 }
 
+/** La marca que deja el servicio cuando el servidor contestó que el conductor ya no está conectado. */
+export const PARADO_DESCONECTADO_POR_SERVIDOR = 'desconectado_por_servidor';
+
+/**
+ * ¿El motor nativo paró porque el servidor desconectó al conductor? Mientras sea así, nada lo vuelve a
+ * levantar desde atrás: solo el conductor, conectándose en Driver (entregar la sesión borra la marca).
+ */
+export function motorNativoDesconectadoPorServidor(): boolean {
+  if (!motorNativoEncendido()) return false;
+  try {
+    return RastreoNativo?.estado()?.paradoPor === PARADO_DESCONECTADO_POR_SERVIDOR;
+  } catch (e) {
+    console.warn('motor nativo: no se pudo leer por qué paró', e);
+    return false;
+  }
+}
+
 /**
  * Entrega la sesión al servicio y lo arranca. Sin token no arranca nada: nunca se rastrea a alguien sin
  * sesión. Devuelve lo que contestó el módulo, o null si este motor no manda.

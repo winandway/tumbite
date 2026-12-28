@@ -257,6 +257,17 @@ export function latidoSirve(edadMs: number): boolean {
   return edadMs >= 0 && edadMs <= LECTURA_VIEJA_MS;
 }
 
+/**
+ * ¿El servidor dijo que el conductor ya NO está conectado? Solo cuenta esperando viajes: con trabajo
+ * en curso el servidor sigue necesitando la posición. Sin el campo (servidor de antes), se sigue.
+ */
+export function desconectoElServidor(
+  modo: ModoRastreo,
+  conectado: boolean | null | undefined,
+): boolean {
+  return modo === 'libre' && conectado === false;
+}
+
 /** Cada cuánto sale un envío aunque no se haya movido. */
 export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
   if (!confirmado) return REPETIR_SIN_CONFIRMAR_MS;

@@ -41,6 +41,7 @@ object EnvioCasos {
     var reloj = 1_000_000_000_000L
     var sesion: DatosSesion? = DatosSesion("ficha-de-prueba", "https://servidor.invalid/", modo, viaje)
     var terminadas = 0
+    var desconectadas = 0
     val perdidos = mutableListOf<String>()
     val notas = mutableListOf<String>()
     val envio = Envio(
@@ -51,6 +52,7 @@ object EnvioCasos {
       { que, d -> notas.add("$que · $d") },
       { terminadas += 1 },
       { perdidos.add(it) },
+      { desconectadas += 1 },
     )
 
     fun lectura(lat: Double = 10.0, precision: Double? = 8.0, edad: Long = 400) =
@@ -561,6 +563,62 @@ object EnvioCasos {
       m.red.contesta = { RespuestaHttp(401, "terminada", "{}") }
       igual(m.envio.alResponderFresca(null), Envio.Resultado.SESION_TERMINADA, "con marca")
       igual(m.terminadas, 1, "sesiones terminadas")
+    }
+
+    caso("libre y el servidor contesta «conectado: false»: avisa UNA vez y, al olvidar, no sale nada más") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"conectado":false}""") }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.DESCONECTADO, "resultado")
+      igual(m.desconectadas, 1, "avisos de desconexión")
+      igual(m.terminadas, 0, "no es sesión terminada")
+      m.envio.olvidar()
+      igual(m.cola.tamano(), 0, "cola vacía")
+      val antes = m.red.pedidos.size
+      m.sesion = null
+      m.rodar(3)
+      igual(m.red.pedidos.size, antes, "sin sesión no sale nada más")
+    }
+
+    caso("libre y «conectado: true», o sin el campo (servidor de antes): sigue como siempre") {
+      for (cuerpo in listOf("""{"ok":true,"conectado":true}""", """{"ok":true}""", """{"ok":true,"conectado":"no"}""", "basura")) {
+        val m = Mesa(Modo.LIBRE, null)
+        m.red.contesta = { RespuestaHttp(200, null, cuerpo) }
+        igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "resultado con $cuerpo")
+        igual(m.desconectadas, 0, "avisos con $cuerpo")
+      }
+    }
+
+    caso("con viaje en curso, «conectado: false» NO apaga nada: el punto del viaje cuenta") {
+      val m = Mesa()
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"conectado":false}""") }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "resultado")
+      igual(m.desconectadas, 0, "avisos de desconexión")
+    }
+
+    caso("un lote que vuelve con «conectado: false» estando libre: también apaga") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.sinRed()
+      m.rodar(4, desde = 40)
+      m.red.conRed()
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"recibidos":4,"conectado":false}""") }
+      m.reloj += 600_000
+      m.envio.alLeer(m.lectura(lat = 10.9))
+      igual(m.desconectadas >= 1, true, "avisos de desconexión (${m.desconectadas})")
+    }
+
+    caso("el latido que vuelve con «conectado: false» estando libre: apaga; con viaje, no") {
+      val libre = Mesa(Modo.LIBRE, null)
+      libre.envio.alLeer(libre.lectura())
+      libre.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"conectado":false}""") }
+      libre.reloj += 61_000
+      igual(libre.envio.alResponderFresca(null), Envio.Resultado.DESCONECTADO, "latido libre")
+      igual(libre.desconectadas, 1, "avisos libre")
+      val enViaje = Mesa()
+      enViaje.envio.alLeer(enViaje.lectura())
+      enViaje.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"conectado":false}""") }
+      enViaje.reloj += 61_000
+      igual(enViaje.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "latido en viaje")
+      igual(enViaje.desconectadas, 0, "avisos en viaje")
     }
 
     caso("los relojes: el de envío y el de vida tocan solos y un toque que falla no los para") {

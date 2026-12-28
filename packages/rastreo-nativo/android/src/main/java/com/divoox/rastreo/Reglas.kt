@@ -249,6 +249,14 @@ object Reglas {
    */
   fun latidoSirve(edadMs: Long): Boolean = edadMs in 0..LECTURA_VIEJA_MS
 
+  /**
+   * ¿El servidor dijo que el conductor ya NO está conectado? (`desconectoElServidor`). Solo cuenta
+   * esperando viajes: con trabajo en curso el servidor sigue necesitando la posición aunque lo tenga
+   * desconectado. Si el campo no viene (servidor de antes), `null`: se sigue como siempre.
+   */
+  fun desconectoElServidor(modo: Modo, conectado: Boolean?): Boolean =
+    modo == Modo.LIBRE && conectado == false
+
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {
     if (intentos <= 0) return 0L

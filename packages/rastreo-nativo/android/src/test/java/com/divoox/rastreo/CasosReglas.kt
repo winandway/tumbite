@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object CasosReglas {
   /** Los grupos de la lista. Uno nuevo en el JSON que no esté aquí es un fallo. */
-  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardoSeguro", "puedeArrancar", "latidoSirve")
+  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardoSeguro", "puedeArrancar", "latidoSirve", "desconectoElServidor")
 
   private fun JSONObject.largoONulo(k: String): Long? = if (isNull(k)) null else getLong(k)
   private fun JSONObject.textoONulo(k: String): String? = if (isNull(k)) null else getString(k)
@@ -120,6 +120,11 @@ object CasosReglas {
     }
     for (c in doc.getJSONArray("latidoSirve").objetos()) {
       comparar("latidoSirve", c, Reglas.latidoSirve(c.getLong("edadMs")), c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("desconectoElServidor").objetos()) {
+      val conectado = if (c.isNull("conectado")) null else c.getBoolean("conectado")
+      val dio = Reglas.desconectoElServidor(Modo.de(c.getString("modo")), conectado)
+      comparar("desconectoElServidor", c, dio, c.getBoolean("espera"))
     }
     return fallos to corridos
   }

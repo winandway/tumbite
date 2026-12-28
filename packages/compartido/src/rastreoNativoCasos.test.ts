@@ -10,6 +10,7 @@ import {
   guardoSeguro,
   puedeArrancar,
   latidoSirve,
+  desconectoElServidor,
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   esperaReintento,
@@ -78,6 +79,12 @@ type Casos = {
     espera: string;
   }[];
   latidoSirve: { nombre: string; edadMs: number; espera: boolean }[];
+  desconectoElServidor: {
+    nombre: string;
+    modo: ModoRastreo;
+    conectado: boolean | null;
+    espera: boolean;
+  }[];
   guardoSeguro: {
     nombre: string;
     modo: ModoRastreo;
@@ -116,6 +123,7 @@ const GRUPOS = [
   'guardoSeguro',
   'puedeArrancar',
   'latidoSirve',
+  'desconectoElServidor',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -171,6 +179,10 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.latidoSirve)('¿sirve mandar el latido? $nombre', (c) => {
     expect(latidoSirve(c.edadMs)).toBe(c.espera);
+  });
+
+  it.each(casos.desconectoElServidor)('¿lo desconectó el servidor? $nombre', (c) => {
+    expect(desconectoElServidor(c.modo, c.conectado)).toBe(c.espera);
   });
 
   it('el piso del motor es el del servidor: si el servidor lo cambia, esto cae', () => {

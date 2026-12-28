@@ -84,6 +84,16 @@ object Avisos {
   fun sesionTerminada(ctx: Context): Boolean =
     alerta(ctx, if (espanol()) "Abre Driver para volver a entrar" else "Open Driver to sign in again")
 
+  /**
+   * El servidor lo desconectó (dejó de recibir viajes) y el motor se apagó: UN aviso, con el mismo
+   * número que los demás (nunca dos a la vez). Tocarlo abre Driver, que muestra «Desconectado».
+   */
+  fun desconectado(ctx: Context): Boolean = alerta(
+    ctx,
+    if (espanol()) "Quedaste desconectado. Toca para volver a recibir viajes"
+    else "You're offline. Tap to start receiving trips again",
+  )
+
   private fun alerta(ctx: Context, texto: String): Boolean {
     if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
     canal(ctx, CANAL_ALERTA, NotificationManager.IMPORTANCE_HIGH)

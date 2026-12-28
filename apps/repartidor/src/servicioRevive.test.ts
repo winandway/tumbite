@@ -42,6 +42,8 @@ const tel = vi.hoisted(() => ({
     /** El motor va en el paquete (lo que mira Driver antes de preguntarle al servidor). */
     enPaquete: false,
     sesion: null as string | null,
+    /** Por qué paró el motor nativo la última vez (lo guarda el servicio). */
+    paradoPor: null as string | null,
     oyentes: [] as ((d: { viajeId: string }) => void)[],
   },
 }));
@@ -146,6 +148,7 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
       motor: tel.nativo.marca ? 'nativo' : 'apagado',
       vivo: tel.nativo.vivo,
       enElPaquete: tel.nativo.enPaquete,
+      paradoPor: tel.nativo.paradoPor,
     }),
     elegirMotor: (si: boolean) => {
       tel.pasos.push(`nativo:elegir:${si}`);
@@ -225,6 +228,7 @@ beforeEach(() => {
       noArranca: false,
       enPaquete: false,
       sesion: null,
+      paradoPor: null,
       oyentes: [],
     },
   });
@@ -720,6 +724,22 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     tel.pasos.length = 0;
     await aviso(DESPERTAR);
     expect(tel.pasos).toEqual([]);
+  });
+
+  it('el servidor lo desconectó y el motor nativo paró: el aviso NO levanta ningún motor', async () => {
+    tel.nativo.marca = true;
+    tel.registrada = false;
+    const { aviso } = await abrir();
+    tel.nativo.paradoPor = 'desconectado_por_servidor';
+    tel.pasos.length = 0;
+    envios.length = 0;
+    await aviso(DESPERTAR);
+    expect(tel.pasos).toEqual([]);
+    expect(posiciones()).toHaveLength(0);
+    // Parado por otra causa (o nunca parado), el aviso sí lo levanta.
+    tel.nativo.paradoPor = null;
+    await aviso(DESPERTAR);
+    expect(tel.pasos.at(-1)).toBe('nativo:iniciar:aviso');
   });
 
   it('con la marca: el viaje y el modo llegan al nativo cuando cambian', async () => {

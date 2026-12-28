@@ -1473,5 +1473,43 @@
       "edadMs": -1,
       "espera": false
     }
+  ],
+  "desconectoElServidor": [
+    {
+      "nombre": "libre y el servidor dice que ya no está conectado: se apaga",
+      "modo": "libre",
+      "conectado": false,
+      "espera": true
+    },
+    {
+      "nombre": "libre y sigue conectado: sigue",
+      "modo": "libre",
+      "conectado": true,
+      "espera": false
+    },
+    {
+      "nombre": "servidor viejo, el campo no viene: sigue como hoy",
+      "modo": "libre",
+      "conectado": null,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo en curso nunca se apaga por esto, aunque diga desconectado",
+      "modo": "activo",
+      "conectado": false,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo y conectado: sigue",
+      "modo": "activo",
+      "conectado": true,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo y sin el campo: sigue",
+      "modo": "activo",
+      "conectado": null,
+      "espera": false
+    }
   ]
 }

@@ -153,6 +153,7 @@ class ServicioRastreo : Service() {
       anotar = { que, detalle -> Bitacora.anotar(que, detalle) },
       alTerminarSesion = { alTerminarSesion() },
       alPerderViaje = { viaje -> Puente.avisarViajePerdido(viaje) },
+      alDesconectar = { alDesconectarElServidor() },
     )
     val nueva = Fuentes.para(this)
     alLeer = { lectura ->
@@ -323,6 +324,21 @@ class ServicioRastreo : Service() {
     Vigia.cancelar(this)
     Avisos.sesionTerminada(this)
     Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
+  }
+
+  /**
+   * El servidor contestó «conectado: false» a un conductor que esperaba viajes: ya no le llegan, así
+   * que seguir mandando su posición solo gasta batería y datos. Se apaga DEL TODO, igual que al
+   * terminar la sesión: sin token de envío, sin cola, sin alarma y sin servicio. Queda la marca
+   * «desconectado_por_servidor» (ningún camino lo revive) y UN aviso que abre Driver.
+   */
+  private fun alDesconectarElServidor() {
+    Bitacora.anotar(Bitacora.DESCONECTADO_POR_SERVIDOR)
+    envio?.olvidar()
+    Sesion.borrar(this, Bitacora.DESCONECTADO_POR_SERVIDOR)
+    Vigia.cancelar(this)
+    Avisos.desconectado(this)
+    Handler(Looper.getMainLooper()).post { apagar(Bitacora.DESCONECTADO_POR_SERVIDOR) }
   }
 
   /**

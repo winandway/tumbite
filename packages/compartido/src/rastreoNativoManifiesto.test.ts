@@ -940,6 +940,53 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     );
   });
 
+  it('el servidor dice «conectado: false»: el motor se apaga del todo y deja UN aviso que abre Driver', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desde = servicio.indexOf('private fun alDesconectarElServidor()');
+    expect(desde).toBeGreaterThan(0);
+    const cuerpo = servicio.slice(desde, servicio.indexOf('\n  }\n', desde));
+    for (const paso of [
+      'envio?.olvidar()',
+      'Sesion.borrar(this, Bitacora.DESCONECTADO_POR_SERVIDOR)',
+      'Vigia.cancelar(this)',
+      'Avisos.desconectado(this)',
+      'apagar(Bitacora.DESCONECTADO_POR_SERVIDOR)',
+    ]) {
+      expect(cuerpo, paso).toContain(paso);
+    }
+    // No deja pedido de reanudar: nada lo levanta hasta que el conductor se conecte.
+    expect(cuerpo).not.toContain('pedirReanudar');
+    expect(servicio).toContain('alDesconectar = { alDesconectarElServidor() }');
+    // El envío solo corta por la regla (libre y «conectado» en falso), en el punto, el lote y el latido.
+    const envio = sinComentarios(kotlin.Envio!);
+    expect(
+      envio.match(/if \(Reglas\.desconectoElServidor\(datos\.modo, conectadoDe\(r\.cuerpo\)\)\)/g),
+    ).toHaveLength(2);
+    expect(envio.match(/alDesconectar\(\)/g)).toHaveLength(2);
+    // Un campo que no es un sí o un no (o que no viene) no apaga nada.
+    expect(envio).toContain('JSONObject(cuerpo).opt("conectado") as? Boolean');
+    // El aviso: los dos textos, por el mismo número que los demás (uno solo a la vez).
+    const avisos = kotlin.Avisos!;
+    expect(avisos).toContain('"Quedaste desconectado. Toca para volver a recibir viajes"');
+    expect(avisos).toContain('"You\'re offline. Tap to start receiving trips again"');
+    expect(sinComentarios(avisos).match(/\.notify\(/g)).toHaveLength(1);
+    // La marca es la misma en Kotlin y en Driver, que con ella no levanta nada desde atrás.
+    expect(kotlin.Bitacora!).toContain(
+      'const val DESCONECTADO_POR_SERVIDOR = "desconectado_por_servidor"',
+    );
+    expect(readFileSync(join(raiz, 'apps/repartidor/src/motorNativo.ts'), 'utf8')).toContain(
+      "export const PARADO_DESCONECTADO_POR_SERVIDOR = 'desconectado_por_servidor';",
+    );
+    const fondo = readFileSync(join(raiz, 'apps/repartidor/src/ubicacionFondo.ts'), 'utf8');
+    const rearmar = fondo.slice(fondo.indexOf('export async function rearmarDesdeFondo()'));
+    expect(
+      rearmar.indexOf('if (motorNativoDesconectadoPorServidor()) return false;'),
+    ).toBeGreaterThan(0);
+    expect(rearmar.indexOf('if (motorNativoDesconectadoPorServidor()) return false;')).toBeLessThan(
+      rearmar.indexOf('iniciarConMotorNativo('),
+    );
+  });
+
   it('las coordenadas del conductor nunca se escriben en el registro: solo precisión y edad', () => {
     const servicio = sinComentarios(kotlin.ServicioRastreo!);
     const desde = servicio.indexOf('private fun describir(');
