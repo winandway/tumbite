@@ -36,7 +36,7 @@ Pregunta con botón que Gerencia le puso a Richard el 28 de diciembre de 2026, y
 - Respuesta de Richard: «Autorizo»
 - Alcance: solo ese párrafo.
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la política dice lo que Divoox Driver guarda en la bitácora de cortes, que es la condición del auditor para subir la versión a la tienda.
+Qué puede romper: nada del funcionamiento, es solo texto; el riesgo es que la política deje de ser cierta si la app o el servidor empiezan a guardar algo distinto.
+¿Puede esperar a la 1.0?: no, sin el párrafo no puede salir la versión de Driver con la bitácora, que es un arreglo para encontrar por qué se corta la app.
