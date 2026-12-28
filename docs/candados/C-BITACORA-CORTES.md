@@ -1,0 +1,24 @@
+## C-BITACORA-CORTES · La bitácora de cortes de ubicación con causa: el lado del servidor (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
+
+- **Para qué:** ver A DISTANCIA, en teléfonos que no tendremos en la mano, por qué se corta el rastreo de Driver, y comparar motores de rastreo (cortes por cada cien horas de conexión, por marca y por causa). Esta parte es solo el servidor: recibe y guarda. La app que lo manda llega en su propia rama.
+- **Qué guarda:**
+  - `ubicacion_cortes`, una fila por cada corte de tres minutos o más: inicio, fin, duración, origen y causa; lo que pasó en el tramo (lecturas recibidas, envíos buenos y fallidos por clase); el teléfono al volver (pantalla, reposo, cargando, red, batería, ahorro, exención de batería, batería «Restringida», permiso de fondo, grupo de uso, y si el servicio estaba de verdad en primer plano) y antes del corte; por qué murió el proceso (solo la razón, como nombre de código, la importancia y la hora: el detalle de Android es texto libre, puede nombrar otra app, y no se recibe ni se guarda); con viaje o libre; marca, modelo, Android, versión y motor.
+  - `conexion_sesiones`, una fila por conexión: horas de conectarse y desconectarse, totales, cortes, y la exención de batería y la batería restringida al conectarse y al desconectarse. Con las de cada corte se ve si el conductor las perdió DESPUÉS de conectarse.
+- **Sin ubicación y sin datos de la persona:** solo su id. Las tablas no tienen dónde guardar una coordenada, un nombre ni un teléfono.
+- **Dónde vive:** `apps/servidor/src/bitacoraCortes.ts`; ruta `POST /datos/repartidor/bitacora-cortes` (solo conductores) en `rutas/operacion.ts`; tablas en `schema.sql`; limpieza en `borrarCuenta.ts`; purga en la limpieza diaria del reloj (`correrRelojUnaVez`).
+- **Presupuesto de escrituras:** una fila por corte y una por conexión, nunca más. La ruta es idempotente (el id lo pone el teléfono; repetir el envío no escribe). Como mucho 10 cortes y 5 conexiones por envío, y 150 cortes y 40 conexiones por conductor y día: lo que pase del tope se da por recibido y no se guarda. Un envío vacío no toca la base. Una lectura por envío, para contar lo del día.
+- **Cada fila se valida sola:** una fila imposible (reloj del teléfono atrasado, corte de más de siete días, motor desconocido) se descarta y las demás se guardan. La respuesta dice cuáles tomó (`recibidos`), cuáles descartó (`descartados`) y cuántas no traían un id legible (`sinLeer`). Con un 200 el teléfono suelta todo lo que mandó. Las descartadas no escriben ni gastan el cupo del día. Solo se rechaza entero (400) un envío con más filas que el tope por envío.
+- **Purga a los noventa días:** dentro de la limpieza diaria del reloj que ya existía (una vez al día, la primera vuelta desde las 04:00 UTC), sin reloj nuevo. Cada pasada mira solo las 5.000 filas más viejas de cada tabla (por orden de llegada, sin índice de fecha y sin recorrer la tabla) y borra las que pasaron de noventa días. Presupuesto: como mucho 5.000 filas leídas y 5.000 borradas por tabla y por día. Si llegaran más de 5.000 filas al día a una tabla, lo viejo se acumularía: ese día se sube el tope.
+- **Las listas cerradas viven en el servidor** (causas, motores, cierres): no depende de la app para saber qué acepta. Una causa que todavía no conoce no tumba el corte: se guarda sin causa.
+- **Las tablas llegan con la publicación** (`schema.sql` corre en cada una, con «IF NOT EXISTS»). No llevan llave foránea a `usuarios`: borrar una cuenta las limpia a mano y no puede fallar ni encarecerse por ellas.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/bitacoraCortes.test.ts apps/servidor/src/borradoEsquema.test.ts apps/servidor/src/lecturasPorPeticion.test.ts`
+- **Vistas en rojo el 28 dic 2026, una por una:** repetir el envío vuelve a escribir; sin tope del día; el tope cuenta a todos y lo viejo; cualquier cuenta escribe; sin tope por envío; lista de causas vieja y sin tolerancia; una fila mala tumba a las buenas; la razón de la muerte acepta texto libre; la limpieza diaria sin la purga; la purga sin tope; la purga con otro plazo.
+- **Sin medir:** cuántas filas llegan al día (de eso depende que el tope de la purga alcance); nada corrió contra el sitio de pruebas ni en producción, y todavía ninguna versión publicada de Driver manda estas filas.
+- **No hecho:** no hay pantalla que las muestre (se leen con consultas, en un documento privado).
+- **Qué NO tocar:**
+  - No agregar ubicación, nombre, teléfono ni correo a estas tablas.
+  - No cambiar `INSERT OR IGNORE` ni la llave (conductor, id): es lo que hace la ruta idempotente.
+  - No quitar los topes por envío ni por día, ni el tope de filas de la purga.
+  - No volver a validar el envío entero de una vez: una fila mala no puede tumbar a las buenas.
+  - No agregar una columna de texto libre para la muerte del proceso.
+  - No cambiar un id de causa ya publicado: las consultas agrupan por él.

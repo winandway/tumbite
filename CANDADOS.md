@@ -116,6 +116,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BILLETERA-DRIVER-VIAJES](docs/candados/C-BILLETERA-DRIVER-VIAJES.md) · C-BILLETERA-DRIVER-VIAJES (22 dic 2026) — Driver y Gerente de Zona
 - [C-BILLETERA-GANANCIAS](docs/candados/C-BILLETERA-GANANCIAS.md) · C-BILLETERA-GANANCIAS (14 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y app Driver
 - [C-BILLETERA-MENSAJES](docs/candados/C-BILLETERA-MENSAJES.md) · El dinero de cada uno en el recorrido y C-BILLETERA-MENSAJES (13 oct 2026)
+- [C-BITACORA-CORTES](docs/candados/C-BITACORA-CORTES.md) · C-BITACORA-CORTES · La bitácora de cortes de ubicación con causa: el lado del servidor (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
 - [C-BOLIVAR-CONNECT-SOLO-PRUEBAS](docs/candados/C-BOLIVAR-CONNECT-SOLO-PRUEBAS.md) · C-BOLIVAR-CONNECT-SOLO-PRUEBAS · el adaptador de Bolívar Connect nace apagado, solo en pruebas y sin mover un bolívar (17 dic 2026, Gerencia por orden de Richard) — Venezuela · servidor
 - [C-BONO-CONDUCTOR-CANDADO](docs/candados/C-BONO-CONDUCTOR-CANDADO.md) · C-BONO-CONDUCTOR-CANDADO y C-BONO-CONDUCTOR-CANARIO · el bono de 5 $ del conductor no se vuelve a romper (8 dic 2026, Richard: «eso es sagrado… nunca va a parar… eso no puede fallar») — todos los países con regalo
 - [C-BONO-CUPO-CIUDAD](docs/candados/C-BONO-CUPO-CIUDAD.md) · C-BONO-CUPO-CIUDAD, C-CUPOS-PRIMERO y C-REGALO-CONDUCTOR-SIEMPRE (8 dic 2026, contrato de Valencia y Maracay) — Venezuela; todos los países por zona

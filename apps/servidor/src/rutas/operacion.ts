@@ -258,6 +258,11 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  esquemaBitacoraCortes,
+  guardarBitacoraCortes,
+  PURGA_BITACORA_CORTES,
+} from '../bitacoraCortes';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -2431,6 +2436,16 @@ operacion.post('/repartidor/ubicacion', async (c) => {
 });
 
 /**
+ * C-BITACORA-CORTES: la historia de cortes de ubicación con su causa y las sesiones de conexión, tal
+ * como las armó el teléfono. Idempotente y con tope por conductor y día. Sin ubicación.
+ */
+operacion.post('/repartidor/bitacora-cortes', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(c, esquemaBitacoraCortes);
+  return c.json({ ok: true, ...(await guardarBitacoraCortes(base(c), u.id, d)) });
+});
+
+/**
  * C-UN-VIAJE-UN-CONDUCTOR: el lote de puntos que el celular guardó mientras no tenía internet (en
  * orden, el más nuevo al final). El más nuevo pasa por el camino de siempre (si ya es viejo, no cuenta
  * como señal: C-LATIDO-UBICACION); los anteriores suman al recorrido real del viaje en curso lo que la
@@ -4292,6 +4307,9 @@ export async function correrRelojUnaVez(
       db.prepare("DELETE FROM lotes_ubicacion WHERE recibido_en < datetime('now', '-7 days')"),
       // C-AVISOS-GUARDADOS: la campana guarda 30 días (por el id, sin recorrer la tabla).
       db.prepare(LIMPIEZA_AVISOS_ENVIADOS),
+      // C-BITACORA-CORTES: la historia de cortes y de conexiones guarda noventa días; cada pasada
+      // mira y borra, como mucho, un tope de filas por tabla.
+      ...PURGA_BITACORA_CORTES.map((sql) => db.prepare(sql)),
     ]);
   }
   return { ok: true as const, ...resultado.resumen, fallidas: resultado.vuelta.fallidas, ventana };
