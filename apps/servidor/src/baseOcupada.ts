@@ -74,6 +74,7 @@ async function unaVezMas<T>(puede: boolean, hacer: () => Promise<T>, sql?: strin
     return await hacer();
   } catch (e) {
     if (!puede || (!esBaseOcupada(e) && !corteEnLectura(e, sql))) throw e;
+    if (!esBaseOcupada(e)) console.warn('D1: conexión perdida, se reintenta una lectura segura');
     await espera();
     return hacer();
   }
