@@ -109,7 +109,6 @@ describe('C-SONIDOS-PROPIOS · los sonidos', () => {
     'apps/cliente/assets/sonidos/llego.wav': 2,
     'apps/cliente/assets/sonidos/dinero.wav': 2,
     'apps/repartidor/assets/sonidos/panico.wav': 30,
-    'apps/repartidor/assets/sonidos/llamada.wav': 30,
     'apps/restaurante/assets/sonidos/pedido_nuevo_largo.wav': 30,
   };
   const antes = [
@@ -139,7 +138,7 @@ describe('C-SONIDOS-PROPIOS · los sonidos', () => {
       ) as [string, { sounds: string[] }];
       const empacados = plugin[1].sounds.map((s) => s.split('/').pop());
       for (const s of Object.values(cfg.extra.canalesAvisos as Record<string, string>))
-        if (s !== 'default' && s !== 'ninguno') {
+        if (s !== 'default') {
           expect(empacados).toContain(s);
           expect(existsSync(join(raiz, 'apps', app, 'assets', 'sonidos', s))).toBe(true);
         }
@@ -149,14 +148,7 @@ describe('C-SONIDOS-PROPIOS · los sonidos', () => {
   it('su origen está escrito y se pueden volver a generar (síntesis propia)', () => {
     const guion = readFileSync(join(raiz, 'scripts', 'sonidos', 'generar-sonidos.py'), 'utf8');
     expect(guion).toContain('por síntesis pura');
-    for (const s of [
-      'llego.wav',
-      'dinero.wav',
-      'panico.wav',
-      'pedido_nuevo_largo.wav',
-      'llamada.wav',
-      'llamada_larga.wav',
-    ])
+    for (const s of ['llego.wav', 'dinero.wav', 'panico.wav', 'pedido_nuevo_largo.wav'])
       expect(guion).toContain(`'${s}'`);
     expect(existsSync(join(raiz, 'apps', 'panel', 'public', 'panico_bucle.wav'))).toBe(true);
   });

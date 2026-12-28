@@ -5,7 +5,6 @@ import {
   type EventoComprador,
   type EtapaComprador,
   etapaDeEvento,
-  etiquetaLlamada,
   lineaComprador,
   nombreEtapa,
   nombrePaisLlegada,
@@ -16,7 +15,7 @@ import { nuevoId } from '../cripto';
 import { taparOfensivas } from '../filtroPalabras';
 import { extraSeguimiento } from '../flex/seguimientoPublico';
 import { ESTADOS_CERRADOS } from '../flex/ubicacion';
-import { AVISOS, avisarLlamadaPerdida, notificar } from '../notificaciones';
+import { AVISOS, notificar } from '../notificaciones';
 import { primerNombre } from '../operaciones';
 import {
   ESTADO_LLAMADA_APP,
@@ -727,8 +726,6 @@ function rutasDeContacto(
             string,
             string
           >,
-          canal: 'llamada',
-          etiqueta: etiquetaLlamada(id),
           vigenciaSegundos: SEGUNDOS_TIMBRE,
         }),
       ).catch((e) => console.error('llamada del paquete: aviso', ctx.envioId, e));
@@ -779,24 +776,7 @@ function rutasDeContacto(
         : f.de_usuario_id === u.id
           ? ESTADO_LLAMADA_APP.colgada
           : ESTADO_LLAMADA_APP.rechazada;
-    const cambio = await cambiarEstado(db, f.id, f.estado, final);
-    const otro = elOtro(ctx, u.id);
-    // C-LLAMADA-SUENA: colgó quien llamaba; el teléfono del otro deja de timbrar.
-    if (final === ESTADO_LLAMADA_APP.colgada && cambio.meta.changes && otro) {
-      const alConductor = rolEn(ctx, u.id) === 'comprador';
-      await avisarLlamadaPerdida(
-        c.env,
-        db,
-        { id: otro, app: alConductor ? 'repartidor' : 'cliente' },
-        {
-          id: f.id,
-          quien: primerNombre(u.nombre),
-          datos: (alConductor
-            ? { tipo: 'flex', rutaId: ctx.rutaId ?? '', paradaId: ctx.paradaId ?? '' }
-            : { tipo: 'flex_paquete', envioId: ctx.envioId }) as Record<string, string>,
-        },
-      );
-    }
+    await cambiarEstado(db, f.id, f.estado, final);
     return c.json({ estado: final.slice('app_'.length) });
   });
 }
