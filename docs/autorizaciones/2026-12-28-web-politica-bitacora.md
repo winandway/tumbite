@@ -5,11 +5,13 @@ Tipo: normal
 Autor: desarrollador (rama fase-politica-bitacora-28dic)
 Ordenó: Richard
 Cita: «Autorizo» a «¿Autorizas romper el congelamiento de web para agregar a la política de privacidad un párrafo que diga que Divoox Driver guarda un registro de cortes (marca y modelo del teléfono, pantalla, red, batería y por qué se cerró la app), sin ubicación, solo para encontrar fallos?» — pregunta con botón que Gerencia le puso a Richard el 28 de diciembre de 2026, y su toque, pasados a esta sesión por Gerencia. Alcance: solo ese párrafo.
-Commit: 738352d8759
+Commit: 738352d8759 (versión 1) y 02c82f90a1b (versión 2, el que se firma)
 
 ## Qué se cambia
 
 Un párrafo al final de «Datos técnicos» (sección 2) de la política de privacidad, en `apps/panel/src/sitio/legales.ts`, en español e inglés, tal como lo redactó el auditor de tiendas, sin cambiar una palabra. La fecha de la política pasa al 28 de diciembre de 2026 y su prueba se pone al día. Ningún otro texto legal ni de la web cambia. Ninguna pantalla nueva ni nada que aceptar.
+
+Versión 2 del párrafo: nombra todo lo que guardan las tablas del commit 6bedcde8d06; mismo párrafo y mismo fin autorizados. La página no pinta listas, así que va como ocho párrafos seguidos después de «Datos técnicos», con las palabras del auditor. Una sola frase cambia por orden de Gerencia: «Se borra después de 90 días, y también cuando borras tu cuenta.». El tope diario de la purga (5.000 filas por tabla y por pasada) se vigila con los primeros datos: si entran más, se sube antes de que la frase deje de ser cierta.
 
 ## Por qué
 
