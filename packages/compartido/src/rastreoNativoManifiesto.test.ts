@@ -1006,10 +1006,19 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     expect(envio).toContain('"guardado supuesto (el servidor no lo dice)');
     // Y el servidor contesta con esos mismos nombres, sin consulta de más.
     const ruta = readFileSync(join(raiz, 'apps/servidor/src/rutas/operacion.ts'), 'utf8');
-    expect(ruta).toContain('if (guardado) return { ok: true, guardado: true };');
-    expect(ruta).toContain('return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}) };');
+    expect(ruta).toContain('if (guardado) return { ok: true, guardado: true, ...conectado };');
+    expect(ruta).toContain(
+      'return { ok: true, guardado: false, ...(faltaS ? { faltaS } : {}), ...conectado };',
+    );
     expect(ruta).toContain('guardado = (escrita?.meta?.changes ?? 0) > 0;');
-    expect(ruta.match(/conectado: sigueConectado\(ficha\)/g)).toHaveLength(2);
+    // «conectado» cuenta el trabajo en curso (Flex incluido) y no va cuando la ruta no lo sabe.
+    expect(ruta).toContain(
+      'if (Number(ficha.conectado) === 1 || ocupado === true) return { conectado: true };',
+    );
+    expect(ruta).toContain('return ocupado === false ? { conectado: false } : {};');
+    expect(ruta).toContain(
+      'EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?1) AS ocupado',
+    );
   });
 
   it('el aviso de alerta sale UNA vez: mismo número, «solo avisar una vez», y no se vuelve a publicar si ya está', () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { modoRastreo } from '@tumbite/compartido';
 
 /**
  * C-SERVICIO-REVIVE (28 dic 2026) — todos los países, Driver Android. La tarea de los avisos de VERDAD con
@@ -768,5 +769,21 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
       'nativo:viaje:viaje-de-prueba-2:libre',
       'nativo:viaje:viaje-de-prueba-2:activo',
     ]);
+  });
+
+  it('con la marca: una ruta de Flex en marcha llega al nativo como «con trabajo», sin viaje y aunque la ficha diga desconectado', async () => {
+    tel.nativo.marca = true;
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    // Lo que calcula la pantalla de inicio con una ruta cargando o repartiendo y «conectado» en falso.
+    const modo = modoRastreo({ conectado: false, rutaFlexActiva: true });
+    expect(modo).toBe('activo');
+    fondo.fijarModoRastreo(modo);
+    expect(tel.pasos).toEqual(['nativo:viaje:-:activo']);
+    // Y la pantalla se lo pasa así: la ruta ya en marcha, no solo ofrecida.
+    const inicio = readFileSync(join(__dirname, 'Inicio.tsx'), 'utf8');
+    expect(inicio).toContain(
+      "rutaFlexActiva: rutaFlex?.estado === 'en_carga' || rutaFlex?.estado === 'en_curso',",
+    );
   });
 });

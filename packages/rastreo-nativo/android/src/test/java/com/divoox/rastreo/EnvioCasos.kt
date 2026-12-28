@@ -695,6 +695,23 @@ object EnvioCasos {
       igual(m.desconectadas, 0, "avisos de desconexión")
     }
 
+    caso("en una ruta de Flex (con trabajo y SIN viaje) un «conectado: false» no apaga nada, ni en el punto ni en el latido") {
+      val m = Mesa(Modo.ACTIVO, null)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"guardado":true,"conectado":false}""") }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "punto")
+      m.reloj += 61_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "latido")
+      igual(m.desconectadas, 0, "avisos de desconexión")
+      igual(m.red.pedidos.last().third.has("viajeId"), false, "sin viaje en el envío")
+    }
+
+    caso("esperando viajes, la respuesta que NO trae «conectado» (el servidor no lo sabe) no apaga aunque no guarde") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true,"guardado":false}""") }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "resultado")
+      igual(m.desconectadas, 0, "avisos de desconexión")
+    }
+
     caso("un lote que vuelve con «conectado: false» estando libre: también apaga") {
       val m = Mesa(Modo.LIBRE, null)
       m.red.sinRed()
