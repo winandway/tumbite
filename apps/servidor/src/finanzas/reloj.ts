@@ -12,6 +12,7 @@ import {
   saldoEmpresa,
 } from './billetera';
 import { recuperarCobrosHuerfanos } from './cobrosRuta';
+import { BOLSILLOS_LIBRO, erroresDelLibro, saldosNegativos } from './negativosLibro';
 
 /**
  * Divoox · Fase 4: lo que hace el reloj EXISTENTE con el dinero de Flex (C-FIN-CONCILIACION).
@@ -73,19 +74,14 @@ export async function conciliarFinanzas(env: Env, db: D1Database) {
   // de empresa (como antes) y la pieza «libro» (ningún prepago, fondo de punto ni reserva en
   // negativo, de cualquier cuenta), que ahora lee este resultado en vez de recorrer el libro en
   // cada llamada al canario.
-  const negativos = await db
-    .prepare(
-      `SELECT cuenta_id, bolsillo, SUM(monto) AS s FROM libro
-        WHERE bolsillo IN ('prepago', 'reservado', 'deuda_cliente', 'punto')
-        GROUP BY cuenta_id, bolsillo, pais, moneda HAVING s < 0`,
-    )
-    .all<{ cuenta_id: string; bolsillo: string; s: number }>();
-  for (const n of negativos.results)
-    if (n.cuenta_id.startsWith('empresa:') && n.bolsillo !== 'punto')
-      problemas.push({ tipo: 'saldo_negativo', detalle: `${n.cuenta_id} ${n.bolsillo} ${n.s}` });
-  const libroNegativos = negativos.results.filter((n) =>
-    ['prepago', 'punto', 'reservado'].includes(n.bolsillo),
-  ).length;
+  const negativos = await saldosNegativos(db, [...BOLSILLOS_LIBRO, 'deuda_cliente']);
+  for (const n of negativos)
+    if (n.cuenta.startsWith('empresa:') && n.bolsillo !== 'punto')
+      problemas.push({ tipo: 'saldo_negativo', detalle: `${n.cuenta} ${n.bolsillo} ${n.saldo}` });
+  // C-LIBRO-NEGATIVO-CON-CREDITO: un conductor dentro de su crédito no es un error. Cuáles lo son queda en
+  // el resultado guardado, para el equipo; la salud pública solo dice «ok» o «error».
+  const errores = erroresDelLibro(negativos);
+  const libroNegativos = errores.length;
   const sinAcreditar = await db
     .prepare(
       `SELECT r.id FROM recargas_empresa r WHERE r.estado = 'acreditada'
@@ -125,6 +121,7 @@ export async function conciliarFinanzas(env: Env, db: D1Database) {
     recargasRecuperadas: recuperadas,
     reservasRecuperadas: huerfanas,
     libroNegativos,
+    libroCuentas: errores.slice(0, 20),
   };
   // C-RELOJ-OCIOSO-SIN-ESCRITURAS: el reloj corre cada minuto. Se guarda solo si el resultado
   // cambió, o una vez por hora para que «cuando» siga diciendo que la conciliación está viva.
@@ -135,7 +132,13 @@ export async function conciliarFinanzas(env: Env, db: D1Database) {
     return null;
   });
   const sinHora = (r: Omit<typeof resultado, 'cuando'> & { cuando?: string }) =>
-    JSON.stringify({ ...r, cuando: undefined });
+    JSON.stringify({
+      ...r,
+      cuando: undefined,
+      // El monto de una cuenta en error puede moverse en cada vuelta: se pone al día cada hora, sin
+      // escribir de más. Cuenta, bolsillo, país y moneda sí se comparan.
+      libroCuentas: r.libroCuentas?.map((n) => [n.cuenta, n.bolsillo, n.pais, n.moneda]),
+    });
   const igual = antes !== null && sinHora(antes) === sinHora(resultado);
   const reciente = antes !== null && Date.now() - Date.parse(antes.cuando) < 3_600_000;
   if (!igual || !reciente)
