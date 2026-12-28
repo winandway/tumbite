@@ -29,12 +29,23 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
 
   it('se pintan en un solo sitio por pantalla (dos hojas = dos alarmas)', () => {
     expect(inicio.match(/\{hojasDeOferta\}/g) ?? []).toHaveLength(0);
-    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(4);
+    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(5);
   });
 
   it('las pantallas completas sin cabecera (asistente de papeles) también las llevan', () => {
     const papeles = inicio.slice(inicio.indexOf("if (vista === 'papeles' && papeles.v)"));
     expect(papeles.slice(0, papeles.indexOf("if (vista === 'alta')"))).toMatch(/\{hojasVisibles\}/);
+  });
+
+  it('el aviso de IA también las lleva, sin cambiar cuándo sale', () => {
+    const [antes = '', resto = ''] = inicio.split('<AvisoIa\n');
+    // En la misma pantalla que el aviso, no en la siguiente.
+    expect(resto.slice(0, resto.indexOf('\n    );'))).toMatch(
+      /^\s+\/>\s*\{\/\*[^*]*\*\/\}\s*\{hojasVisibles\}\s*<\/>$/m,
+    );
+    expect(antes.slice(antes.lastIndexOf('  if ('))).toMatch(
+      /^ {2}if \(\s*hayQueMostrarAvisoIa\(papeles\.v\) &&\s*hojaLugar === 'cerrada' &&\s*!estado\?\.activo &&\s*!viajeActivo &&\s*vista !== 'ayuda' &&\s*vista !== 'papeles'\s*\)/,
+    );
   });
 
   it('con un viaje en curso no salen (solo sobre el cierre «Viaje terminado»)', () => {

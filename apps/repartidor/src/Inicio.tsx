@@ -3808,17 +3808,21 @@ export function Inicio() {
     vista !== 'papeles'
   )
     return (
-      <AvisoIa
-        api={api}
-        idioma={idioma}
-        alListo={async (acepto) => {
-          // C-FOTO-CARA-A-LA-VISTA: la respuesta ya quedó guardada; el aviso no vuelve a salir aunque
-          // la relectura falle (si falla, el inicio lo dice con «Reintentar»).
-          papeles.marcar({ avisoIaPendiente: false, permisoIa: acepto });
-          await papeles.recargar();
-          return true;
-        }}
-      />
+      <>
+        <AvisoIa
+          api={api}
+          idioma={idioma}
+          alListo={async (acepto) => {
+            // C-FOTO-CARA-A-LA-VISTA: la respuesta ya quedó guardada; el aviso no vuelve a salir aunque
+            // la relectura falle (si falla, el inicio lo dice con «Reintentar»).
+            papeles.marcar({ avisoIaPendiente: false, permisoIa: acepto });
+            await papeles.recargar();
+            return true;
+          }}
+        />
+        {/* C-OFERTA-SOBRE-PERDIDA: la oferta viva sale y suena encima; el aviso sigue debajo. */}
+        {hojasVisibles}
+      </>
     );
 
   // ───────── Ganancias: Hoy / Semana / Mes con los movimientos reales, y la billetera ─────────
