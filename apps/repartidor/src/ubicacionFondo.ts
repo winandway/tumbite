@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  acordarMotorConServidor,
   detenerMotorNativo,
   iniciarMotorNativo,
   motorNativoEncendido,
@@ -705,7 +706,15 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     }
     // C-RASTREO-NO-SE-APAGA: al conectarse (la llamada con explicación), «Permitir todo el tiempo».
     if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
-    // C-RASTREO-NATIVO (solo la copia de pruebas): manda el servicio nativo y el de siempre no se arma.
+    // C-RASTREO-NATIVO: al conectarse (la llamada con explicación) se le pregunta al servidor, una vez,
+    // qué motor usa este conductor. Nunca en viaje. Si no contesta, el de siempre.
+    if (textos.explicacion)
+      await acordarMotorConServidor({
+        token: await leerTokenGuardado(),
+        servidor: URL_SERVIDOR,
+        enViaje: viajeRastreado != null || modoActual === 'activo',
+      });
+    // Manda uno solo: con el nativo elegido, el de siempre no se arma (y al revés).
     if (motorNativoEncendido()) return await iniciarConMotorNativo('conectar');
     const yaRegistrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
     if (yaRegistrada) {

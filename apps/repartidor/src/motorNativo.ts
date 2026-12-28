@@ -100,6 +100,46 @@ export function elegirMotorNativo(si: boolean): boolean {
   }
 }
 
+/** Lo más que se espera al servidor antes de quedarse con el motor de siempre. */
+export const ESPERA_MOTOR_MS = 3_000;
+
+/**
+ * Driver le pregunta al servidor, UNA vez al conectarse, si este conductor usa el motor nativo, y elige.
+ * Si la ruta no existe, falla, contesta otra cosa o tarda, la respuesta es «no»: sigue el motor de
+ * siempre, sin ningún aviso. En viaje no pregunta ni cambia nada. Sin el motor en el paquete no gasta
+ * la petición. Nunca lanza.
+ */
+export async function acordarMotorConServidor(d: {
+  token: string | null;
+  servidor: string;
+  enViaje: boolean;
+}): Promise<void> {
+  if (Platform.OS !== 'android' || !RastreoNativo || d.enViaje) return;
+  try {
+    if (RastreoNativo.estado()?.enElPaquete !== true) return;
+  } catch (e) {
+    console.warn('motor nativo: no se pudo leer su estado', e);
+    return;
+  }
+  let si = false;
+  if (d.token) {
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), ESPERA_MOTOR_MS);
+    try {
+      const r = await fetch(`${d.servidor.replace(/\/+$/, '')}/datos/repartidor/motor-rastreo`, {
+        headers: { Authorization: `Bearer ${d.token}` },
+        signal: corte.signal,
+      });
+      if (r.ok) si = ((await r.json()) as { nativo?: unknown }).nativo === true;
+    } catch {
+      // Sin red, cortado por tardar o respuesta ilegible: «no».
+    } finally {
+      clearTimeout(reloj);
+    }
+  }
+  elegirMotorNativo(si);
+}
+
 /**
  * El cuadro directo de exención de batería de Android. No mira quién usa el motor: si la compilación lo
  * lleva, es para todos. Cualquier respuesta que no sea «pedido» o «ya» manda al camino de siempre.
