@@ -71,6 +71,8 @@ object Puente {
       "motor" to if (Motor.encendido(ctx)) "nativo" else APAGADO,
       "vivo" to ServicioRastreo.vivo(),
       "debeRastrear" to Sesion.debeRastrear(ctx),
+      "reanudar" to Sesion.reanudarPedido(ctx),
+      "candadoMs" to Candado.totalMs.toDouble(),
       "enCola" to ServicioRastreo.enCola,
       "fallosSeguidos" to ServicioRastreo.fallosSeguidos,
       "ultimoLatidoEn" to ServicioRastreo.ultimoLatidoEn?.toDouble(),

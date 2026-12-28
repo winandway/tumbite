@@ -13,8 +13,9 @@ import java.util.Locale
 
 /**
  * C-RASTREO-NATIVO: los dos avisos del servicio. El fijo (lo exige Android a todo servicio en primer
- * plano) y «Abre Driver», que sale cuando Android no deja seguir: el conductor nunca se queda sin
- * ubicación sin enterarse. Tocar cualquiera abre Driver.
+ * plano) y «Toca para seguir recibiendo viajes», que sale cuando Android no deja seguir o después de
+ * reiniciar el teléfono: el conductor nunca se queda sin ubicación sin enterarse. Tocar cualquiera abre
+ * Driver. El fijo no lleva botón de parar: parar es desconectarse en Driver, que avisa al servidor.
  *
  * ESQUELETO: textos por defecto según el idioma del teléfono. Paso 2 del plano: los textos los entrega
  * JavaScript con la sesión, como hoy.
@@ -25,6 +26,9 @@ object Avisos {
   const val ID_FIJO = 481_900
   const val ID_ALERTA = 481_901
 
+  /** La marca con que el aviso abre Driver: «vuelve a armar el rastreo». */
+  const val EXTRA_REANUDAR = "divoox_reanudar"
+
   private fun espanol() = Locale.getDefault().language == "es"
 
   private fun nombreApp(ctx: Context) = ctx.applicationInfo.loadLabel(ctx.packageManager).toString()
@@ -34,12 +38,13 @@ object Avisos {
     return if (propio != 0) propio else ctx.applicationInfo.icon
   }
 
-  private fun abrirDriver(ctx: Context): PendingIntent? {
+  private fun abrirDriver(ctx: Context, reanudar: Boolean = false): PendingIntent? {
     val abrir = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return null
     abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    if (reanudar) abrir.putExtra(EXTRA_REANUDAR, true)
     return PendingIntent.getActivity(
       ctx,
-      ID_FIJO,
+      if (reanudar) ID_ALERTA else ID_FIJO,
       abrir,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -66,9 +71,14 @@ object Avisos {
       .build()
   }
 
-  /** «Abre Driver»: Android no dejó seguir. Devuelve false si no se pudo mostrar. */
+  /**
+   * «Toca para seguir recibiendo viajes»: Android no dejó seguir (primer plano negado, lecturas que no
+   * arrancan) o el teléfono se reinició o Driver se actualizó con el conductor en línea. Tocarlo abre
+   * Driver, y Driver rearma el rastreo al abrirse. Un solo aviso, siempre con el mismo número: nunca dos.
+   * Devuelve false si no se pudo mostrar.
+   */
   fun abreDriver(ctx: Context): Boolean =
-    alerta(ctx, if (espanol()) "Abre Driver para seguir en línea" else "Open Driver to stay online")
+    alerta(ctx, if (espanol()) "Toca para seguir recibiendo viajes" else "Tap to keep receiving trips")
 
   /** La sesión terminó (entró en otro teléfono): ya no se rastrea hasta que vuelva a entrar. */
   fun sesionTerminada(ctx: Context): Boolean =
@@ -84,7 +94,9 @@ object Avisos {
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setGroup(CANAL_ALERTA)
       .setAutoCancel(true)
-      .setContentIntent(abrirDriver(ctx))
+      // Si vuelve a salir mientras sigue a la vista, no suena otra vez.
+      .setOnlyAlertOnce(true)
+      .setContentIntent(abrirDriver(ctx, reanudar = true))
       .build()
     return try {
       NotificationManagerCompat.from(ctx).notify(ID_ALERTA, aviso)

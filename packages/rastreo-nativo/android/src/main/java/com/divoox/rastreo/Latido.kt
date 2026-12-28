@@ -15,8 +15,9 @@ import java.util.concurrent.TimeUnit
  *     última posición y SU EDAD VERDADERA: nunca disfraza una posición vieja de nueva.
  *
  * Aquí solo vive el reloj: qué se hace en cada toque lo decide `Envio`. Hilo propio, sin nada de Android.
- * Sin alarmas exactas y sin candado de energía: si el reposo de Android frena este reloj con la pantalla
- * apagada, se verá en la medición y se decide entonces (plano, sección 4).
+ * Sin alarmas exactas. El candado de energía no vive aquí: lo toma el servicio alrededor de cada toque
+ * (`Candado`). Con la pantalla apagada y el procesador dormido este reloj puede atrasarse entre toques:
+ * cada lectura que entrega Android despierta el ciclo, y eso se mide en el registro.
  */
 class Latido(
   private val alTocarEnvio: () -> Unit,

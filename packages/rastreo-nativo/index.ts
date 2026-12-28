@@ -21,6 +21,10 @@ export type EstadoRastreoNativo = {
   vivo: boolean;
   /** Hay sesión y el conductor no está desconectado. */
   debeRastrear: boolean;
+  /** El teléfono se reinició o Driver se actualizó en línea: hay que rearmar el rastreo al abrir. */
+  reanudar: boolean;
+  /** Cuánto lleva tomado el candado de energía en esta vida del proceso (ms). Para medirlo. */
+  candadoMs: number;
   /** Puntos guardados en el teléfono que el servidor todavía no recibió. */
   enCola: number;
   /** Envíos fallidos seguidos (0 = el último salió bien). */

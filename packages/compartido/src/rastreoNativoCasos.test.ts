@@ -5,6 +5,7 @@ import {
   CAUSAS_CORTE_NATIVO,
   CONSTANTES_RASTREO_NATIVO,
   corteNativo,
+  esperaFuente,
   esperaReintento,
   puntoAdmisibleNativo,
   recorteDeCola,
@@ -60,6 +61,7 @@ type Casos = {
     espera: number[];
   }[];
   reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
+  esperaFuente: { nombre: string; intentos: number; espera: number }[];
   edad: {
     nombre: string;
     edadAlRecibirMs: number;
@@ -86,6 +88,7 @@ const GRUPOS = [
   'respuesta',
   'vida',
   'edad',
+  'esperaFuente',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -121,6 +124,10 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.reintento)('espaciado del reintento: $nombre', (c) => {
     expect(esperaReintento(c.fallos, c.modo)).toBe(c.espera);
+  });
+
+  it.each(casos.esperaFuente)('volver a pedir las lecturas: $nombre', (c) => {
+    expect(esperaFuente(c.intentos)).toBe(c.espera);
   });
 });
 

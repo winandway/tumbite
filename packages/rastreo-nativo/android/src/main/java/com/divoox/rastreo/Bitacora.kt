@@ -12,6 +12,9 @@ import android.util.Log
  *   respuesta · estado resultado en …ms            lo que contestó el servidor
  *   envio_fallo · clase: mensaje                   no hubo respuesta (sin red, tope de tiempo)
  *   primer_plano, servicio_apagado, sesion_…       el ciclo de vida
+ *   fuente_pedida, fuente_reintento                se piden (o se vuelven a pedir) las lecturas
+ *   candado_tomado, candado_soltado · … ms         el candado de energía, con lo que duró y el total
+ *   telefono_encendido                             el teléfono se reinició o Driver se actualizó
  *
  * Nunca escribe el token. Guarda las últimas notas en memoria. Paso 3 del plano: cada corte de tres
  * minutos o más con su causa (`Reglas.corte`), guardado en disco y enviado al servidor.
@@ -42,6 +45,14 @@ object Bitacora {
   const val FRESCA_PEDIDA = "fresca_pedida"
   const val FRESCA_NO_LLEGO = "fresca_no_llego"
   const val RED_VOLVIO = "red_volvio"
+  const val FUENTE_PEDIDA = "fuente_pedida"
+  const val FUENTE_REINTENTO = "fuente_reintento"
+  const val FUENTE_REPUESTA = "fuente_repuesta"
+  const val TELEFONO_ENCENDIDO = "telefono_encendido"
+  const val ENCENDIDO_OMITIDO = "encendido_omitido"
+  const val CANDADO_TOMADO = "candado_tomado"
+  const val CANDADO_SOLTADO = "candado_soltado"
+  const val CANDADO_NEGADO = "candado_negado"
   const val SESION_GUARDADA = "sesion_guardada"
   const val SESION_ILEGIBLE = "sesion_ilegible"
   const val SESION_TERMINADA = "sesion_terminada"
@@ -55,6 +66,11 @@ object Bitacora {
     Log.i(TAG, if (detalle == null) que else "$que · $detalle")
     notas.addLast(Nota(System.currentTimeMillis(), que, detalle?.take(300)))
     while (notas.size > TOPE) notas.removeFirst()
+  }
+
+  /** Solo al registro de Android, sin guardarla: medidas que salen muchas veces (el candado). */
+  fun medir(que: String, detalle: String? = null) {
+    Log.i(TAG, if (detalle == null) que else "$que · $detalle")
   }
 
   @Synchronized

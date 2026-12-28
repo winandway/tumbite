@@ -41,6 +41,15 @@ export const REINTENTO_TOPE_ACTIVO_MS = 30_000;
 export const RELOJ_ENVIO_MS = 30_000;
 export const RELOJ_VIDA_MS = 60_000;
 export const TOPE_LECTURA_FRESCA_MS = 10_000;
+/** Volver a pedir las lecturas cuando la fuente falla o calla: de cinco segundos a un minuto. */
+export const FUENTE_REINTENTO_BASE_MS = 5_000;
+export const FUENTE_REINTENTO_TOPE_MS = 60_000;
+/**
+ * El candado de energía: corto y con tope. Cada toma vence sola a los treinta segundos, y si se
+ * encadenan tomas sin soltar, a los dos minutos se suelta a la fuerza. Nunca se retiene el turno entero.
+ */
+export const CANDADO_TOPE_MS = 30_000;
+export const CANDADO_TOPE_SEGUIDO_MS = 120_000;
 
 /** Los números que Kotlin tiene que repetir igual, con el mismo nombre que en `Reglas.kt`. */
 export const CONSTANTES_RASTREO_NATIVO = {
@@ -65,6 +74,10 @@ export const CONSTANTES_RASTREO_NATIVO = {
   RELOJ_ENVIO_MS,
   RELOJ_VIDA_MS,
   TOPE_LECTURA_FRESCA_MS,
+  FUENTE_REINTENTO_BASE_MS,
+  FUENTE_REINTENTO_TOPE_MS,
+  CANDADO_TOPE_MS,
+  CANDADO_TOPE_SEGUIDO_MS,
 } as const;
 
 /** Por qué se cortó, de lo que más manda a lo que menos (plano, sección 6). */
@@ -209,6 +222,18 @@ export function esperaReintento(fallosSeguidos: number, modo: ModoRastreo): numb
   if (fallosSeguidos <= 0) return 0;
   const tope = modo === 'activo' ? REINTENTO_TOPE_ACTIVO_MS : REINTENTO_TOPE_MS;
   return Math.min(tope, REINTENTO_BASE_MS * 2 ** (Math.min(fallosSeguidos, 20) - 1));
+}
+
+/**
+ * Cuánto se espera antes de volver a pedir las lecturas a Android cuando la fuente no arrancó, dio error
+ * o calló: cinco segundos y el doble cada vez, hasta un minuto. La primera lectura buena lo pone en cero.
+ */
+export function esperaFuente(intentos: number): number {
+  if (intentos <= 0) return 0;
+  return Math.min(
+    FUENTE_REINTENTO_TOPE_MS,
+    FUENTE_REINTENTO_BASE_MS * 2 ** (Math.min(intentos, 20) - 1),
+  );
 }
 
 /** Qué hace el envío con lo que contestó el servidor. */

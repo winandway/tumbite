@@ -1237,5 +1237,52 @@
       "ahora": 400000,
       "espera": 200000
     }
+  ],
+  "esperaFuente": [
+    {
+      "nombre": "-1 intentos",
+      "intentos": -1,
+      "espera": 0
+    },
+    {
+      "nombre": "0 intentos",
+      "intentos": 0,
+      "espera": 0
+    },
+    {
+      "nombre": "1 intentos",
+      "intentos": 1,
+      "espera": 5000
+    },
+    {
+      "nombre": "2 intentos",
+      "intentos": 2,
+      "espera": 10000
+    },
+    {
+      "nombre": "3 intentos",
+      "intentos": 3,
+      "espera": 20000
+    },
+    {
+      "nombre": "4 intentos",
+      "intentos": 4,
+      "espera": 40000
+    },
+    {
+      "nombre": "5 intentos",
+      "intentos": 5,
+      "espera": 60000
+    },
+    {
+      "nombre": "6 intentos",
+      "intentos": 6,
+      "espera": 60000
+    },
+    {
+      "nombre": "40 intentos",
+      "intentos": 40,
+      "espera": 60000
+    }
   ]
 }

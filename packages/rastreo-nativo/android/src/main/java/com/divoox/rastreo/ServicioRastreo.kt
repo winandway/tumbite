@@ -29,6 +29,10 @@ import java.util.concurrent.RejectedExecutionException
  * NÚCLEO: la fuente entrega cada lectura a un callback dentro del servicio; la que toca mandar entra
  * en la cola del disco y sale por HTTP nativo desde un hilo propio. Dos relojes (`Latido`) mandan lo
  * pendiente cada 30 segundos y, si en un minuto no hubo lectura, piden una fresca o mandan el latido.
+ *
+ * SUPERVIVENCIA: cada ciclo de lectura y envío va dentro de un candado de energía corto y con tope
+ * (`Candado`); las lecturas se vuelven a pedir, quitando siempre la suscripción anterior, cuando la
+ * fuente falla, calla o vuelve la red, con espera creciente (`Reglas.esperaFuente`).
  * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
  */
 class ServicioRastreo : Service() {
@@ -37,6 +41,12 @@ class ServicioRastreo : Service() {
   private var envio: Envio? = null
   private var latido: Latido? = null
   private var oyenteRed: ConnectivityManager.NetworkCallback? = null
+  private val manejador = Handler(Looper.getMainLooper())
+  private var alLeer: ((Lectura) -> Unit)? = null
+  private var reintento: Runnable? = null
+
+  @Volatile
+  private var intentosFuente = 0
 
   override fun onCreate() {
     super.onCreate()
@@ -74,17 +84,29 @@ class ServicioRastreo : Service() {
   /**
    * La fuente, la cola, el envío y los dos relojes, una sola vez por vida del servicio. La lectura llega
    * al hilo de la fuente y pasa al hilo del envío: una petición lenta no frena las lecturas. Todo lo que
-   * toca el envío (lecturas, relojes, vuelta de la red) entra por ese mismo hilo, en fila.
+   * toca el envío (lecturas, relojes, vuelta de la red) entra por ese mismo hilo, en fila, y cada ciclo
+   * va dentro del candado de energía: se toma al entrar en la fila y se suelta al terminar.
+   *
+   * El núcleo se arma aunque las lecturas no arranquen a la primera: los relojes, la cola y el reintento
+   * de la fuente siguen, y el conductor ve el aviso.
    */
   @Synchronized
   private fun armarNucleo() {
     if (fuente != null) return
     val hilo = Executors.newSingleThreadExecutor { r -> Thread(r, "divoox-rastreo-envio") }
-    val enFila = { tarea: () -> Unit ->
+    val enFila = { motivo: String, tarea: () -> Unit ->
+      Candado.tomar(this, motivo)
       try {
-        hilo.execute(tarea)
+        hilo.execute {
+          try {
+            tarea()
+          } finally {
+            Candado.soltar(motivo)
+          }
+        }
       } catch (e: RejectedExecutionException) {
         // el servicio se está apagando
+        Candado.soltar(motivo)
       }
     }
     val nuevoEnvio = Envio(
@@ -97,64 +119,133 @@ class ServicioRastreo : Service() {
       alPerderViaje = { viaje -> Puente.avisarViajePerdido(viaje) },
     )
     val nueva = Fuentes.para(this)
-    val arranco = nueva.iniciar { lectura ->
+    alLeer = { lectura ->
       ultimaLecturaEn = lectura.recibidaEn
+      alLlegarLectura()
       Bitacora.anotar(Bitacora.LECTURA, describir(lectura))
       Puente.avisarPunto(lectura)
-      enFila { nuevoEnvio.alLeer(lectura) }
-    }
-    if (!arranco) {
-      // Sin permiso o sin GPS: queda dicho y el conductor lo ve. El servicio no se rinde: el siguiente
-      // arranque (al volver a la app) lo intenta otra vez.
-      hilo.shutdown()
-      Avisos.abreDriver(this)
-      return
+      enFila("lectura") { nuevoEnvio.alLeer(lectura) }
     }
     val relojes = Latido(
-      alTocarEnvio = { enFila { nuevoEnvio.tocaEnvio() } },
+      alTocarEnvio = { enFila("reloj_envio") { nuevoEnvio.tocaEnvio() } },
       alTocarVida = {
-        enFila {
+        enFila("reloj_vida") {
           if (nuevoEnvio.tocaVida()) {
             Bitacora.anotar(Bitacora.FRESCA_PEDIDA, "tope ${Reglas.TOPE_LECTURA_FRESCA_MS} ms")
+            // Despierto mientras llega la lectura fresca: se suelta al contestar, llegue o no.
+            Candado.tomar(this, "fresca")
             nueva.unaFresca(Reglas.TOPE_LECTURA_FRESCA_MS) { lectura ->
               if (lectura == null) {
                 Bitacora.anotar(Bitacora.FRESCA_NO_LLEGO)
+                // La fuente calló: se vuelven a pedir las lecturas, con espera creciente.
+                manejador.post { programarReintento("callada") }
               } else {
                 ultimaLecturaEn = lectura.recibidaEn
+                alLlegarLectura()
                 Bitacora.anotar(Bitacora.LECTURA, describir(lectura) + " FRESCA")
                 Puente.avisarPunto(lectura)
               }
-              enFila { nuevoEnvio.alResponderFresca(lectura) }
+              enFila("fresca_respuesta") { nuevoEnvio.alResponderFresca(lectura) }
+              Candado.soltar("fresca")
             }
           }
         }
       },
     )
-    relojes.arrancar()
-    escucharRed { enFila { nuevoEnvio.alVolverLaRed() } }
     fuente = nueva
     hiloEnvio = hilo
     envio = nuevoEnvio
     latido = relojes
+    relojes.arrancar()
+    escucharRed {
+      enFila("red") { nuevoEnvio.alVolverLaRed() }
+      manejador.post { pedirLecturas("red") }
+    }
+    pedirLecturas("arranque")
   }
 
   @Synchronized
   private fun desarmarNucleo() {
+    cancelarReintento()
+    manejador.removeCallbacksAndMessages(null)
     latido?.parar()
     latido = null
     dejarDeEscucharRed()
     fuente?.detener()
     fuente = null
+    alLeer = null
+    intentosFuente = 0
     hiloEnvio?.shutdown()
     hiloEnvio = null
     envio = null
+    Candado.soltarTodo("servicio_parado")
   }
 
-  /** Al volver la red, lo pendiente sale ya, sin esperar al reintento. */
+  /**
+   * Pide las lecturas a Android quitando SIEMPRE la suscripción anterior: nunca quedan dos. Se llama al
+   * armar el núcleo, al volver la red y en cada reintento. Si no arrancan (sin permiso, GPS apagado,
+   * servicios de Google rotos), queda dicho, el conductor ve el aviso y se reintenta con espera creciente.
+   */
+  @Synchronized
+  private fun pedirLecturas(causa: String) {
+    val f = fuente ?: return
+    val entregar = alLeer ?: return
+    cancelarReintento()
+    f.detener()
+    val arranco = f.iniciar(entregar) { motivo -> manejador.post { programarReintento(motivo) } }
+    Bitacora.anotar(Bitacora.FUENTE_PEDIDA, "$causa · ${if (arranco) "pedidas" else "no arrancaron"}")
+    if (!arranco) {
+      if (intentosFuente == 0) Avisos.abreDriver(this)
+      programarReintento("no_arrancaron")
+    }
+  }
+
+  /** De cinco segundos a un minuto (`Reglas.esperaFuente`). Uno solo pendiente a la vez. */
+  @Synchronized
+  private fun programarReintento(causa: String) {
+    if (fuente == null || reintento != null) return
+    intentosFuente += 1
+    val espera = Reglas.esperaFuente(intentosFuente)
+    Bitacora.anotar(Bitacora.FUENTE_REINTENTO, "$causa · intento $intentosFuente en $espera ms")
+    val tarea = Runnable {
+      synchronized(this) { reintento = null }
+      pedirLecturas("reintento")
+    }
+    reintento = tarea
+    manejador.postDelayed(tarea, espera)
+  }
+
+  @Synchronized
+  private fun cancelarReintento() {
+    reintento?.let { manejador.removeCallbacks(it) }
+    reintento = null
+  }
+
+  /** La primera lectura buena después de un fallo pone la espera en cero y quita el aviso. */
+  private fun alLlegarLectura() {
+    if (intentosFuente == 0) return
+    synchronized(this) {
+      intentosFuente = 0
+      cancelarReintento()
+    }
+    Bitacora.anotar(Bitacora.FUENTE_REPUESTA)
+    Avisos.quitarAbreDriver(this)
+  }
+
+  /**
+   * Al volver la red: lo pendiente sale ya, sin esperar al reintento, y se vuelven a pedir las lecturas.
+   * El primer aviso llega al registrarse el oyente (la red ya estaba): ese no cuenta como vuelta.
+   */
   private fun escucharRed(alVolver: () -> Unit) {
     try {
       val oyente = object : ConnectivityManager.NetworkCallback() {
+        private var primero = true
+
         override fun onAvailable(network: Network) {
+          if (primero) {
+            primero = false
+            return
+          }
           Bitacora.anotar(Bitacora.RED_VOLVIO)
           alVolver()
         }
@@ -214,6 +305,7 @@ class ServicioRastreo : Service() {
         Bitacora.anotar(Bitacora.PRIMER_PLANO, causa)
         Avisos.quitarAbreDriver(this)
       }
+      Sesion.pedirReanudar(this, false)
       true
     } catch (e: RuntimeException) {
       // ForegroundServiceStartNotAllowedException (la app iba detrás) o SecurityException (un permiso).

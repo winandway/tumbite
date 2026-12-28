@@ -19,6 +19,7 @@ object Sesion {
   private const val SERVIDOR = "servidor"
   private const val MODO = "modo"
   private const val VIAJE = "viaje"
+  private const val REANUDAR = "reanudar"
 
   @Volatile
   private var enMemoria: DatosSesion? = null
@@ -63,6 +64,17 @@ object Sesion {
     enMemoria = enMemoria?.copy(modo = modo, viajeId = viajeId)
     return true
   }
+
+  /**
+   * «Hay que volver a armar el rastreo al abrir Driver»: la deja el arranque del teléfono, que no levanta
+   * el servicio desde atrás. Se quita cuando el servicio queda en primer plano.
+   */
+  fun pedirReanudar(ctx: Context, pedir: Boolean) {
+    if (archivo(ctx).getBoolean(REANUDAR, false) == pedir) return
+    archivo(ctx).edit().putBoolean(REANUDAR, pedir).apply()
+  }
+
+  fun reanudarPedido(ctx: Context): Boolean = archivo(ctx).getBoolean(REANUDAR, false)
 
   /** Desconectarse, cerrar sesión o la sesión terminada por el servidor: no queda nada. */
   fun borrar(ctx: Context) {

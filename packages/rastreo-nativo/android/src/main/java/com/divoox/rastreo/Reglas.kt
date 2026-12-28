@@ -38,6 +38,10 @@ object Reglas {
   const val RELOJ_ENVIO_MS = 30_000L
   const val RELOJ_VIDA_MS = 60_000L
   const val TOPE_LECTURA_FRESCA_MS = 10_000L
+  const val FUENTE_REINTENTO_BASE_MS = 5_000L
+  const val FUENTE_REINTENTO_TOPE_MS = 60_000L
+  const val CANDADO_TOPE_MS = 30_000L
+  const val CANDADO_TOPE_SEGUIDO_MS = 120_000L
 
   /** Las causas de un corte, de la que más manda a la que menos (CAUSAS_CORTE_NATIVO). */
   val CAUSAS_CORTE = listOf(
@@ -195,5 +199,11 @@ object Reglas {
     if (fallosSeguidos <= 0) return 0L
     val tope = if (modo == Modo.ACTIVO) REINTENTO_TOPE_ACTIVO_MS else REINTENTO_TOPE_MS
     return min(tope, REINTENTO_BASE_MS shl (min(fallosSeguidos, 20) - 1))
+  }
+
+  /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
+  fun esperaFuente(intentos: Int): Long {
+    if (intentos <= 0) return 0L
+    return min(FUENTE_REINTENTO_TOPE_MS, FUENTE_REINTENTO_BASE_MS shl (min(intentos, 20) - 1))
   }
 }

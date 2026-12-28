@@ -202,6 +202,8 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'ColaSqlite',
       'Fuente',
       'Avisos',
+      'Candado',
+      'Telefono',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -309,12 +311,103 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
     );
   });
 
-  it('sin candado de energía ni alarmas: los relojes son hilos del propio servicio', () => {
+  it('el candado de energía vive en una sola pieza, siempre con tope, y se mide', () => {
     for (const [pieza, texto] of Object.entries(kotlin)) {
-      expect(sinComentarios(texto), pieza).not.toMatch(
-        /WakeLock|AlarmManager\.RTC_WAKEUP|setRepeating\(/,
-      );
+      const limpio = sinComentarios(texto);
+      expect(limpio, pieza).not.toMatch(/AlarmManager\.RTC_WAKEUP|setRepeating\(/);
+      if (pieza !== 'Candado') expect(limpio, pieza).not.toMatch(/WakeLock|\.acquire\(/);
     }
+    const candado = sinComentarios(kotlin.Candado!);
+    // Solo el parcial (procesador despierto, pantalla no) y sin el contador de Android.
+    expect(candado).toContain('PowerManager.PARTIAL_WAKE_LOCK');
+    expect(candado).not.toMatch(
+      /FULL_WAKE_LOCK|SCREEN_(DIM|BRIGHT)_WAKE_LOCK|ACQUIRE_CAUSES_WAKEUP/,
+    );
+    expect(candado).toContain('setReferenceCounted(false)');
+    // Nunca sin tope: la única toma lleva su vencimiento.
+    expect(candado.match(/\.acquire\(/g)).toHaveLength(1);
+    expect(candado).toContain('c.acquire(Reglas.CANDADO_TOPE_MS)');
+    // Si las tomas se encadenan, se suelta a la fuerza.
+    expect(candado).toContain('ahora - tomadoEn >= Reglas.CANDADO_TOPE_SEGUIDO_MS');
+    // Se mide: una línea al tomar y otra al soltar, con lo que duró.
+    expect(candado).toContain('Bitacora.medir(Bitacora.CANDADO_TOMADO');
+    expect(candado).toContain('Bitacora.medir(Bitacora.CANDADO_SOLTADO');
+    // Nunca lanza: tomar y soltar van atrapados.
+    expect(candado.match(/catch \(e: RuntimeException\)/g)!.length).toBeGreaterThanOrEqual(2);
+    // El servicio lo suelta todo al pararse, y cada ciclo de la fila lo toma y lo suelta.
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desarmar = servicio.slice(servicio.indexOf('private fun desarmarNucleo()'));
+    expect(desarmar.slice(0, desarmar.indexOf('\n  }\n'))).toContain('Candado.soltarTodo(');
+    const tomas = servicio.match(/Candado\.tomar\(/g)!.length;
+    const sueltas = servicio.match(/Candado\.soltar\(/g)!.length;
+    expect(tomas).toBe(2);
+    expect(sueltas).toBeGreaterThanOrEqual(tomas);
+    expect(servicio).toMatch(/\} finally \{\s*Candado\.soltar\(motivo\)/);
+  });
+
+  it('las lecturas se vuelven a pedir quitando siempre la suscripción anterior, con espera creciente', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desde = servicio.indexOf('private fun pedirLecturas(');
+    const pedir = servicio.slice(desde, servicio.indexOf('\n  }\n', desde));
+    expect(pedir.indexOf('f.detener()')).toBeGreaterThan(-1);
+    expect(pedir.indexOf('f.detener()')).toBeLessThan(pedir.indexOf('f.iniciar('));
+    expect(pedir).toContain('programarReintento(');
+    // Nadie más se suscribe a la fuente: un solo lugar pide las lecturas.
+    expect(servicio.match(/\.iniciar\(/g)).toHaveLength(1);
+    const d2 = servicio.indexOf('private fun programarReintento(');
+    const reintento = servicio.slice(d2, servicio.indexOf('\n  }\n', d2));
+    expect(reintento).toContain('Reglas.esperaFuente(intentosFuente)');
+    expect(reintento).toContain('reintento != null) return');
+    // Vuelve la red, la fuente calla o Android rechaza el pedido: los tres llegan aquí.
+    expect(servicio).toContain('manejador.post { pedirLecturas("red") }');
+    expect(servicio).toContain('manejador.post { programarReintento("callada") }');
+    expect(servicio).toContain('manejador.post { programarReintento(motivo) }');
+    // El primer aviso de red llega al registrarse: no cuenta como vuelta.
+    expect(servicio).toMatch(/if \(primero\) \{\s*primero = false\s*return\s*\}/);
+    // Cada fuente quita su suscripción al detenerse y nace con hilo nuevo.
+    const fuentes = sinComentarios(kotlin.FuenteUbicacion!);
+    expect(fuentes).toContain('c.removeLocationUpdates(cb)');
+    expect(fuentes).toContain('gestor.removeUpdates(it)');
+    expect(
+      fuentes.match(/HandlerThread\("divoox-rastreo-fuente"\)\.apply \{ start\(\) \}/g),
+    ).toHaveLength(2);
+    expect(fuentes).toContain('alFallar(e.javaClass.simpleName)');
+  });
+
+  it('tras reiniciar el teléfono o actualizar Driver no se levanta el servicio: sale UN aviso, y solo actúa un receptor', () => {
+    const receptor = sinComentarios(kotlin.ArranqueReceiver!);
+    expect(receptor).not.toMatch(/ServicioRastreo|startForegroundService|startService|Vigia/);
+    const desde = receptor.indexOf('override fun onReceive(');
+    const cuerpo = receptor.slice(desde, receptor.indexOf('\n  }\n', desde));
+    // En orden: en línea con este motor, no manda el motor de siempre, y entonces el aviso.
+    const pasos = [
+      'if (!Sesion.debeRastrear(context)) return',
+      'if (mandaElMotorDeSiempre(context))',
+      'Sesion.pedirReanudar(context, true)',
+      'Avisos.abreDriver(context)',
+    ].map((p) => cuerpo.indexOf(p));
+    expect(pasos.every((p) => p > -1)).toBe(true);
+    expect([...pasos].sort((a, b) => a - b)).toEqual(pasos);
+    expect(cuerpo).toContain('catch (e: RuntimeException)');
+    // El otro receptor del paquete (motor de siempre) actúa solo con SU tarea registrada: aquí se mira
+    // esa misma tarea, en el mismo sitio, para no actuar los dos.
+    const viejo = leer('plugins/rastreo-fondo-android.js');
+    expect(viejo).toContain("const TAREA = 'tumbite-ubicacion-fondo';");
+    expect(viejo).toContain('getSharedPreferences("TaskManagerModule", Context.MODE_PRIVATE)');
+    expect(receptor).toContain('const val TAREAS_DE_EXPO = "TaskManagerModule"');
+    expect(receptor).toContain('const val TAREA_DE_SIEMPRE = "tumbite-ubicacion-fondo"');
+    // El aviso: un solo número (nunca dos a la vez), en los dos idiomas, y abre Driver con su marca.
+    const avisos = sinComentarios(kotlin.Avisos!);
+    expect(avisos).toContain('"Toca para seguir recibiendo viajes"');
+    expect(avisos).toContain('"Tap to keep receiving trips"');
+    expect(avisos.match(/\.notify\(/g)).toHaveLength(1);
+    expect(avisos).toContain('notify(ID_ALERTA, aviso)');
+    expect(avisos).toContain('abrir.putExtra(EXTRA_REANUDAR, true)');
+    expect(avisos).toContain('.setOnlyAlertOnce(true)');
+    // Sin botón de parar en el aviso fijo: parar es desconectarse en Driver.
+    expect(avisos).not.toMatch(/addAction\(/);
+    // La marca de reanudar se quita cuando el servicio queda en primer plano.
+    expect(sinComentarios(kotlin.ServicioRastreo!)).toContain('Sesion.pedirReanudar(this, false)');
   });
 });
 

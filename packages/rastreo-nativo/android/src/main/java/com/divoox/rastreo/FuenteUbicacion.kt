@@ -71,7 +71,7 @@ internal class FuenteFused(private val ctx: Context) : FuenteUbicacion {
   private var callback: LocationCallback? = null
 
   @Synchronized
-  override fun iniciar(alLeer: (Lectura) -> Unit): Boolean {
+  override fun iniciar(alLeer: (Lectura) -> Unit, alFallar: (String) -> Unit): Boolean {
     if (callback != null) return true
     if (!Fuentes.conPermiso(ctx)) {
       Bitacora.anotar(Bitacora.FUENTE_NEGADA, "sin permiso de ubicación")
@@ -92,6 +92,7 @@ internal class FuenteFused(private val ctx: Context) : FuenteUbicacion {
       c.requestLocationUpdates(pedido, nuevo, propio.looper)
         .addOnFailureListener { e ->
           Bitacora.anotar(Bitacora.FUENTE_NEGADA, "${e.javaClass.simpleName}: ${e.message}")
+          alFallar(e.javaClass.simpleName)
         }
       hilo = propio
       cliente = c
@@ -151,7 +152,7 @@ internal class FuenteSistema(private val ctx: Context) : FuenteUbicacion {
   private val gestor get() = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
   @Synchronized
-  override fun iniciar(alLeer: (Lectura) -> Unit): Boolean {
+  override fun iniciar(alLeer: (Lectura) -> Unit, alFallar: (String) -> Unit): Boolean {
     if (oyente != null) return true
     if (!Fuentes.conPermiso(ctx)) {
       Bitacora.anotar(Bitacora.FUENTE_NEGADA, "sin permiso de ubicación")
