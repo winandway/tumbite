@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Driver: primer plano de verdad (C-SERVICIO-REVIVE, 28 dic 2026)
+
+- [!] [para: revisor-calidad] Rama local `fase-driver-primer-plano-real-28dic`: el servicio al que Android le quitó el primer plano lo vuelve a pedir en cada arranque; el pulso no dice «éxito» sin comprobarlo; batería restringida a la vista. Falta compilar y repetir la prueba del emulador.
+
 ## Driver Android: servicio nativo de rastreo, paso 1 (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-driver-rastreo-nativo-28dic`, sin empujar: tres correcciones a C-SERVICIO-REVIVE y el esqueleto apagado del servicio nativo (C-RASTREO-NATIVO). Sin compilar la app; falta la verificación completa en la nube.

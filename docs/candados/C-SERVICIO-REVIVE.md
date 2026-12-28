@@ -34,6 +34,25 @@
 - **Correcciones del revisor (28 dic 2026):** (1) un arranque que lanza un error se anota, pero ya no gasta la constancia diaria del registro de errores: esa es solo para lo que contesta el servicio; (2) la posición que sale al despertar lleva tope de cien metros también cuando es la de hasta ochenta segundos; (3) un servicio que Android había ignorado y seguía corriendo detrás ya no se para si después Android niega repetirle el primer plano (`mDivooxIgnorado` en el parche de C-SERVICIO-NO-TUMBA).
 - **La causa del corte** viaja en el informe que ya salía (`/datos/cuentas/dispositivo/estado`): `aviso`, `pulso`, `encendido`, `conductor`, `gps`, `permiso`, `aproximada`, `negado` o `internet`.
 
+## Android le quitó el primer plano (28 dic 2026)
+
+**Medido** en la 0.1.200 (Android 16, emulador): al poner la batería de Driver en «Restringida», Android le quitó el primer plano al servicio. El servicio y el proceso siguieron vivos. Al quitar la restricción no volvió, y el pulso terminaba en «éxito» sin arreglar nada.
+
+**Causa:** el servicio guardaba su propia marca de «ya estoy en primer plano». Android no avisa cuando lo quita, la marca seguía en verdadero y el código salía sin pedirlo otra vez.
+
+**Qué se hizo:**
+
+- La marca se borra en cada arranque y el primer plano se vuelve a pedir siempre. Repetirlo en uno vivo no lo reinicia.
+- Si está o no en primer plano lo dice Android (`getRunningServices`). Pedirlo no cuenta como tenerlo.
+- Uno que se quedó sin primer plano sigue corriendo detrás: no se para aunque Android niegue repetirlo.
+- El pulso espera hasta cinco segundos y solo dice «éxito» si de verdad quedó. Si no, termina en «fallo» (un trabajo periódico que falla sigue corriendo a su hora) y anota la causa: `bateria_restringida`, `quitado`, `ignorado`, `detras` u otra que dijo el servicio. El encendido comprueba lo mismo en otro hilo.
+- Esa causa se le cuenta al equipo la próxima vez que Driver se abre, con el tope de una al día.
+- `bateriaRestringida()` en el módulo nativo (`isBackgroundRestricted`, Android 9 en adelante). El conductor ve «Quita la restricción de batería de Driver» con el botón que abre los ajustes de Driver; ahí toca «Batería». La causa del corte suma `bateria`.
+
+**Sin medir:** el arreglo no se compiló ni se probó. Mientras la batería siga restringida, Android ignora el pedido con la app detrás: no hay código que lo evite. Quitada la restricción, el pulso lo pide otra vez, pero desde atrás Android puede negarlo si Driver tiene ahorro de batería; entonces vuelve al abrir la app.
+
+**Cómo comprobar en el emulador:** `adb shell cmd appops set com.windoce.tumbite.driver RUN_ANY_IN_BACKGROUND ignore`, ver que se pierde el primer plano; ponerlo en `allow`, forzar el pulso y ver `isForeground=true` en `dumpsys activity services`.
+
 ## Cómo comprobar
 
 - `npx vitest run apps/repartidor/src/servicioRevive.test.ts packages/compartido/src/servicioRevive.test.ts` (con el Driver de antes fallan nueve).
@@ -44,4 +63,5 @@
 - No detener ni reiniciar un servicio vivo para «armarlo mejor».
 - No decidir que vive porque la tarea está registrada.
 - No poner nada delante de la oferta.
+- No volver a fiarse de `mEnPrimerPlano` ni dar por bueno un pulso sin mirar el estado de Android.
 - No llamar a `stopService` con un arranque en camino.

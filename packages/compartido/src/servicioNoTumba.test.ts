@@ -98,9 +98,10 @@ describe('Cierre 1: Android niega el servicio en primer plano', () => {
   it('si Android lo ignora sin negarlo, el servicio sigue detrás, como en el arreglo oficial', () => {
     const f = trozo(servicio, '  fun startForeground(serviceOptions: Bundle) {', '\n  }\n');
     const ignorado = trozo(f, 'if (divooxSinPrimerPlano())', '} else {');
-    expect(ignorado).toContain('"ignorado"');
+    expect(ignorado).toContain('divooxAnotar(false, divooxMotivoDetras(),');
+    expect(trozo(servicio, 'private fun divooxMotivoDetras()', '\n  }\n')).toContain('"ignorado"');
     expect(ignorado).not.toMatch(/stop\w*\(/);
-    expect(servicio).toContain('fun divooxSigue() = mDivooxVivo || mDivooxMotivo == "ignorado"');
+    expect(servicio).toContain('fun divooxSigue() = mDivooxVivo || mDivooxIgnorado');
     expect(consumidor).toContain('mService?.divooxSigue() == false');
   });
 
@@ -115,7 +116,7 @@ describe('Cierre 1: Android niega el servicio en primer plano', () => {
     const f = trozo(servicio, '  fun startForeground(serviceOptions: Bundle) {', '\n  }\n');
     const negado = f.slice(f.indexOf('catch (e: RuntimeException)'));
     const rama = trozo(negado, '} else if (mDivooxIgnorado) {', '} else {');
-    expect(rama).toContain('divooxAnotar(false, "ignorado", texto)');
+    expect(rama).toContain('divooxAnotar(false, divooxMotivoDetras(), texto)');
     expect(rama).not.toMatch(/stop\w*\(/);
     // La rama que para queda la última: solo para quien nunca llegó a correr detrás.
     expect(negado.indexOf('} else if (mDivooxIgnorado) {')).toBeLessThan(

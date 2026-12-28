@@ -96,6 +96,78 @@ describe('C-SERVICIO-REVIVE: el parche', () => {
   });
 });
 
+/** Medido en la 0.1.200 (Android 16, emulador): Android le quitó el primer plano y nada lo devolvía. */
+describe('El primer plano de verdad, nunca una marca nuestra', () => {
+  const k = plugin.fuentesKotlin('com.windoce.tumbite.driver');
+  it('cada arranque vuelve a pedirlo: la marca se borra antes, sin condición', () => {
+    const f = trozo(servicio, 'private fun divooxAlArrancar(', '\n  }\n');
+    expect(f).toMatch(/\n {4}mEnPrimerPlano = false\n/);
+    expect(f.indexOf('mEnPrimerPlano = false')).toBeLessThan(f.indexOf('return false'));
+    const alArrancar = trozo(servicio, 'override fun onStartCommand(', '\n  }\n');
+    expect(alArrancar.indexOf('divooxAlArrancar(intent)')).toBeLessThan(
+      alArrancar.indexOf('divooxVolverAPrimerPlano()'),
+    );
+  });
+  it('si vive lo dice Android; el que se quedó sin primer plano sigue detrás y no se para', () => {
+    expect(trozo(servicio, 'private fun divooxSinPrimerPlano()', '\n\n')).toContain(
+      'divooxEnPrimerPlano(this)?.not()',
+    );
+    const f = trozo(servicio, 'fun startForeground(serviceOptions: Bundle) {', '\n  }\n');
+    const quitado = trozo(f, 'if (mDivooxVivo && divooxSinPrimerPlano())', 'try {');
+    for (const m of ['mDivooxVivo = false', 'mDivooxIgnorado = true', 'mDivooxQuitado = true'])
+      expect(quitado).toContain(m);
+    expect(quitado).not.toMatch(/stop\w*\(/);
+    const motivo = trozo(servicio, 'private fun divooxMotivoDetras()', '\n  }\n');
+    expect(motivo.indexOf('"bateria_restringida"')).toBeLessThan(motivo.indexOf('"quitado"'));
+    // Los tres motivos de «sigue detrás» lo conservan; si falta uno, el siguiente «no» lo pararía.
+    const anotar = trozo(servicio, 'private fun divooxAnotar(', '\n  }\n');
+    for (const m of ['ignorado', 'quitado', 'bateria_restringida'])
+      expect(anotar).toContain(`motivo == "${m}"`);
+  });
+  it('pedirlo no es tenerlo: conectado y sin primer plano, levantar contesta «negado»', () => {
+    const f = trozo(consumidor, 'private fun divooxLevantarEste(', '\n  }\n');
+    const mirar = f.indexOf(
+      'LocationTaskService.divooxEnPrimerPlano(ctx) == false) return "negado"',
+    );
+    expect(mirar).toBeGreaterThan(f.indexOf('divooxArrancar()'));
+    expect(mirar).toBeLessThan(f.indexOf('return "pedido"'));
+  });
+  it('el pulso solo dice «éxito» si después lo está, y si no deja la causa', () => {
+    const w = k['PulsoRastreoWorker.kt'] ?? '';
+    expect(w).toMatch(
+      /if \(RastreoRevivir\.quedoEnPrimerPlano\(applicationContext, desde\)\) Result\.success\(\) else Result\.failure\(\)/,
+    );
+    expect(w.match(/Result\.success\(\)/g)).toHaveLength(1);
+    const q = trozo(k['RastreoRevivir.kt'] ?? '', 'fun quedoEnPrimerPlano(', '\n  }\n');
+    expect(q.indexOf('"divooxEnPrimerPlano"')).toBeLessThan(q.indexOf('"divooxComprobar"'));
+    expect(q).toContain('causa == null');
+    const c = trozo(servicio, 'fun divooxComprobar(', '\n    }\n');
+    for (const causa of [
+      '"bateria_restringida"',
+      '"quitado"',
+      '"detras"',
+      'dicho != null -> dicho',
+    ])
+      expect(c).toContain(causa);
+    expect(c).toContain('putBoolean("vivo", false)');
+    expect(c).not.toMatch(/stop\w*\(/);
+  });
+  it('el encendido también lo comprueba, sin esperar en el hilo de la pantalla', () => {
+    const r = k['ArranqueRastreoReceiver.kt'] ?? '';
+    expect(r.indexOf('goAsync()')).toBeGreaterThan(-1);
+    expect(r.indexOf('Thread {')).toBeLessThan(r.indexOf('quedoEnPrimerPlano('));
+    expect(r).toMatch(/finally \{\s*pendiente\.finish\(\)/);
+  });
+  it('el módulo de Driver dice si la batería está restringida', () => {
+    const m = leer(
+      'packages/oferta-bloqueo/android/src/main/java/expo/modules/ofertabloqueo/OfertaBloqueoModule.kt',
+    );
+    const f = trozo(m, 'Function("bateriaRestringida")', '\n    }\n');
+    expect(f).toContain('isBackgroundRestricted');
+    expect(f).toContain('Build.VERSION_CODES.P');
+  });
+});
+
 describe('Desconectarse lo apaga siempre, lo haya levantado quien lo haya levantado', () => {
   it('sin conexión con la tarea (el del pulso) también se para, y el pulso no lo revive', () => {
     const f = trozo(consumidor, 'override fun didUnregister() {', '\n  }\n');
@@ -120,7 +192,14 @@ describe('Desconectarse lo apaga siempre, lo haya levantado quien lo haya levant
 });
 
 describe('La revisión de la ubicación', () => {
-  const bien = { gps: true, permiso: true, precisa: true, fondo: true, servicioVivo: true };
+  const bien = {
+    gps: true,
+    permiso: true,
+    precisa: true,
+    fondo: true,
+    bateriaRestringida: false,
+    servicioVivo: true,
+  };
   it('dice lo primero que hay que arreglar; lo que no se pudo leer se da por bueno', () => {
     expect(revisarUbicacion(bien)).toBeNull();
     expect(
@@ -129,6 +208,7 @@ describe('La revisión de la ubicación', () => {
         permiso: null,
         precisa: null,
         fondo: null,
+        bateriaRestringida: null,
         servicioVivo: null,
       }),
     ).toBeNull();
@@ -136,12 +216,20 @@ describe('La revisión de la ubicación', () => {
     expect(revisarUbicacion({ ...bien, precisa: false })).toBe('aproximada');
     expect(revisarUbicacion({ ...bien, fondo: false })).toBe('mientras_se_usa');
     expect(revisarUbicacion({ ...bien, servicioVivo: false })).toBe('servicio_muerto');
+    expect(revisarUbicacion({ ...bien, bateriaRestringida: true, servicioVivo: false })).toBe(
+      'bateria_restringida',
+    );
   });
   it('el conductor ve el GPS apagado aunque el servicio viva; un servicio muerto solo, no alarma', () => {
     expect(avisoDelServicio(null, 0, 'gps_apagado')).toBe('gps');
     expect(avisoDelServicio(null, 0, 'aproximada')).toBe('precisa');
     expect(avisoDelServicio(null, 0, 'mientras_se_usa')).toBeNull();
     expect(avisoDelServicio(null, 0, 'servicio_muerto')).toBeNull();
+    // Restringida se dice enseguida, por la revisión o porque lo dijo el servicio; «quitado», a la segunda.
+    expect(avisoDelServicio(null, 0, 'bateria_restringida')).toBe('bateria');
+    expect(avisoDelServicio('bateria_restringida', 1)).toBe('bateria');
+    expect(avisoDelServicio('quitado', 1)).toBeNull();
+    expect(avisoDelServicio('quitado', 2)).toBe('ajustes');
   });
 });
 
@@ -175,7 +263,10 @@ describe('La causa del corte', () => {
     expect(causaDelCorte({ ...base, sinRedEn: 2_000 })).toBe('internet');
     expect(causaDelCorte({ ...base, negadoEn: 2_000, sinRedEn: 2_000 })).toBe('negado');
     expect(causaDelCorte({ ...base, falla: { cual: 'gps_apagado', en: 2_000 } })).toBe('gps');
+    expect(causaDelCorte({ ...base, falla: { cual: 'bateria_restringida', en: 2_000 } })).toBe(
+      'bateria',
+    );
     expect(causaDelCorte(base)).toBeNull();
-    expect(CAUSAS_CORTE).toHaveLength(9);
+    expect(CAUSAS_CORTE).toHaveLength(10);
   });
 });

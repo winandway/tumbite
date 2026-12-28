@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -22,6 +24,9 @@ const tel = vi.hoisted(() => ({
   /** Qué contesta Android al pedirle el servicio. */
   deja: true,
   rompe: false,
+  /** Batería de Driver en «Restringida», y lo que el servicio deja dicho al negarlo. */
+  restringida: false,
+  motivoAlNegar: null as string | null,
   fondo: true,
   gps: true,
   precision: 'fine',
@@ -113,10 +118,15 @@ vi.mock('./ofertaBloqueo', () => ({
 vi.mock('@tumbite/oferta-bloqueo', () => ({
   OfertaBloqueo: {
     servicioUbicacion: () => tel.servicio,
+    bateriaRestringida: () => tel.restringida,
     levantarServicioUbicacion: (causa: string) => {
       tel.pasos.push(`levantar:${causa}`);
       if (tel.rompe) throw new Error('se rompió');
-      if (!tel.deja) return 'negado';
+      if (!tel.deja) {
+        if (tel.motivoAlNegar)
+          tel.servicio = { ...tel.servicio, motivo: tel.motivoAlNegar, en: Date.now() };
+        return 'negado';
+      }
       if (tel.servicio.vivo) return 'vivo';
       const en = Date.now();
       tel.servicio = { ...tel.servicio, vivo: true, en, levantadoPor: causa, levantadoEn: en };
@@ -186,6 +196,8 @@ beforeEach(() => {
     servicio: { vivo: false, motivo: null, detalle: null, en: 1 },
     deja: true,
     rompe: false,
+    restringida: false,
+    motivoAlNegar: null,
     fondo: true,
     gps: true,
     precision: 'fine',
@@ -339,6 +351,40 @@ describe('C-SERVICIO-REVIVE: al volver a pantalla', () => {
     tel.precision = 'coarse';
     await fondo.iniciarUbicacionFondo(TEXTOS);
     await vi.waitFor(() => expect(servicio.loQuePaso().falla?.cual).toBe('aproximada'));
+  });
+});
+
+describe('C-SERVICIO-REVIVE: Android le quitó el primer plano', () => {
+  const textoContado = () => String(constancias()[0]?.cuerpo.mensaje);
+  it('levantar no lo devolvió: se anota la causa que dijo el servicio, una sola vez', async () => {
+    tel.deja = false;
+    tel.motivoAlNegar = 'bateria_restringida';
+    const { aviso, servicio } = await abrir();
+    await aviso(DESPERTAR);
+    expect(servicio.negativasSeguidas()).toBe(1);
+    await vi.waitFor(() => expect(constancias()).toHaveLength(1));
+    expect(textoContado()).toContain('bateria_restringida');
+  });
+  it('lo que el pulso dejó dicho con la app dormida se cuenta al volver', async () => {
+    tel.servicio = { vivo: false, motivo: 'quitado', detalle: 'sin primer plano', en: 5 };
+    const { fondo } = await abrir();
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await vi.waitFor(() => expect(constancias()).toHaveLength(1));
+    expect(textoContado()).toContain('quitado');
+  });
+  it('la batería restringida queda lista para el aviso, aunque el servicio viva', async () => {
+    tel.app = 'active';
+    tel.restringida = true;
+    const { fondo, servicio } = await abrir();
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await vi.waitFor(() => expect(servicio.loQuePaso().falla?.cual).toBe('bateria_restringida'));
+    expect(servicio.bateriaRestringida()).toBe(true);
+  });
+  it('el aviso lo dice con su paso, en los dos idiomas', () => {
+    const f = readFileSync(join(__dirname, 'piezas/AvisoServicioUbicacion.tsx'), 'utf8');
+    expect(f).toContain('Quita la restricción de batería de Driver');
+    expect(f).toContain('Remove Driver’s battery restriction');
+    expect(f).toContain("aviso === 'bateria' ? t.bateria");
   });
 });
 

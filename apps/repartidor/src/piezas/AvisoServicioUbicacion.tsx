@@ -18,6 +18,8 @@ export const TEXTOS_SERVICIO = {
     encender: 'Encender la ubicación',
     precisa:
       'Driver solo recibe tu zona aproximada. En los ajustes de Driver, entra a la ubicación y activa «Usar ubicación precisa».',
+    bateria:
+      'Quita la restricción de batería de Driver: con ella, tu teléfono deja de enviar tu ubicación con la pantalla apagada. En los ajustes de Driver, toca «Batería» y elige «Sin restricciones».',
   },
   en: {
     permiso:
@@ -30,6 +32,8 @@ export const TEXTOS_SERVICIO = {
     encender: 'Turn on location',
     precisa:
       'Driver only gets your approximate area. In Driver’s settings, open location and turn on “Use precise location.”',
+    bateria:
+      'Remove Driver’s battery restriction: with it on, your phone stops sending your location while the screen is off. In Driver’s settings, tap “Battery” and choose “Unrestricted.”',
   },
 };
 
@@ -47,7 +51,7 @@ export function AvisoServicioUbicacion({ idioma }: { idioma: Idioma }) {
       ? [t.permiso, t.darPermiso]
       : aviso === 'gps'
         ? [t.gps, t.encender]
-        : [aviso === 'precisa' ? t.precisa : t.ajustes, t.abrir];
+        : [aviso === 'bateria' ? t.bateria : aviso === 'precisa' ? t.precisa : t.ajustes, t.abrir];
   const resolver = async () => {
     setOcupado(true);
     try {

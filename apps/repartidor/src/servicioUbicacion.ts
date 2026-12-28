@@ -46,6 +46,24 @@ export function estadoDelServicio(): EstadoServicioUbicacion | null {
   }
 }
 
+/** C-SERVICIO-REVIVE: la batería de Driver está en «Restringida». null = no se sabe. */
+export function bateriaRestringida(): boolean | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    return OfertaBloqueo?.bateriaRestringida?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * C-SERVICIO-REVIVE: lo que dejó dicho el pulso con la app dormida («quitado», «bateria_restringida»…) se
+ * le cuenta al equipo en la primera ocasión, con el mismo tope de siempre.
+ */
+export function contarLoPendiente(estado: EstadoServicioUbicacion | null) {
+  if (estado && !estado.vivo && estado.motivo) void contarNegativa(estado.motivo, estado.detalle);
+}
+
 export const tocaIntentar = (permisoFondo: boolean) =>
   tocaIntentarServicio({
     negativas,
@@ -117,6 +135,7 @@ export function mirarRespuesta(intentoEn: number, permisoFondo: boolean) {
     anotarNegativa(estado!.motivo!, permisoFondo);
     void contarNegativa(estado!.motivo!, estado!.detalle);
   }
+  return respuesta;
 }
 
 const TOPE_RESPUESTA_MS = 3_000;

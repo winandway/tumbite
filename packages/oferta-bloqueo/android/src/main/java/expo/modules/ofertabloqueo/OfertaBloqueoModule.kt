@@ -250,6 +250,19 @@ class OfertaBloqueoModule : Module() {
       )
     }
 
+    // C-SERVICIO-REVIVE (28 dic 2026): la batería de Driver en «Restringida». No es lo mismo que
+    // «optimizada»: así Android le quita el primer plano al servicio. null = no se pudo saber.
+    Function("bateriaRestringida") {
+      val c = contexto ?: return@Function null
+      try {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+          (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+      } catch (e: RuntimeException) {
+        android.util.Log.w("OfertaBloqueo", "no se pudo mirar la batería", e)
+        null
+      }
+    }
+
     // C-SERVICIO-REVIVE (28 dic 2026): levanta el servicio de ubicación si está muerto. Nunca toca uno
     // vivo. Lo hace el parche de expo-location (scripts/parches/expoServicioRevive.cjs).
     Function("levantarServicioUbicacion") { causa: String ->

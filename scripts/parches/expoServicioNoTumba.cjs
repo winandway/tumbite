@@ -47,13 +47,15 @@ const CAMBIOS_SERVICIO = [
     nuevo: `  // ${MARCA_SERVICIO}: qué pasó con el último intento de ponerse en primer plano.
   private var mDivooxVivo = false
   private var mDivooxMotivo: String? = null
-  // Android lo ignoró y sigue corriendo detrás. No se borra al juzgar el arranque siguiente.
+  // Android lo ignoró (o se lo quitó) y sigue corriendo detrás. No se borra al juzgar el arranque siguiente.
   private var mDivooxIgnorado = false
+  // Ya estaba en primer plano y Android se lo quitó por su cuenta.
+  private var mDivooxQuitado = false
 
   fun divooxVivo() = mDivooxVivo
   fun divooxNegado() = mDivooxMotivo != null
   /** Sigue en marcha: en primer plano, o detrás porque Android lo ignoró sin negarlo. */
-  fun divooxSigue() = mDivooxVivo || mDivooxMotivo == "ignorado"
+  fun divooxSigue() = mDivooxVivo || mDivooxIgnorado
 
   fun divooxParado() {
     if (mDivooxVivo) divooxAnotar(false, null, null)
@@ -66,13 +68,19 @@ const CAMBIOS_SERVICIO = [
 
   /** Pasa a primer plano o anota por qué no. Nunca lanza: la negativa de Android no cierra la app. */
   fun startForeground(serviceOptions: Bundle) {
+    if (mDivooxVivo && divooxSinPrimerPlano()) {
+      // Constaba vivo y Android dice que no: se lo quitó. Sigue corriendo detrás; se vuelve a pedir.
+      mDivooxVivo = false
+      mDivooxIgnorado = true
+      mDivooxQuitado = true
+    }
     try {
       divooxPonerEnPrimerPlano(serviceOptions)
       // Con la batería restringida Android no lanza nada: lo ignora en silencio. Se comprueba.
       if (divooxSinPrimerPlano()) {
         // Como el arreglo oficial: aquí el servicio NO se para. Sigue detrás hasta que Android lo quite.
         mEnPrimerPlano = false
-        divooxAnotar(false, "ignorado", "Android ignoró startForeground")
+        divooxAnotar(false, divooxMotivoDetras(), "Android ignoró startForeground")
       } else {
         divooxAnotar(true, null, null)
       }
@@ -86,7 +94,7 @@ const CAMBIOS_SERVICIO = [
         // Ya corría detrás porque Android lo había ignorado, y ahora negó repetirlo: sigue como estaba.
         // Pararlo dejaba al conductor sin el servicio que todavía tenía.
         mEnPrimerPlano = false
-        divooxAnotar(false, "ignorado", texto)
+        divooxAnotar(false, divooxMotivoDetras(), texto)
       } else {
         // Lo negó con una excepción: se para, como el arreglo oficial (expo/expo#52051). Nunca queda mudo.
         mEnPrimerPlano = false
@@ -96,8 +104,16 @@ const CAMBIOS_SERVICIO = [
     }
   }
 
-  private fun divooxSinPrimerPlano() =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType == 0
+  // Lo dice Android (C-SERVICIO-REVIVE), nunca una marca nuestra. Si no contesta, el tipo del servicio.
+  private fun divooxSinPrimerPlano(): Boolean = divooxEnPrimerPlano(this)?.not()
+    ?: (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType == 0)
+
+  /** Por qué sigue corriendo sin primer plano. */
+  private fun divooxMotivoDetras(): String = when {
+    divooxBateriaRestringida(this) == true -> "bateria_restringida"
+    mDivooxQuitado -> "quitado"
+    else -> "ignorado"
+  }
 
   private fun divooxTiene(permiso: String) =
     checkSelfPermission(permiso) == PackageManager.PERMISSION_GRANTED
@@ -116,7 +132,8 @@ const CAMBIOS_SERVICIO = [
   private fun divooxAnotar(vivo: Boolean, motivo: String?, detalle: String?) {
     mDivooxVivo = vivo
     mDivooxMotivo = motivo
-    mDivooxIgnorado = motivo == "ignorado"
+    mDivooxIgnorado = motivo == "ignorado" || motivo == "quitado" || motivo == "bateria_restringida"
+    if (!mDivooxIgnorado) mDivooxQuitado = false
     getSharedPreferences("${PREFS_ESTADO}", Context.MODE_PRIVATE).edit()
       .putBoolean("vivo", vivo)
       .putInt("pid", android.os.Process.myPid())

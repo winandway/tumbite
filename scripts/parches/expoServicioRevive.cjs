@@ -37,8 +37,9 @@ const CAMBIOS_SERVICIO = [
   private fun divooxAlArrancar(intent: Intent): Boolean {
     sDivooxInstancia = this
     sDivooxPedidoEn = 0L
-    // Android le pudo quitar el primer plano sin avisarle: se vuelve a pedir, no se da por hecho.
-    if (mEnPrimerPlano && divooxSinPrimerPlano()) mEnPrimerPlano = false
+    // Android le puede quitar el primer plano sin avisarle: se pide en CADA arranque, sin fiarse de la
+    // marca. Repetirlo en uno vivo no lo reinicia.
+    mEnPrimerPlano = false
     val prefs = getSharedPreferences("${PREFS}", Context.MODE_PRIVATE)
     if (prefs.getString("notificationTitle", null) != null) return false
     // Android exige pasar por primer plano antes de parar; si no, cierra la app.
@@ -80,6 +81,41 @@ const CAMBIOS_SERVICIO = [
     } catch (e: RuntimeException) {
       android.util.Log.w("expo-location", "${MARCA_REVIVE}: no se pudo mirar el servicio", e)
       null
+    }
+
+    /** El conductor (o el teléfono) puso la batería de Driver en «Restringida». null = no se pudo saber. */
+    @JvmStatic
+    fun divooxBateriaRestringida(context: Context): Boolean? = try {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+    } catch (e: RuntimeException) {
+      android.util.Log.w("expo-location", "${MARCA_REVIVE}: no se pudo mirar la batería", e)
+      null
+    }
+
+    /**
+     * Después de pedirlo: null si está en primer plano de verdad (o si ya no hay nada que rastrear). Si
+     * no, deja anotada la causa y la devuelve. «desde» = cuándo se pidió: lo anotado antes no cuenta.
+     */
+    @JvmStatic
+    fun divooxComprobar(context: Context, desde: Long): String? {
+      if (divooxEnPrimerPlano(context) ?: (sDivooxInstancia?.divooxVivo() == true)) return null
+      val enLinea = context.getSharedPreferences("${PREFS}", Context.MODE_PRIVATE)
+      if (enLinea.getString("notificationTitle", null) == null) return null
+      val nota = context.getSharedPreferences("${PREFS_ESTADO}", Context.MODE_PRIVATE)
+      val dicho = if (nota.getLong("en", 0L) >= desde) nota.getString("motivo", null) else null
+      val constabaVivo = nota.getBoolean("vivo", false) && nota.getInt("pid", -1) == android.os.Process.myPid()
+      val causa = when {
+        divooxBateriaRestringida(context) == true -> "bateria_restringida"
+        dicho != null -> dicho
+        constabaVivo -> "quitado"
+        else -> "detras"
+      }
+      val editor = nota.edit().putBoolean("vivo", false).putString("motivo", causa)
+        .putInt("pid", android.os.Process.myPid()).putLong("en", System.currentTimeMillis())
+      if (dicho == null) editor.putString("detalle", "sin primer plano tras pedirlo")
+      editor.apply()
+      return causa
     }
 
     /**
@@ -159,6 +195,8 @@ const CAMBIOS_CONSUMIDOR = [
     if (mService == null && mDivooxConexion != null) return "en_camino"
     divooxArrancar()
     if (mDivooxConexion == null) return "negado"
+    // Ya estaba conectado: la respuesta es inmediata. Pedirlo no es tenerlo.
+    if (mService != null && LocationTaskService.divooxEnPrimerPlano(ctx) == false) return "negado"
     LocationTaskService.divooxAnotarCausa(ctx, causa)
     return "pedido"
   }

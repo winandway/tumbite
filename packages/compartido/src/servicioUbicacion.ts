@@ -53,11 +53,13 @@ export function avisoDelServicio(
   motivo: string | null,
   negativas: number,
   falla: FallaUbicacion | null = null,
-): 'permiso' | 'ajustes' | 'gps' | 'precisa' | null {
+): 'permiso' | 'ajustes' | 'gps' | 'precisa' | 'bateria' | null {
   // C-SERVICIO-REVIVE: esto no lo arregla ningún reintento; se dice aunque el servicio viva.
   if (falla === 'gps_apagado') return 'gps';
   if (falla === 'aproximada') return 'precisa';
+  if (falla === 'bateria_restringida') return 'bateria';
   if (negativas === 0 || !motivo || motivo === 'detras') return null;
+  if (motivo === 'bateria_restringida') return 'bateria';
   if (motivo === 'sin_permiso' || motivo === 'mientras_se_usa') return 'permiso';
   return negativas >= 2 ? 'ajustes' : null;
 }
@@ -67,18 +69,26 @@ export function avisoDelServicio(
  * que no se pudo leer (null) se da por bueno. Devuelve lo primero que hay que arreglar.
  */
 export type FallaUbicacion =
-  'gps_apagado' | 'sin_permiso' | 'aproximada' | 'mientras_se_usa' | 'servicio_muerto';
+  | 'gps_apagado'
+  | 'sin_permiso'
+  | 'aproximada'
+  | 'mientras_se_usa'
+  | 'bateria_restringida'
+  | 'servicio_muerto';
 export function revisarUbicacion(p: {
   gps: boolean | null;
   permiso: boolean | null;
   precisa: boolean | null;
   fondo: boolean | null;
+  /** «Restringida», no «optimizada»: Android le quita el primer plano al servicio. */
+  bateriaRestringida: boolean | null;
   servicioVivo: boolean | null;
 }): FallaUbicacion | null {
   if (p.gps === false) return 'gps_apagado';
   if (p.permiso === false) return 'sin_permiso';
   if (p.precisa === false) return 'aproximada';
   if (p.fondo === false) return 'mientras_se_usa';
+  if (p.bateriaRestringida) return 'bateria_restringida';
   return p.servicioVivo === false ? 'servicio_muerto' : null;
 }
 
@@ -91,6 +101,7 @@ export const CAUSAS_CORTE = [
   'gps',
   'permiso',
   'aproximada',
+  'bateria',
   'negado',
   'internet',
 ] as const;
@@ -100,6 +111,7 @@ const CAUSA_DE_FALLA: Record<FallaUbicacion, CausaCorte | null> = {
   sin_permiso: 'permiso',
   aproximada: 'aproximada',
   mientras_se_usa: 'permiso',
+  bateria_restringida: 'bateria',
   servicio_muerto: null,
 };
 

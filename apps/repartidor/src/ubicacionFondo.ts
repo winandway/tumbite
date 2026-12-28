@@ -64,7 +64,9 @@ import {
 import {
   anotarArranqueFallido,
   anotarRevision,
+  bateriaRestringida,
   confirmarServicio,
+  contarLoPendiente,
   estadoDelServicio,
   levantarServicio,
   loQuePaso,
@@ -665,6 +667,8 @@ async function revisarAhora(): Promise<void> {
     Location.getForegroundPermissionsAsync().catch(() => null),
     Location.getBackgroundPermissionsAsync().catch(() => null),
   ]);
+  const servicio = estadoDelServicio();
+  if (modoActual !== 'apagado') contarLoPendiente(servicio);
   anotarRevision(
     modoActual === 'apagado'
       ? null
@@ -673,10 +677,9 @@ async function revisarAhora(): Promise<void> {
           permiso: frente && frente.granted,
           precisa: frente?.android ? frente.android.accuracy !== 'coarse' : null,
           fondo: fondo && fondo.granted,
+          bateriaRestringida: bateriaRestringida(),
           // C-RASTREO-NATIVO: con el motor nativo (copia de pruebas), el servicio que cuenta es el suyo.
-          servicioVivo: motorNativoEncendido()
-            ? motorNativoVivo()
-            : (estadoDelServicio()?.vivo ?? null),
+          servicioVivo: motorNativoEncendido() ? motorNativoVivo() : (servicio?.vivo ?? null),
         }),
   );
 }
@@ -866,7 +869,9 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
         const antes = Date.now();
         const respuesta = levantarServicio('aviso');
         if (respuesta === 'pedido' || respuesta === 'en_camino') levantadoEn = antes;
-        if (respuesta === 'negado') anotarArranqueFallido('detras', fondo.granted);
+        // El servicio suele dejar dicha la causa; sin ella, es que Android no dejó arrancar desde atrás.
+        if (respuesta === 'negado' && mirarRespuesta(antes, fondo.granted) !== 'negado')
+          anotarArranqueFallido('detras', fondo.granted);
       }
     } else {
       intentoEn = Date.now();
