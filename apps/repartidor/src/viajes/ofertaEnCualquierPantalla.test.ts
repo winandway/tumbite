@@ -29,7 +29,7 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
 
   it('se pintan en un solo sitio por pantalla (dos hojas = dos alarmas)', () => {
     expect(inicio.match(/\{hojasDeOferta\}/g) ?? []).toHaveLength(0);
-    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(3);
+    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(4);
   });
 
   it('las pantallas completas sin cabecera (asistente de papeles) también las llevan', () => {

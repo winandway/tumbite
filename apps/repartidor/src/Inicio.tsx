@@ -301,6 +301,7 @@ import {
   soltarAlVencer,
   viajeALaVista,
 } from './viajes/ofertaTiempo';
+import { perdidoALaVista, perdidoTrasLectura } from './viajes/viajePerdidoLogica';
 import { envioConTope } from './viajes/envioConTope';
 import { cargaViva, crearNumeroDeCarga } from './cargaViva';
 import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
@@ -322,7 +323,8 @@ import { fijarViajeSinIniciar, lecturaParaRecordatorio } from './viajes/recordat
 import { type ViajeSinIniciar, loQueSeVigila } from './viajes/recordatorioLogica';
 import { esServicioConEnvio } from './viajes/carga';
 import {
-  PantallaViajePerdido,
+  ViajePerdidoConOfertas,
+  perdidoLeido,
   type ViajePerdido,
   useViajePerdidoPorMostrar,
 } from './viajes/AvisoViajePerdido';
@@ -1654,7 +1656,7 @@ export function Inicio() {
             setViajeActivo(v.operacion);
             // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que
             // ya estaba se queda hasta «Entendido».
-            setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+            setViajePerdido((antes) => perdidoTrasLectura(antes, v, perdidoLeido));
             if (v.operacion && v.operacion.id === avisoAceptarRef.current?.id) irAlInicio();
             // Con la pantalla roja de «ya no es tuya», el aviso sobra: ella lo dice todo.
             setAvisoAceptar((a) =>
@@ -3090,7 +3092,7 @@ export function Inicio() {
                 servidorRespondio.current = true;
                 void guardarViajeLocal(operacion);
                 setViajeActivo(operacion);
-                setViajePerdido(null);
+                setViajePerdido((antes) => perdidoTrasLectura(antes, { operacion }, perdidoLeido));
                 setCierreViaje((c) => cierreVigente(c, operacion));
               }
               alTrabajo();
@@ -3774,9 +3776,20 @@ export function Inicio() {
 
   // C-UN-VIAJE-UN-CONDUCTOR: «Esta carrera ya no es tuya, no vayas», a pantalla completa y por encima
   // de todo, hasta que toca «Entendido» (también lo primero que ve al volver la señal).
-  if (perdidoVista.mostrar && viajePerdido)
+  // C-OFERTA-SOBRE-PERDIDA: la oferta viva sale y suena encima.
+  if (
+    viajePerdido &&
+    perdidoALaVista({
+      sinLeer: perdidoVista.mostrar,
+      perdidoId: viajePerdido.id,
+      viajeId: viajeMostrado?.id ?? null,
+      conOtroTrabajo:
+        Boolean(estado?.activo) || (avisoAceptar?.tipo === 'confirmado' && !hayOfertaAVista),
+    })
+  )
     return (
-      <PantallaViajePerdido
+      <ViajePerdidoConOfertas
+        ofertas={hojasVisibles}
         perdido={viajePerdido}
         idioma={idioma}
         alEntendido={() => {
