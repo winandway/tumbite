@@ -1,0 +1,53 @@
+package com.divoox.rastreo
+
+import android.content.Context
+
+/**
+ * C-RASTREO-NATIVO: lo que JavaScript puede pedirle al servicio. JavaScript deja de estar en el camino del
+ * punto: solo conecta, desconecta, entrega la sesión y pinta. Vive aparte de `PuenteModule` (que es solo
+ * la forma en que Expo lo expone) para poder probarlo sin React Native.
+ *
+ * ESQUELETO: con el motor apagado, todo contesta «apagado» y no arranca ni guarda nada.
+ */
+object Puente {
+  const val APAGADO = "apagado"
+
+  /** Al conectarse. Devuelve «apagado», «sin_sesion», «pedido» o «negado». */
+  fun iniciar(ctx: Context, causa: String): String {
+    if (!Motor.encendido(ctx)) return APAGADO
+    Vigia.programar(ctx)
+    return ServicioRastreo.arrancar(ctx, causa)
+  }
+
+  /** Al desconectarse o cerrar sesión: borra el token nativo, apaga el servicio y los vigilantes. */
+  fun detener(ctx: Context, motivo: String): Boolean {
+    ServicioRastreo.detener(ctx, motivo)
+    return true
+  }
+
+  /** El token y la dirección del servidor, al conectarse y cada vez que cambian. false = no se guardó. */
+  fun actualizarSesion(ctx: Context, token: String, servidor: String): Boolean {
+    if (!Motor.encendido(ctx)) return false
+    if (token.isBlank() || !servidor.startsWith("https://")) return false
+    return Sesion.guardar(ctx, token, servidor)
+  }
+
+  /** El viaje en curso (o null) y el modo: «libre», «activo» o «apagado». */
+  fun ponerViaje(ctx: Context, viajeId: String?, modo: String): Boolean {
+    if (!Motor.encendido(ctx)) return false
+    return Sesion.ponerViaje(ctx, viajeId, Modo.de(modo))
+  }
+
+  /** Cómo está el motor ahora. Lo lee el aviso «Sin ubicación» y su botón «Arreglar». */
+  fun estado(ctx: Context): Map<String, Any?> {
+    val ultima = Bitacora.ultimas().lastOrNull()
+    return mapOf(
+      "motor" to if (Motor.encendido(ctx)) "nativo" else APAGADO,
+      "vivo" to ServicioRastreo.vivo(),
+      "debeRastrear" to Sesion.debeRastrear(ctx),
+      "enCola" to 0,
+      "ultimaNota" to ultima?.que,
+      "ultimaNotaEn" to ultima?.en?.toDouble(),
+    )
+  }
+}

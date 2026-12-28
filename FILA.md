@@ -1,5 +1,11 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Driver Android: servicio nativo de rastreo, paso 1 (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-driver-rastreo-nativo-28dic`, sin empujar: tres correcciones a C-SERVICIO-REVIVE y el esqueleto apagado del servicio nativo (C-RASTREO-NATIVO). Sin compilar la app; falta la verificación completa en la nube.
+- [ ] [para: tiendas-lanzamientos] En la primera compilación de Driver con el módulo dentro: correr `bash scripts/rastreo-nativo/casos-kotlin.sh --todo` y la prueba de Gradle del módulo, y mirar que el manifiesto final no gane permisos y que R8 conserve el servicio y el receptor.
+- [ ] [para: auditor-tiendas] El paquete de Driver gana un servicio de ubicación y un receptor de arranque nuevos (apagados, sin permisos nuevos): confirmar que la declaración de ubicación en segundo plano no cambia.
+
 ## Driver Android: el servicio de ubicación muerto se levanta solo (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-driver-revive-servicio-28dic` (C-SERVICIO-REVIVE). Sin compilar.

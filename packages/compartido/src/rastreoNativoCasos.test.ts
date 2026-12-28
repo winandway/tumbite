@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  CAUSAS_CORTE_NATIVO,
+  CONSTANTES_RASTREO_NATIVO,
+  corteNativo,
+  esperaReintento,
+  puntoAdmisibleNativo,
+  recorteDeCola,
+  tocaMandarNativo,
+  type HechosDelHueco,
+} from './rastreoNativo';
+import { corteDeUbicacion, tocaMandarSegunModo, type ModoRastreo } from './rastreoConductor';
+import { ubicacionAdmisible } from './servicioUbicacion';
+
+/**
+ * C-RASTREO-NATIVO (28 dic 2026; todos los países · Driver Android). Prueba 1 del plano: UNA lista de
+ * casos (`packages/rastreo-nativo/casos/reglas.json`) para las reglas del rastreo. Aquí corre contra
+ * TypeScript, que es la fuente. La misma lista corre contra Kotlin con `CasosReglas.kt`: la nube no
+ * compila Android, así que esa mitad corre en la Mac (`scripts/rastreo-nativo/casos-kotlin.sh`) y en la
+ * prueba de Gradle del módulo. Lo que la nube SÍ vigila del lado de Kotlin está al final de este archivo.
+ */
+const raiz = join(__dirname, '../../..');
+const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
+const MODULO = 'packages/rastreo-nativo';
+const KOTLIN = `${MODULO}/android/src/main/java/com/divoox/rastreo`;
+const PRUEBAS_KOTLIN = `${MODULO}/android/src/test/java/com/divoox/rastreo`;
+
+type Punto = { lat: number; lng: number };
+type Casos = {
+  tocaMandar: {
+    nombre: string;
+    modo: ModoRastreo;
+    ultimo: (Punto & { en: number }) | null;
+    lectura: Punto;
+    ahora: number;
+    espera: boolean;
+  }[];
+  seAdmite: {
+    nombre: string;
+    lat: number;
+    lng: number;
+    precision: number | null;
+    espera: boolean;
+  }[];
+  corte: { nombre: string; hechos: HechosDelHueco; espera: { s: number; causa: string } | null }[];
+  recorteCola: {
+    nombre: string;
+    puntos: { leidaEn: number; viajeId: string | null }[];
+    ahora: number;
+    viajeEnCurso: string | null;
+    maxPuntos: number;
+    maxEdadMs: number;
+    espera: number[];
+  }[];
+  reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
+};
+const casos = JSON.parse(leer(`${MODULO}/casos/reglas.json`)) as Casos & Record<string, unknown>;
+const GRUPOS = ['tocaMandar', 'seAdmite', 'corte', 'recorteCola', 'reintento'] as const;
+
+describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
+  it('trae los cinco grupos, ninguno vacío, y ningún grupo que aquí no se corra', () => {
+    const grupos = Object.keys(casos).filter((k) => k !== '_' && k !== 'version');
+    expect(grupos.sort()).toEqual([...GRUPOS].sort());
+    for (const g of GRUPOS) expect(casos[g].length, g).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(casos.tocaMandar)('¿toca mandar? $nombre', (c) => {
+    expect(tocaMandarNativo(c.modo, c.ultimo, c.lectura, c.ahora)).toBe(c.espera);
+  });
+
+  it.each(casos.seAdmite)('¿se admite el punto? $nombre', (c) => {
+    expect(puntoAdmisibleNativo({ lat: c.lat, lng: c.lng, precision: c.precision })).toBe(c.espera);
+  });
+
+  it.each(casos.corte)('¿es corte y de qué causa? $nombre', (c) => {
+    expect(corteNativo(c.hechos)).toEqual(c.espera);
+  });
+
+  it.each(casos.recorteCola)('recorte de la cola: $nombre', (c) => {
+    expect(recorteDeCola(c.puntos, c.ahora, c.viajeEnCurso, c.maxPuntos, c.maxEdadMs)).toEqual(
+      c.espera,
+    );
+  });
+
+  it.each(casos.reintento)('espaciado del reintento: $nombre', (c) => {
+    expect(esperaReintento(c.fallos, c.modo)).toBe(c.espera);
+  });
+});
+
+describe('C-RASTREO-NATIVO: el motor nuevo no trae reglas propias donde ya había una', () => {
+  it('«¿toca mandar?» y «¿se admite?» son las de hoy, no una copia', () => {
+    expect(tocaMandarNativo).toBe(tocaMandarSegunModo);
+    expect(puntoAdmisibleNativo).toBe(ubicacionAdmisible);
+  });
+
+  it('un corte es lo mismo para los dos motores: los mismos tres minutos y el mismo día', () => {
+    for (const c of casos.corte) {
+      const viejo = corteDeUbicacion({
+        ultimoExitoEn: c.hechos.ultimoEnvioEn,
+        ahora: c.hechos.ahora,
+        primerEnvioDelProceso: false,
+        appDelante: false,
+      });
+      expect(viejo?.s ?? null, c.nombre).toBe(c.espera?.s ?? null);
+    }
+  });
+
+  it('cada causa de la lista tiene al menos un caso', () => {
+    const vistas = new Set(casos.corte.map((c) => c.espera?.causa).filter(Boolean));
+    expect([...vistas].sort()).toEqual([...CAUSAS_CORTE_NATIVO].sort());
+  });
+});
+
+describe('C-RASTREO-NATIVO: lo que la nube vigila de Kotlin sin compilarlo', () => {
+  const reglas = leer(`${KOTLIN}/Reglas.kt`);
+  const corredor = leer(`${PRUEBAS_KOTLIN}/CasosReglas.kt`);
+
+  it('los números de Reglas.kt son los de TypeScript, uno por uno y sin que sobre ninguno', () => {
+    const enKotlin = Object.fromEntries(
+      [...reglas.matchAll(/const val (\w+) = ([\d_]+)L?\b/g)].map((m) => [
+        m[1],
+        Number(m[2]!.replaceAll('_', '')),
+      ]),
+    );
+    expect(enKotlin).toEqual(CONSTANTES_RASTREO_NATIVO);
+  });
+
+  it('las causas del corte son las mismas y van en el mismo orden', () => {
+    const lista = reglas.slice(reglas.indexOf('val CAUSAS_CORTE = listOf('));
+    const enKotlin = [...lista.slice(0, lista.indexOf(')')).matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    expect(enKotlin).toEqual([...CAUSAS_CORTE_NATIVO]);
+  });
+
+  it('Reglas.kt no usa nada de Android: se puede correr en cualquier máquina', () => {
+    expect(reglas).not.toMatch(/^import (android|androidx|com\.google|expo)\./m);
+  });
+
+  it('el corredor de Kotlin corre los mismos grupos y lee la misma lista', () => {
+    const grupos = corredor.slice(corredor.indexOf('val GRUPOS = listOf('));
+    expect([...grupos.slice(0, grupos.indexOf(')')).matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual(
+      [...GRUPOS],
+    );
+    for (const g of GRUPOS) expect(corredor).toContain(`doc.getJSONArray("${g}")`);
+    expect(corredor).toContain('grupo sin correr');
+    // La prueba de Gradle y el guion de la Mac usan ese corredor con la lista del módulo.
+    expect(leer(`${PRUEBAS_KOTLIN}/ReglasCasosTest.kt`)).toContain('CasosReglas.correr(');
+    expect(leer(`${MODULO}/android/build.gradle`)).toContain('casos/reglas.json');
+    expect(leer('scripts/rastreo-nativo/casos-kotlin.sh')).toContain(
+      'com.divoox.rastreo.CasosReglas',
+    );
+  });
+});

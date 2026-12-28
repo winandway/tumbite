@@ -1,0 +1,763 @@
+{
+  "_": "C-RASTREO-NATIVO: la MISMA lista corre contra TypeScript (packages/compartido/src/rastreoNativo.ts, con vitest) y contra Kotlin (Reglas.kt, con CasosReglas). Un caso nuevo va aquí y vale para los dos.",
+  "version": 1,
+  "tocaMandar": [
+    {
+      "nombre": "desconectado no manda nunca",
+      "modo": "apagado",
+      "ultimo": null,
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000000000,
+      "espera": false
+    },
+    {
+      "nombre": "la primera lectura sale siempre",
+      "modo": "libre",
+      "ultimo": null,
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000000000,
+      "espera": true
+    },
+    {
+      "nombre": "libre y quieto, un milisegundo antes del latido, no manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000119999,
+      "espera": false
+    },
+    {
+      "nombre": "libre y quieto, al cumplirse el latido de dos minutos, manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000120000,
+      "espera": true
+    },
+    {
+      "nombre": "libre, movido 245 metros, no manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0022,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": false
+    },
+    {
+      "nombre": "libre, movido 256 metros, manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0023,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": true
+    },
+    {
+      "nombre": "con viaje, movido 22 metros, no manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0002,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": false
+    },
+    {
+      "nombre": "con viaje, movido 26 metros, manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.00023,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": true
+    },
+    {
+      "nombre": "con viaje y quieto, pasado el latido, manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000130000,
+      "espera": true
+    },
+    {
+      "nombre": "desconectado no manda aunque se mueva y pase el latido",
+      "modo": "apagado",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.01,
+        "lng": -67.0
+      },
+      "ahora": 1000000600000,
+      "espera": false
+    }
+  ],
+  "seAdmite": [
+    {
+      "nombre": "una lectura normal",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 12.5,
+      "espera": true
+    },
+    {
+      "nombre": "sin precisión informada",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": null,
+      "espera": true
+    },
+    {
+      "nombre": "precisión cero",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 0,
+      "espera": true
+    },
+    {
+      "nombre": "precisión en el tope del servidor",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 100000,
+      "espera": true
+    },
+    {
+      "nombre": "precisión un metro por encima del tope",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 100001,
+      "espera": false
+    },
+    {
+      "nombre": "precisión negativa",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": -1,
+      "espera": false
+    },
+    {
+      "nombre": "latitud imposible",
+      "lat": 90.5,
+      "lng": -67.0,
+      "precision": 10,
+      "espera": false
+    },
+    {
+      "nombre": "longitud imposible",
+      "lat": 10.0,
+      "lng": -180.5,
+      "precision": 10,
+      "espera": false
+    },
+    {
+      "nombre": "en el borde del mapa",
+      "lat": -90,
+      "lng": 180,
+      "precision": 10,
+      "espera": true
+    }
+  ],
+  "corte": [
+    {
+      "nombre": "sin un envío anterior no hay corte que medir",
+      "hechos": {
+        "ultimoEnvioEn": null,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    },
+    {
+      "nombre": "179 segundos no es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000179000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    },
+    {
+      "nombre": "179 segundos y medio se redondea a 180: ya es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000179500,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 180,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "tres minutos sin ninguna lectura: el GPS no dio nada",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000180000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 180,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "llegaron lecturas y nada salió: falló el envío",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 40
+      },
+      "espera": {
+        "s": 600,
+        "causa": "envio_fallo"
+      }
+    },
+    {
+      "nombre": "el servicio se detuvo con el proceso vivo",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": true,
+        "lecturas": 3
+      },
+      "espera": {
+        "s": 600,
+        "causa": "servicio_detenido"
+      }
+    },
+    {
+      "nombre": "el proceso murió: manda sobre servicio detenido",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": true,
+        "servicioDetenido": true,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "proceso_muerto"
+      }
+    },
+    {
+      "nombre": "GPS apagado manda sobre proceso muerto",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": false,
+        "procesoMurio": true,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "gps_apagado"
+      }
+    },
+    {
+      "nombre": "permiso quitado manda sobre GPS apagado",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": false,
+        "gpsEncendido": false,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "permiso_quitado"
+      }
+    },
+    {
+      "nombre": "sesión terminada manda sobre todo",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": true,
+        "permiso": false,
+        "gpsEncendido": false,
+        "procesoMurio": true,
+        "servicioDetenido": true,
+        "lecturas": 9
+      },
+      "espera": {
+        "s": 900,
+        "causa": "sesion_terminada"
+      }
+    },
+    {
+      "nombre": "un día justo todavía es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000086400000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 86400,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "más de un día es otra jornada, no un corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000086401000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    }
+  ],
+  "recorteCola": [
+    {
+      "nombre": "cola vacía",
+      "puntos": [],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": []
+    },
+    {
+      "nombre": "todo cabe y es reciente",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [0, 1, 2]
+    },
+    {
+      "nombre": "el que pasó de la edad sale",
+      "puntos": [
+        {
+          "leidaEn": 8000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9800,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [1, 2]
+    },
+    {
+      "nombre": "justo en el tope de edad se queda",
+      "puntos": [
+        {
+          "leidaEn": 9000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [0, 1]
+    },
+    {
+      "nombre": "pasa del tope de puntos: salen los más viejos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [2, 3, 4]
+    },
+    {
+      "nombre": "con viaje en curso nada del viaje se suelta, ni por viejo ni por cantidad",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 2000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 4000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 5000,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [0, 1, 2, 3, 4]
+    },
+    {
+      "nombre": "mezcla: se quedan los del viaje y los libres más nuevos que quepan",
+      "puntos": [
+        {
+          "leidaEn": 2000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [1, 4, 5]
+    },
+    {
+      "nombre": "el viaje ya terminó: sus puntos se tratan como los demás",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [1, 2, 3]
+    },
+    {
+      "nombre": "los puntos de otro viaje no están protegidos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v2",
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [1, 2, 3]
+    },
+    {
+      "nombre": "una lectura con hora adelantada no se suelta por edad",
+      "puntos": [
+        {
+          "leidaEn": 12000,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [0]
+    },
+    {
+      "nombre": "solo con el viaje ya se pasa del tope: salen todos los libres y ninguno del viaje",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9600,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "maxPuntos": 3,
+      "maxEdadMs": 1000,
+      "espera": [0, 1, 2, 3]
+    }
+  ],
+  "reintento": [
+    {
+      "nombre": "-1 fallos seguidos, libre",
+      "fallos": -1,
+      "modo": "libre",
+      "espera": 0
+    },
+    {
+      "nombre": "0 fallos seguidos, libre",
+      "fallos": 0,
+      "modo": "libre",
+      "espera": 0
+    },
+    {
+      "nombre": "1 fallos seguidos, libre",
+      "fallos": 1,
+      "modo": "libre",
+      "espera": 5000
+    },
+    {
+      "nombre": "2 fallos seguidos, libre",
+      "fallos": 2,
+      "modo": "libre",
+      "espera": 10000
+    },
+    {
+      "nombre": "3 fallos seguidos, libre",
+      "fallos": 3,
+      "modo": "libre",
+      "espera": 20000
+    },
+    {
+      "nombre": "4 fallos seguidos, libre",
+      "fallos": 4,
+      "modo": "libre",
+      "espera": 40000
+    },
+    {
+      "nombre": "5 fallos seguidos, libre",
+      "fallos": 5,
+      "modo": "libre",
+      "espera": 80000
+    },
+    {
+      "nombre": "6 fallos seguidos, libre",
+      "fallos": 6,
+      "modo": "libre",
+      "espera": 120000
+    },
+    {
+      "nombre": "30 fallos seguidos, libre",
+      "fallos": 30,
+      "modo": "libre",
+      "espera": 120000
+    },
+    {
+      "nombre": "1 fallos seguidos, activo",
+      "fallos": 1,
+      "modo": "activo",
+      "espera": 5000
+    },
+    {
+      "nombre": "3 fallos seguidos, activo",
+      "fallos": 3,
+      "modo": "activo",
+      "espera": 20000
+    },
+    {
+      "nombre": "4 fallos seguidos, activo",
+      "fallos": 4,
+      "modo": "activo",
+      "espera": 30000
+    },
+    {
+      "nombre": "10 fallos seguidos, activo",
+      "fallos": 10,
+      "modo": "activo",
+      "espera": 30000
+    },
+    {
+      "nombre": "0 fallos seguidos, activo",
+      "fallos": 0,
+      "modo": "activo",
+      "espera": 0
+    }
+  ]
+}

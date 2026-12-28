@@ -31,6 +31,7 @@ export * from './rastreoConductor';
 export * from './servicioUbicacion';
 export * from './diaDelTelefono';
 export * from './colaPuntosGps';
+export * from './rastreoNativo';
 export * from './decisionesMercado';
 export * from './huellaPedido';
 export * from './cuerpoPedido';
