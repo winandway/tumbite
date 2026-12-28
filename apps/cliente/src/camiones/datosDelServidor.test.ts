@@ -45,7 +45,12 @@ vi.mock('react-native', () => {
   };
 });
 vi.mock('expo-clipboard', () => ({ setStringAsync: () => Promise.resolve(true) }));
-vi.mock('@tumbite/movil', () => {
+// La pieza de los bolívares es la de verdad, la misma de los viajes.
+vi.mock('@tumbite/movil/src/diseno', () => ({
+  Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
+}));
+vi.mock('@tumbite/movil', async () => {
+  const { MontoEnMano } = await import('@tumbite/movil/src/MontoEnMano');
   const api = { pedir };
   const usuario = { id: 'u1' };
   const casilla = (cambio: string) => (p: P) =>
@@ -56,6 +61,7 @@ vi.mock('@tumbite/movil', () => {
         (p[cambio] as (v: string) => void)(x.target.value),
     });
   return {
+    MontoEnMano,
     COLOR: {},
     LETRA: {},
     RADIO: {},
@@ -377,5 +383,49 @@ describe('los días que faltan se cuentan en la hora de la ciudad de recogida', 
     vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
     render(pintar());
     expect(screen.getByTestId('camiones-dias').textContent).toContain('Falta 1 día para el viaje');
+  });
+});
+
+describe('C-CAMIONES-BOLIVARES: lo que paga, en bolívares', () => {
+  const contrato: ContratoVivo = {
+    ...ACUERDO,
+    estado: 'aceptado',
+    paso: 'recogida',
+    cuandoPaga: 'al_cargar',
+    precio: 10_000,
+    conductorId: 'c1',
+    pagoMovil: { banco: 'Banco de ejemplo', titular: 'Luis', identificador: '0000' },
+    calificado: false,
+  };
+  const pintar = (mas: Partial<ContratoVivo>, idioma: 'es' | 'en' = 'es') => {
+    cleanup();
+    render(
+      createElement(PantallaFlete, {
+        contrato: { ...contrato, ...mas },
+        idioma,
+        alCambiar: () => undefined,
+      }),
+    );
+    return screen.getByTestId('camiones-datos-pago').textContent;
+  };
+  const local = { moneda: 'VES', monto: 3_655_000, tasa: 365.5, fecha: '2026-12-28' };
+  const enMano = { monto: 10_000, moneda: 'USD', local, sinTasa: false };
+
+  it('el monto, la tasa con su fecha y el botón de copiar', () => {
+    const es = pintar({ enMano });
+    expect(es).toContain('Paga $100.00');
+    expect(es).toContain('Monto en bolívares');
+    expect(es).toContain('Bs. 36.550,00');
+    expect(es).toContain('Tasa vigente del 28 dic: Bs. 365,5000 por dólar');
+    expect(es).toContain('Copiar monto en bolívares');
+    expect(pintar({ enMano }, 'en')).toContain('Bs. 36,550.00');
+  });
+
+  it('sin tasa lo dice; con un monto que no es el de ahora, o un servidor de antes, no sale', () => {
+    const sin = pintar({ enMano: { ...enMano, local: null, sinTasa: true } });
+    expect(sin).toContain('Hoy no hay tasa disponible');
+    expect(sin).not.toContain('Bs.');
+    expect(pintar({ enMano: { ...enMano, monto: 5_000 } })).not.toContain('Bs.');
+    expect(pintar({})).not.toContain('Bs.');
   });
 });

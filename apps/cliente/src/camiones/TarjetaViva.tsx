@@ -7,6 +7,7 @@ import {
   FRASE_PAGO_DESDE_FUERA,
   type Idioma,
   LARGO_PROBLEMA,
+  type MontoEnMano as Monto,
   formatearMonto,
   pagoQueToca,
   useBorrador,
@@ -17,6 +18,7 @@ import {
   Campo,
   Icono,
   LETRA,
+  MontoEnMano,
   MoverElDia,
   RADIO,
   Text,
@@ -43,6 +45,8 @@ import { cargaConPeso, nombreDePaso, textosCamiones } from './textos';
 export type ContratoVivo = AcuerdoDeCamion & {
   conductorId: string;
   pagoMovil: { banco: string; titular: string; identificador: string } | null;
+  /** C-CAMIONES-BOLIVARES: lo que paga ahora, con sus bolívares y la tasa (o que hoy no hay). */
+  enMano?: Monto | null;
   calificado: boolean;
   /** Está pidiendo desde fuera de Venezuela: puede pagar un familiar allá. */
   desdeFuera?: boolean;
@@ -390,6 +394,18 @@ function PagoDelFlete({
               [t.pagoMovil, c.pagoMovil.identificador],
             ]}
           />
+          {c.enMano?.monto === monto ? (
+            <MontoEnMano
+              testID="camiones-pago-bolivares"
+              monto={c.enMano}
+              idioma={idioma === 'en' ? 'en' : 'es'}
+              quien="pasajero"
+              etiqueta={t.montoEnBolivares}
+              tamano="grande"
+              soloLocal
+              copiable
+            />
+          ) : null}
           <Text style={LETRA.secundario}>{t.pagaSub}</Text>
         </>
       ) : (

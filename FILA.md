@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)
+
+- [ ] [para: revisor-calidad] `fase-recargas-aviso-operaciones-28dic` (C-RECARGA-AVISO-OPERACIONES, Venezuela): falta la «Respuesta del dueño» (tesorero o revisor) en `docs/autorizaciones/2026-12-28-recargas-avisos-operaciones.md`, el visto del revisor y la verificación completa en la nube. No entra a main sin eso.
+
 ## Política de privacidad: la bitácora de cortes de Driver (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-driver-sin-camiones-tienda-28dic`, sin empujar (sobre 36f5053d011): Driver de Android sin la sección Camiones con `DIVOOX_CAMIONES=0` (C-CAMIONES-FUERA-DE-TIENDA). Falta compilar y medir en el emulador.

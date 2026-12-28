@@ -23,6 +23,12 @@ import { leerConfigPais } from './internacional/paises';
 import { notificar } from './notificaciones';
 import { motivoEnFrase } from './motivoEnFrase';
 import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
+import {
+  DATOS_AVISO_RECARGA,
+  type RecargaPorAvisar,
+  avisarOperaciones,
+  avisoRecargas,
+} from './recargasAvisos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { saldoPrepago } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
@@ -46,6 +52,8 @@ import { cerrarConVenta, rechazarSinVenta, ventaDeRecarga } from './ventaDeRecar
  *    responsable (índice único en la base).
  * 4. A los 30 minutos sin atender (en horario de la ciudad, de 7 a 22) se le recuerda; a la hora sube a
  *    Gerencia (correo, campana y la bandeja del superadmin). La salud cuenta pendientes y la más vieja.
+ *    C-RECARGA-AVISO-OPERACIONES: sus Gerentes de Operaciones reciben la nueva, la de los 30 minutos y
+ *    la de la hora; si sigue pendiente, UNO más (a ellos y al responsable) al abrir el día siguiente.
  * 5. Sin saldo para vender o sin pago móvil, al conductor no le aparece «Ya pagué»: le aparece por qué.
  *    Al responsable (y, sin saldo, a Gerencia) le llega el aviso una vez al día.
  */
@@ -415,7 +423,27 @@ export async function pedirRecarga(
       canal: 'dinero',
       datos: { tipo: 'recarga_pago_movil', ruta: '/es/gerente?vista=recargas' },
     })).catch((e: unknown) => console.error('recargas: aviso al responsable', String(e)));
+  // Con el servicio de avisos lento, el conductor no espera: su solicitud ya quedó guardada.
+  const aOperaciones = avisarNueva(env, db, id);
+  if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(aOperaciones);
+  else await aOperaciones;
   return vista((await filaRecarga(db, id))!);
+}
+
+/** C-RECARGA-AVISO-OPERACIONES: la solicitud nueva también les llega a sus Gerentes de Operaciones. */
+async function avisarNueva(env: Env, db: D1Database, id: string) {
+  const r = await db
+    .prepare(
+      `SELECT ${DATOS_AVISO_RECARGA} FROM recargas_pago_movil r JOIN agentes a ON a.id = r.agente_id
+         JOIN usuarios u ON u.id = r.conductor_id LEFT JOIN zonas z ON z.id = r.zona_id WHERE r.id = ?`,
+    )
+    .bind(id)
+    .first<RecargaPorAvisar>()
+    .catch((e: unknown) => {
+      console.error('recargas: aviso nuevo a operaciones', String(e));
+      return null;
+    });
+  if (r) await avisarOperaciones(env, db, 'nueva', [r]);
 }
 
 const filaRecarga = (db: D1Database, id: string) =>
@@ -753,31 +781,77 @@ async function admins(db: D1Database) {
 }
 
 /**
+ * C-RECARGA-AVISO-OPERACIONES: lo que ya se avisó ayer (o antes) y sigue pendiente recibe UN
+ * recordatorio más al abrir el día, al responsable y a operaciones, todas las suyas en un solo aviso.
+ * La marca por recarga va en `recargas_pm_avisos` (sin columna nueva): nunca se repite.
+ */
+async function recordarAlDiaSiguiente(env: Env, db: D1Database, ahora: Date) {
+  const { results } = await db
+    .prepare(
+      `SELECT ${DATOS_AVISO_RECARGA}, r.escalada_en
+         FROM recargas_pago_movil r JOIN agentes a ON a.id = r.agente_id JOIN usuarios u ON u.id = r.conductor_id
+         LEFT JOIN zonas z ON z.id = r.zona_id
+        WHERE r.estado = 'pendiente' AND r.escalada_en IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM recargas_pm_avisos v
+                           WHERE v.agente_id = r.agente_id AND v.tipo = 'siguiente:' || r.id AND v.dia = '')
+        ORDER BY r.creado_en LIMIT 100`,
+    )
+    .all<RecargaPorAvisar & { escalada_en: string }>();
+  const porAgente = new Map<string, RecargaPorAvisar[]>();
+  for (const r of results) {
+    const tz = r.zona_horaria || 'America/Caracas';
+    if (!enHorario(tz, ahora) || r.escalada_en >= cortesLocales(tz, ahora).desdeDia) continue;
+    porAgente.set(r.agente_id, [...(porAgente.get(r.agente_id) ?? []), r]);
+  }
+  // Se marca y se envía agente por agente: si la vuelta se corta, nadie queda marcado sin su aviso.
+  for (const candidatas of porAgente.values()) {
+    const suyas: RecargaPorAvisar[] = [];
+    for (const r of candidatas) {
+      const marca = await db
+        .prepare(
+          "INSERT OR IGNORE INTO recargas_pm_avisos (agente_id, tipo, dia) VALUES (?, 'siguiente:' || ?, '')",
+        )
+        .bind(r.agente_id, r.id)
+        .run();
+      if (marca.meta.changes) suyas.push(r);
+    }
+    if (!suyas.length) continue;
+    const usuario = suyas[0]?.usuario_id;
+    if (usuario)
+      await notificar(env, db, usuario, (i) =>
+        avisoRecargas(i, 'dia_siguiente', suyas, ahora),
+      ).catch((e: unknown) => console.error('recargas: recordatorio del día siguiente', String(e)));
+    await avisarOperaciones(env, db, 'dia_siguiente', suyas, ahora);
+  }
+}
+
+/**
  * Cada vuelta: recuerda a los 30 minutos y sube a Gerencia a la hora, en horario de la ciudad. La
  * marca se pone en la MISMA sentencia que decide: nunca sale dos veces.
  */
 export async function vigilarRecargas(env: Env, db: D1Database, ahora = new Date()) {
+  // Antes de la pasada: lo que hoy se avisa por primera vez no recibe además el del día siguiente.
+  await recordarAlDiaSiguiente(env, db, ahora).catch((e: unknown) =>
+    console.error('recargas: recordatorio del día siguiente', String(e)),
+  );
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.agente_id, r.zona_id, r.monto, r.recordada_en, r.escalada_en, r.creado_en, a.usuario_id, a.nombre, u.nombre AS conductor
+      `SELECT ${DATOS_AVISO_RECARGA}, r.zona_id, r.recordada_en, r.escalada_en, a.nombre
          FROM recargas_pago_movil r JOIN agentes a ON a.id = r.agente_id JOIN usuarios u ON u.id = r.conductor_id
+         LEFT JOIN zonas z ON z.id = r.zona_id
         WHERE r.estado = 'pendiente' AND r.creado_en <= datetime('now', ?)
           AND (r.recordada_en IS NULL OR (r.escalada_en IS NULL AND r.creado_en <= datetime('now', ?)))
         ORDER BY r.creado_en LIMIT 50`,
     )
     .bind(`-${MINUTOS_RECORDAR} minutes`, `-${MINUTOS_ESCALAR} minutes`)
-    .all<{
-      id: string;
-      agente_id: string;
-      zona_id: string;
-      monto: number;
-      recordada_en: string | null;
-      escalada_en: string | null;
-      creado_en: string;
-      usuario_id: string | null;
-      nombre: string;
-      conductor: string;
-    }>();
+    .all<
+      RecargaPorAvisar & {
+        zona_id: string;
+        recordada_en: string | null;
+        escalada_en: string | null;
+        nombre: string;
+      }
+    >();
   let recordadas = 0;
   let escaladas = 0;
   const horario = new Map<string, boolean>();
@@ -807,6 +881,7 @@ export async function vigilarRecargas(env: Env, db: D1Database, ahora = new Date
           canal: 'dinero',
           datos: { tipo: 'recarga_pago_movil_gerencia', ruta: '/panel/agents' },
         })).catch((e: unknown) => console.error('recargas: aviso a Gerencia', String(e)));
+      await avisarOperaciones(env, db, 'una_hora', [r], ahora);
       continue;
     }
     if (!r.recordada_en) {
@@ -816,17 +891,13 @@ export async function vigilarRecargas(env: Env, db: D1Database, ahora = new Date
         )
         .bind(r.id)
         .run();
-      if (!u.meta.changes || !r.usuario_id) continue;
+      if (!u.meta.changes) continue;
       recordadas++;
-      await notificar(env, db, r.usuario_id, (i) => ({
-        titulo: i === 'es' ? 'Tienes una recarga esperando' : 'A top-up is waiting',
-        cuerpo:
-          i === 'es'
-            ? `${r.conductor} espera su recarga de ${dolaresEnPalabras(Number(r.monto))} desde hace media hora. Revisa tu banco y confírmala.`
-            : `${r.conductor} has been waiting half an hour for a $${(Number(r.monto) / 100).toFixed(2)} top-up. Check your bank and confirm it.`,
-        canal: 'dinero',
-        datos: { tipo: 'recarga_pago_movil', ruta: '/es/gerente?vista=recargas' },
-      })).catch((e: unknown) => console.error('recargas: recordatorio', String(e)));
+      if (r.usuario_id)
+        await notificar(env, db, r.usuario_id, (i) =>
+          avisoRecargas(i, 'media_hora', [r], ahora),
+        ).catch((e: unknown) => console.error('recargas: recordatorio', String(e)));
+      await avisarOperaciones(env, db, 'media_hora', [r], ahora);
     }
   }
   return { recordadas, escaladas };

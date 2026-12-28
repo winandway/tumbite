@@ -11,8 +11,10 @@ import {
   PAISES_CAMIONES,
   PISO_MAXIMO,
   type RespuestaDeCamion,
+  type TasaFijada,
   cargaVigente,
   formatearMonto,
+  montoEnMano,
   nombreDeCamion,
   precioDeReferencia,
   primerNombre,
@@ -27,6 +29,7 @@ import {
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
+import { tasaParaFijar } from '../rutas/tasasReferencia';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -1636,16 +1639,23 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
     .bind(u.id)
     .all<FilaAcuerdo>();
   const contratos = [];
+  // C-CAMIONES-BOLIVARES: la misma lectura de tasa que usan los viajes, una vez por país.
+  const tasas = new Map<string, TasaFijada | null>();
   const llamada = await llamadasDe(c.env, db, results, u.id);
   for (const a of results) {
     const publico = acuerdoPublico(a, idioma, 'cliente', cfg);
     // Con el pago al cargar, desde que se recoge y hasta que el conductor lo confirma; si no, al entregar.
     const toca = a.paso === 'pagado' || pagoQueToca(publico, 'conductor') !== null;
+    const porPagar = pagoQueToca(publico, 'cliente');
+    if (porPagar && !tasas.has(a.pais))
+      tasas.set(a.pais, await tasaParaFijar(db, a.pais, a.moneda));
     contratos.push({
       ...publico,
       conductorId: a.conductor_id,
       // Los datos de pago aparecen en el momento que acordaron, nunca antes.
       pagoMovil: toca ? await pagoMovilDe(db, a.conductor_id) : null,
+      // Lo que paga ahora, también en bolívares. Solo se muestra: no toca el precio ni ningún saldo.
+      enMano: porPagar ? montoEnMano(porPagar.monto, a.moneda, a.pais, tasas.get(a.pais)) : null,
       calificado: a.estrellas_cliente != null,
       desdeFuera: desdeFuera(c),
       llamada: llamada(a),
