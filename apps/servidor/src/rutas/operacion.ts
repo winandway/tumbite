@@ -171,7 +171,7 @@ import {
 import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
-import { zNombreOpcional } from '@tumbite/compartido';
+import { alcanceEsTotal, zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -258,6 +258,13 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  AJUSTES_MOTOR_DE_FABRICA,
+  esquemaAjustesMotor,
+  guardarAjustesMotor,
+  leerAjustesMotor,
+  motorDelConductor,
+} from '../motorRastreo';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -2428,6 +2435,49 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
   return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+});
+
+/**
+ * C-RASTREO-NATIVO: ¿este conductor usa el motor nativo de rastreo? Driver lo pregunta una vez al
+ * conectarse o al abrirse. Una consulta, cero escrituras. Apagado de fábrica (`motorRastreo.ts`).
+ */
+operacion.get('/repartidor/motor-rastreo', async (c) => {
+  const u = exigir(c, 'repartidor');
+  return c.json({ nativo: await motorDelConductor(base(c), u.id) });
+});
+
+/** El interruptor lo lee y lo cambia el equipo con alcance total; cada cambio queda en la auditoría. */
+operacion.get('/admin/motor-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ajustes: await leerAjustesMotor(base(c)), fabrica: AJUSTES_MOTOR_DE_FABRICA });
+});
+
+operacion.put('/admin/motor-rastreo', async (c) => {
+  const yo = exigir(c, 'admin');
+  const acceso = accesoDe(c);
+  if (acceso && !alcanceEsTotal(acceso.alcance))
+    throw new ErrorDatos(
+      'Esto es de toda la empresa: lo hace alguien con alcance total.',
+      'permiso',
+      403,
+    );
+  const db = base(c);
+  const d = await leerCuerpo(c, esquemaAjustesMotor);
+  const antes = await leerAjustesMotor(db);
+  await guardarAjustesMotor(db, d);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      yo.id,
+      'motor_rastreo_ajustes',
+      'config:motor_rastreo_nativo',
+      JSON.stringify(antes),
+      JSON.stringify(d),
+    )
+    .run();
+  return c.json({ ajustes: d });
 });
 
 /**
