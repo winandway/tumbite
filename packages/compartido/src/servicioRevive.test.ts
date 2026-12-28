@@ -7,6 +7,8 @@ import {
   CAUSAS_CORTE,
   avisoDelServicio,
   causaDelCorte,
+  estadoConectado,
+  MARGEN_PRIMER_PLANO_MS,
   revisarUbicacion,
 } from './servicioUbicacion';
 
@@ -240,6 +242,33 @@ describe('La revisión de la ubicación', () => {
     expect(avisoDelServicio('bateria_restringida', 1)).toBe('bateria');
     expect(avisoDelServicio('quitado', 1)).toBeNull();
     expect(avisoDelServicio('quitado', 2)).toBe('ajustes');
+  });
+});
+
+describe('«Conectado» no puede mentir', () => {
+  const p = { conectado: true, primerPlano: false, sinPrimerPlanoDesde: 1_000, ahora: 1_000 };
+  it('sin primer plano, pasado el margen de volver a armarlo, no se dice «conectado»', () => {
+    const luego = { ...p, ahora: 1_000 + MARGEN_PRIMER_PLANO_MS };
+    expect(estadoConectado(luego)).toBe('sin_primer_plano');
+    expect(estadoConectado({ ...luego, ahora: luego.ahora - 1 })).toBe('conectado');
+    expect(estadoConectado({ ...luego, primerPlano: true })).toBe('conectado');
+    // Un reloj del teléfono que saltó atrás no lo esconde.
+    expect(estadoConectado({ ...p, ahora: 0 })).toBe('sin_primer_plano');
+  });
+  it('si no se sabe (iPhone, web, versión anterior) no acusa, y desconectado es desconectado', () => {
+    const luego = { ...p, ahora: 900_000 };
+    expect(estadoConectado({ ...luego, primerPlano: null })).toBe('conectado');
+    expect(estadoConectado({ ...luego, conectado: false })).toBe('desconectado');
+  });
+  it('las dos lecturas de Driver salen de Android, no solo de la nota del servicio', () => {
+    const m = leer(
+      'packages/oferta-bloqueo/android/src/main/java/expo/modules/ofertabloqueo/OfertaBloqueoModule.kt',
+    );
+    expect(m).toContain('Function("servicioEnPrimerPlano") { enPrimerPlano() }');
+    expect(trozo(m, 'Function("servicioUbicacion")', '\n    }\n')).toContain(
+      'prefs.getBoolean("vivo", false) && enPrimerPlano() != false',
+    );
+    expect(trozo(m, 'private fun enPrimerPlano()', '\n  }\n')).toContain('"divooxEnPrimerPlano"');
   });
 });
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { OfertaBloqueo } from '@tumbite/oferta-bloqueo';
 import { URL_SERVIDOR, versionApp } from '@tumbite/movil';
@@ -24,6 +24,8 @@ let negativas = 0;
 let ultimaEn: number | null = null;
 let permisoEntonces: boolean | null = null;
 let motivo: string | null = null;
+/** La última negativa fue con la app detrás: con la app delante Android sí deja, y no hay que esperar. */
+let negadaDetras = false;
 /** C-SERVICIO-REVIVE: lo que falta ahora, y lo último que faltó con su hora (para la causa del corte). */
 let falla: FallaUbicacion | null = null;
 let ultimaFalla: { cual: FallaUbicacion; en: number } | null = null;
@@ -41,6 +43,19 @@ export function estadoDelServicio(): EstadoServicioUbicacion | null {
     // Vive, pero Android negó repetirle el primer plano (lo que antes cerraba la app): también se cuenta.
     if (estado?.vivo && estado.detalle) void contarNegativa('repetido', estado.detalle);
     return estado;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * C-SERVICIO-REVIVE: ¿el servicio está en primer plano ahora mismo, según Android? null = no se sabe. La
+ * pantalla lo pasa por `estadoConectado` (compartido) para no decir «Conectado» sin estarlo.
+ */
+export function servicioEnPrimerPlano(): boolean | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    return OfertaBloqueo?.servicioEnPrimerPlano?.() ?? null;
   } catch {
     return null;
   }
@@ -67,6 +82,7 @@ export function contarLoPendiente(estado: EstadoServicioUbicacion | null) {
 }
 
 export const tocaIntentar = (permisoFondo: boolean) =>
+  (negadaDetras && AppState.currentState === 'active') ||
   tocaIntentarServicio({
     negativas,
     ultimaEn,
@@ -104,6 +120,7 @@ function anotarNegativa(m: string, permisoFondo: boolean) {
   permisoEntonces = permisoFondo;
   motivo = m;
   negadoEn = ultimaEn;
+  negadaDetras = AppState.currentState !== 'active';
   avisar();
 }
 

@@ -119,6 +119,7 @@ vi.mock('@tumbite/oferta-bloqueo', () => ({
   OfertaBloqueo: {
     servicioUbicacion: () => tel.servicio,
     bateriaRestringida: () => tel.restringida,
+    servicioEnPrimerPlano: () => tel.servicio.vivo,
     levantarServicioUbicacion: (causa: string) => {
       tel.pasos.push(`levantar:${causa}`);
       if (tel.rompe) throw new Error('se rompió');
@@ -318,6 +319,33 @@ describe('C-SERVICIO-REVIVE: al volver a pantalla', () => {
     await fondo.iniciarUbicacionFondo(TEXTOS);
     expect(tel.pasos).toEqual(['DETENER', 'armar']);
     expect(tel.servicio.vivo).toBe(true);
+  });
+  it('armado por esta misma app, con lecturas recientes, y Android le quitó el primer plano: se rearma', async () => {
+    const { fondo, servicio } = await abrir();
+    tel.registrada = false;
+    tel.app = 'active';
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    tel.registrada = true;
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
+    expect(tel.pasos).toEqual(['armar']);
+    // Detrás, Android se lo quita. El conductor abre la app o toca la notificación fija.
+    tel.servicio = { ...tel.servicio, vivo: false };
+    expect(servicio.servicioEnPrimerPlano()).toBe(false);
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(tel.pasos).toEqual(['armar', 'DETENER', 'armar']);
+    expect(servicio.servicioEnPrimerPlano()).toBe(true);
+  });
+  it('lo que Android negó detrás no hace esperar al que abre la app; lo negado delante, sí', async () => {
+    tel.deja = false;
+    const { aviso, fondo, servicio } = await abrir();
+    await aviso(DESPERTAR);
+    expect(servicio.negativasSeguidas()).toBe(1);
+    expect(servicio.tocaIntentar(true)).toBe(false);
+    tel.app = 'active';
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(tel.pasos).toEqual(['levantar:aviso', 'DETENER', 'armar']);
+    servicio.anotarArranqueFallido('otro', true);
+    expect(servicio.tocaIntentar(true)).toBe(false);
   });
   it('un arranque que falla queda dicho, no se traga', async () => {
     const { fondo, servicio } = await abrir();

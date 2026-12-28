@@ -44,6 +44,8 @@ type OfertaBloqueoNativo = {
     levantadoPor?: string | null;
     levantadoEn?: number;
   } | null;
+  /** C-SERVICIO-REVIVE: ¿en primer plano ahora, según Android? Falta en las compilaciones anteriores. */
+  servicioEnPrimerPlano?(): boolean | null;
   /** C-SERVICIO-REVIVE: batería de Driver en «Restringida». Falta en las compilaciones anteriores. */
   bateriaRestringida?(): boolean | null;
   /**

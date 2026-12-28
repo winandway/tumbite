@@ -81,7 +81,7 @@ export function revisarUbicacion(p: {
   precisa: boolean | null;
   fondo: boolean | null;
   /** «Restringida», no «optimizada»: Android le quita el primer plano al servicio. */
-  bateriaRestringida: boolean | null;
+  bateriaRestringida?: boolean | null;
   servicioVivo: boolean | null;
 }): FallaUbicacion | null {
   if (p.gps === false) return 'gps_apagado';
@@ -90,6 +90,27 @@ export function revisarUbicacion(p: {
   if (p.fondo === false) return 'mientras_se_usa';
   if (p.bateriaRestringida) return 'bateria_restringida';
   return p.servicioVivo === false ? 'servicio_muerto' : null;
+}
+
+/** Lo que tarda Driver en volver a armar el servicio al abrirse, con margen: antes no se dice nada. */
+export const MARGEN_PRIMER_PLANO_MS = 10_000;
+
+/**
+ * C-SERVICIO-REVIVE (28 dic 2026): lo que la pantalla puede decir con honestidad. «Conectado» en el
+ * servidor no basta: sin primer plano, con la pantalla apagada no sale la ubicación. `primerPlano` es lo
+ * que dice Android; null (iPhone, web, compilación anterior) no acusa a nadie. `sinPrimerPlanoDesde` es
+ * cuándo se vio por primera vez que faltaba.
+ */
+export function estadoConectado(p: {
+  conectado: boolean;
+  primerPlano: boolean | null;
+  sinPrimerPlanoDesde: number | null;
+  ahora: number;
+}): 'desconectado' | 'conectado' | 'sin_primer_plano' {
+  if (!p.conectado) return 'desconectado';
+  if (p.primerPlano !== false || p.sinPrimerPlanoDesde === null) return 'conectado';
+  const lleva = p.ahora - p.sinPrimerPlanoDesde;
+  return lleva >= 0 && lleva < MARGEN_PRIMER_PLANO_MS ? 'conectado' : 'sin_primer_plano';
 }
 
 /** Quién puede levantar el servicio desde fuera de la pantalla (lo anota el lado nativo). */
