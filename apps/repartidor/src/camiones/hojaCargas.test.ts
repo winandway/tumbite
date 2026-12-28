@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 type P = Record<string, unknown> & { children?: ReactNode };
 const { abrirPapel, pedir, disco, avisos, quien, teclado } = vi.hoisted(() => ({
-  teclado: new Map<string, (e: { endCoordinates: { height: number } }) => void>(),
+  teclado: new Map<string, Set<(e: { endCoordinates: { height: number } }) => void>>(),
   quien: { n: 0 },
   abrirPapel: vi.fn(),
   pedir: vi.fn(),
@@ -53,8 +53,9 @@ vi.mock('react-native', () => {
       createElement('div', { 'data-testid': p.testID, onScroll: p.onScroll }, p.children),
     Keyboard: {
       addListener: (n: string, f: never) => {
-        teclado.set(n, f);
-        return { remove: () => teclado.delete(n) };
+        const oyen = teclado.get(n) ?? new Set();
+        teclado.set(n, oyen.add(f));
+        return { remove: () => oyen.delete(f) };
       },
     },
     Pressable: (p: P) =>
@@ -217,6 +218,11 @@ const REPARTO = { moneda: 'USD', precio: 18_000, comision: 2_700, ganancia: 15_3
 let reparto: Record<string, unknown>;
 const veces = (metodo: string, fin: string) =>
   pedir.mock.calls.filter(([m, r]) => m === metodo && String(r).endsWith(fin)).length;
+/** Como el teléfono: le avisa a todos los que oyen, y nunca antes de que la pantalla haya empezado a oír. */
+async function moverTeclado(aviso: 'keyboardDidShow' | 'keyboardDidHide', height: number) {
+  await waitFor(() => expect(teclado.get(aviso)?.size).toBeGreaterThan(0));
+  act(() => teclado.get(aviso)?.forEach((f) => f({ endCoordinates: { height } })));
+}
 const respirar = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 
 beforeEach(() => {
@@ -408,9 +414,9 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     abrir();
     await screen.findByTestId('camiones-hoja-carga-c1');
     const fondo = screen.getByTestId('camiones-hoja-fondo');
-    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
+    await moverTeclado('keyboardDidShow', 300);
     expect(fondo.style.paddingBottom).toBe('300px');
-    act(() => teclado.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } }));
+    await moverTeclado('keyboardDidHide', 0);
     expect(fondo.style.paddingBottom).toBe('0px');
   });
 
@@ -426,7 +432,7 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     result.current.lista.current = { scrollTo, ...(hasta(400) as object) } as never;
     act(() => result.current.empezar('c1'));
     act(() => result.current.alMover(hasta(380)));
-    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
+    await moverTeclado('keyboardDidShow', 300);
     expect(result.current.escribeEn('c1')).toBe(true);
     expect(result.current.escribeEn('c2')).toBe(false);
     await espera();
@@ -437,7 +443,7 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     act(() => result.current.alMover(hasta(600)));
     await espera();
     expect(scrollTo.mock.calls).toEqual([[{ y: 262, animated: true }]]);
-    act(() => teclado.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } }));
+    await moverTeclado('keyboardDidHide', 0);
     scrollTo.mockClear();
     act(() => result.current.alMover(hasta(900)));
     await espera();
