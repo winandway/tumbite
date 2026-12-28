@@ -16,7 +16,9 @@ object Puente {
   fun iniciar(ctx: Context, causa: String): String {
     if (!Motor.encendido(ctx)) return APAGADO
     Vigia.programar(ctx)
-    return ServicioRastreo.arrancar(ctx, causa, desdeLaApp = true)
+    // No se da por hecho que Driver está al frente: lo llama también la tarea de los avisos, con la app
+    // detrás. Se le pregunta a Android; detrás, el arranque exige la ubicación «todo el tiempo».
+    return ServicioRastreo.arrancar(ctx, causa, desdeLaApp = Telefono.appAlFrente())
   }
 
   /** Al desconectarse o cerrar sesión: borra el token nativo, apaga el servicio y los vigilantes. */

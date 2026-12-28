@@ -330,14 +330,63 @@ describe('C-RASTREO-NATIVO: el servicio, por lectura', () => {
     return servicio.slice(desde, hasta);
   };
 
-  it('pasa a primer plano al crearse y en cada arranque, y Android lo recrea si lo mata', () => {
-    expect(cuerpo('override fun onCreate()')).toContain('ponerEnPrimerPlano(');
+  it('pedido por Driver: pasa a primer plano al crearse y en cada arranque, antes de cualquier salida', () => {
+    // Con el pedido de Driver en camino, onCreate no mira nada más: Android exige el primer plano.
+    expect(cuerpo('override fun onCreate()')).toContain(
+      'if (pedidoPorDriver || puedeSeguirSolo() == "si") ponerEnPrimerPlano("crear")',
+    );
     const arranque = cuerpo('override fun onStartCommand(');
-    expect(arranque).toContain('ponerEnPrimerPlano(');
     expect(arranque).toContain('return START_STICKY');
-    // Primero el primer plano, después cualquier salida.
-    expect(arranque.indexOf('ponerEnPrimerPlano(')).toBeLessThan(arranque.indexOf('return '));
+    // Después del camino del sistema, lo primero es el primer plano; luego, la sesión.
+    const resto = arranque.slice(arranque.indexOf('ponerEnPrimerPlano(causa)'));
+    expect(resto.indexOf('ponerEnPrimerPlano(causa)')).toBe(0);
+    expect(resto).toContain('apagar("sin_sesion")');
     expect(cuerpo('private fun ponerEnPrimerPlano(')).toContain('FOREGROUND_SERVICE_TYPE_LOCATION');
+    // La marca del pedido se pone justo antes de pedirlo y se quita si Android lo niega.
+    const pedir = servicio.slice(servicio.indexOf('fun arrancar('));
+    expect(pedir.indexOf('pedidoPorDriver = true')).toBeLessThan(
+      pedir.indexOf('startForegroundService('),
+    );
+    expect(pedir).toMatch(/catch \(e: RuntimeException\) \{\s*pedidoPorDriver = false/);
+  });
+
+  it('repuesto por Android (intent nulo): mira sesión y permiso ANTES; si falta algo se apaga con su línea y sin pedir primer plano', () => {
+    const arranque = cuerpo('override fun onStartCommand(');
+    expect(arranque).toContain('val loPidioDriver = intent != null || pedidoPorDriver');
+    const desde = arranque.indexOf('if (!loPidioDriver) {');
+    expect(desde).toBeGreaterThan(-1);
+    const sistema = arranque.slice(desde, arranque.indexOf('ponerEnPrimerPlano(causa)'));
+    expect(sistema).toContain('val puede = puedeSeguirSolo()');
+    expect(sistema).toContain('if (puede != "si")');
+    expect(sistema).toContain('Bitacora.anotar(Bitacora.ARRANQUE_NEGADO');
+    expect(sistema).toContain('apagar(puede)');
+    expect(sistema).toContain('return START_NOT_STICKY');
+    expect(sistema).not.toContain('ponerEnPrimerPlano(');
+    expect(sistema).not.toContain('startForeground(');
+    const solo = cuerpo('private fun puedeSeguirSolo()');
+    for (const pieza of [
+      'Reglas.puedeArrancar(',
+      'false,',
+      'Sesion.debeRastrear(this)',
+      'Fuentes.conPermiso(this)',
+      'Telefono.ubicacionTodoElTiempo(this)',
+    ]) {
+      expect(solo, pieza).toContain(pieza);
+    }
+  });
+
+  it('el puente no da por hecho que Driver está al frente: se lo pregunta a Android', () => {
+    const puente = sinComentarios(kotlin.Puente!);
+    expect(puente).toContain(
+      'ServicioRastreo.arrancar(ctx, causa, desdeLaApp = Telefono.appAlFrente())',
+    );
+    expect(puente).not.toContain('desdeLaApp = true');
+    const telefono = sinComentarios(kotlin.Telefono!);
+    const desde = telefono.indexOf('fun appAlFrente()');
+    const alFrente = telefono.slice(desde, telefono.indexOf('\n  }\n', desde));
+    expect(alFrente).toContain('ActivityManager.getMyMemoryState(');
+    expect(alFrente).toContain('IMPORTANCE_FOREGROUND');
+    expect(alFrente).toMatch(/catch \(e: RuntimeException\) \{\s*false/);
   });
 
   it('nunca se apaga callado: un solo lugar lo para, y deja dicho por qué', () => {

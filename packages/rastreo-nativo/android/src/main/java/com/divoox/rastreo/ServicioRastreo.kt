@@ -48,15 +48,41 @@ class ServicioRastreo : Service() {
   @Volatile
   private var intentosFuente = 0
 
+  /**
+   * Hay DOS caminos para llegar aquí, y la regla de Android es distinta en cada uno:
+   *
+   *  (a) Lo pidió Driver (`arrancar`, con `startForegroundService`): Android EXIGE llamar a
+   *      `startForeground` dentro de su plazo o cierra la app. La sesión y el permiso ya se miraron ANTES
+   *      de pedirlo; aquí se pasa a primer plano siempre y primero, y después se decide.
+   *  (b) Lo repone Android solo (START_STICKY, intent nulo, sin pedido nuestro): no hay ninguna
+   *      obligación de primer plano. Se mira PRIMERO la sesión y el permiso; si falta algo, se apaga con
+   *      su línea y SIN pedir primer plano (pedirlo sin poder es lo que hace cerrar la app).
+   */
   override fun onCreate() {
     super.onCreate()
     instancia = this
-    ponerEnPrimerPlano("crear")
+    if (pedidoPorDriver || puedeSeguirSolo() == "si") ponerEnPrimerPlano("crear")
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // Android lo recrea con intent null (START_STICKY): la causa es el sistema.
     val causa = intent?.getStringExtra(EXTRA_CAUSA) ?: "sistema"
+    val loPidioDriver = intent != null || pedidoPorDriver
+    pedidoPorDriver = false
+    if (!loPidioDriver) {
+      // Camino (b): nada de primer plano hasta saber que se puede.
+      val puede = puedeSeguirSolo()
+      if (puede != "si") {
+        Bitacora.anotar(Bitacora.ARRANQUE_NEGADO, "$causa · repuesto por Android · $puede: no pide primer plano")
+        if (puede == "sin_permiso") {
+          Sesion.pedirReanudar(this, true)
+          Avisos.abreDriver(this)
+        }
+        apagar(puede)
+        return START_NOT_STICKY
+      }
+    }
+    // Camino (a), o el (b) que sí puede: primer plano antes de cualquier otra salida.
     ponerEnPrimerPlano(causa)
     if (!Sesion.debeRastrear(this)) {
       apagar("sin_sesion")
@@ -82,6 +108,14 @@ class ServicioRastreo : Service() {
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
+
+  /** ¿Puede seguir un servicio que nadie pidió desde la app? Sesión, permiso y «todo el tiempo». */
+  private fun puedeSeguirSolo(): String = Reglas.puedeArrancar(
+    false,
+    Sesion.debeRastrear(this),
+    Fuentes.conPermiso(this),
+    Telefono.ubicacionTodoElTiempo(this),
+  )
 
   /**
    * La fuente, la cola, el envío y los dos relojes, una sola vez por vida del servicio. La lectura llega
@@ -338,6 +372,14 @@ class ServicioRastreo : Service() {
     @Volatile
     private var instancia: ServicioRastreo? = null
 
+    /**
+     * Driver pidió el servicio con `startForegroundService` y todavía no pasó por `onStartCommand`: hay
+     * que llamar a `startForeground` sí o sí. Vive en memoria: tras morir el proceso vale false, que es
+     * justo el caso en que Android lo repone solo.
+     */
+    @Volatile
+    private var pedidoPorDriver = false
+
     /** La última lectura del GPS y el último envío que el servidor recibió (reloj del teléfono, ms). */
     @Volatile
     var ultimaLecturaEn: Long? = null
@@ -381,6 +423,7 @@ class ServicioRastreo : Service() {
       }
       return try {
         val intent = Intent(app, ServicioRastreo::class.java).putExtra(EXTRA_CAUSA, causa)
+        pedidoPorDriver = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           app.startForegroundService(intent)
         } else {
@@ -389,6 +432,7 @@ class ServicioRastreo : Service() {
         Bitacora.anotar(Bitacora.ARRANQUE_PEDIDO, causa)
         "pedido"
       } catch (e: RuntimeException) {
+        pedidoPorDriver = false
         Bitacora.anotar(Bitacora.ARRANQUE_NEGADO, "$causa · ${e.javaClass.simpleName}: ${e.message}")
         Avisos.abreDriver(app)
         "negado"

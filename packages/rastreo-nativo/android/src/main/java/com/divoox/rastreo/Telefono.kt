@@ -88,6 +88,15 @@ object Telefono {
     }
   }
 
+  /** ¿Driver está al frente ahora mismo, según Android? Con duda, no. */
+  fun appAlFrente(): Boolean = try {
+    val estado = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(estado)
+    estado.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+  } catch (e: RuntimeException) {
+    false
+  }
+
   /** ¿Tiene la ubicación «todo el tiempo»? Sin ella Android no deja pasar a primer plano desde atrás. */
   fun ubicacionTodoElTiempo(ctx: Context): Boolean = try {
     Build.VERSION.SDK_INT < 29 ||
