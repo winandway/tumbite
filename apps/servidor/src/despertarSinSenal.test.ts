@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TOPE_DESPERTAR_POR_MINUTO } from './despertarConTope';
 import { mundo } from './pruebas/ayuda';
 import { despertarTelefonos, EXPO_POR_PEDIDO, usarTransporteAvisos } from './notificaciones';
-import { despertarSinSenal, minutosDeDespertar } from './despertarSinSenal';
+import {
+  type AjusteDespertar,
+  CLAVE_DESPERTAR_RASTREO,
+  despertarDeValor,
+  despertarSinSenal,
+  minutosDeDespertar,
+  valorDespertar,
+} from './despertarSinSenal';
 import { MINUTOS_CONECTADO_SIN_UBICACION, MINUTOS_GRACIA_SIN_SENAL } from './conectadosReales';
 import { TAREAS_RELOJ } from './rutas/operacion';
 
@@ -33,7 +41,14 @@ type M = ReturnType<typeof mundo>;
 
 async function conductor(
   m: M,
-  o: { minutos: number; conectado?: boolean; plataforma?: string; app?: string | null },
+  o: {
+    minutos: number;
+    conectado?: boolean;
+    plataforma?: string;
+    app?: string | null;
+    version?: string | null;
+    zona?: string;
+  },
 ) {
   const c = await m.cuenta('repartidor');
   const segundos = Math.round(o.minutos * 60);
@@ -44,16 +59,25 @@ async function conductor(
        ON CONFLICT(usuario_id) DO UPDATE SET conectado = excluded.conectado, ubicacion_en = excluded.ubicacion_en`,
     ).bind(c.id, o.conectado === false ? 0 : 1),
     m.DB.prepare(
-      'INSERT INTO dispositivos (token, usuario_id, plataforma, app) VALUES (?, ?, ?, ?)',
+      'UPDATE repartidores SET zona_id = COALESCE(?, zona_id) WHERE usuario_id = ?',
+    ).bind(o.zona ?? null, c.id),
+    m.DB.prepare(
+      'INSERT INTO dispositivos (token, usuario_id, plataforma, app, version) VALUES (?, ?, ?, ?, ?)',
     ).bind(
       `ExponentPushToken[${c.id.slice(0, 8)}]`,
       c.id,
       o.plataforma ?? 'android',
       o.app === undefined ? 'repartidor' : o.app,
+      o.version === undefined ? '0.1.200' : o.version,
     ),
   ]);
   return `ExponentPushToken[${c.id.slice(0, 8)}]`;
 }
+
+const encender = (m: M, ajuste: AjusteDespertar = { modo: 'todos' }) =>
+  m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+    .bind(CLAVE_DESPERTAR_RASTREO, valorDespertar(ajuste))
+    .run();
 
 const env = (m: M) => ({ DB: m.DB }) as never;
 
@@ -62,9 +86,10 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
 
   it('a los 5 minutos sin ubicación de un conductor en línea, aviso silencioso de datos', async () => {
     const m = mundo();
+    await encender(m);
     const lotes = expoFalso();
     const t = await conductor(m, { minutos: 5.5 });
-    const r = await despertarSinSenal(env(m), m.DB, true);
+    const r = await despertarSinSenal(env(m), m.DB);
     expect(r).toEqual({ telefonos: 1, enviados: 1 });
     const msj = lotes.flat().find((x) => x.to === t) as Record<string, unknown>;
     expect(msj).toMatchObject({
@@ -80,6 +105,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
 
   it('se repite en las ventanas de 15 minutos y nunca fuera de ellas', async () => {
     const m = mundo();
+    await encender(m);
     const lotes = expoFalso();
     const si = [await conductor(m, { minutos: 20.5 }), await conductor(m, { minutos: 110.5 })];
     const no = [
@@ -88,7 +114,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
       await conductor(m, { minutos: 30 }),
       await conductor(m, { minutos: 130 }),
     ];
-    await despertarSinSenal(env(m), m.DB, true);
+    await despertarSinSenal(env(m), m.DB);
     const a = lotes.flat().map((x) => x.to);
     for (const t of si) expect(a).toContain(t);
     for (const t of no) expect(a).not.toContain(t);
@@ -98,20 +124,22 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
 
   it('ni a desconectados, ni a iPhone, ni a los teléfonos de otra app', async () => {
     const m = mundo();
+    await encender(m);
     const lotes = expoFalso();
     await conductor(m, { minutos: 5.5, conectado: false });
     await conductor(m, { minutos: 5.5, plataforma: 'ios' });
     await conductor(m, { minutos: 5.5, app: 'cliente' });
-    expect(await despertarSinSenal(env(m), m.DB, true)).toEqual({ telefonos: 0, enviados: 0 });
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 0, enviados: 0 });
     expect(lotes).toHaveLength(0);
   });
 
   it('no escribe en la base (presupuesto de escrituras)', async () => {
     const m = mundo();
+    await encender(m);
     expoFalso();
     await conductor(m, { minutos: 5.5 });
     const antes = await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>();
-    await despertarSinSenal(env(m), m.DB, true);
+    await despertarSinSenal(env(m), m.DB);
     const despues = await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>();
     expect(despues?.n).toBe(antes?.n);
   });
@@ -142,6 +170,159 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
     expect(fondo).toMatch(/TaskManager\.defineTask\(TAREA_DESPERTAR/);
     expect(fondo).toMatch(/Notifications\.registerTaskAsync\(TAREA_DESPERTAR\)/);
     expect(fondo).toMatch(/if \(esAvisoDespertar\(data\)\) await rearmarDesdeFondo\(\)/);
+  });
+});
+
+describe('C-DESPERTAR-NO-APAGA: solo a versiones que no detienen el servicio, con interruptor', () => {
+  afterEach(() => usarTransporteAvisos(null));
+  const NADIE = { telefonos: 0, enviados: 0 };
+
+  it('una versión vieja no lo recibe; las versiones se comparan por números, no como texto', async () => {
+    const m = mundo();
+    await encender(m);
+    const lotes = expoFalso();
+    const si: string[] = [];
+    for (const version of ['0.1.200', '0.1.201', '0.1.1000', '0.2.0', '1.0.0'])
+      si.push(await conductor(m, { minutos: 5.5, version }));
+    // Como texto, «0.1.99» y «0.1.21» son mayores que «0.1.200»: no pueden recibirlo.
+    for (const version of ['0.1.199', '0.1.192', '0.1.99', '0.1.21', '0.0.999'])
+      await conductor(m, { minutos: 5.5, version });
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 5, enviados: 5 });
+    expect(new Set(lotes.flat().map((x) => x.to))).toEqual(new Set(si));
+  });
+
+  it('sin versión, con una que no se entiende o sin app, no se manda', async () => {
+    const m = mundo();
+    await encender(m);
+    const lotes = expoFalso();
+    await conductor(m, { minutos: 5.5, version: null });
+    await conductor(m, { minutos: 5.5, version: '' });
+    await conductor(m, { minutos: 5.5, version: 'desconocida' });
+    await conductor(m, { minutos: 5.5, app: null });
+    await conductor(m, { minutos: 5.5, app: '' });
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual(NADIE);
+    expect(lotes).toHaveLength(0);
+  });
+
+  it('nace apagado; se enciende por ciudades, para todos y se apaga desde el equipo, con auditoría', async () => {
+    const m = mundo();
+    const lotes = expoFalso();
+    const ruta = '/datos/admin/despertar-rastreo';
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const ajeno = await m.cuenta('repartidor');
+    const [una, otra] = ['zona-una', 'zona-otra'] as const;
+    for (const id of [una, otra])
+      await m.DB.prepare(
+        "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, 'VE', 'USD', 'America/Caracas', 9, -70, 20, 1)",
+      )
+        .bind(id, id)
+        .run();
+    const deUna = await conductor(m, { minutos: 5.5, zona: una });
+    await conductor(m, { minutos: 5.5, zona: otra });
+    const poner = (cuerpo: unknown, token = admin.token) => m.llamar('PUT', ruta, cuerpo, token);
+
+    expect((await m.llamar('GET', ruta, undefined, admin.token)).datos).toEqual({
+      modo: 'apagado',
+      version: '0.1.200',
+    });
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual(NADIE);
+    expect((await poner({ modo: 'todos' }, ajeno.token)).estado).toBe(403);
+    for (const malo of [
+      { modo: 'si' },
+      { encendido: true },
+      { modo: 'zonas' },
+      { modo: 'zonas', zonas: [] },
+      { modo: 'zonas', zonas: [una, 'zona-que-no-existe'] },
+    ])
+      expect((await poner(malo)).estado, JSON.stringify(malo)).toBe(400);
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual(NADIE);
+
+    expect((await poner({ modo: 'zonas', zonas: [una] })).estado).toBe(200);
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 1, enviados: 1 });
+    expect(lotes.flat().map((x) => x.to)).toEqual([deUna]);
+    expect((await poner({ modo: 'todos' })).estado).toBe(200);
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 2, enviados: 2 });
+    expect((await poner({ modo: 'apagado' })).estado).toBe(200);
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual(NADIE);
+    expect(lotes).toHaveLength(2);
+    const { results } = await m.DB.prepare(
+      "SELECT despues_json FROM auditoria_admin WHERE accion = 'despertar_rastreo.cambiar' ORDER BY id",
+    ).all<{ despues_json: string }>();
+    expect(results.map((r) => JSON.parse(r.despues_json))).toEqual([
+      { modo: 'zonas', zonas: [una] },
+      { modo: 'todos' },
+      { modo: 'apagado' },
+    ]);
+  });
+
+  it('un valor que no se entiende cuenta como apagado', () => {
+    const queja = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const v of [
+      null,
+      '',
+      'si',
+      'todos',
+      '{',
+      '{}',
+      '{"modo":"zonas"}',
+      '{"modo":"zonas","zonas":[]}',
+      '{"modo":"TODOS"}',
+      '1',
+    ])
+      expect(despertarDeValor(v), String(v)).toEqual({ modo: 'apagado' });
+    expect(despertarDeValor(valorDespertar({ modo: 'todos' }))).toEqual({ modo: 'todos' });
+    queja.mockRestore();
+  });
+
+  it('quien se desconectó a mano no lo recibe, aunque su última ubicación caiga en la ventana', async () => {
+    const m = mundo();
+    await encender(m);
+    const lotes = expoFalso();
+    for (const minutos of [5.5, 20.5, 35.5]) await conductor(m, { minutos, conectado: false });
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual(NADIE);
+    expect(lotes).toHaveLength(0);
+  });
+
+  it('minuto a minuto: el primero a los 5, después cada 15, ni antes ni repetido', async () => {
+    const m = mundo();
+    await encender(m);
+    expoFalso();
+    await conductor(m, { minutos: 1 });
+    const tocaron: number[] = [];
+    for (let min = 0; min < 130; min++) {
+      await m.DB.prepare(
+        `UPDATE repartidores SET ubicacion_en = datetime('now', '-${min * 60 + 30} seconds') WHERE conectado = 1`,
+      ).run();
+      if ((await despertarSinSenal(env(m), m.DB)).telefonos) tocaron.push(min);
+    }
+    expect(tocaron).toEqual([5, 20, 35, 50, 65, 80, 95, 110]);
+  });
+
+  it('si el interruptor no se puede leer, apagado', async () => {
+    const queja = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const db = {
+      prepare: () => {
+        throw new Error('base caída');
+      },
+    } as unknown as D1Database;
+    expect(await despertarSinSenal({} as never, db)).toEqual(NADIE);
+    expect(queja).toHaveBeenCalledOnce();
+    queja.mockRestore();
+  });
+
+  it('C-BASE-CARGA: nunca más de 30 teléfonos por vuelta, primero los recién callados', async () => {
+    const m = mundo();
+    await encender(m);
+    const lotes = expoFalso();
+    const queja = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const viejo = await conductor(m, { minutos: 110.5 });
+    // Las versiones viejas no gastan el tope.
+    for (let i = 0; i < 3; i++) await conductor(m, { minutos: 5.2, version: '0.1.192' });
+    for (let i = 0; i < 30; i++) await conductor(m, { minutos: 5.5 });
+    expect(TOPE_DESPERTAR_POR_MINUTO).toBe(30);
+    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 30, enviados: 30 });
+    expect(lotes.flat().map((x) => x.to)).not.toContain(viejo);
+    queja.mockRestore();
   });
 });
 

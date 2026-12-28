@@ -258,6 +258,14 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  CLAVE_DESPERTAR_RASTREO,
+  VERSION_DESPERTAR,
+  despertarSinSenal,
+  esquemaDespertar,
+  leerDespertarRastreo,
+  valorDespertar,
+} from '../despertarSinSenal';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -1664,6 +1672,49 @@ operacion.post('/admin/correo/perdidos/reenviar', async (c) => {
   const db = base(c);
   const r = await reenviarPerdidos(c.env, db);
   return c.json({ ...r, ...(await contarPerdidos(db)) });
+});
+
+// C-DESPERTAR-NO-APAGA: el aviso silencioso que revive el rastreo (ver despertarSinSenal.ts). Sin pantalla.
+operacion.get('/admin/despertar-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ...(await leerDespertarRastreo(base(c))), version: VERSION_DESPERTAR });
+});
+
+operacion.put('/admin/despertar-rastreo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const nuevo = await leerCuerpo(c, esquemaDespertar);
+  if (nuevo.modo === 'zonas') {
+    // Una zona mal escrita dejaría la ciudad sin encender y sin que nadie lo note.
+    const { results } = await db
+      .prepare(`SELECT id FROM zonas WHERE id IN (${nuevo.zonas.map(() => '?').join(', ')})`)
+      .bind(...nuevo.zonas)
+      .all<{ id: string }>();
+    const hay = new Set(results.map((f) => f.id));
+    const faltan = nuevo.zonas.filter((id) => !hay.has(id));
+    if (faltan.length) throw new ErrorDatos(`No existe la zona: ${faltan.join(', ')}.`);
+  }
+  const antes = await leerDespertarRastreo(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_DESPERTAR_RASTREO, valorDespertar(nuevo)),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'despertar_rastreo.cambiar',
+        `config:${CLAVE_DESPERTAR_RASTREO}`,
+        JSON.stringify(antes),
+        JSON.stringify(nuevo),
+      ),
+  ]);
+  return c.json({ ...nuevo, version: VERSION_DESPERTAR });
 });
 
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
@@ -4957,14 +5008,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
   // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
-  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
-  // lectura por el índice parcial de los conectados; no escribe nada.
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Apagado
+  // de fábrica (C-DESPERTAR-NO-APAGA); encendido, dos lecturas por vuelta; no escribe nada.
   {
     nombre: 'despertar_sin_senal',
     critica: false,
     escriturasEsperadas: 0,
     correr: async (env, db) => {
-      const { despertarSinSenal } = await import('../despertarSinSenal');
       await despertarSinSenal(env, db);
     },
   },

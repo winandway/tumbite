@@ -1,22 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DESPERTAR_ENCENDIDO, despertarSinSenal } from './despertarSinSenal';
+import { versionMenor } from '@tumbite/compartido';
+import { VERSION_DESPERTAR, versionPuedeDespertar } from './despertarSinSenal';
 
 /**
  * C-DESPERTAR-NO-APAGA (24 dic 2026, emergencia) — todos los países · Driver Android.
  * El aviso silencioso que debía revivir el rastreo lo apagaba: Driver detenía el servicio y no podía
  * arrancarlo otra vez con la app detrás. En rojo antes: el servidor lo mandaba y la app detenía.
+ * El interruptor, las versiones y el tope: despertarSinSenal.test.ts.
  */
 describe('C-DESPERTAR-NO-APAGA', () => {
-  it('el servidor no manda el aviso de despertar mientras esté apagado', async () => {
-    expect(DESPERTAR_ENCENDIDO).toBe(false);
-    const db = {
-      prepare: () => {
-        throw new Error('no debe leer la base');
-      },
-    } as unknown as D1Database;
-    expect(await despertarSinSenal({} as never, db)).toEqual({ telefonos: 0, enviados: 0 });
+  it('la versión que lo recibe es la primera que ya no detiene el servicio, o más nueva', () => {
+    expect(versionMenor(VERSION_DESPERTAR, '0.1.200')).toBe(false);
+    for (const v of ['0.1.192', '0.1.199', null, undefined, '', '0.1'])
+      expect(versionPuedeDespertar(v), String(v)).toBe(false);
   });
 
   it('Driver, al despertar desde atrás, nunca detiene la tarea de ubicación', () => {
