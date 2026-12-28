@@ -1,36 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- C-RASTREO-NATIVO (28 dic 2026): el servicio nativo de rastreo de Driver. Se mezcla solo con el
-       manifiesto de la app. NO declara ningún permiso: todos los que usa ya están en el paquete de la
-       tienda (ubicación precisa y en segundo plano, servicio en primer plano de ubicación, arranque,
-       avisos, red). Un permiso nuevo aquí cambia la declaración ante Google Play: no se agrega sin
-       el auditor de tiendas (docs/candados/C-RASTREO-NATIVO.md). -->
-  <application>
-    <!-- stopWithTask="false": quitar Driver de las recientes no detiene el servicio. -->
-    <service
-      android:name="com.divoox.rastreo.ServicioRastreo"
-      android:exported="false"
-      android:foregroundServiceType="location"
-      android:stopWithTask="false" />
-
-    <!-- Encendido del teléfono y actualización de la app: si estaba en línea, sale el aviso para
-         seguir. No levanta el servicio desde atrás. -->
-    <receiver
-      android:name="com.divoox.rastreo.ArranqueReceiver"
-      android:enabled="true"
-      android:exported="true">
-      <intent-filter>
-        <action android:name="android.intent.action.BOOT_COMPLETED" />
-        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-        <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
-      </intent-filter>
-    </receiver>
-
-    <!-- La alarma del vigilante (al quitar Driver de las recientes o destruirse el servicio). Solo la
-         propia app puede llamarlo. -->
-    <receiver
-      android:name="com.divoox.rastreo.RevivirReceiver"
-      android:enabled="true"
-      android:exported="false" />
-  </application>
+  <!-- C-RASTREO-NATIVO (28 dic 2026): VACÍO A PROPÓSITO. El módulo no declara servicio, receptores,
+       marcas ni permisos: los pone en el manifiesto de la app el interruptor de compilación
+       (plugins/rastreo-nativo-android.js, según apps/repartidor/motor-nativo.json). Con el interruptor
+       apagado el paquete sale sin el motor. No se agrega nada aquí: lo que se ponga aquí viaja siempre
+       (docs/candados/C-RASTREO-NATIVO.md). -->
 </manifest>

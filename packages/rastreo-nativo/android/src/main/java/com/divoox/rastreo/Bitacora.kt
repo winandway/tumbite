@@ -54,6 +54,8 @@ object Bitacora {
   const val ALARMA_PROGRAMADA = "alarma_programada"
   const val ALARMA_DISPARADA = "alarma_disparada"
   const val ALARMA_NEGADA = "alarma_negada"
+  const val CUADRO_BATERIA = "cuadro_bateria"
+  const val MOTOR_ELEGIDO = "motor_elegido"
   const val CANDADO_TOMADO = "candado_tomado"
   const val CANDADO_SOLTADO = "candado_soltado"
   const val CANDADO_NEGADO = "candado_negado"

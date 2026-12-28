@@ -40,6 +40,27 @@ object Puente {
     return Sesion.ponerViaje(ctx, viajeId, Modo.de(modo))
   }
 
+  /**
+   * Lo que dijo el servidor para este conductor: usa o no usa este motor. Se llama al conectarse o al
+   * abrir Driver. NUNCA cambia con un pedido, viaje o ruta en curso: contesta lo que ya había. Al
+   * apagarlo, si este motor estaba rastreando, se para limpio; el de siempre lo arranca JavaScript
+   * después: nunca los dos a la vez. Devuelve si el motor queda encendido.
+   */
+  fun elegirMotor(ctx: Context, si: Boolean): Boolean {
+    val antes = Motor.encendido(ctx)
+    if (!Motor.presente(ctx)) return false
+    val sesion = Sesion.leer(ctx)
+    if (sesion != null && (sesion.viajeId != null || sesion.modo == Modo.ACTIVO)) return antes
+    if (antes && !si) ServicioRastreo.detener(ctx, "cambio_de_motor")
+    Motor.elegir(ctx, si)
+    val ahora = Motor.encendido(ctx)
+    if (ahora != antes) Bitacora.anotar(Bitacora.MOTOR_ELEGIDO, if (ahora) "nativo" else "el de siempre")
+    return ahora
+  }
+
+  /** El cuadro directo de exención de batería: «sin_cuadro», «ya», «pedido» o «negado». */
+  fun pedirExencionBateria(ctx: Context): String = Bateria.pedirExencion(ctx)
+
   /** Quien quiera una copia de cada lectura para pintar el mapa (lo pone `PuenteModule`). */
   @Volatile
   var alPunto: ((Lectura) -> Unit)? = null
@@ -69,6 +90,8 @@ object Puente {
     val ultima = Bitacora.ultimas().lastOrNull()
     return mapOf(
       "motor" to if (Motor.encendido(ctx)) "nativo" else APAGADO,
+      "enElPaquete" to Motor.presente(ctx),
+      "cuadroBateria" to Motor.conCuadroDeBateria(ctx),
       "vivo" to ServicioRastreo.vivo(),
       "debeRastrear" to Sesion.debeRastrear(ctx),
       "reanudar" to Sesion.reanudarPedido(ctx),

@@ -66,6 +66,16 @@ class PuenteModule : Module() {
       Puente.estado(c)
     }
 
+    Function("elegirMotor") { si: Boolean ->
+      val c = contexto ?: return@Function false
+      Puente.elegirMotor(c, si)
+    }
+
+    Function("pedirExencionBateria") {
+      val c = contexto ?: return@Function Bateria.SIN_CUADRO
+      Puente.pedirExencionBateria(c)
+    }
+
     // C-BITACORA-CORTES: solo leen. Sirven con cualquiera de los dos motores, también con este apagado.
     Function("telefono") {
       val c = contexto ?: return@Function null

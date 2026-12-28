@@ -34,14 +34,21 @@ const versionDeCompilacion = (version) => {
     : version;
 };
 
-// C-RASTREO-NATIVO (28 dic 2026): el motor nativo de rastreo se enciende SOLO en la copia de pruebas,
-// con una marca en el manifiesto. En cualquier otro perfil (la tienda incluida) la marca no existe y el
-// motor es el de siempre.
-const conMotorNativoDePruebas = require('../../plugins/rastreo-nativo-pruebas.js');
-const soloEnPruebas = (config) => (esPruebas ? conMotorNativoDePruebas(config) : config);
+// C-RASTREO-NATIVO (28 dic 2026): el interruptor de compilación del motor nativo de rastreo. Con
+// «motor» en false (motor-nativo.json o DIVOOX_MOTOR_NATIVO=0) el paquete sale sin servicio, sin
+// receptores, sin marca y sin permisos nuevos. Con el motor dentro, la copia de pruebas lo usa siempre
+// y las demás solo para el conductor que el servidor eligió.
+const conMotorNativo = require('../../plugins/rastreo-nativo-android.js');
+const motorNativo = conMotorNativo.opcionesMotor(
+  process.env,
+  require('./motor-nativo.json'),
+  esPruebas,
+);
+const segunElInterruptor = (config) =>
+  motorNativo.motor ? conMotorNativo(config, motorNativo) : config;
 
 module.exports = ({ config }) =>
-  soloEnPruebas(
+  segunElInterruptor(
     conMapaGoogleEnIphone(
       exigirLlaveMapaReal({
         ...config,

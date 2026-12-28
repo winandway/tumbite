@@ -5,18 +5,29 @@ import { requireOptionalNativeModule } from 'expo';
  * ubicación se captura, se guarda y se envía dentro de un servicio en primer plano, sin pasar por
  * JavaScript. JavaScript solo conecta, desconecta, entrega la sesión y pinta.
  *
- * SALE APAGADO en la tienda: el motor de fábrica de Driver sigue siendo el de siempre. Solo la copia de
- * pruebas lo enciende (una marca en su manifiesto) y solo `apps/repartidor/src/motorNativo.ts` habla con
- * él. En iPhone, en la web o en una compilación sin el módulo es null.
+ * Dos llaves: el interruptor de compilación decide si el motor entra al paquete, y con el motor dentro
+ * el servidor decide qué conductor lo usa (`elegirMotor`). SALE SIN ELEGIR: el motor de fábrica sigue
+ * siendo el de siempre. La copia de pruebas lo usa siempre. Solo `apps/repartidor/src/motorNativo.ts`
+ * habla con él. En iPhone, en la web o en una compilación sin el módulo es null.
  */
 export type ModoRastreoNativo = 'apagado' | 'libre' | 'activo';
 
 /** Lo que contesta `iniciar`. «apagado» = el motor nativo no está encendido para este conductor. */
 export type RespuestaInicio = 'apagado' | 'sin_sesion' | 'pedido' | 'negado';
 
+/**
+ * «sin_cuadro» = esta compilación no lleva el cuadro directo (se usa el camino de siempre, por la lista
+ * de ajustes); «ya» = ya está exenta; «pedido» = se abrió el cuadro; «negado» = Android no lo abrió.
+ */
+export type RespuestaCuadroBateria = 'sin_cuadro' | 'ya' | 'pedido' | 'negado';
+
 export type EstadoRastreoNativo = {
   /** «nativo» si este motor está encendido; «apagado» si manda el de siempre. */
   motor: 'nativo' | 'apagado';
+  /** El motor está en este paquete (el interruptor de compilación), lo use o no este conductor. */
+  enElPaquete: boolean;
+  /** Esta compilación lleva el cuadro directo de exención de batería. */
+  cuadroBateria: boolean;
   /** El servicio corre en este proceso y está en primer plano. */
   vivo: boolean;
   /** Hay sesión y el conductor no está desconectado. */
@@ -87,6 +98,13 @@ type RastreoNativo = {
   /** El viaje en curso (o null) y el modo. */
   ponerViaje(viajeId: string | null, modo: ModoRastreoNativo): boolean;
   estado(): EstadoRastreoNativo | null;
+  /**
+   * Lo que dijo el servidor para este conductor: usa o no este motor. Solo al conectarse o al abrir
+   * Driver. Con un viaje en curso no cambia nada. Devuelve si el motor queda encendido.
+   */
+  elegirMotor(si: boolean): boolean;
+  /** El cuadro directo de exención de batería de Android, si esta compilación lo lleva. */
+  pedirExencionBateria(): RespuestaCuadroBateria;
   /**
    * C-BITACORA-CORTES: cómo está el teléfono ahora, leído de Android. Solo lee; sirve con cualquiera de
    * los dos motores. Lo que no se pudo leer, falta.

@@ -7,6 +7,7 @@ import type { Idioma } from '@tumbite/compartido';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, FUENTE, Modal, Text, margenAbajoEnHoja } from '@tumbite/movil';
 import { alCambiarDivulgacion, divulgacionAbierta } from '../divulgacionFondo';
+import { pedirExencionBateriaNativa } from '../motorNativo';
 import {
   LLAVE_BATERIA,
   TEXTOS_BATERIA,
@@ -121,6 +122,10 @@ export function usePedirBateria() {
 }
 
 async function abrirBateriaDeDriver() {
+  // C-RASTREO-NATIVO: si esta compilación lleva el cuadro directo de Android («¿Permitir que Driver se
+  // ejecute siempre en segundo plano?»), va ese: un toque. Si no lo lleva o Android no lo abre, el
+  // camino de siempre, por los ajustes.
+  if (pedirExencionBateriaNativa() === 'pedido') return;
   const IL = await import('expo-intent-launcher');
   try {
     // La ficha de Driver en los ajustes: ahí está «Batería» → «Sin restricciones» (Android 12+).

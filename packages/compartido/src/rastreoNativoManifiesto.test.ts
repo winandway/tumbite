@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,15 +30,58 @@ const sinComentarios = (t: string) =>
   t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const codigo = Object.values(kotlin).map(sinComentarios).join('\n');
 
-/** La etiqueta entera de un componente del manifiesto, con sus hijos. */
-function etiqueta(tipo: 'service' | 'receiver', clase: string): string {
-  const patron =
-    tipo === 'service'
-      ? /<service\b[^>]*(?:\/>|>[\s\S]*?<\/service>)/g
-      : /<receiver\b[^>]*(?:\/>|>[\s\S]*?<\/receiver>)/g;
-  const todas = manifiesto.match(patron) ?? [];
-  return todas.find((t) => t.includes(`android:name="com.divoox.rastreo.${clase}"`)) ?? '';
-}
+/**
+ * El interruptor de compilación: el plugin que pone el motor en el manifiesto de la APP. El manifiesto
+ * del módulo está vacío; aquí se arma el de la app con cada combinación.
+ */
+type Nodo = { $: Record<string, string>; 'intent-filter'?: { action: Nodo[] }[] };
+type Manifiesto = {
+  manifest: {
+    $: Record<string, string>;
+    'uses-permission'?: Nodo[];
+    application: [
+      { $: Record<string, string>; service?: Nodo[]; receiver?: Nodo[]; 'meta-data'?: Nodo[] },
+    ];
+  };
+};
+type Opciones = { motor: boolean; cuadro: boolean; valor: string };
+const interruptor = createRequire(import.meta.url)(
+  join(raiz, 'plugins/rastreo-nativo-android.js'),
+) as {
+  opcionesMotor(
+    entorno: Record<string, string | undefined>,
+    archivo: { motor?: boolean; cuadroBateria?: boolean },
+    esPruebas: boolean,
+  ): Opciones;
+  ponerMotor(m: Manifiesto, o: Pick<Opciones, 'cuadro' | 'valor'>): Manifiesto;
+  MARCA: string;
+  MARCA_CUADRO: string;
+  PERMISO_CUADRO: string;
+};
+/** El manifiesto de la app antes del motor: con lo que ya trae de otros (un permiso, un receptor). */
+const appSinMotor = (): Manifiesto => ({
+  manifest: {
+    $: {},
+    'uses-permission': [{ $: { 'android:name': 'android.permission.INTERNET' } }],
+    application: [
+      {
+        $: { 'android:name': '.MainApplication' },
+        receiver: [{ $: { 'android:name': '.rastreo.ArranqueRastreoReceiver' } }],
+      },
+    ],
+  },
+});
+const conMotor = (cuadro: boolean, valor = 'servidor') =>
+  interruptor.ponerMotor(appSinMotor(), { cuadro, valor });
+const nombres = (lista?: Nodo[]) => (lista ?? []).map((n) => n.$['android:name']);
+const componente = (m: Manifiesto, tipo: 'service' | 'receiver', clase: string) =>
+  (m.manifest.application[0][tipo] ?? []).find(
+    (n) => n.$['android:name'] === `com.divoox.rastreo.${clase}`,
+  );
+const ARCHIVO_INTERRUPTOR = JSON.parse(leer('apps/repartidor/motor-nativo.json')) as {
+  motor: boolean;
+  cuadroBateria: boolean;
+};
 
 /**
  * Los permisos que YA trae el paquete de Driver en la tienda (leído del binario publicado, dic 2026).
@@ -69,54 +113,146 @@ const DEPENDENCIAS_PERMITIDAS = [
   'com.squareup.okhttp3:okhttp:4.9.2',
 ];
 
-describe('C-RASTREO-NATIVO: el manifiesto del módulo', () => {
-  const servicio = etiqueta('service', 'ServicioRastreo');
-  const receptor = etiqueta('receiver', 'ArranqueReceiver');
-
-  it('el servicio es de tipo ubicación', () => {
-    expect(servicio).toContain('android:foregroundServiceType="location"');
+describe('C-RASTREO-NATIVO: el interruptor de compilación y las tres combinaciones del paquete', () => {
+  it('SIN MOTOR: el módulo no declara nada, así que el paquete sale sin servicio, receptor, marca ni permiso', () => {
+    // El manifiesto del módulo viaja siempre: tiene que estar vacío.
+    expect(manifiesto).not.toMatch(
+      /<(service|receiver|meta-data|uses-permission|application|provider|activity)\b/,
+    );
+    expect(manifiesto).not.toMatch(/uses-permission-sdk-\d+/);
+    // Con el interruptor en «no», el plugin ni se aplica; y sin motor no hay cuadro, pida lo que pida.
+    for (const entorno of [
+      { DIVOOX_MOTOR_NATIVO: '0' },
+      { DIVOOX_MOTOR_NATIVO: '0', DIVOOX_CUADRO_BATERIA: '1' },
+    ]) {
+      expect(
+        interruptor.opcionesMotor(entorno, { motor: true, cuadroBateria: true }, false),
+      ).toMatchObject({ motor: false, cuadro: false });
+    }
+    expect(
+      interruptor.opcionesMotor({}, { motor: false, cuadroBateria: true }, true),
+    ).toMatchObject({ motor: false, cuadro: false });
+    // Y sin la marca, Kotlin contesta que el motor no está: nada arranca ni se guarda.
+    const motor = sinComentarios(kotlin.Motor!);
+    expect(motor).toMatch(
+      /fun presente\(ctx: Context\): Boolean = marca\(ctx\) == SOLO_PRUEBAS \|\| marca\(ctx\) == POR_SERVIDOR/,
+    );
+    expect(motor).toMatch(
+      /fun elegir\(ctx: Context, si: Boolean\) \{\s*if \(!presente\(ctx\)\) return/,
+    );
   });
 
-  it('quitar Driver de las recientes no detiene el servicio', () => {
-    expect(servicio).toContain('android:stopWithTask="false"');
-  });
-
-  it('el servicio no se ofrece a otras apps', () => {
-    expect(servicio).toContain('android:exported="false"');
-  });
-
-  it('el receptor de arranque está, y oye el encendido y la actualización de la app', () => {
-    expect(receptor).not.toBe('');
-    expect(receptor).toContain('android:enabled="true"');
-    expect(receptor).toContain('android.intent.action.BOOT_COMPLETED');
-    expect(receptor).toContain('android.intent.action.MY_PACKAGE_REPLACED');
+  it.each([
+    ['MOTOR CON CUADRO de batería', true],
+    ['MOTOR SIN CUADRO de batería', false],
+  ] as const)('%s: servicio de ubicación, dos receptores y la marca', (_, cuadro) => {
+    const m = conMotor(cuadro);
+    const servicio = componente(m, 'service', 'ServicioRastreo')!;
+    expect(servicio.$).toEqual({
+      'android:name': 'com.divoox.rastreo.ServicioRastreo',
+      'android:exported': 'false',
+      'android:foregroundServiceType': 'location',
+      'android:stopWithTask': 'false',
+    });
+    const arranque = componente(m, 'receiver', 'ArranqueReceiver')!;
+    expect(arranque.$['android:enabled']).toBe('true');
+    const acciones = nombres(arranque['intent-filter']![0]!.action);
+    expect(acciones).toContain('android.intent.action.BOOT_COMPLETED');
+    expect(acciones).toContain('android.intent.action.MY_PACKAGE_REPLACED');
     // Las acciones que el receptor atiende en Kotlin son las que el manifiesto le entrega.
     for (const accion of ['ACTION_BOOT_COMPLETED', 'ACTION_MY_PACKAGE_REPLACED']) {
       expect(kotlin.ArranqueReceiver).toContain(`Intent.${accion}`);
     }
-  });
-
-  it('no aparece ningún permiso nuevo', () => {
-    const declarados = [...manifiesto.matchAll(/<uses-permission[^>]*android:name="([^"]+)"/g)].map(
-      (m) => m[1],
+    // El de la alarma no se ofrece a otras apps ni oye nada de fuera.
+    const revivir = componente(m, 'receiver', 'RevivirReceiver')!;
+    expect(revivir.$['android:exported']).toBe('false');
+    expect(revivir['intent-filter']).toBeUndefined();
+    // No pisa lo que la app ya traía.
+    expect(nombres(m.manifest.application[0].receiver)).toContain(
+      '.rastreo.ArranqueRastreoReceiver',
     );
-    expect(declarados.filter((p) => !PERMISOS_DE_LA_TIENDA.includes(p!))).toEqual([]);
-    // Hoy, además, no declara ninguno: los pone la app.
-    expect(declarados).toEqual([]);
-    expect(manifiesto).not.toMatch(/uses-permission-sdk-\d+/);
+    expect(nombres(m.manifest['uses-permission'])).toContain('android.permission.INTERNET');
+    // La marca, y el cuadro con su permiso solo si va.
+    const marcas = nombres(m.manifest.application[0]['meta-data']);
+    expect(marcas).toContain(interruptor.MARCA);
+    expect(marcas.includes(interruptor.MARCA_CUADRO)).toBe(cuadro);
+    const nuevos = nombres(m.manifest['uses-permission']).filter(
+      (p) => !PERMISOS_DE_LA_TIENDA.includes(p!),
+    );
+    expect(nuevos).toEqual(
+      cuadro ? ['android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'] : [],
+    );
+    // Aplicarlo dos veces no duplica nada.
+    const dos = interruptor.ponerMotor(m, { cuadro, valor: 'servidor' });
+    expect(nombres(dos.manifest.application[0].service)).toHaveLength(1);
+    expect(nombres(dos.manifest.application[0].receiver)).toHaveLength(3);
+    expect(nombres(dos.manifest['uses-permission'])).toHaveLength(cuadro ? 2 : 1);
   });
 
-  it('sin permiso de alarmas exactas y sin el cuadro directo de exención de batería', () => {
-    const todo = `${manifiesto}\n${codigo}`;
+  it('quitar el cuadro lo quita entero: de la variante con cuadro a la variante sin él no queda el permiso', () => {
+    const sinCuadro = interruptor.ponerMotor(conMotor(true), { cuadro: false, valor: 'servidor' });
+    expect(nombres(sinCuadro.manifest['uses-permission'])).not.toContain(
+      interruptor.PERMISO_CUADRO,
+    );
+    expect(nombres(sinCuadro.manifest.application[0]['meta-data'])).not.toContain(
+      interruptor.MARCA_CUADRO,
+    );
+    expect(
+      interruptor.opcionesMotor({ DIVOOX_CUADRO_BATERIA: '0' }, ARCHIVO_INTERRUPTOR, false),
+    ).toMatchObject({ cuadro: false });
+  });
+
+  it('el archivo del interruptor trae las dos llaves, y las variables mandan sobre él', () => {
+    expect(typeof ARCHIVO_INTERRUPTOR.motor).toBe('boolean');
+    expect(typeof ARCHIVO_INTERRUPTOR.cuadroBateria).toBe('boolean');
+    expect(
+      interruptor.opcionesMotor({ DIVOOX_MOTOR_NATIVO: '1' }, { motor: false }, false),
+    ).toMatchObject({ motor: true, cuadro: false, valor: 'servidor' });
+    expect(interruptor.opcionesMotor({}, { motor: true, cuadroBateria: true }, true)).toMatchObject(
+      { motor: true, cuadro: true, valor: 'pruebas' },
+    );
+  });
+
+  it('el único permiso nuevo posible es el del cuadro de batería; nada de alarmas exactas ni burbuja', () => {
+    const plugin = leer('plugins/rastreo-nativo-android.js');
+    const permisos = [...plugin.matchAll(/'(android\.permission\.[A-Z_]+)'/g)].map((x) => x[1]);
+    expect(permisos).toEqual(['android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']);
+    const todo = `${manifiesto}\n${codigo}\n${plugin}`;
     for (const prohibido of [
       'SCHEDULE_EXACT_ALARM',
       'USE_EXACT_ALARM',
       'setAlarmClock',
-      'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
       'SYSTEM_ALERT_WINDOW',
     ]) {
       expect(todo, prohibido).not.toContain(prohibido);
     }
+  });
+
+  it('el cuadro directo de batería vive en una pieza, detrás de su marca, y nunca lanza', () => {
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      if (pieza !== 'Bateria') {
+        expect(sinComentarios(texto), pieza).not.toContain('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
+      }
+    }
+    const bateria = sinComentarios(kotlin.Bateria!);
+    const pedir = bateria.slice(bateria.indexOf('fun pedirExencion('));
+    expect(pedir.indexOf('if (!Motor.conCuadroDeBateria(app)')).toBeGreaterThan(-1);
+    expect(pedir.indexOf('if (!Motor.conCuadroDeBateria(app)')).toBeLessThan(
+      pedir.indexOf('Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'),
+    );
+    expect(pedir).toContain(
+      'if (energia.isIgnoringBatteryOptimizations(app.packageName)) return "ya"',
+    );
+    expect(pedir).toContain('catch (e: RuntimeException)');
+    expect(sinComentarios(kotlin.Motor!)).toContain(
+      'fun conCuadroDeBateria(ctx: Context): Boolean = presente(ctx) && dato(ctx, MARCA_CUADRO) == "si"',
+    );
+    // En Driver lo llama el botón de batería que ya existía; si no va «pedido», el camino de siempre.
+    const boton = leer('apps/repartidor/src/piezas/PedirBateria.tsx');
+    const desde = boton.indexOf('async function abrirBateriaDeDriver()');
+    const cuerpo = boton.slice(desde, boton.indexOf('\n}\n', desde));
+    expect(cuerpo).toContain("if (pedirExencionBateriaNativa() === 'pedido') return;");
+    expect(cuerpo).toContain('APPLICATION_DETAILS_SETTINGS');
   });
 
   it('la alarma del vigilante es inexacta, va atrapada, se mide y nunca revive a quien se desconectó', () => {
@@ -160,9 +296,9 @@ describe('C-RASTREO-NATIVO: el manifiesto del módulo', () => {
     const fin = servicio.slice(servicio.indexOf('override fun onDestroy()'));
     expect(fin.slice(0, fin.indexOf('\n  }\n'))).toContain('Vigia.alDestruirse(this)');
     // Su receptor no se ofrece a otras apps y nunca lanza.
-    const receptor = etiqueta('receiver', 'RevivirReceiver');
-    expect(receptor).toContain('android:exported="false"');
-    expect(receptor).not.toContain('intent-filter');
+    expect(componente(conMotor(false), 'receiver', 'RevivirReceiver')!.$['android:exported']).toBe(
+      'false',
+    );
     expect(sinComentarios(kotlin.RevivirReceiver!)).toContain('catch (e: RuntimeException)');
     // La marca de quién lo paró queda en disco y se quita al volver a conectarse.
     const sesion = sinComentarios(kotlin.Sesion!);
@@ -255,6 +391,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Candado',
       'Telefono',
       'RevivirReceiver',
+      'Bateria',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -275,7 +412,15 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
   });
 
   it('las funciones del puente son las mismas en Kotlin y en el tipo de JavaScript', () => {
-    const FUNCIONES = ['iniciar', 'detener', 'actualizarSesion', 'ponerViaje', 'estado'];
+    const FUNCIONES = [
+      'iniciar',
+      'detener',
+      'actualizarSesion',
+      'ponerViaje',
+      'estado',
+      'elegirMotor',
+      'pedirExencionBateria',
+    ];
     // C-BITACORA-CORTES: tres lecturas del teléfono, que no pasan por `Puente` ni arrancan nada.
     const LECTURAS = ['telefono', 'aparato', 'ultimaMuerte'];
     const enKotlin = [...kotlin.PuenteModule!.matchAll(/Function\("(\w+)"\)/g)].map((m) => m[1]);
@@ -462,11 +607,11 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
   });
 });
 
-describe('C-RASTREO-NATIVO: en la tienda sale apagado; solo la copia de pruebas lo enciende', () => {
+describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', () => {
   const MARCA = 'com.divoox.rastreo.MOTOR';
   const motor = sinComentarios(kotlin.Motor!);
-  /** La configuración de Driver, evaluada de verdad con un perfil de compilación. */
-  const conPerfil = (perfil: string) => {
+  /** La configuración de Driver, evaluada de verdad con un perfil y un interruptor. */
+  const conPerfil = (perfil: string, entorno: Record<string, string>) => {
     const r = spawnSync(
       process.execPath,
       [
@@ -478,61 +623,78 @@ describe('C-RASTREO-NATIVO: en la tienda sale apagado; solo la copia de pruebas 
       {
         cwd: join(raiz, 'apps/repartidor'),
         encoding: 'utf8',
-        env: { ...process.env, EAS_BUILD_PROFILE: perfil },
+        env: { ...process.env, EAS_BUILD_PROFILE: perfil, ...entorno },
       },
     );
     expect(r.status, r.stderr).toBe(0);
     return JSON.parse(r.stdout) as { nombre: string; manifiesto: boolean };
   };
 
-  it('el interruptor solo dice que sí con la marca de pruebas en el manifiesto de la app', () => {
+  it('sin la marca nadie lo usa; con «pruebas», siempre; con «servidor», solo el conductor elegido', () => {
+    expect(interruptor.MARCA).toBe(MARCA);
     expect(motor).toContain(`const val MARCA = "${MARCA}"`);
     expect(motor).toContain('const val SOLO_PRUEBAS = "pruebas"');
-    expect(motor).toContain('return (marca == SOLO_PRUEBAS)');
-    // Un solo camino: no hay otro «true» ni otra fuente que lo encienda.
-    expect(motor).not.toMatch(/\btrue\b/);
-    expect(motor).not.toMatch(/SharedPreferences|System\.getenv|BuildConfig|DEBUG/);
+    expect(motor).toContain('const val POR_SERVIDOR = "servidor"');
+    expect(motor).toMatch(
+      /fun encendido\(ctx: Context\): Boolean = when \(marca\(ctx\)\) \{\s*SOLO_PRUEBAS -> true\s*POR_SERVIDOR -> elegido\(ctx\)\s*else -> false\s*\}/,
+    );
+    // Sale sin elegir: lo que no se guardó vale «no».
+    expect(motor).toContain('archivo(ctx).getBoolean(ELEGIDO, false)');
+    // Un solo «true» escrito a mano: el de la copia de pruebas.
+    expect(motor.match(/\btrue\b/g)).toHaveLength(1);
+    expect(motor).not.toMatch(/System\.getenv|BuildConfig|DEBUG/);
   });
 
-  it('la marca no está en el manifiesto del módulo ni en la configuración fija de Driver', () => {
-    expect(manifiesto).not.toContain(MARCA);
-    expect(manifiesto).not.toContain('<meta-data');
+  it('el cambio de motor nunca ocurre con un viaje en curso, y al apagarlo el servicio se para limpio', () => {
+    const puente = sinComentarios(kotlin.Puente!);
+    const desde = puente.indexOf('fun elegirMotor(');
+    const cuerpo = puente.slice(desde, puente.indexOf('\n  }\n', desde));
+    const pasos = [
+      'if (!Motor.presente(ctx)) return false',
+      'if (sesion != null && (sesion.viajeId != null || sesion.modo == Modo.ACTIVO)) return antes',
+      'if (antes && !si) ServicioRastreo.detener(ctx, "cambio_de_motor")',
+      'Motor.elegir(ctx, si)',
+    ].map((x) => cuerpo.indexOf(x));
+    expect(pasos.every((x) => x > -1)).toBe(true);
+    expect([...pasos].sort((x, y) => x - y)).toEqual(pasos);
+  });
+
+  it('la marca solo la escriben el interruptor de compilación y Kotlin; no está en la configuración fija', () => {
     expect(leer('apps/repartidor/app.json')).not.toContain('rastreo-nativo');
-    // Ningún otro lugar del repositorio la escribe: solo el plugin de pruebas y el interruptor.
     const busca = spawnSync(
       'git',
-      ['grep', '--untracked', '-l', MARCA, '--', ':!docs', ':!*.test.ts'],
-      {
-        cwd: raiz,
-        encoding: 'utf8',
-      },
+      [
+        'grep',
+        '--untracked',
+        '-lE',
+        'divoox\\.rastreo\\.MOTOR|\\.MOTOR`',
+        '--',
+        ':!docs',
+        ':!*.test.ts',
+      ],
+      { cwd: raiz, encoding: 'utf8' },
     );
     expect([0, 1], busca.stderr).toContain(busca.status);
     expect(busca.stdout.trim().split('\n').sort()).toEqual([
       `${KOTLIN}/Motor.kt`,
-      'plugins/rastreo-nativo-pruebas.js',
+      'plugins/rastreo-nativo-android.js',
     ]);
   });
 
-  it('el perfil de la tienda y todos los demás compilan SIN la marca; solo «pruebas» la lleva', () => {
+  it('con el interruptor en «no» ningún perfil lleva el motor; en «sí», todos, y la copia de pruebas se reconoce', () => {
     const perfiles = Object.keys(
       (JSON.parse(leer('apps/repartidor/eas.json')) as { build: Record<string, unknown> }).build,
     );
     expect(perfiles).toContain('production');
     expect(perfiles).toContain('pruebas');
-    for (const perfil of [...perfiles, '']) {
-      const c = conPerfil(perfil);
-      expect(c.manifiesto, `perfil «${perfil}»`).toBe(perfil === 'pruebas');
-      // La copia que lo lleva se reconoce a la vista: dice PRUEBAS en el nombre.
-      expect(c.nombre.includes('PRUEBAS'), `perfil «${perfil}»`).toBe(perfil === 'pruebas');
+    for (const perfil of ['production', 'pruebas', '']) {
+      expect(conPerfil(perfil, { DIVOOX_MOTOR_NATIVO: '0' }).manifiesto, perfil).toBe(false);
+      const con = conPerfil(perfil, { DIVOOX_MOTOR_NATIVO: '1' });
+      expect(con.manifiesto, perfil).toBe(true);
+      expect(con.nombre.includes('PRUEBAS'), perfil).toBe(perfil === 'pruebas');
     }
-  });
-
-  it('el plugin de pruebas pone esa marca y ningún permiso', () => {
-    const plugin = leer('plugins/rastreo-nativo-pruebas.js');
-    expect(plugin).toContain(`const MARCA = '${MARCA}'`);
-    expect(plugin).toContain("const SOLO_PRUEBAS = 'pruebas'");
-    expect(plugin).not.toMatch(/uses-permission|permission\./);
+    // Sin variables manda el archivo.
+    expect(conPerfil('production', {}).manifiesto).toBe(ARCHIVO_INTERRUPTOR.motor);
   });
 
   it('con el motor apagado nada arranca: ni el puente, ni el servicio, ni el receptor, ni el aviso', () => {

@@ -1,5 +1,9 @@
 import { Platform } from 'react-native';
-import { RastreoNativo, type RespuestaInicio } from '@tumbite/rastreo-nativo';
+import {
+  RastreoNativo,
+  type RespuestaCuadroBateria,
+  type RespuestaInicio,
+} from '@tumbite/rastreo-nativo';
 import type { EstadoTelefonoCorte, ModoRastreo, MuerteDelProceso } from '@tumbite/compartido';
 
 /**
@@ -72,6 +76,35 @@ export function detenerMotorNativo(motivo: string): void {
     RastreoNativo?.detener(motivo);
   } catch (e) {
     console.warn('motor nativo: no se pudo detener', e);
+  }
+}
+
+/**
+ * Lo que dijo el servidor para este conductor: usa o no el motor nativo. Se llama SOLO al conectarse o
+ * al abrir Driver, nunca en medio de un viaje (el módulo, además, no cambia nada con un viaje en curso).
+ * Devuelve si el motor nativo queda encendido. Sin el motor en el paquete, siempre false.
+ */
+export function elegirMotorNativo(si: boolean): boolean {
+  if (Platform.OS !== 'android' || !RastreoNativo) return false;
+  try {
+    return RastreoNativo.elegirMotor(si);
+  } catch (e) {
+    console.warn('motor nativo: no se pudo elegir el motor', e);
+    return false;
+  }
+}
+
+/**
+ * El cuadro directo de exención de batería de Android. No mira quién usa el motor: si la compilación lo
+ * lleva, es para todos. Cualquier respuesta que no sea «pedido» o «ya» manda al camino de siempre.
+ */
+export function pedirExencionBateriaNativa(): RespuestaCuadroBateria {
+  if (Platform.OS !== 'android' || !RastreoNativo) return 'sin_cuadro';
+  try {
+    return RastreoNativo.pedirExencionBateria();
+  } catch (e) {
+    console.warn('batería: no se pudo abrir el cuadro directo', e);
+    return 'negado';
   }
 }
 
