@@ -112,6 +112,9 @@ const T = {
       reclamo_abierto: 'Se abrió un reclamo',
       // C-UN-VIAJE-UN-CONDUCTOR: el aviso informativo al conductor a los 3 minutos sin ubicación.
       aviso_sigues_en_camino: 'Preguntamos al conductor si sigue en camino (sin ubicación)',
+      // C-REPARTO-SIN-ESPERAS: la oferta que dejó vencer y le volvió a salir al mismo conductor.
+      oferta_anterior: 'La oferta venció sin respuesta y volvió a salirle al mismo conductor',
+      sin_oferta: 'El reparto no pudo ofrecérselo a nadie',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Abierto', respondido: 'Respondido', cerrado: 'Cerrado' } as Record<
       string,
@@ -197,6 +200,8 @@ const T = {
       llamada: 'Masked phone call',
       reclamo_abierto: 'A claim was opened',
       aviso_sigues_en_camino: 'We asked the driver if they’re still on the way (no location)',
+      oferta_anterior: 'The offer expired unanswered and went out again to the same driver',
+      sin_oferta: 'Dispatch couldn’t offer it to anyone',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Open', respondido: 'Replied', cerrado: 'Closed' } as Record<
       string,

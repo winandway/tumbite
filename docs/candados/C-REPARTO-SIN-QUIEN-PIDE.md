@@ -16,4 +16,4 @@
   - El disparador de la base se queda: es la última defensa. El reparto no debe depender de él.
   - Nunca volver a poner un `continue` mudo cuando la oferta no se crea.
   - No quitar de la inserción la condición de una sola oferta abierta por viaje.
-- **Límites conocidos (28 dic 2026):** la cotización (`disponibilidadCerca`, `hayConductorQueRecibe`) y el «Avísame» todavía pueden contar a quien pide como conductor cercano. No hay memoria entre vueltas: si los mismos cinco conductores fallaran siempre, el sexto no la recibiría.
+- **Límites conocidos (28 dic 2026):** ninguno de los dos que quedaron al cerrar sigue en pie. La cotización y el «Avísame» dejaron de contar a quien pide en C-REPARTO-SIN-ESPERAS (`disponibilidadCerca`), y Pago Móvil en el paquete de menores del mismo día (`hayConductorQueRecibe` recibe `clienteId`; prueba en `rutas/motoVenezuela.test.ts`). La memoria entre vueltas de a quién no se le pudo guardar la oferta también está en C-REPARTO-SIN-ESPERAS.

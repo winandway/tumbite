@@ -1150,6 +1150,7 @@ export async function cotizarParaCliente(
               zonaId: zona.id,
               pais: zona.pais,
               metodo: m,
+              clienteId,
             })
           : true,
       ]),
@@ -1398,6 +1399,7 @@ viajesPasajero.post('/viajes', async (c) => {
       zonaId: cot.zona_id,
       pais: paisViaje?.pais ?? '',
       metodo: 'pago_movil',
+      clienteId: u.id,
     }))
   )
     throw new ErrorDatos(

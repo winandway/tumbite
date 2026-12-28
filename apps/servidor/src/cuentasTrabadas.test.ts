@@ -198,6 +198,29 @@ describe('C-OFERTAS-SIN-RESPUESTA: 3 ofertas seguidas sin respuesta lo desconect
       const op = await oferta(m, sinPermiso, 'vencida', i);
       await marcar(op, "aviso_estado = 'sin_telefono'");
     }
+    // Muchas lejanas seguidas tampoco tapan una racha: una de cerca, trece lejanas y dos de cerca.
+    // Y si una de esas dos de cerca fue respondida, no hay racha.
+    const lejanasEnMedio = async (antes: 'vencida' | 'aceptada') => {
+      const c = await conductor(m);
+      const filas: [number, number, 'vencida' | 'aceptada'][] = [
+        [60, 1, 'vencida'],
+        [59, 1, antes],
+        ...Array.from({ length: 13 }, (_, i): [number, number, 'vencida'] => [
+          50 - i,
+          6,
+          'vencida',
+        ]),
+        [5, 1, 'vencida'],
+      ];
+      for (const [min, km, estado] of filas) {
+        const op = await oferta(m, c, estado, min);
+        await corto(op);
+        await marcar(op, 'km = ?', km);
+      }
+      return c;
+    };
+    const tapada = await lejanasEnMedio('vencida');
+    const respondioAntes = await lejanasEnMedio('aceptada');
     expect(
       await desconectarSinRespuesta(undefined, m.DB, [
         lejos.id,
@@ -205,8 +228,10 @@ describe('C-OFERTAS-SIN-RESPUESTA: 3 ofertas seguidas sin respuesta lo desconect
         laVio.id,
         racha.id,
         sinPermiso.id,
+        tapada.id,
+        respondioAntes.id,
       ]),
-    ).toEqual([laVio.id, racha.id, sinPermiso.id]);
+    ).toEqual([laVio.id, racha.id, sinPermiso.id, tapada.id]);
   });
 
   it('una respuesta en medio corta la racha; las retiradas no cuentan; con trabajo no se toca', async () => {

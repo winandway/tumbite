@@ -658,7 +658,9 @@ async function candidatosVisitantes(
  * sola sentencia compara con el último), nunca una fila por minuto: mirar no escribe. Nunca lanza.
  * Motivos: `nadie_en_el_radio` (ni un conductor conectado de ese servicio en el radio; `fueraDelRadio`
  * dice cuántos había más lejos); si los había pero ninguno servía, por qué (C-REPARTO-SIN-ESPERAS,
- * `motivosDeLosCercanos`); o la razón que más descartó: `sin_saldo`,
+ * `motivosDeLosCercanos`); o la razón que más descartó (y entonces `cercanos` cuenta, aparte, qué pasaba
+ * con todos los conectados del radio; los que sí fueron candidatos salen ahí como `otro_motivo`,
+ * o como `ya_la_tuvo` si ya habían tenido la oferta): `sin_saldo`,
  * `app_vieja`, `bloqueado`, `ya_ofrecido`, `vehiculo`, `sin_pago_movil`, `no_apuntado`, `modo_destino`,
  * `oferta_no_creada` (C-REPARTO-SIN-QUIEN-PIDE: se le intentó ofrecer y la base no guardó la oferta).
  */
@@ -679,17 +681,25 @@ export async function guardarMotivoSinOferta(
     error?: string;
   },
 ): Promise<void> {
-  const { cerca, ...datos } = d;
+  const { cerca, ...resto } = d;
+  const datos: typeof resto & { cercanos?: Record<string, number> } = resto;
   try {
-    if (d.candidatos === 0 && cerca) {
-      if (!tocaContarCercanos(db, operacionId)) return;
-      datos.descartes = await motivosDeLosCercanos(
-        db,
-        operacionId,
-        cerca,
-        d.radioKm,
-        d.ubicacionMin,
-      );
+    if (cerca) {
+      const contar = () => motivosDeLosCercanos(db, operacionId, cerca, d.radioKm, d.ubicacionMin);
+      if (d.candidatos === 0) {
+        if (!tocaContarCercanos(db, operacionId)) return;
+        datos.descartes = await contar();
+      } else if (tocaContarCercanos(db, `${operacionId}:descartados`)) {
+        // Su freno va aparte del de «cero candidatos»: si no, una cuenta le quitaba el turno a la otra
+        // dentro del mismo minuto. Y si esta cuenta falla, el motivo se escribe igual, como antes.
+        // Había candidatos y ninguno sirvió (caso de Guayana, 28 dic: uno descartado por Pago Móvil y
+        // dos conductores a menos de 2 km que no eran candidatos): el motivo sigue siendo el del
+        // descarte, y al lado queda por qué no entraron los demás conectados del radio.
+        datos.cercanos = await contar().catch((e: unknown) => {
+          console.error('operaciones: cercanos de un viaje con descartados', operacionId, e);
+          return undefined;
+        });
+      }
     }
     const motivo =
       Object.entries(datos.descartes).sort((a, b) => b[1] - a[1])[0]?.[0] ??
@@ -922,10 +932,19 @@ export async function conductoresConPagoMovil(
  * despacho (`conductoresConPagoMovil`) en UNA lectura con LIMIT 1, para la cotización: si no hay
  * nadie, la pantalla de pago apaga la opción en vez de dejar pedir un viaje que nadie puede tomar.
  * No mira si está ocupado ahora: un conductor ocupado se libera en minutos.
+ *
+ * C-REPARTO-SIN-QUIEN-PIDE: quien pide (`clienteId`) no cuenta aunque también conduzca y tenga su
+ * Pago Móvil cargado: su propio viaje nunca se le ofrece a ella.
  */
 export async function hayConductorQueRecibe(
   db: D1Database,
-  p: { servicioId: string; zonaId: string; pais: string; metodo: string },
+  p: {
+    servicioId: string;
+    zonaId: string;
+    pais: string;
+    metodo: string;
+    clienteId?: string | null;
+  },
 ): Promise<boolean> {
   const tipos = cuentasQueReciben(p.metodo);
   if (!tipos.length || !p.pais) return false;
@@ -933,13 +952,20 @@ export async function hayConductorQueRecibe(
     .prepare(
       `SELECT 1 FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
-          AND e.ubicacion_en > datetime('now', ?)
+          AND e.ubicacion_en > datetime('now', ?) AND e.conductor_id IS NOT ?
           AND EXISTS (SELECT 1 FROM cuentas_cobro k WHERE k.usuario_id = e.conductor_id
                 AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ?
                 AND ${cuentaCobroVigenteSql('k')})
         LIMIT 1`,
     )
-    .bind(p.servicioId, p.zonaId, `-${MINUTOS_UBICACION_VIGENTE} minutes`, ...tipos, p.pais)
+    .bind(
+      p.servicioId,
+      p.zonaId,
+      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+      p.clienteId ?? null,
+      ...tipos,
+      p.pais,
+    )
     .first();
   return f != null;
 }

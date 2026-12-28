@@ -317,6 +317,35 @@ describe('C-FICHA-OPERACION · ficha del viaje en el panel', () => {
     );
     expect(await screen.findByText(/Claim opened/)).toBeTruthy();
   });
+
+  it('C-REPARTO-SIN-ESPERAS: los pasos del reparto salen con sus palabras, no con la clave cruda', async () => {
+    const paso = (evento: string) => ({
+      tipo: 'manager',
+      evento,
+      fecha: '2026-11-15 19:01:00',
+      quien: null,
+      rol: 'sistema',
+      detalle: null,
+      capa: 'manager',
+      desdeAnteriorS: null,
+    });
+    const conReparto = {
+      ...VIAJE,
+      linea: [paso('sin_oferta'), paso('oferta_anterior'), ...VIAJE.linea],
+    };
+    servidor((url) => (url.includes('/admin/viajes/') ? { viaje: conReparto } : {}));
+    const en = render(
+      conSesion(<SuperViaje base="/panel/control-x" id={VIAJE.id} idioma="en" />, true),
+    );
+    expect(await screen.findByText(/went out again to the same driver/)).toBeTruthy();
+    expect(screen.getByText(/Dispatch couldn’t offer it to anyone/)).toBeTruthy();
+    expect(screen.queryByText(/oferta_anterior|sin_oferta/)).toBeNull();
+    en.unmount();
+    render(conSesion(<SuperViaje base="/panel/control-x" id={VIAJE.id} idioma="es" />, true));
+    expect(await screen.findByText(/volvió a salirle al mismo conductor/)).toBeTruthy();
+    expect(screen.getByText(/El reparto no pudo ofrecérselo a nadie/)).toBeTruthy();
+    expect(screen.queryByText(/oferta_anterior|sin_oferta/)).toBeNull();
+  });
 });
 
 describe('C-MONITOREO-SERVICIOS · pestañas por servicio', () => {

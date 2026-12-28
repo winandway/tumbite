@@ -576,6 +576,40 @@ describe('C-PAGO-MOVIL-VIAJE: el pasajero paga por pago móvil y el conductor co
   });
 });
 
+describe('C-REPARTO-SIN-QUIEN-PIDE · Pago Móvil no cuenta a quien pide', () => {
+  it('la única con Pago Móvil cargado es ella misma: a ella se le apaga y se le frena; a otro pasajero no', async () => {
+    const e = await escenario();
+    await abrirCaracas(e);
+    const ella = await conductorListo(e, 500);
+    await cargarPagoMovil(ella);
+    // C-CUENTA-UNICA: la misma cuenta entra a la app de Divoox como clienta.
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "INSERT OR REPLACE INTO usuario_papeles (usuario_id, papel, estado) VALUES (?, 'cliente', 'activo')",
+      ).bind(ella.rep.id),
+      e.m.DB.prepare("UPDATE sesiones SET papel = 'cliente' WHERE usuario_id = ?").bind(
+        ella.rep.id,
+      ),
+    ]);
+    const destino = { lat: 10.4806, lng: -66.8406, direccion: 'Destino' };
+    const suya = await ella.yo('POST', '/datos/viajes/cotizar', {
+      servicio: 'moto',
+      origen: ORIGEN,
+      destino,
+    });
+    expect(suya.estado, JSON.stringify(suya.datos)).toBe(201);
+    expect(suya.datos.cotizacion.disponibles).toEqual({ efectivo: true, pago_movil: false });
+    const frenado = await ella.yo('POST', '/datos/viajes', {
+      cotizacionId: suya.datos.cotizacion.id,
+      metodoPago: 'pago_movil',
+    });
+    expect(frenado.estado).toBe(409);
+    // Para cualquier otro pasajero, ella sí es una conductora que lo recibe.
+    const deOtro = await cotizar(e, destino);
+    expect(deOtro.datos.cotizacion.disponibles).toEqual({ efectivo: true, pago_movil: true });
+  });
+});
+
 describe('C-MOTO-POR-PAIS: la compuerta de producción por país (hoy cerrada)', () => {
   const abrir = (e: E, pais: string, cuerpo: Record<string, unknown>) =>
     e.m.llamar('PUT', `/datos/admin/pasajeros-pais/${pais}/moto`, cuerpo, e.admin.token);

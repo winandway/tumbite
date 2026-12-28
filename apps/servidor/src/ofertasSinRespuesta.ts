@@ -61,6 +61,8 @@ type UltimaDecidida = {
 
 /** Cuántas de más se leen, por si entre las últimas hay lejanas que no cuentan. */
 const LEJANAS_DE_SOBRA = 12;
+/** Si con esas no alcanza para decidir, se lee más, hasta aquí: las ofertas de un día entero de un conductor. */
+const TOPE_ULTIMAS_DECIDIDAS = 240;
 
 /**
  * Una oferta vencida de un viaje que le quedaba más lejos que el tope normal de ese viaje: el que sale
@@ -87,14 +89,24 @@ export async function rachaSinRespuesta(
   conductorId: string,
   umbral: number = OFERTAS_SIN_RESPUESTA_SEGUIDAS,
 ) {
-  const { results: todas } = await db
-    .prepare(SQL_ULTIMAS_DECIDIDAS)
-    .bind(conductorId, umbral + LEJANAS_DE_SOBRA)
-    .all<UltimaDecidida>();
-  const results = todas.filter((r) => !ofertaLejana(r)).slice(0, umbral);
-  if (results.length < umbral) return null;
-  if (!results.every((r) => r.estado === 'vencida')) return null;
-  return { desde: results.at(-1)?.en ?? '' };
+  // Casi siempre basta la primera lectura. Solo si entre las últimas hay tantas lejanas que no se llega
+  // a `umbral` (más de LEJANAS_DE_SOBRA seguidas), se lee más: si no, una racha de verdad quedaba tapada.
+  for (
+    let limite = umbral + LEJANAS_DE_SOBRA;
+    ;
+    limite = Math.min(limite * 4, TOPE_ULTIMAS_DECIDIDAS)
+  ) {
+    const { results: todas } = await db
+      .prepare(SQL_ULTIMAS_DECIDIDAS)
+      .bind(conductorId, limite)
+      .all<UltimaDecidida>();
+    const results = todas.filter((r) => !ofertaLejana(r)).slice(0, umbral);
+    // Una respondida entre las que cuentan corta la racha: no hace falta leer más.
+    if (!results.every((r) => r.estado === 'vencida')) return null;
+    if (results.length >= umbral) return { desde: results.at(-1)?.en ?? '' };
+    // No hay más ofertas que leer, o ya se leyó el día entero: no hay racha.
+    if (todas.length < limite || limite >= TOPE_ULTIMAS_DECIDIDAS) return null;
+  }
 }
 
 /** El aviso en la app, con el número real de ofertas (el umbral del panel). */

@@ -182,6 +182,34 @@ describe('C-REPARTO-SIN-ESPERAS · muchos conductores libres no rompen el repart
   });
 });
 
+describe('C-REPARTO-SIN-ESPERAS · quien no falló no se manda al final de la fila', () => {
+  it('si otra vuelta a la vez ya ofreció el viaje, el más cercano no queda anotado: la próxima le toca a él', async () => {
+    const e = await escenario();
+    const cerca = await e.conductorA(0.5);
+    const otro = await e.conductorA(1);
+    await e.conductorA(2);
+    // Como si otra vuelta, en el mismo instante, ya hubiera ofrecido el viaje: la oferta al más cercano
+    // no entra y el viaje queda ofrecido a otro.
+    await e.m.DB.prepare(
+      `CREATE TRIGGER prueba_otra_vuelta BEFORE INSERT ON ofertas_operacion
+         WHEN NEW.conductor_id = '${cerca.id}'
+       BEGIN
+         INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, ganancia_centavos, km, fuente)
+         VALUES (NEW.operacion_id, '${otro.id}', NEW.vehiculo_id, 'ofrecida', NEW.expira_en, NEW.ganancia_centavos, 1, NEW.fuente);
+         SELECT RAISE(IGNORE);
+       END`,
+    ).run();
+    const id = await e.pedir();
+    expect(await e.vivas(id)).toEqual([otro.id]);
+    // No fue un fallo de nadie: no queda escrito ningún «oferta_no_creada».
+    expect(await e.motivo(id)).toBeNull();
+    await e.correr('DROP TRIGGER prueba_otra_vuelta');
+    await e.correr('DELETE FROM ofertas_operacion WHERE operacion_id = ?', id);
+    await e.repartir();
+    expect(await e.vivas(id)).toEqual([cerca.id]);
+  });
+});
+
 describe('C-REPARTO-SIN-ESPERAS · la oferta vencida pasa al siguiente sin esperar al reloj', () => {
   async function conUnaVencida() {
     const e = await escenario();
@@ -235,6 +263,25 @@ describe('C-REPARTO-SIN-ESPERAS · la oferta vencida pasa al siguiente sin esper
     expect(vueltas).toBe(1);
     expect(await e.vivas(e.id)).toEqual([e.segundo.id]);
   });
+
+  it('la tarea del reloj deja esa pasada andando después de contestar (el cableado de verdad)', async () => {
+    const e = await conUnaVencida();
+    await e.correr(
+      "UPDATE ofertas_operacion SET expira_en = datetime('now', '+2 seconds') WHERE operacion_id = ?",
+      e.id,
+    );
+    const despues: Promise<unknown>[] = [];
+    const env = {
+      ...(e.env as object),
+      ESPERAR_DESPUES: (p: Promise<unknown>) => void despues.push(p),
+    } as never;
+    await repartirConElReloj(env, e.m.DB);
+    // La vuelta del minuto no la movió (seguía viva); lo que sigue queda encargado para después.
+    expect(await e.vivas(e.id)).toEqual([e.primero.id]);
+    expect(despues).toHaveLength(1);
+    await Promise.all(despues);
+    expect(await e.vivas(e.id)).toEqual([e.segundo.id]);
+  }, 15_000);
 
   it('la que vence más allá de su margen queda para la vuelta siguiente, y sin ofertas no espera nada', async () => {
     const e = await conUnaVencida();
@@ -353,6 +400,55 @@ describe('C-REPARTO-SIN-ESPERAS · el motivo dice por qué no sirvió el que est
     const c = await e.conductorA(1);
     await preparar(e, c.id);
     expect(await e.motivo(await e.pedir())).toMatchObject({ motivo, descartes: { [motivo]: 1 } });
+  });
+
+  it('si había candidatos y todos se descartaron, al lado del motivo queda qué pasaba con los demás del radio', async () => {
+    const e = await escenario();
+    // Uno es candidato y se descarta (el viaje de un menor mira su vehículo); otro está cerca con la
+    // ubicación vieja y ni siquiera entra a la lista. El más cercano recibe la primera oferta y la rechaza.
+    await e.conductorA(0.5);
+    const candidato = await e.conductorA(1);
+    const viejo = await e.conductorA(1.5);
+    await e.correr(
+      "UPDATE repartidores SET ubicacion_en = datetime('now', '-40 minutes') WHERE usuario_id = ?",
+      viejo.id,
+    );
+    const id = await e.pedir();
+    await e.correr("UPDATE ofertas_operacion SET estado = 'rechazada' WHERE operacion_id = ?", id);
+    await e.correr("UPDATE viajes SET menor_nombre = 'Menor de prueba' WHERE operacion_id = ?", id);
+    await e.repartir();
+    expect(await e.motivo(id)).toMatchObject({
+      motivo: 'vehiculo',
+      candidatos: 1,
+      descartes: { vehiculo: 1 },
+      cercanos: { ubicacion_vieja: 1, ya_la_tuvo: 1, otro_motivo: 1 },
+    });
+    // Una cuenta no le quita el turno a la otra: si enseguida se queda sin candidatos, el motivo nuevo
+    // se escribe en el acto, no un minuto después.
+    await e.correr('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?', candidato.id);
+    await e.repartir();
+    const sinNadie = await e.motivo(id);
+    expect(sinNadie?.motivo).not.toBe('vehiculo');
+    expect(sinNadie).toMatchObject({ candidatos: 0 });
+  });
+
+  it('y al revés: primero sin candidatos y, en el mismo minuto, uno descartado: «cercanos» no se pierde', async () => {
+    const e = await escenario();
+    const viejo = await e.conductorA(1.5);
+    await e.correr(
+      "UPDATE repartidores SET ubicacion_en = datetime('now', '-40 minutes') WHERE usuario_id = ?",
+      viejo.id,
+    );
+    const id = await e.pedir();
+    expect(await e.motivo(id)).toMatchObject({ motivo: 'ubicacion_vieja', candidatos: 0 });
+    await e.correr("UPDATE viajes SET menor_nombre = 'Menor de prueba' WHERE operacion_id = ?", id);
+    await e.conductorA(1);
+    await e.repartir();
+    expect(await e.motivo(id)).toMatchObject({
+      motivo: 'vehiculo',
+      candidatos: 1,
+      cercanos: { ubicacion_vieja: 1, otro_motivo: 1 },
+    });
   });
 
   it('con_otra_oferta y ocupado', async () => {
