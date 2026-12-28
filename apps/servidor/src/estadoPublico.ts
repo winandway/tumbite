@@ -38,7 +38,7 @@ import { VERSION_SERVIDOR } from './version';
  *    componente, y la base ocupada. Si ni siquiera se puede leer, se dice «rendimiento degradado».
  *
  * Mirar no escribe (presupuesto de escrituras): GET /datos/estado-publico lee tres consultas como
- * mucho cada 45 segundos por servidor (caché en memoria y caché de borde). Abrir y cerrar lo
+ * mucho cada 45 segundos por servidor (caché compartida en memoria). Abrir y cerrar lo
  * automático lo hace el reloj, una vez por minuto, y solo escribe cuando algo cambia.
  *
  * Nada interno sale de aquí: ni rutas, ni mensajes de error, ni nombres de tablas o proveedores, ni
@@ -54,7 +54,7 @@ export const UMBRAL_BASE_DEGRADADA = 1;
 /** Minutos sin errores para pasar un incidente automático a «Vigilando» y luego a «Resuelto». */
 export const MINUTOS_PARA_VIGILAR = 10;
 export const MINUTOS_PARA_RESOLVER = 15;
-/** Cuánto vive la respuesta pública en memoria (y en el borde). */
+/** Cuánto vive el estado en memoria del servidor. El navegador guarda el JSON 30 segundos. */
 export const CACHE_ESTADO_MS = 45_000;
 /** Un mantenimiento de publicación dura como mucho esto si nadie lo cierra. */
 export const MINUTOS_MANTENIMIENTO_PUBLICACION = 15;

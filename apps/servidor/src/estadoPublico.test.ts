@@ -192,7 +192,8 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(pub.datos.general).toBe('caida');
     expect(Date.parse(pub.datos.desde)).toBe(Date.parse(inicio.slice(0, 19) + 'Z'));
     expect(pub.datos.activos).toHaveLength(1);
-    expect(pub.res.headers.get('cache-control')).toContain('s-maxage');
+    expect(pub.res.headers.get('cache-control')).toBe('private, max-age=30');
+    expect(pub.res.headers.get('x-robots-tag')).toBe('noindex');
 
     for (const [estado, textoEs] of [
       ['identificado', 'Encontramos la causa: alta demanda tras una actualización.'],
@@ -416,7 +417,8 @@ describe('C-PAGINA-ESTADO: mirar no escribe y no sale nada interno', () => {
     expect(consultas).toEqual(primera);
     expect(Object.keys(r.datos).sort()).toEqual(['comprobado', 'general']);
     expect(r.datos.general).toBe(a.datos.general);
-    expect(r.res.headers.get('cache-control')).toContain('s-maxage');
+    expect(r.res.headers.get('cache-control')).toBe('private, max-age=30');
+    expect(r.res.headers.get('x-robots-tag')).toBe('noindex');
   });
 
   it('la respuesta pública no lleva rutas, mensajes, quién escribió ni piezas internas', async () => {

@@ -42,13 +42,16 @@ import { verificarOidcGithub } from '../oidcGithub';
 export const estadoPublicoRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
 type C = Context<{ Bindings: Env; Variables: Variables }>;
 
-/** La respuesta pública: 45 s en memoria y en el borde; si la base no responde, igual contesta. */
+// C-ESTADO-HTML-FRESCO: el borde convertía los 45 s en cuatro horas al servir una copia.
+// Solo el navegador guarda 30 s. Las dos rutas siguen compartiendo 45 s en memoria.
+const CABECERAS_ESTADO = {
+  'Cache-Control': 'private, max-age=30',
+  'X-Robots-Tag': 'noindex',
+};
+
 export async function responderEstadoPublico(c: C) {
   const datos = await estadoPublicoConCache(base(c));
-  return c.json(datos, 200, {
-    'Cache-Control': 'public, max-age=30, s-maxage=45',
-    'X-Robots-Tag': 'noindex',
-  });
+  return c.json(datos, 200, CABECERAS_ESTADO);
 }
 
 /**
@@ -58,10 +61,7 @@ export async function responderEstadoPublico(c: C) {
  */
 export async function responderResumenEstado(c: C) {
   const { general, comprobado } = await estadoPublicoConCache(base(c));
-  return c.json({ general, comprobado }, 200, {
-    'Cache-Control': 'public, max-age=30, s-maxage=45',
-    'X-Robots-Tag': 'noindex',
-  });
+  return c.json({ general, comprobado }, 200, CABECERAS_ESTADO);
 }
 
 estadoPublicoRutas.post('/estado-publico/publicacion', limiteIntentos(10, 60_000), async (c) => {
