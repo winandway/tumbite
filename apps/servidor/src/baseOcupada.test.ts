@@ -32,6 +32,7 @@ const OCUPADA =
 /** Una base que se satura cuando se le pide (por consulta o por tanda), y cuenta lo que le llega. */
 function baseQueSeSatura(real: D1Database) {
   const estado = {
+    mensaje: OCUPADA,
     /** Cuántas veces más falla cada consulta o tanda que cumpla `cuales`. */
     veces: 0,
     cuales: (() => true) as (sql: string) => boolean,
@@ -42,7 +43,7 @@ function baseQueSeSatura(real: D1Database) {
   const falla = (sql: string) => {
     if (estado.veces > 0 && estado.cuales(sql)) {
       estado.veces--;
-      throw new Error(OCUPADA);
+      throw new Error(estado.mensaje);
     }
   };
   const envolver = (st: D1PreparedStatement, sql: string): D1PreparedStatement => {
@@ -98,6 +99,92 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.useRealTimers());
+
+describe('C-BASE-LECTURA-CORTADA · conexión perdida con D1', () => {
+  const corte = 'D1_ERROR: Network connection lost.';
+  function preparar(veces = 1, mensaje = corte) {
+    const { db, estado } = baseQueSeSatura(crearBasePruebas());
+    estado.mensaje = mensaje;
+    estado.veces = veces;
+    return { base: conReintentoOcupada(db), estado };
+  }
+
+  it.each([
+    ['/datos/billetera', 'FROM movimientos m'],
+    ['/datos/repartidor/destino', 'FROM modo_destino WHERE repartidor_id'],
+  ])('recupera la lectura real de %s en una sola petición', async (ruta, fragmento) => {
+    let estado!: ReturnType<typeof baseQueSeSatura>['estado'];
+    const m = mundo(
+      {},
+      {
+        entrada: true,
+        envolver: (db) => {
+          const b = baseQueSeSatura(db);
+          estado = b.estado;
+          return b.db;
+        },
+      },
+    );
+    const { token } = await m.cuenta('repartidor');
+    estado.mensaje = corte;
+    estado.cuales = (sql) => sql.includes(fragmento);
+    estado.veces = 1;
+    const r = await m.llamar('GET', ruta, undefined, token);
+    expect(estado.veces).toBe(0);
+    expect(r.estado).toBe(200);
+    expect(esperas).toEqual([625]);
+  });
+
+  it('recupera una lectura individual con sus parámetros, sin clasificarla como saturación', async () => {
+    const { base, estado } = preparar();
+    expect(esBaseOcupada(new Error(corte))).toBe(false);
+    expect(await base.prepare(' SELECT ? AS n').bind(7).first('n')).toBe(7);
+    expect(estado.consultas).toBe(2);
+    expect(esperas).toEqual([625]);
+  });
+
+  it('propaga el segundo corte, sin un tercer intento aunque la base se envuelva dos veces', async () => {
+    const { base, estado } = preparar(3);
+    await expect(conReintentoOcupada(base).prepare('SELECT 1').all()).rejects.toThrow(corte);
+    expect(estado.consultas).toBe(2);
+    expect(esperas).toHaveLength(1);
+  });
+
+  it.each([
+    "INSERT INTO config (clave,valor) VALUES ('x','y')",
+    'UPDATE config SET valor = ?',
+    'DELETE FROM config',
+    'WITH x AS (SELECT 1) DELETE FROM config',
+    'WITH x AS (SELECT 1) SELECT * FROM x',
+    'SELECT 1; DELETE FROM config',
+    'SELECT 1; SELECT 2',
+    "SELECT '--'; UPDATE config SET valor = 2",
+    'SELECT 1 /* ambiguo */',
+    'EXPLAIN SELECT 1',
+  ])('no repite escrituras ni sentencias ambiguas: %s', async (sql) => {
+    const { base, estado } = preparar();
+    await expect(base.prepare(sql).all()).rejects.toThrow(corte);
+    expect(estado.consultas).toBe(1);
+    expect(esperas).toHaveLength(0);
+  });
+
+  it('no repite lotes, ni siquiera si solo contienen lecturas', async () => {
+    const { base, estado } = preparar();
+    await expect(base.batch([base.prepare('SELECT 1')])).rejects.toThrow(corte);
+    expect(estado.tandas).toBe(1);
+    expect(esperas).toHaveLength(0);
+  });
+
+  it.each(['Network connection lost.', 'D1_ERROR: otro error'])(
+    'no amplía el permiso a %s',
+    async (mensaje) => {
+      const { base, estado } = preparar(1, mensaje);
+      await expect(base.prepare('SELECT 1').first()).rejects.toThrow(mensaje);
+      expect(estado.consultas).toBe(1);
+      expect(esperas).toHaveLength(0);
+    },
+  );
+});
 
 describe('C-BASE-OCUPADA · qué es la saturación y qué se puede repetir', () => {
   it('reconoce los mensajes de saturación de D1 y nada más', () => {

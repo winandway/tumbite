@@ -57,11 +57,23 @@ export function _probarBaseOcupada(op: {
 const espera = () =>
   dormir(ESPERA_REINTENTO_MS.min + Math.floor(azar() * ESPERA_REINTENTO_MS.azar));
 
-async function unaVezMas<T>(puede: boolean, hacer: () => Promise<T>): Promise<T> {
+// C-BASE-LECTURA-CORTADA: además de soloLee, exigir una sola SELECT inequívoca.
+// La tanda no recibe SQL individual. No se reintenta una petición completa ni se cambia el 503.
+function corteEnLectura(e: unknown, sql?: string): boolean {
+  return (
+    e instanceof Error &&
+    e.message === 'D1_ERROR: Network connection lost.' &&
+    sql !== undefined &&
+    /^\s*SELECT\s/i.test(sql) &&
+    !/;|\/\*|\0|\b(?:load_extension|writefile)\b/i.test(sql)
+  );
+}
+
+async function unaVezMas<T>(puede: boolean, hacer: () => Promise<T>, sql?: string): Promise<T> {
   try {
     return await hacer();
   } catch (e) {
-    if (!puede || !esBaseOcupada(e)) throw e;
+    if (!puede || (!esBaseOcupada(e) && !corteEnLectura(e, sql))) throw e;
     await espera();
     return hacer();
   }
@@ -79,7 +91,7 @@ function envolverSentencia(real: D1PreparedStatement, sql: string): D1PreparedSt
       if (prop === 'bind') return (...a: unknown[]) => envolverSentencia(t.bind(...a), sql);
       if (prop === 'all' || prop === 'run' || prop === 'first' || prop === 'raw') {
         const f = Reflect.get(t, prop, t) as (...x: unknown[]) => Promise<unknown>;
-        return (...a: unknown[]) => unaVezMas(lee, () => f.apply(t, a));
+        return (...a: unknown[]) => unaVezMas(lee, () => f.apply(t, a), sql);
       }
       const v = Reflect.get(t, prop, t) as unknown;
       return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(t) : v;

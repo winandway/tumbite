@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Lectura interrumpida de D1 (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Revisar C-BASE-LECTURA-CORTADA en `fase-cache-estado-28dic`. Una sola repetición ante pérdida de conexión, limitada a SELECT individuales seguros. Confirmar que no se repiten escrituras ni lotes.
+
 ## Caché de estado público (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Revisar `fase-cache-estado-28dic` (C-ESTADO-HTML-FRESCO), respuestas condicionales de ambos idiomas y caché interna de 45 segundos. Falta la verificación en la nube antes de Trenes.
