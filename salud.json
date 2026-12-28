@@ -1,5 +1,5 @@
 {
-  "ok": true,
+  "ok": false,
   "piezas": {
     "base": "ok",
     "almacen": "ok",
@@ -47,7 +47,7 @@
     "reloj": "ok",
     "relojHorarias": "ok",
     "transiciones": "ok",
-    "libro": "ok",
+    "libro": "error",
     "regalos": "ok",
     "saldo_clientes": "espera",
     "camila": "ok",
@@ -69,5 +69,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-27T23:40:26.695277+00:00"
+  "medido": "2026-12-28T01:07:30.070834+00:00"
 }
