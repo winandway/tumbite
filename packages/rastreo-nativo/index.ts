@@ -23,6 +23,8 @@ export type EstadoRastreoNativo = {
   debeRastrear: boolean;
   /** El teléfono se reinició o Driver se actualizó en línea: hay que rearmar el rastreo al abrir. */
   reanudar: boolean;
+  /** Por qué no hay sesión nativa («desconectado», «sesion_terminada»…). null = la hay o nunca hubo. */
+  paradoPor: string | null;
   /** Cuánto lleva tomado el candado de energía en esta vida del proceso (ms). Para medirlo. */
   candadoMs: number;
   /** Puntos guardados en el teléfono que el servidor todavía no recibió. */

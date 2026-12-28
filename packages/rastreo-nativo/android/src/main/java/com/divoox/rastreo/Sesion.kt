@@ -20,6 +20,7 @@ object Sesion {
   private const val MODO = "modo"
   private const val VIAJE = "viaje"
   private const val REANUDAR = "reanudar"
+  private const val PARADO_POR = "parado_por"
 
   @Volatile
   private var enMemoria: DatosSesion? = null
@@ -53,7 +54,7 @@ object Sesion {
       return false
     }
     val previo = leer(ctx)
-    archivo(ctx).edit().putString(TOKEN, cifrado).putString(SERVIDOR, servidor).apply()
+    archivo(ctx).edit().putString(TOKEN, cifrado).putString(SERVIDOR, servidor).remove(PARADO_POR).apply()
     enMemoria = DatosSesion(token, servidor, previo?.modo ?: Modo.LIBRE, previo?.viajeId)
     Bitacora.anotar(Bitacora.SESION_GUARDADA, servidor)
     return true
@@ -77,11 +78,15 @@ object Sesion {
   fun reanudarPedido(ctx: Context): Boolean = archivo(ctx).getBoolean(REANUDAR, false)
 
   /** Desconectarse, cerrar sesión o la sesión terminada por el servidor: no queda nada. */
-  fun borrar(ctx: Context) {
+  fun borrar(ctx: Context, motivo: String = "desconectado") {
     enMemoria = null
-    archivo(ctx).edit().clear().apply()
+    // La marca «lo paró el conductor (o el servidor)» queda en disco: ningún vigilante revive contra eso.
+    archivo(ctx).edit().clear().putString(PARADO_POR, motivo).apply()
     Cofre.olvidarLlave()
   }
+
+  /** Por qué no hay sesión: «desconectado», «sesion_terminada»… null = hay sesión o nunca la hubo. */
+  fun paradoPor(ctx: Context): String? = archivo(ctx).getString(PARADO_POR, null)
 
   /** ¿Hay que estar rastreando? Motor encendido, con sesión y sin estar desconectado. */
   fun debeRastrear(ctx: Context): Boolean {

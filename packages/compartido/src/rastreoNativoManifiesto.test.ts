@@ -106,18 +106,68 @@ describe('C-RASTREO-NATIVO: el manifiesto del módulo', () => {
     expect(manifiesto).not.toMatch(/uses-permission-sdk-\d+/);
   });
 
-  it('sin alarmas exactas y sin el cuadro directo de exención de batería', () => {
+  it('sin permiso de alarmas exactas y sin el cuadro directo de exención de batería', () => {
     const todo = `${manifiesto}\n${codigo}`;
     for (const prohibido of [
       'SCHEDULE_EXACT_ALARM',
       'USE_EXACT_ALARM',
-      'setExact',
       'setAlarmClock',
       'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
       'SYSTEM_ALERT_WINDOW',
     ]) {
       expect(todo, prohibido).not.toContain(prohibido);
     }
+  });
+
+  it('la alarma del vigilante es inexacta, va atrapada, se mide y nunca revive a quien se desconectó', () => {
+    const vigia = sinComentarios(kotlin.Vigia!);
+    // Solo el vigilante programa alarmas.
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      if (pieza !== 'Vigia')
+        expect(sinComentarios(texto), pieza).not.toMatch(/AlarmManager|setExact/);
+    }
+    // El camino exacto existe, apagado, y solo si Android ya lo permite sin permiso nuevo.
+    expect(vigia).toContain('const val ALARMA_EXACTA = false');
+    expect(vigia.match(/setExact\w*\(/g)).toHaveLength(1);
+    expect(vigia).toMatch(
+      /val exacta = ALARMA_EXACTA && Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.S && alarmas\.canScheduleExactAlarms\(\)/,
+    );
+    expect(vigia).toContain('alarmas.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP');
+    expect(vigia).toContain('const val ESPERA_MS = 10_000L');
+    const desde = vigia.indexOf('private fun programarAlarma(');
+    const programar = vigia.slice(desde, vigia.indexOf('\n  }\n', desde));
+    // Primero: ¿sigue en línea? Si lo paró el conductor, nada.
+    expect(programar).toMatch(/\{\s*if \(!Sesion\.debeRastrear\(ctx\)\) return\s*try \{/);
+    expect(programar).toContain('catch (e: RuntimeException)');
+    expect(programar).toContain('Bitacora.ALARMA_PROGRAMADA');
+    expect(programar).toContain('Bitacora.anotar(Bitacora.ALARMA_NEGADA');
+    // Al dispararse deja su línea en los tres casos y solo levanta si sigue en línea y el servicio cayó.
+    const d2 = vigia.indexOf('fun alDispararse(');
+    const disparo = vigia.slice(d2, vigia.indexOf('\n  }\n', d2));
+    expect(disparo.match(/Bitacora\.anotar\(Bitacora\.ALARMA_DISPARADA/g)).toHaveLength(3);
+    expect(disparo.indexOf('if (!Sesion.debeRastrear(ctx))')).toBeLessThan(
+      disparo.indexOf('ServicioRastreo.arrancar(ctx, "alarma")'),
+    );
+    // Un solo pedido pendiente: programar otra reemplaza la anterior; desconectarse la cancela.
+    expect(vigia).toContain('PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE');
+    expect(vigia).toMatch(/fun cancelar\(ctx: Context\) \{\s*try \{\s*alarmas\(ctx\)\.cancel\(/);
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const detener = servicio.slice(servicio.indexOf('fun detener(ctx: Context, motivo: String)'));
+    expect(detener.indexOf('Sesion.borrar(app, motivo)')).toBeLessThan(
+      detener.indexOf('Vigia.cancelar(app)'),
+    );
+    // Se programa al quitar de recientes y al destruirse el servicio.
+    const fin = servicio.slice(servicio.indexOf('override fun onDestroy()'));
+    expect(fin.slice(0, fin.indexOf('\n  }\n'))).toContain('Vigia.alDestruirse(this)');
+    // Su receptor no se ofrece a otras apps y nunca lanza.
+    const receptor = etiqueta('receiver', 'RevivirReceiver');
+    expect(receptor).toContain('android:exported="false"');
+    expect(receptor).not.toContain('intent-filter');
+    expect(sinComentarios(kotlin.RevivirReceiver!)).toContain('catch (e: RuntimeException)');
+    // La marca de quién lo paró queda en disco y se quita al volver a conectarse.
+    const sesion = sinComentarios(kotlin.Sesion!);
+    expect(sesion).toContain('.clear().putString(PARADO_POR, motivo).apply()');
+    expect(sesion).toContain('.remove(PARADO_POR).apply()');
   });
 
   it('las dependencias del módulo son una lista cerrada, y ya vienen en el paquete de Driver', () => {
@@ -204,6 +254,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Avisos',
       'Candado',
       'Telefono',
+      'RevivirReceiver',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -291,7 +342,7 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
   it('nunca se rastrea a alguien desconectado: al parar se vacía la cola, esté o no el servicio', () => {
     const servicio = sinComentarios(kotlin.ServicioRastreo!);
     const detener = servicio.slice(servicio.indexOf('fun detener(ctx: Context, motivo: String)'));
-    expect(detener).toContain('Sesion.borrar(app)');
+    expect(detener).toContain('Sesion.borrar(app, motivo)');
     expect(detener).toContain('ColaSqlite(app).vaciar()');
     const terminar = servicio.slice(servicio.indexOf('private fun alTerminarSesion()'));
     expect(terminar.slice(0, terminar.indexOf('\n  }\n'))).toContain('envio?.olvidar()');
@@ -526,8 +577,10 @@ describe('C-RASTREO-NATIVO: en la tienda sale apagado; solo la copia de pruebas 
     expect(cuerpo).toContain('if (modo == Modo.APAGADO.texto) return detener(ctx, "desconectado")');
     const detener = sinComentarios(kotlin.ServicioRastreo!);
     const d = detener.slice(detener.indexOf('fun detener('));
-    expect(d.indexOf('Sesion.borrar(app)')).toBeGreaterThan(-1);
-    expect(d.indexOf('Sesion.borrar(app)')).toBeLessThan(d.indexOf('instancia?.apagar(motivo)'));
+    expect(d.indexOf('Sesion.borrar(app, motivo)')).toBeGreaterThan(-1);
+    expect(d.indexOf('Sesion.borrar(app, motivo)')).toBeLessThan(
+      d.indexOf('instancia?.apagar(motivo)'),
+    );
   });
 
   it('el token solo se guarda cifrado con el almacén de claves, y nunca se escribe en el registro', () => {

@@ -14,6 +14,7 @@ import android.util.Log
  *   primer_plano, servicio_apagado, sesion_…       el ciclo de vida
  *   fuente_pedida, fuente_reintento                se piden (o se vuelven a pedir) las lecturas
  *   candado_tomado, candado_soltado · … ms         el candado de energía, con lo que duró y el total
+ *   alarma_programada, alarma_disparada · …        el vigilante al quitar de recientes o destruirse
  *   telefono_encendido                             el teléfono se reinició o Driver se actualizó
  *
  * Nunca escribe el token. Guarda las últimas notas en memoria. Paso 3 del plano: cada corte de tres
@@ -50,6 +51,9 @@ object Bitacora {
   const val FUENTE_REPUESTA = "fuente_repuesta"
   const val TELEFONO_ENCENDIDO = "telefono_encendido"
   const val ENCENDIDO_OMITIDO = "encendido_omitido"
+  const val ALARMA_PROGRAMADA = "alarma_programada"
+  const val ALARMA_DISPARADA = "alarma_disparada"
+  const val ALARMA_NEGADA = "alarma_negada"
   const val CANDADO_TOMADO = "candado_tomado"
   const val CANDADO_SOLTADO = "candado_soltado"
   const val CANDADO_NEGADO = "candado_negado"

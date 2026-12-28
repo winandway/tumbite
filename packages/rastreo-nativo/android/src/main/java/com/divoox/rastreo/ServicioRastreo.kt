@@ -76,6 +76,8 @@ class ServicioRastreo : Service() {
     if (instancia === this) instancia = null
     desarmarNucleo()
     Bitacora.anotar(Bitacora.SERVICIO_DESTRUIDO)
+    // Si lo paró el conductor ya no hay sesión y esto no programa nada.
+    Vigia.alDestruirse(this)
     super.onDestroy()
   }
 
@@ -282,7 +284,7 @@ class ServicioRastreo : Service() {
   private fun alTerminarSesion() {
     Bitacora.anotar(Bitacora.SESION_TERMINADA)
     envio?.olvidar()
-    Sesion.borrar(this)
+    Sesion.borrar(this, "sesion_terminada")
     Avisos.sesionTerminada(this)
     Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
   }
@@ -378,7 +380,7 @@ class ServicioRastreo : Service() {
      */
     fun detener(ctx: Context, motivo: String) {
       val app = ctx.applicationContext
-      Sesion.borrar(app)
+      Sesion.borrar(app, motivo)
       Vigia.cancelar(app)
       Avisos.quitarAbreDriver(app)
       // Nada guardado sale después de desconectarse: la cola del disco se vacía, esté o no el servicio.

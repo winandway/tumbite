@@ -72,6 +72,7 @@ object Puente {
       "vivo" to ServicioRastreo.vivo(),
       "debeRastrear" to Sesion.debeRastrear(ctx),
       "reanudar" to Sesion.reanudarPedido(ctx),
+      "paradoPor" to Sesion.paradoPor(ctx),
       "candadoMs" to Candado.totalMs.toDouble(),
       "enCola" to ServicioRastreo.enCola,
       "fallosSeguidos" to ServicioRastreo.fallosSeguidos,
