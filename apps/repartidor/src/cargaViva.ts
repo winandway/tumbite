@@ -34,6 +34,32 @@ export const libreParaViaje = (
   v: { operacion?: unknown },
 ) => Boolean(s.conectado) && !s.activo && !v.operacion;
 
+/**
+ * C-ACEPTAR-NO-SE-PEGA (28 dic 2026): las cargas van numeradas. Con la red lenta hay varias a la vez y una
+ * vieja contestaba después que una nueva: borraba el viaje recién aceptado o volvía a pintar la oferta.
+ * Por cada pieza (estado, viaje, ofertas) solo vale lo pedido después de lo que ya está en pantalla.
+ */
+export type PiezaCarga = 'estado' | 'comida' | 'viaje' | 'ofertasViaje';
+export function crearNumeroDeCarga() {
+  let ultima = 0;
+  let corte = 0;
+  const puesta = new Map<PiezaCarga, number>();
+  return {
+    nueva: () => ++ultima,
+    /** Contestó un «Aceptar»: todo lo que se pidió antes cuenta un mundo que ya no es. */
+    cortar: () => {
+      corte = ultima;
+    },
+    vieja: (n: number) => n <= corte,
+    /** ¿Se puede pintar? Si sí, queda anotada como la que está en pantalla. */
+    vale: (n: number, pieza: PiezaCarga) => {
+      if (n <= corte || n < (puesta.get(pieza) ?? 0)) return false;
+      puesta.set(pieza, n);
+      return true;
+    },
+  };
+}
+
 export async function cargaViva<
   E extends { conectado?: unknown; activo?: unknown },
   C,

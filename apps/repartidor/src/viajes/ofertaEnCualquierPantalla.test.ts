@@ -56,13 +56,20 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
       expect(a).toBeGreaterThan(0);
       return inicio.slice(a, inicio.indexOf('\n  }\n', a));
     };
-    for (const f of ['async function accionViaje(', 'async function accion(']) {
-      const cuerpo = trozo(f);
-      // Después de recargar: antes, la hoja se mudaría de sitio y la alarma volvería a sonar.
-      expect(cuerpo.lastIndexOf('irAlTrabajoAceptado(ruta)'), f).toBeGreaterThan(
-        cuerpo.lastIndexOf('await cargar()'),
-      );
+    // C-ACEPTAR-NO-SE-PEGA (28 dic 2026): ya no se espera a recargar todo. La hoja se quita y la pantalla
+    // cambia en el MISMO cuadro (sin ninguna espera de por medio): con ella abierta, mudarse haría sonar
+    // la alarma otra vez.
+    const cuerpo = trozo('async function aceptarOferta(');
+    const mudanzas = [...cuerpo.matchAll(/irAlInicio\(\);/g)].map((m) => m.index);
+    expect(mudanzas).toHaveLength(2);
+    for (const en of mudanzas) {
+      const quita = cuerpo.lastIndexOf('setAceptando(', en);
+      expect(quita).toBeGreaterThan(-1);
+      expect(cuerpo.slice(quita, en)).toContain('vencer(clave);');
+      expect(cuerpo.slice(quita, en)).not.toContain('await');
     }
-    expect(trozo('function irAlTrabajoAceptado(')).toContain("setVista('inicio')");
+    const ir = inicio.indexOf('const irAlInicio = useCallback(');
+    expect(ir).toBeGreaterThan(0);
+    expect(inicio.slice(ir, inicio.indexOf('}, []);', ir))).toContain("setVista('inicio')");
   });
 });

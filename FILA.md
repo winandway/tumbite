@@ -16,6 +16,16 @@
 - [ ] [para: tiendas-lanzamientos] En la primera compilación de Driver con el módulo dentro: correr `bash scripts/rastreo-nativo/casos-kotlin.sh --todo` y la prueba de Gradle del módulo, y mirar que el manifiesto final no gane permisos y que R8 conserve el servicio y el receptor.
 - [ ] [para: auditor-tiendas] El paquete de Driver gana un servicio de ubicación y un receptor de arranque nuevos (apagados, sin permisos nuevos): confirmar que la declaración de ubicación en segundo plano no cambia.
 
+## 28 dic 2026 · «Conectado» que miente y Aceptar que se queda pegado (todos los países, Driver siguiente)
+
+- [ ] [para: revisor-calidad] `fase-driver-conectado-y-aceptar-28dic`, sin empujar: C-CONECTADO-DE-VERDAD (la franja con un botón cuando el servidor no recibe la ubicación). Falta la verificación completa.
+- [ ] [para: revisor-calidad] En la misma rama, C-ACEPTAR-NO-SE-PEGA (viaje, envío y comida). Mirar con cuidado `ofertaEnCualquierPantalla.test.ts`: ya no exige recargar antes de mudar de pantalla, sino quitar la hoja en el mismo cuadro.
+- [ ] [para: desarrollador] Medir con red lenta, antes y después de C-ACEPTAR-NO-SE-PEGA, los segundos hasta ver el viaje, la cuenta en cero con el Aceptar de camino y que la alarma no vuelva a sonar.
+- [ ] [para: desarrollador] En el emulador, con la Driver compilada: quitar el permiso, apagar la ubicación y cortar el internet más de tres minutos. Sale la franja, el botón arregla o dice un solo paso, y se va sola.
+- [ ] [para: revisor-calidad] En `prueba-mezcla-driver-28dic`: la franja sale enseguida con el GPS apagado, el permiso quitado o la ubicación aproximada, y C-TIEMPO-RESPUESTA-OFERTA.
+- [ ] [para: revisor-calidad] En `prueba-mezcla-driver-28dic`: C-TIEMPO-RESPUESTA-OFERTA completo, con las columnas y la ruta del servidor y el envío de la app. El servidor va publicado antes que la app.
+- [ ] [para: desarrollador] Cuando esté en Play, sumar la franja a la guía de Docs de permisos para conectarse, en los dos idiomas y con su captura.
+
 ## Driver Android: el servicio de ubicación muerto se levanta solo (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Rama local `fase-driver-revive-servicio-28dic` (C-SERVICIO-REVIVE). Sin compilar.

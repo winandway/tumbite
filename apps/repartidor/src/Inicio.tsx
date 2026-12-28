@@ -47,6 +47,7 @@ import {
   fijarViajeRastreado,
   iniciarUbicacionFondo,
   marcarLectura,
+  vaciarColaGps,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -82,6 +83,16 @@ import {
   usePantallaEncendidaWeb,
 } from './piezas/AvisoDesconectado';
 import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
+import {
+  MS_REPREGUNTAR_AVISO,
+  aceptarTrabajo,
+  avisoTrasLectura,
+  type AvisoAceptar as AvisoDeAceptar,
+} from './viajes/aceptarOferta';
+import { AvisoAceptar } from './viajes/AvisoAceptar';
+import { conTiempo, enviarTiempos } from './viajes/tiempoRespuesta';
+import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
+import { tituloSinUbicacion } from './piezas/sinUbicacionLogica';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -291,10 +302,10 @@ import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
 import {
   claveOferta,
   claveOfertaComida,
-  ofertaComidaParaMostrar,
-  ofertaParaMostrar,
+  comidaALaVista,
+  viajeALaVista,
 } from './viajes/ofertaTiempo';
-import { MS_REPREGUNTAR_TRAS_ACEPTAR, cargaViva } from './cargaViva';
+import { cargaViva, crearNumeroDeCarga } from './cargaViva';
 import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import {
@@ -543,6 +554,10 @@ type Estado = {
   } | null;
 };
 type Billetera = DatosBilletera;
+
+/** Los pedidos de comida que el servidor dice que lleva (el principal y los agrupados). */
+const pedidosDe = (e: Estado) =>
+  [e.activo, ...(e.agrupados ?? [])].flatMap((p) => (p ? [p.id] : []));
 
 /**
  * La ubicación con un tope de 15 segundos. Si la precisión alta falla (en Android, cuando la
@@ -1566,11 +1581,38 @@ export function Inicio() {
   // la vez que el estado (si resulta que no puede recibirlas, la carga las vacía, como siempre).
   const [abiertaPorOferta] = useState(sobreBloqueo);
   const libreAntes = useRef(abiertaPorOferta);
+  // C-ACEPTAR-NO-SE-PEGA: cada carga lleva su número; lo que llega tarde no pisa lo nuevo.
+  const [numeros] = useState(crearNumeroDeCarga);
+  const [avisoAceptar, setAvisoAceptar] = useState<AvisoDeAceptar | null>(null);
+  const avisoAceptarRef = useRef(avisoAceptar);
+  avisoAceptarRef.current = avisoAceptar;
+  const irAlInicio = useCallback(() => {
+    setAyudaEnChat(false);
+    setUltimaPestana('inicio');
+    setVista('inicio');
+  }, []);
+  const pintarEstado = useCallback(
+    (e: Estado) => {
+      // La duda se resolvió a su favor: se le lleva a su pedido.
+      if (pedidosDe(e).some((id) => id === avisoAceptarRef.current?.id)) irAlInicio();
+      setEstado(e);
+      // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+      // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+      if (e.bloqueFlex) setVista((x) => (x === 'inicio' || x === 'pedidos' ? 'miRuta' : x));
+      if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
+      else setConectadoDesde(null);
+      setAvisoAceptar((a) =>
+        avisoTrasLectura(a, { de: 'pedido', suyos: pedidosDe(e), ahora: Date.now() }),
+      );
+    },
+    [irAlInicio],
+  );
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
       const aLaVista = AppState.currentState === 'active';
       const vuelta = vecesAlFrente.current;
+      const n = numeros.nueva();
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1615,24 +1657,36 @@ export function Inicio() {
               )
             ).ofertas,
           alEstado: (e) => {
-            setEstado(e);
-            // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-            // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-            if (e.bloqueFlex) setVista((x) => (x === 'inicio' || x === 'pedidos' ? 'miRuta' : x));
-            if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
-            else setConectadoDesde(null);
+            if (numeros.vale(n, 'estado')) pintarEstado(e);
           },
-          alComida: setOfertas,
+          alComida: (o) => {
+            if (numeros.vale(n, 'comida')) setOfertas(o);
+          },
           alViaje: (v) => {
+            if (!numeros.vale(n, 'viaje')) return;
             servidorRespondio.current = true;
             void guardarViajeLocal(v.operacion);
             setViajeActivo(v.operacion);
             // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que
             // ya estaba se queda hasta «Entendido».
             setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+            if (v.operacion && v.operacion.id === avisoAceptarRef.current?.id) irAlInicio();
+            // Con la pantalla roja de «ya no es tuya», el aviso sobra: ella lo dice todo.
+            setAvisoAceptar((a) =>
+              v.perdido && a?.de === 'viaje'
+                ? null
+                : avisoTrasLectura(a, {
+                    de: 'viaje',
+                    suyos: v.operacion ? [v.operacion.id] : [],
+                    ahora: Date.now(),
+                  }),
+            );
           },
-          alOfertasViaje: setOfertasViaje,
+          alOfertasViaje: (o) => {
+            if (numeros.vale(n, 'ofertasViaje')) setOfertasViaje(o);
+          },
         }).then((r) => {
+          if (numeros.vieja(n)) return;
           const { estado: s, viaje: v } = r;
           indicarSinRed(false);
           libreAntes.current = r.libre;
@@ -1647,8 +1701,9 @@ export function Inicio() {
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-          return r;
         });
+        // Contestó un «Aceptar» mientras viajaba: esta carga cuenta lo de antes. No es una lectura buena.
+        if (numeros.vieja(n)) return false;
         if (todo) {
           setBilletera(
             await unaLectura(
@@ -1663,12 +1718,13 @@ export function Inicio() {
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
         preguntaCorta.cargado(alcance);
       } catch (x) {
+        if (numeros.vieja(n)) return false;
         if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
         setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
         return false;
       }
     },
-    [api, recargarPanel, preguntaCorta],
+    [api, recargarPanel, preguntaCorta, numeros, pintarEstado, irAlInicio],
   );
   useEffect(() => {
     cargarUltima.current = cargar;
@@ -1709,6 +1765,21 @@ export function Inicio() {
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());
+  // C-TIEMPO-RESPUESTA-OFERTA: lo que quedó sin mandar sale al abrir y al volver. Sin nada, no pregunta.
+  const mandarTiempos = useCallback(
+    () =>
+      enviarTiempos((tiempos) =>
+        api.pedir('POST', '/datos/conductor/ofertas/tiempos', { tiempos }),
+      ),
+    [api],
+  );
+  useEffect(() => {
+    void mandarTiempos();
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') void mandarTiempos();
+    });
+    return () => sub.remove();
+  }, [mandarTiempos]);
   // C-OFERTA-VENCIDA-SE-CIERRA (robot, 18 nov 2026): al volver la app al frente (el conductor estaba
   // en otra app) se pregunta YA: una oferta no puede aparecer con la cuenta atrás ya gastada.
   useEffect(() => {
@@ -1742,10 +1813,22 @@ export function Inicio() {
   const [vencidasAqui, setVencidasAqui] = useState<ReadonlySet<string>>(() => new Set());
   const vencer = (clave: string) =>
     setVencidasAqui((v) => (v.has(clave) ? v : new Set([...v, clave].slice(-50))));
-  const ofertaViaje = ofertaParaMostrar(ofertasViaje, vencidasAqui);
+  // C-ACEPTAR-NO-SE-PEGA: la oferta que se está aceptando se queda a la vista, la misma hoja, aunque una
+  // carga ya no la traiga o llegue otra: si se quitara, la espera se quedaría muda.
+  const [aceptando, setAceptando] = useState<
+    | { de: 'viaje'; oferta: OfertaViaje; confirmada: boolean }
+    | { de: 'pedido'; oferta: Pedido; confirmada: boolean }
+    | null
+  >(null);
+  const ofertaViaje = viajeALaVista(aceptando, ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
-  const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
+  const ofertaComida = comidaALaVista(
+    aceptando,
+    ofertas,
+    vencidasAqui,
+    estado ? pedidosDe(estado) : [],
+  );
   // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
   // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo. Al arrancar todavía
   // no hay oferta: se espera a que cargue (antes se soltaba ahí mismo y la oferta salía muda).
@@ -2067,6 +2150,42 @@ export function Inicio() {
       vigilante.current = null;
     };
   }, [modoGps, api, tg.fondo]);
+
+  // C-CONECTADO-DE-VERDAD: esperando viajes, ¿el servidor está recibiendo su ubicación?
+  const ubicacionPerdida = useSinUbicacion(
+    Boolean(estado?.conectado) &&
+      !estado?.activo &&
+      !estado?.ocupadoEn &&
+      !estado?.pausado &&
+      !viajeActivo,
+  );
+  async function mandarUbicacionYa() {
+    const ultima = ultimaLectura.current as
+      (Location.LocationObject & { recibidaEn?: number }) | null;
+    const reciente = ultima && Date.now() - (ultima.recibidaEn ?? 0) < 30_000 ? ultima : null;
+    const p = reciente ?? (await ubicacionConLimite().then((x) => x && marcarLectura(x)));
+    if (!p) return 'sin_lectura' as const;
+    ultimaLectura.current = p;
+    try {
+      // Lo guardado sale primero: con lecturas en la cola, la nueva se quedaría esperando detrás.
+      await vaciarColaGps();
+    } catch (e) {
+      console.warn('ubicación: lo guardado no salió', e);
+      return 'sin_red' as const;
+    }
+    await enviarUbicacionConCola(cuerpoUbicacion(p), modoGps ?? 'libre', true);
+    return 'mandada' as const;
+  }
+  const franjaSinUbicacion = ubicacionPerdida.sin ? (
+    <AvisoSinUbicacion
+      idioma={idioma}
+      sinRed={sinRedUbicacion}
+      causa={ubicacionPerdida.causa}
+      mandar={mandarUbicacionYa}
+      alLlegar={ubicacionPerdida.llego}
+      alRevisar={ubicacionPerdida.revisar}
+    />
+  ) : null;
 
   // C-ZONAS-ANTES-DE-CONECTAR: desconectado también se ve el mapa de zonas con más pedidos (como
   // Dasher): es cuando el repartidor decide adónde ir. Se lee la ubicación UNA vez y solo si ya dio
@@ -2853,60 +2972,171 @@ export function Inicio() {
     }
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
-  async function accionViaje(ruta: string) {
+  /** Rechazar una oferta (viaje, envío o comida), con su tiempo anotado (C-TIEMPO-RESPUESTA-OFERTA). */
+  async function rechazarOferta(de: 'viaje' | 'pedido', id: string, vuelta: string) {
     setError('');
     try {
-      await api.pedir(
-        'POST',
-        ruta,
-        {},
-        {
-          cabeceras: {
-            'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-          },
-        },
+      await conTiempo({ de, id, vuelta, accion: 'rechazar' }, () =>
+        de === 'viaje'
+          ? api.pedir(
+              'POST',
+              `/datos/conductor/operaciones/${id}/rechazar`,
+              {},
+              {
+                cabeceras: {
+                  'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                },
+              },
+            )
+          : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
       );
-      // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
-      if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
-      // C-VIAJE-AL-ACEPTAR: si la primera lectura todavía no trae el viaje, se vuelve a preguntar
-      // enseguida (en el emulador tardó casi un minuto en abrir la pantalla del viaje).
-      if (ruta.endsWith('/aceptar'))
-        MS_REPREGUNTAR_TRAS_ACEPTAR.forEach((ms) =>
-          setTimeout(() => {
-            if (!viajeActivoRef.current) void cargar();
-          }, ms),
-        );
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
-      if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);
     }
+    void mandarTiempos();
     await cargar();
-    irAlTrabajoAceptado(ruta);
+  }
+
+  /**
+   * C-ACEPTAR-NO-SE-PEGA: con el «sí» del servidor se pide solo el trabajo, se pinta y lo demás se carga
+   * detrás. Sin respuesta o con un «no», se dice; nunca se pinta un trabajo que el servidor no dio.
+   */
+  async function aceptarOferta(
+    cual: { de: 'viaje'; oferta: OfertaViaje } | { de: 'pedido'; oferta: Pedido },
+  ) {
+    // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
+    if (sobreBloqueo()) pedirDesbloqueo();
+    const id = cual.de === 'viaje' ? cual.oferta.operacionId : cual.oferta.id;
+    const vuelta = (cual.de === 'viaje' ? cual.oferta.expiraEn : cual.oferta.ofertaEn) ?? '';
+    const clave = cual.de === 'viaje' ? claveOferta(cual.oferta) : claveOfertaComida(cual.oferta);
+    setError('');
+    setAvisoAceptar(null);
+    setAceptando({ ...cual, confirmada: false });
+    const comunes = {
+      id,
+      alResolver: numeros.cortar,
+      alConfirmar: () => {
+        setAceptando((a) => a && { ...a, confirmada: true });
+        // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
+        if (cual.de === 'viaje' && usuario?.id) void medirConductorActivo(usuario.id);
+      },
+    };
+    /** Todo en el mismo cuadro: la hoja se va, el trabajo sale y la alarma no vuelve a sonar. */
+    const alTrabajo = () => {
+      // Si llega tarde y ya está aceptando otra, la hoja de la otra no se toca.
+      setAceptando((a) =>
+        a && (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id ? null : a,
+      );
+      setAvisoAceptar((a) => (a?.id === id ? null : a));
+      vencer(clave);
+      irAlInicio();
+    };
+    const r =
+      cual.de === 'viaje'
+        ? await aceptarTrabajo({
+            ...comunes,
+            mandar: () =>
+              conTiempo({ de: 'viaje', id, vuelta, accion: 'aceptar' }, () =>
+                api.pedir(
+                  'POST',
+                  `/datos/conductor/operaciones/${id}/aceptar`,
+                  {},
+                  {
+                    cabeceras: {
+                      'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                    },
+                  },
+                ),
+              ),
+            leer: async () => {
+              const n = numeros.nueva();
+              const { operacion } = await api.pedir<{ operacion: ViajeConductor | null }>(
+                'GET',
+                '/datos/conductor/operaciones/actual',
+              );
+              return operacion && { trabajo: { n, operacion }, suyos: [operacion.id] };
+            },
+            pintar: ({ n, operacion }) => {
+              if (numeros.vale(n, 'viaje')) {
+                servidorRespondio.current = true;
+                void guardarViajeLocal(operacion);
+                setViajeActivo(operacion);
+                setViajePerdido(null);
+                setCierreViaje((c) => cierreVigente(c, operacion));
+              }
+              alTrabajo();
+            },
+          })
+        : await aceptarTrabajo({
+            ...comunes,
+            mandar: () =>
+              conTiempo({ de: 'pedido', id, vuelta, accion: 'aceptar' }, () =>
+                api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+              ),
+            leer: async () => {
+              const n = numeros.nueva();
+              const e = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+              return { trabajo: { n, e }, suyos: pedidosDe(e) };
+            },
+            pintar: ({ n, e }) => {
+              if (numeros.vale(n, 'estado')) {
+                pintarEstado(e);
+                setCierreViaje((c) => cierreVigente(c, null, true));
+              }
+              alTrabajo();
+            },
+          });
+    void mandarTiempos();
+    if (r.tipo === 'listo') return void cargar();
+    setAceptando(null);
+    // Sin respuesta y con tiempo todavía, la oferta sigue ahí para tocar otra vez (el servidor no la da
+    // dos veces: si ya era suya, contesta que sí). Al llegar a cero se cierra sola.
+    if (r.tipo !== 'duda') {
+      vencer(clave);
+      irAlInicio();
+    }
+    // Una carga de por medio ya lo pudo pintar: no hay nada que avisar.
+    if (r.tipo === 'prueba' || viajeActivoRef.current?.id === id) return void cargar();
+    const x = r.tipo === 'rechazado' ? r.error : null;
+    setAvisoAceptar({
+      tipo: r.tipo,
+      de: cual.de,
+      id,
+      en: Date.now(),
+      ...(x ? { motivo: x instanceof ErrorApi ? x.message : String(x) } : {}),
+    });
+    if (x) {
+      if (x instanceof ErrorApi && x.campo === 'selfie_casco') {
+        setPideCasco(true);
+        // Lo que le piden está dentro de la hoja: se abre.
+        setEspera({ era: true, abierta: true });
+      }
+      return void cargar();
+    }
+    // C-VIAJE-AL-ACEPTAR: mientras no se sepa, se vuelve a preguntar enseguida.
+    MS_REPREGUNTAR_AVISO.forEach((ms) =>
+      setTimeout(() => {
+        const a = avisoAceptarRef.current;
+        if (a?.id === id && (a.tipo === 'confirmado' || a.tipo === 'duda')) void cargar();
+      }, ms),
+    );
   }
 
   /**
    * C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta sale sobre todas las pantallas; al aceptarla desde Avisos,
-   * Billetera o Cuenta, el conductor va a su viaje (o ve por qué no se pudo). Siempre después de
-   * recargar: con la hoja todavía abierta, cambiar de pantalla haría sonar la alarma otra vez.
+   * Billetera o Cuenta, el conductor va a su viaje (o ve por qué no se pudo). Siempre en el mismo
+   * cuadro en que la hoja se quita: con ella abierta, cambiar de pantalla haría sonar la alarma otra vez.
    */
-  function irAlTrabajoAceptado(ruta: string) {
-    if (!ruta.endsWith('/aceptar')) return;
-    setAyudaEnChat(false);
-    setUltimaPestana('inicio');
-    setVista('inicio');
-  }
 
   async function accion(ruta: string, cuerpo: unknown = {}): Promise<boolean> {
     setError('');
     try {
       await api.pedir('POST', ruta, cuerpo);
       await cargar();
-      irAlTrabajoAceptado(ruta);
       return true;
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
       await cargar();
-      irAlTrabajoAceptado(ruta);
       return false;
     }
   }
@@ -3237,6 +3467,9 @@ export function Inicio() {
   // lo suelta el trabajo nuevo cuando el sondeo lo trae (`cierreVigente`).
   const hojasDeOferta = (
     <>
+      {avisoAceptar && !ofertaViaje && !ofertaComida ? (
+        <AvisoAceptar aviso={avisoAceptar} idioma={idioma} alCerrar={() => setAvisoAceptar(null)} />
+      ) : null}
       {ofertaViaje && !ofertaComida ? (
         <OfertaViajeModal
           // Una oferta nueva (o la reoferta del mismo viaje, con otro vencimiento) arranca su
@@ -3246,14 +3479,10 @@ export function Inicio() {
           idioma={idioma}
           yo={aqui}
           pais={paisDelCodigoZona(estado?.zonaId)}
-          alAceptar={() => {
-            // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
-            if (sobreBloqueo()) pedirDesbloqueo();
-            return accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`);
-          }}
-          alRechazar={() =>
-            accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
-          }
+          alAceptar={() => aceptarOferta({ de: 'viaje', oferta: ofertaViaje })}
+          sinRespuesta={avisoAceptar?.id === ofertaViaje.operacionId}
+          confirmada={Boolean(aceptando?.confirmada)}
+          alRechazar={() => rechazarOferta('viaje', ofertaViaje.operacionId, ofertaViaje.expiraEn)}
           alVencer={() => vencer(claveOferta(ofertaViaje))}
         />
       ) : null}
@@ -3262,11 +3491,10 @@ export function Inicio() {
           key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
-          alAceptar={() => {
-            if (sobreBloqueo()) pedirDesbloqueo();
-            return accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`);
-          }}
-          alRechazar={() => accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
+          alAceptar={() => aceptarOferta({ de: 'pedido', oferta: ofertaComida })}
+          sinRespuesta={avisoAceptar?.id === ofertaComida.id}
+          confirmada={Boolean(aceptando?.confirmada)}
+          alRechazar={() => rechazarOferta('pedido', ofertaComida.id, ofertaComida.ofertaEn ?? '')}
           alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />
       ) : null}
@@ -5936,6 +6164,7 @@ export function Inicio() {
       ) : null}
     </View>
   ) : null;
+  const avisoServicio = estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
       {/* C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, grande, con el motivo y el botón. */}
@@ -5949,7 +6178,8 @@ export function Inicio() {
         />
       ) : null}
       {/* C-SERVICIO-NO-TUMBA: Android no deja el servicio de ubicación; el motivo y su botón. */}
-      {estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null}
+      {/* C-CONECTADO-DE-VERDAD: si además no está llegando su ubicación, solo esa franja. */}
+      {franjaSinUbicacion ?? avisoServicio}
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
@@ -6194,7 +6424,9 @@ export function Inicio() {
       ? idioma === 'en'
         ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
         : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
-      : undefined;
+      : ubicacionPerdida.sin
+        ? tituloSinUbicacion(idioma, ubicacionPerdida.causa)
+        : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
@@ -6237,6 +6469,8 @@ export function Inicio() {
       arriba={
         hojaRecogida ? (
           <>
+            {/* C-CONECTADO-DE-VERDAD: sin su ubicación no le llega nada; va lo primero. */}
+            {franjaSinUbicacion}
             {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
             <TarjetaMapaSinSenal conectado />
           </>

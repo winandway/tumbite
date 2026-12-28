@@ -1593,6 +1593,7 @@ export async function repartirOperaciones(
            creada_en = datetime('now'), respondida_en = NULL,
            -- C-OFERTAS-GUAYANA: la vuelta es otra oferta: su fuente, su aviso y su «vista» de cero.
            fuente = excluded.fuente, aviso_estado = NULL, vista_en = NULL,
+           toco_en = NULL, respuesta_tardo_ms = NULL, toque_recibido_en = NULL, toque_resultado = NULL,
            intentos = ofertas_operacion.intentos + 1
          WHERE ofertas_operacion.estado = 'vencida'
            AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')

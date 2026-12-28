@@ -24,6 +24,7 @@ import {
 } from '@tumbite/movil';
 import { textosGrandes } from './textos';
 import { useAlarmaOferta } from '../sonidoOferta';
+import { seVence, textoEsperaAceptar } from '../viajes/aceptarOferta';
 
 export type OfertaCompleta = {
   id: string;
@@ -64,6 +65,8 @@ export function Oferta({
   alAceptar,
   alRechazar,
   alVencer,
+  confirmada = false,
+  sinRespuesta = false,
 }: {
   oferta: OfertaCompleta;
   idioma: Idioma;
@@ -72,6 +75,10 @@ export function Oferta({
   alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer?: () => void;
+  /** C-ACEPTAR-NO-SE-PEGA: el servidor ya dijo que es suyo y se están trayendo sus datos. */
+  confirmada?: boolean;
+  /** Tocó Aceptar y no hubo respuesta: puede tocar otra vez mientras quede tiempo. */
+  sinRespuesta?: boolean;
 }) {
   const t = textosGrandes(idioma).oferta;
   const [ahora, setAhora] = useState(() => Date.now());
@@ -88,8 +95,10 @@ export function Oferta({
   const callar = useAlarmaOferta(oferta.id, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
   const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
+  const [tocoEn, setTocoEn] = useState<number | null>(null);
   const aceptar = () => {
     callar('aceptada');
+    if (!enCurso) setTocoEn(Date.now());
     void correr('aceptar', alAceptar);
   };
   const rechazar = () => {
@@ -99,9 +108,17 @@ export function Oferta({
   // Revisor (18 nov 2026): sin `ofertaEn`, cuenta desde que llegó (antes nunca llegaba a 0).
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   useEffect(() => {
-    if (quedan === 0) alVencer?.();
+    // C-ACEPTAR-NO-SE-PEGA: con el «Aceptar» de camino no se cierra: decide el servidor.
+    if (seVence(quedan, enCurso)) alVencer?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quedan]);
+  }, [quedan, enCurso]);
+  const espera = textoEsperaAceptar({
+    idioma,
+    de: 'pedido',
+    segundos: enCurso === 'aceptar' && tocoEn !== null ? (ahora - tocoEn) / 1000 : null,
+    confirmada,
+    sinRespuesta,
+  });
   const n = oferta.articulos ?? 0;
   // C-PRECIO-PROTAGONISTA: lo que cobra en mano lo manda el servidor (con la tasa del pedido); un
   // servidor viejo sin ese dato deja el total sin la propina, solo en su moneda.
@@ -202,9 +219,19 @@ export function Oferta({
             deshabilitado={enCurso !== null}
             testID="oferta-rechazar"
           />
-          <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
-            {t.vence} {t.sinCastigo}
-          </Text>
+          {espera ? (
+            <Text
+              testID="oferta-espera"
+              accessibilityLiveRegion="polite"
+              style={{ color: C.secundario, fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+            >
+              {espera}
+            </Text>
+          ) : (
+            <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
+              {t.vence} {t.sinCastigo}
+            </Text>
+          )}
         </>
       }
     >
