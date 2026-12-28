@@ -141,7 +141,9 @@ async function operacionesDe(db: D1Database, agenteId: string) {
     .prepare(
       `SELECT DISTINCT u.id AS usuario_id, o.idioma,
               CASE WHEN u.correo_confirmado_en IS NOT NULL THEN u.correo END AS correo
-         FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
+         FROM gerentes_operaciones o
+         JOIN agentes ag ON ag.id = o.agente_id AND ag.estado = 'activo'
+         JOIN ${CUENTA_DE_OPERACIONES}
         WHERE o.agente_id = ? AND o.estado = 'activo' AND o.bloqueado_en IS NULL AND u.activo = 1
         LIMIT 20`,
     )

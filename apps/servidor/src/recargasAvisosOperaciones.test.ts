@@ -391,4 +391,18 @@ describe('C-RECARGA-AVISO-OPERACIONES: los Gerentes de Operaciones se enteran', 
     // El correo sí lleva la lista completa.
     for (let k = 0; k < 8; k++) expect(correos[0]?.text).toContain(`REFLARGA${k}`);
   });
+
+  it('el equipo de un agente suspendido no recibe', async () => {
+    const p = await listo();
+    const uno = await p.operaciones();
+    const id = await p.yaPague();
+    await p.m.DB.prepare("UPDATE agentes SET estado = 'suspendido' WHERE id = ?")
+      .bind(p.a.id)
+      .run();
+    correos = [];
+    await p.pedidaEn(id, hace(31));
+    await p.vigilar(hoyA(15));
+    expect(await p.campana(uno.id)).toHaveLength(1);
+    expect(correos).toHaveLength(0);
+  });
 });
