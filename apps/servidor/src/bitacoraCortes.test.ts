@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
+import { correrRelojUnaVez } from './rutas/operacion';
+import type { TareaReloj } from './reloj';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLUMNAS_DEL_ESQUEMA } from './esquemaColumnas';
-import { MAX_CORTES_AL_DIA, MAX_CORTES_POR_ENVIO, MAX_SESIONES_AL_DIA } from './bitacoraCortes';
+import {
+  CAUSAS_BITACORA,
+  MAX_CORTES_AL_DIA,
+  MAX_CORTES_POR_ENVIO,
+  MAX_SESIONES_AL_DIA,
+  DIAS_BITACORA_CORTES,
+  PURGA_BITACORA_CORTES,
+  PURGA_FILAS_POR_PASADA,
+  sqlPurgaBitacora,
+} from './bitacoraCortes';
 
 /**
  * C-BITACORA-CORTES (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor.
  * La historia de cortes de ubicación con su causa y de las sesiones de conexión: una fila por corte y
  * una por conexión, ruta idempotente, con tope por conductor y día, sin ubicación.
  */
+type Mundo = ReturnType<typeof mundo>;
 const T0 = Date.parse('2026-12-28T12:00:00Z');
 const FICHA = { marca: 'marca', modelo: 'modelo', android: '34', version: '0.1.0', motor: 'viejo' };
 const EN_CERO = {
@@ -212,7 +224,13 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
   it('guarda las horas de conectarse y desconectarse, los totales y los cortes', async () => {
     const { rep, mandar, filas } = await conductor();
     await mandar({
-      sesiones: [sesion(1), sesion(2, { cierre: 'sin_cerrar', desconectadoEn: null })],
+      sesiones: [
+        sesion(1, {
+          alConectar: { exenta: true, restringida: false },
+          alDesconectar: { exenta: false, restringida: true },
+        }),
+        sesion(2, { cierre: 'sin_cerrar', desconectadoEn: null }),
+      ],
     });
     const [a, b] = await filas('conexion_sesiones');
     expect(a).toMatchObject({
@@ -228,8 +246,49 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
       f_sin_red: 3,
       cortes: 1,
       marca: 'marca',
+      // Se conectó con la exención de batería y se desconectó sin ella y con la batería restringida.
+      c_exenta: 1,
+      c_restringida: 0,
+      d_exenta: 0,
+      d_restringida: 1,
     });
-    expect(b).toMatchObject({ cierre: 'sin_cerrar', desconectado_en: null });
+    // Un teléfono que no manda su estado (una versión anterior) deja las cuatro vacías.
+    expect(b).toMatchObject({
+      cierre: 'sin_cerrar',
+      desconectado_en: null,
+      c_exenta: null,
+      c_restringida: null,
+      d_exenta: null,
+      d_restringida: null,
+    });
+  });
+});
+
+describe('C-BITACORA-CORTES · las listas cerradas viven en el servidor', () => {
+  it('acepta las causas de los dos motores, los dos motores y los tres cierres de conexión', async () => {
+    const { mandar, filas } = await conductor();
+    expect(CAUSAS_BITACORA).toEqual(
+      expect.arrayContaining([
+        'bateria',
+        'mientras_se_usa',
+        'primer_plano_quitado',
+        'proceso_muerto',
+        'sin_lecturas',
+      ]),
+    );
+    expect(new Set(CAUSAS_BITACORA).size).toBe(CAUSAS_BITACORA.length);
+    const r = await mandar({
+      cortes: CAUSAS_BITACORA.slice(0, 10).map((causa, i) => corte(i, { causa, motor: 'nuevo' })),
+      sesiones: [sesion(9, { cierre: 'sesion_terminada', motor: 'nuevo' })],
+    });
+    expect(r.estado).toBe(200);
+    expect((await filas('ubicacion_cortes')).map((f) => f.causa).sort()).toEqual(
+      [...CAUSAS_BITACORA.slice(0, 10)].sort(),
+    );
+    expect((await filas('conexion_sesiones'))[0]).toMatchObject({
+      cierre: 'sesion_terminada',
+      motor: 'nuevo',
+    });
   });
 });
 
@@ -322,11 +381,163 @@ describe('C-BITACORA-CORTES · quién puede escribir', () => {
     ]);
   });
 
-  it('un dato imposible (duración negativa, hora absurda, motor desconocido) se rechaza sin guardar nada', async () => {
+  it('una fila imposible (duración negativa, hora absurda, motor desconocido) se descarta sola y se dice cuál fue', async () => {
     const { mandar, filas } = await conductor();
-    for (const malo of [{ s: -5 }, { inicio: 12 }, { motor: 'otro' }, { id: 'con espacio' }])
-      expect((await mandar({ cortes: [corte(1, malo)] })).estado, JSON.stringify(malo)).toBe(400);
+    for (const malo of [{ s: -5 }, { inicio: 12 }, { motor: 'otro' }]) {
+      const r = await mandar({ cortes: [corte(1, malo)] });
+      expect(r.estado, JSON.stringify(malo)).toBe(200);
+      expect(r.datos, JSON.stringify(malo)).toMatchObject({
+        recibidos: [],
+        descartados: ['corte-1'],
+        guardados: 0,
+      });
+    }
     expect(await filas('ubicacion_cortes')).toHaveLength(0);
+  });
+
+  it('una sola fila fuera de rango no tumba el envío: las buenas se guardan y la mala se descarta', async () => {
+    const { cuenta, mandar, filas } = await conductor();
+    const r = await mandar({
+      cortes: [
+        corte(1),
+        // Un corte de más de siete días y uno con el reloj del teléfono atrasado décadas.
+        corte(2, { s: 700_000 }),
+        corte(3, { inicio: 1_000, fin: 2_000 }),
+        corte(4),
+      ],
+      sesiones: [sesion(1), sesion(2, { conectadoEn: 5 })],
+    });
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({
+      recibidos: ['corte-1', 'corte-4', 'sesion-1'],
+      descartados: ['corte-2', 'corte-3', 'sesion-2'],
+      guardados: 3,
+      sinCupo: 0,
+      sinLeer: 0,
+    });
+    expect(cuenta.escrituras).toBe(3);
+    expect((await filas('ubicacion_cortes')).map((f) => f.id)).toEqual(['corte-1', 'corte-4']);
+    expect((await filas('conexion_sesiones')).map((f) => f.id)).toEqual(['sesion-1']);
+  });
+
+  it('una fila que ni siquiera trae un id legible se cuenta aparte y no frena a las demás', async () => {
+    const { mandar, filas } = await conductor();
+    const r = await mandar({ cortes: [corte(1, { id: 'con espacio' }), 'basura', null, corte(2)] });
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({
+      recibidos: ['corte-2'],
+      descartados: [],
+      sinLeer: 3,
+      guardados: 1,
+    });
+    expect(await filas('ubicacion_cortes')).toHaveLength(1);
+  });
+
+  it('las descartadas no gastan el cupo del día', async () => {
+    const { m, rep, mandar } = await conductor();
+    for (let i = 0; i < MAX_CORTES_AL_DIA - 1; i++)
+      await m.DB.prepare(
+        `INSERT INTO ubicacion_cortes (usuario_id, id, inicio_en, fin_en, duracion_s, origen, motor)
+         VALUES (?, ?, datetime('now'), datetime('now'), 200, 'tarea', 'viejo')`,
+      )
+        .bind(rep.id, `viejo-${i}`)
+        .run();
+    const r = await mandar({ cortes: [corte(1, { s: -1 }), corte(2)] });
+    expect(r.datos).toMatchObject({ recibidos: ['corte-2'], guardados: 1, sinCupo: 0 });
+  });
+
+  it('de la muerte del proceso solo se guarda la razón de una lista cerrada, la importancia y la hora: nunca texto libre', async () => {
+    const { mandar, filas } = await conductor();
+    await mandar({
+      cortes: [
+        corte(1, {
+          muerte: { razon: 'low_memory', importancia: 400, en: T0, detalle: 'otra app cualquiera' },
+        }),
+        corte(2, { muerte: { razon: 'Texto libre de Android', importancia: 100, en: T0 } }),
+      ],
+    });
+    const [uno, dos] = await filas('ubicacion_cortes');
+    expect(uno).toMatchObject({ muerte_razon: 'low_memory', muerte_importancia: 400 });
+    expect(dos).toMatchObject({ muerte_razon: 'desconocida', muerte_importancia: 100 });
+    expect(Object.keys(uno ?? {})).not.toContain('muerte_detalle');
+    expect(JSON.stringify([uno, dos])).not.toMatch(/otra app|Texto libre/);
+  });
+});
+
+describe('C-BITACORA-CORTES · las tablas se purgan solas a los noventa días', () => {
+  const tareas: readonly TareaReloj[] = [];
+  const vuelta = (m: Mundo, ventana: string) =>
+    correrRelojUnaVez(m.extra as never, m.DB, ventana, 'externo', { tareas, tarea: 'reloj' });
+  const sembrar = async (m: Mundo, usuario: string, n: number, hace: string, pre: string) => {
+    for (let i = 0; i < n; i++) {
+      await m.DB.prepare(
+        `INSERT INTO ubicacion_cortes (usuario_id, id, inicio_en, fin_en, duracion_s, origen, motor, recibido_en)
+         VALUES (?, ?, datetime('now'), datetime('now'), 200, 'tarea', 'viejo', datetime('now', ?))`,
+      )
+        .bind(usuario, `${pre}-${i}`, hace)
+        .run();
+      await m.DB.prepare(
+        `INSERT INTO conexion_sesiones (usuario_id, id, conectado_en, cierre, motor, recibido_en)
+         VALUES (?, ?, datetime('now'), 'desconectado', 'viejo', datetime('now', ?))`,
+      )
+        .bind(usuario, `${pre}-${i}`, hace)
+        .run();
+    }
+  };
+  const cuantas = async (m: Mundo, tabla: string) =>
+    (await m.DB.prepare(`SELECT COUNT(*) AS n FROM ${tabla}`).first<{ n: number }>())?.n;
+
+  it('la limpieza diaria del reloj borra lo de más de noventa días y deja lo demás; fuera de esa vuelta no borra', async () => {
+    const m = mundo();
+    const rep = await m.cuenta('repartidor', 'Repartidor Prueba');
+    // La primera vuelta del día ya pasó: la limpieza no vuelve hasta mañana.
+    await vuelta(m, '2026-10-16T12:29');
+    await sembrar(m, rep.id, 3, '-91 days', 'viejo');
+    await sembrar(m, rep.id, 2, '-89 days', 'nuevo');
+    await vuelta(m, '2026-10-16T12:30');
+    expect(await cuantas(m, 'ubicacion_cortes')).toBe(5);
+    await vuelta(m, '2026-10-17T04:00');
+    for (const tabla of ['ubicacion_cortes', 'conexion_sesiones']) {
+      expect(await cuantas(m, tabla), tabla).toBe(2);
+      const quedan = await m.DB.prepare(`SELECT id FROM ${tabla} ORDER BY id`).all<{
+        id: string;
+      }>();
+      expect(quedan.results.map((f) => f.id)).toEqual(['nuevo-0', 'nuevo-1']);
+    }
+  });
+
+  it('con tope de filas por pasada: una pasada nunca mira ni borra más que el tope', async () => {
+    const m = mundo();
+    const rep = await m.cuenta('repartidor', 'Repartidor Prueba');
+    await sembrar(m, rep.id, 7, '-100 days', 'viejo');
+    for (const [sql, tabla] of [
+      [sqlPurgaBitacora('ubicacion_cortes', 5), 'ubicacion_cortes'],
+      [sqlPurgaBitacora('conexion_sesiones', 5), 'conexion_sesiones'],
+    ] as const) {
+      const r = await m.DB.prepare(sql).run();
+      expect(r.meta.changes, tabla).toBe(5);
+      expect(await cuantas(m, tabla), tabla).toBe(2);
+    }
+    // El tope de verdad está declarado y es el que usa el reloj.
+    expect(PURGA_FILAS_POR_PASADA).toBeGreaterThanOrEqual(1_000);
+    expect(PURGA_FILAS_POR_PASADA).toBeLessThanOrEqual(10_000);
+    expect(DIAS_BITACORA_CORTES).toBe(90);
+    for (const sql of PURGA_BITACORA_CORTES) {
+      expect(sql).toContain(`LIMIT ${PURGA_FILAS_POR_PASADA}`);
+      expect(sql).toContain(`'-${DIAS_BITACORA_CORTES} days'`);
+    }
+    const reloj = readFileSync(join(__dirname, 'rutas/operacion.ts'), 'utf8');
+    expect(reloj).toContain('...PURGA_BITACORA_CORTES.map((sql) => db.prepare(sql))');
+  });
+
+  it('el tope mira las filas más viejas primero: lo nuevo que quedó detrás no se toca', async () => {
+    const m = mundo();
+    const rep = await m.cuenta('repartidor', 'Repartidor Prueba');
+    await sembrar(m, rep.id, 2, '-100 days', 'viejo');
+    await sembrar(m, rep.id, 4, '-1 days', 'nuevo');
+    const r = await m.DB.prepare(sqlPurgaBitacora('ubicacion_cortes', 3)).run();
+    expect(r.meta.changes).toBe(2);
+    expect(await cuantas(m, 'ubicacion_cortes')).toBe(4);
   });
 });
 

@@ -1327,7 +1327,6 @@ CREATE TABLE IF NOT EXISTS ubicacion_cortes (
   muerte_razon TEXT,
   muerte_importancia INTEGER,
   muerte_en TEXT,
-  muerte_detalle TEXT,
   muerte_senal INTEGER,
   marca TEXT,
   modelo TEXT,
@@ -1358,6 +1357,12 @@ CREATE TABLE IF NOT EXISTS conexion_sesiones (
   f_429 INTEGER NOT NULL DEFAULT 0,
   f_4xx INTEGER NOT NULL DEFAULT 0,
   cortes INTEGER NOT NULL DEFAULT 0,
+  -- La exención de batería y la batería «Restringida» al conectarse (c_) y al desconectarse (d_). Con
+  -- las de cada corte (v_exenta, v_restringida) se ve si las perdió DESPUÉS de conectarse.
+  c_exenta INTEGER,
+  c_restringida INTEGER,
+  d_exenta INTEGER,
+  d_restringida INTEGER,
   marca TEXT,
   modelo TEXT,
   android TEXT,

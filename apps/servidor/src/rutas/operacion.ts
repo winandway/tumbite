@@ -258,7 +258,11 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { esquemaBitacoraCortes, guardarBitacoraCortes } from '../bitacoraCortes';
+import {
+  esquemaBitacoraCortes,
+  guardarBitacoraCortes,
+  PURGA_BITACORA_CORTES,
+} from '../bitacoraCortes';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -4345,6 +4349,9 @@ export async function correrRelojUnaVez(
       db.prepare("DELETE FROM lotes_ubicacion WHERE recibido_en < datetime('now', '-7 days')"),
       // C-AVISOS-GUARDADOS: la campana guarda 30 días (por el id, sin recorrer la tabla).
       db.prepare(LIMPIEZA_AVISOS_ENVIADOS),
+      // C-BITACORA-CORTES: la historia de cortes y de conexiones guarda noventa días; cada pasada
+      // mira y borra, como mucho, un tope de filas por tabla.
+      ...PURGA_BITACORA_CORTES.map((sql) => db.prepare(sql)),
     ]);
   }
   return { ok: true as const, ...resultado.resumen, fallidas: resultado.vuelta.fallidas, ventana };
