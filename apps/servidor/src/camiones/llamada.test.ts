@@ -46,17 +46,22 @@ describe('C-CAMIONES-LLAMADA', () => {
   });
 
   it.each([
-    ['0.1.200', 'Contesta la llamada. Entra a divoox.com/cargas, en «Mis fletes».'],
-    ['0.1.201', 'Toca para contestar en la app.'],
+    ['0.1.200', null, 'Contesta la llamada. Entra a divoox.com/cargas, en «Mis fletes».'],
+    [
+      '0.1.230',
+      'ofertas-bucle',
+      'Contesta la llamada. Entra a divoox.com/cargas, en «Mis fletes».',
+    ],
+    ['0.1.230', 'ofertas-bucle,camiones', 'Toca para contestar en la app.'],
   ])(
-    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el aviso de la llamada dice dónde contestar',
-    async (version, dice) => {
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s (%s) el aviso de la llamada dice dónde contestar',
+    async (version, capacidades, dice) => {
       const f = await conFlete();
       await f.s.m.DB.prepare(
-        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
-         VALUES ('ExponentPushToken[ana]', ?, 'android', 'repartidor', ?)`,
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version, capacidades)
+         VALUES ('ExponentPushToken[ana]', ?, 'android', 'repartidor', ?, ?)`,
       )
-        .bind(f.ana.id, version)
+        .bind(f.ana.id, version, capacidades)
         .run();
       await f.s.yo('POST', f.ruta, {});
       const aviso = await f.s.m.DB.prepare(
