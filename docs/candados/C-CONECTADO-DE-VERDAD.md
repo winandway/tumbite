@@ -7,6 +7,7 @@
   - `piezas/AvisoSinUbicacion.tsx`: UNA franja con UN botón, en la hoja recogida y en la abierta. El título pasa de «Conectado» a «Sin ubicación». «Arreglar» revisa el permiso y la ubicación del teléfono, vuelve a armar el servicio, manda lo guardado y la posición de ahora. Solo se da por arreglado si el servidor la aceptó.
   - Si no pudo, lo dice y muestra un solo paso: permiso, ubicación apagada, salir a un lugar abierto, internet o abrir Driver de nuevo. Al volver de los ajustes se arregla solo, sin otro toque.
   - Con la franja a la vista no se pinta además el aviso del servicio.
+- **Repaso del revisor (28 dic 2026):** los tres minutos cuentan desde lo más reciente entre el último envío aceptado y el comienzo de esta espera. Un envío viejo, de antes de esperar, hacía salir la franja a los 30 segundos.
 - **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/piezas/sinUbicacion.test.ts`. Visto en ROJO quitando la franja de la hoja recogida, bajando el umbral a dos minutos, dando por bueno un envío sin respuesta y quitando la espera al volver.
 - **Sin medir:** en teléfono ni en emulador. Falta verla con el permiso quitado, la ubicación apagada y sin internet.
 - **Qué NO tocar:**

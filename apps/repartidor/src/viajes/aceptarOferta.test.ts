@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crearRespuestaUnica } from '../../../../packages/movil/src/respuestaUnica';
 import { crearNumeroDeCarga } from '../cargaViva';
 import {
-  CONFIRMADO_VALE_MS,
+  MS_REPREGUNTAR_AVISO,
   ESPERA_CALLADA_S,
+  MARGEN_SIN_VIAJE_MS,
   TOPE_LECTURA_MS,
   aceptarTrabajo,
   avisoTrasLectura,
@@ -43,12 +44,13 @@ function telefono() {
     },
     aceptar: (mandar: () => Promise<unknown>, leer: () => Promise<string | null>) =>
       aceptarTrabajo({
+        id: 'v1',
         mandar,
         leer: async () => {
           t.preguntas += 1;
           const n = numeros.nueva();
           const id = await leer();
-          return id === 'v1' ? { n, id } : null;
+          return id ? { trabajo: { n, id }, suyos: [id] } : null;
         },
         pintar: ({ n, id }) => {
           if (numeros.vale(n, 'viaje')) t.viaje = id;
@@ -233,13 +235,16 @@ describe('C-ACEPTAR-NO-SE-PEGA · lo que ve mientras tanto', () => {
   it('el aviso se quita si el viaje es suyo y, si no, dice que no quedó con él', () => {
     expect(avisoTrasLectura(aviso('duda'), lectura(['v1']))).toBeNull();
     expect(avisoTrasLectura(aviso('confirmado'), lectura(['v1']))).toBeNull();
-    expect(avisoTrasLectura(aviso('duda'), lectura([]))?.tipo).toBe('no_quedo');
-    expect(avisoTrasLectura(aviso('duda'), lectura(['v2']))?.tipo).toBe('no_quedo');
-    // Recién confirmado, la base puede ir un paso atrás: no se le asusta.
-    expect(avisoTrasLectura(aviso('confirmado'), lectura([]))?.tipo).toBe('confirmado');
-    expect(avisoTrasLectura(aviso('confirmado'), lectura([], CONFIRMADO_VALE_MS + 1))?.tipo).toBe(
-      'no_quedo',
-    );
+    // El servidor puede seguir procesando el «Aceptar»: antes del margen no se dice que no.
+    for (const tipo of ['duda', 'confirmado'] as const)
+      for (const suyos of [[], ['v2']]) {
+        const con = (ms: number) => avisoTrasLectura(aviso(tipo), lectura(suyos, ms))?.tipo;
+        expect(con(1500), tipo).toBe(tipo);
+        expect(con(MARGEN_SIN_VIAJE_MS), tipo).toBe(tipo);
+        expect(con(MARGEN_SIN_VIAJE_MS + 1), tipo).toBe('no_quedo');
+      }
+    // Y después del margen todavía queda una pregunta programada que lo resuelve.
+    expect(Math.max(...MS_REPREGUNTAR_AVISO)).toBeGreaterThan(MARGEN_SIN_VIAJE_MS);
     // Lo que diga la comida no cambia el aviso de un viaje.
     const deViaje = aviso('duda');
     expect(avisoTrasLectura(deViaje, { de: 'pedido', suyos: [], ahora: 1 })).toBe(deViaje);
@@ -254,6 +259,13 @@ describe('C-ACEPTAR-NO-SE-PEGA · lo que ve mientras tanto', () => {
           ).toBeGreaterThan(10);
     const r = textoAvisoAceptar({ ...aviso('rechazado'), motivo: 'Te falta saldo.' }, 'es');
     expect(r.texto).toBe('El viaje no quedó contigo. Te falta saldo.');
+  });
+
+  it('cableado: los ids se comparan con el que se aceptó y salen de lo que contestó el servidor', () => {
+    const inicio = leerArchivo('Inicio.tsx');
+    expect(inicio).toMatch(/const comunes = \{\s+id,/);
+    expect(inicio).toContain('{ trabajo: { n, operacion }, suyos: [operacion.id] }');
+    expect(inicio).toContain('{ trabajo: { n, e }, suyos: pedidosDe(e) }');
   });
 
   it('cableado: cada pieza de la carga pasa por su número y nada viejo la pisa', () => {

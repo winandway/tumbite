@@ -13,8 +13,11 @@ import { MS_REPREGUNTAR_TRAS_ACEPTAR } from '../cargaViva';
 export const TOPE_LECTURA_MS = 8_000;
 /** Cuándo se vuelve a preguntar mientras no se sepa. */
 export const MS_REPREGUNTAR_AVISO = [...MS_REPREGUNTAR_TRAS_ACEPTAR, 15_000, 30_000] as const;
-/** Pasado este rato, un «no tienes viaje» del servidor ya no es que la base vaya un paso atrás. */
-export const CONFIRMADO_VALE_MS = 10_000;
+/**
+ * Pasado este rato, un «no tienes viaje» ya se cree. Antes puede ser que el servidor todavía esté
+ * procesando el «Aceptar» o que la base vaya un paso atrás.
+ */
+export const MARGEN_SIN_VIAJE_MS = 10_000;
 /** Desde cuándo la espera se dice con palabras. */
 export const ESPERA_CALLADA_S = 3;
 
@@ -38,12 +41,15 @@ export function esDuda(error: unknown): boolean {
 }
 
 /**
- * `leer` devuelve el trabajo SOLO si es el que se aceptó y es suyo; `pintar` no se llama con nada más.
+ * `leer` trae el trabajo que contestó el servidor y los ids que dice que son suyos. Aquí se compara con el
+ * aceptado: si no está entre ellos, no se pinta nada.
  * Una lectura que llega tarde también lo pinta.
  */
 export async function aceptarTrabajo<T>(p: {
+  /** El trabajo que se está aceptando. */
+  id: string;
   mandar: () => Promise<unknown>;
-  leer: () => Promise<T | null>;
+  leer: () => Promise<{ trabajo: T; suyos: readonly string[] } | null>;
   pintar: (trabajo: T) => void;
   /** El servidor contestó (sí, no, o se acabó la espera): lo pedido antes ya no vale. */
   alResolver: () => void;
@@ -52,9 +58,9 @@ export async function aceptarTrabajo<T>(p: {
 }): Promise<ResultadoAceptar> {
   const buscar = () =>
     p.leer().then(
-      (trabajo) => {
-        if (trabajo === null) return false;
-        p.pintar(trabajo);
+      (r) => {
+        if (!r?.suyos.includes(p.id)) return false;
+        p.pintar(r.trabajo);
         return true;
       },
       (e: unknown) => {
@@ -98,7 +104,7 @@ export type AvisoAceptar = {
 
 /**
  * Lo que dice el servidor de sus trabajos cambia el aviso: si lo tiene, se quita (ya está en pantalla); si
- * no lo tiene, la duda se vuelve un «no quedó contigo».
+ * pasado el margen sigue sin tenerlo, se vuelve un «no quedó contigo».
  */
 export function avisoTrasLectura(
   aviso: AvisoAceptar | null,
@@ -106,8 +112,11 @@ export function avisoTrasLectura(
 ): AvisoAceptar | null {
   if (!aviso || aviso.de !== lectura.de) return aviso;
   if (lectura.suyos.includes(aviso.id)) return null;
-  if (aviso.tipo === 'duda') return { ...aviso, tipo: 'no_quedo' };
-  if (aviso.tipo === 'confirmado' && lectura.ahora - aviso.en > CONFIRMADO_VALE_MS)
+  // El «Aceptar» puede seguir procesándose en el servidor: decir que no antes de tiempo sería mentira.
+  if (
+    (aviso.tipo === 'duda' || aviso.tipo === 'confirmado') &&
+    lectura.ahora - aviso.en > MARGEN_SIN_VIAJE_MS
+  )
     return { ...aviso, tipo: 'no_quedo' };
   return aviso;
 }

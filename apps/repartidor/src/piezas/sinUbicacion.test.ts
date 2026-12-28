@@ -40,6 +40,12 @@ describe('C-CONECTADO-DE-VERDAD · cuándo se dice', () => {
     expect(caso({ ultimoExitoEn: null, esperandoDesde: AHORA - 60_000 })).toBe(false);
     expect(caso({ ultimoExitoEn: null, esperandoDesde: AHORA - SIN_UBICACION_MS })).toBe(true);
   });
+  it('un envío de antes de esta espera no la da por perdida: cuenta desde la más reciente', () => {
+    // Acaba de terminar un viaje (o de conectarse) y su último envío es de hace rato.
+    const viejo = { ultimoExitoEn: AHORA - 600_000 };
+    expect(caso({ ...viejo, esperandoDesde: AHORA - 40_000 })).toBe(false);
+    expect(caso({ ...viejo, esperandoDesde: AHORA - SIN_UBICACION_MS })).toBe(true);
+  });
   it('al volver a la app se le da un rato para mandar sola, sin parpadear', () => {
     const viejo = { ultimoExitoEn: AHORA - 1_800_000 };
     expect(caso({ ...viejo, delanteDesde: AHORA - 5_000 })).toBe(false);

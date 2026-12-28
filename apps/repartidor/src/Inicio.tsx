@@ -301,8 +301,8 @@ import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
 import {
   claveOferta,
   claveOfertaComida,
-  ofertaComidaParaMostrar,
-  ofertaParaMostrar,
+  comidaALaVista,
+  viajeALaVista,
 } from './viajes/ofertaTiempo';
 import { cargaViva, crearNumeroDeCarga } from './cargaViva';
 import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
@@ -1804,16 +1804,15 @@ export function Inicio() {
     | { de: 'pedido'; oferta: Pedido; confirmada: boolean }
     | null
   >(null);
-  const ofertaViaje =
-    aceptando?.de === 'viaje' ? aceptando.oferta : ofertaParaMostrar(ofertasViaje, vencidasAqui);
+  const ofertaViaje = viajeALaVista(aceptando, ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
-  const ofertaComida =
-    aceptando?.de === 'viaje'
-      ? null
-      : aceptando && !(estado && pedidosDe(estado).includes(aceptando.oferta.id))
-        ? aceptando.oferta
-        : ofertaComidaParaMostrar(ofertas, vencidasAqui);
+  const ofertaComida = comidaALaVista(
+    aceptando,
+    ofertas,
+    vencidasAqui,
+    estado ? pedidosDe(estado) : [],
+  );
   // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
   // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo. Al arrancar todavía
   // no hay oferta: se espera a que cargue (antes se soltaba ahí mismo y la oferta salía muda).
@@ -2989,6 +2988,7 @@ export function Inicio() {
     setAvisoAceptar(null);
     setAceptando({ ...cual, confirmada: false });
     const comunes = {
+      id,
       alResolver: numeros.cortar,
       alConfirmar: () => {
         setAceptando((a) => a && { ...a, confirmada: true });
@@ -3027,7 +3027,7 @@ export function Inicio() {
                 'GET',
                 '/datos/conductor/operaciones/actual',
               );
-              return operacion?.id === id ? { n, operacion } : null;
+              return operacion && { trabajo: { n, operacion }, suyos: [operacion.id] };
             },
             pintar: ({ n, operacion }) => {
               if (numeros.vale(n, 'viaje')) {
@@ -3046,7 +3046,7 @@ export function Inicio() {
             leer: async () => {
               const n = numeros.nueva();
               const e = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
-              return pedidosDe(e).includes(id) ? { n, e } : null;
+              return { trabajo: { n, e }, suyos: pedidosDe(e) };
             },
             pintar: ({ n, e }) => {
               if (numeros.vale(n, 'estado')) {

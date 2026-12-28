@@ -28,8 +28,9 @@ export function sinUbicacion(p: {
 }): boolean {
   if (!p.yaAvisado && p.ahora - p.delanteDesde < GRACIA_AL_VOLVER_MS) return false;
   // Una hora del futuro (le cambiaron el reloj al teléfono) no dice nada.
-  const ultimo = p.ultimoExitoEn !== null && p.ultimoExitoEn <= p.ahora ? p.ultimoExitoEn : null;
-  return p.ahora - (ultimo ?? p.esperandoDesde) >= SIN_UBICACION_MS;
+  const ultimo = p.ultimoExitoEn !== null && p.ultimoExitoEn <= p.ahora ? p.ultimoExitoEn : 0;
+  // Desde la más reciente de las dos: un envío de antes de esta espera no la da por perdida al empezar.
+  return p.ahora - Math.max(ultimo, p.esperandoDesde) >= SIN_UBICACION_MS;
 }
 
 /** El siguiente paso, uno solo, cuando el botón no pudo arreglarlo. */
