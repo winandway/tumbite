@@ -8,3 +8,5 @@ La sesión del equipo de Operaciones era distinta de la del titular. El enlace d
 - La firma `operaciones:<id del operador>` aparece en la propuesta y en la actualización aplicada. La auditoría usa al titular de la cuenta en la referencia a usuarios. El detalle identifica el rol, al titular y al operador.
 - Verificar con `tabuladorOperaciones.test.ts` y `gerentesOperaciones.test.ts`. Antes de la corrección se obtuvo 404 en ambas rutas. La prueba de actualización sin coordenadas inicialmente devolvió «revisar» y una propuesta para una ruta inexistente fue aceptada. Comprobar también que el otro sector no cambia y que la revocación impide leer y escribir.
 - Localizar el cambio con `git log --follow -- docs/candados/C-TABULADOR-OPERACIONES.md`. La verificación local no acredita acceso en producción.
+
+Servidor `b5a5b3a0972` y panel `edf64b8b7b1`. Probar también `PreciosZona.test.tsx` y abrir https://divoox.com/es/gerente?vista=precios con la cuenta de Operaciones. Debe mostrar su ciudad, sector, servicio y precio vigente. Una cuenta sin concesión debe ver el aviso de acceso restringido.

@@ -1,3 +1,4 @@
+2026-12-28 · Gerencia · C-TABULADOR-OPERACIONES. Richard autorizó publicar solo este cambio tras las pruebas. Calidad aprobó el servidor b5a5b3a0972 y panel edf64b8b7b1. Verificar en la nube y validar permisos individuales antes de comunicar el acceso.
 2026-12-28 · desarrollador · C-TABULADOR-OPERACIONES, autorización individual por zona y actualización de precios existentes con firma. Pruebas locales en rojo y verde · a medias, falta revisión y publicación.
 2026-12-28 · desarrollador · Los cuatro arreglos de la devolución de C-RECARGA-AVISO-OPERACIONES, cada uno visto en rojo, y el papel sin nombres de pila · a medias (falta nueva revisión, respuesta del dueño y nube) · e8641ca0499
 2026-12-28 · revisor · fase-recargas-aviso-operaciones-28dic, punta f6ec903fd14 · DEVUELTO (resumen cortado en la campana, agente suspendido recibía, «Ya pagué» esperaba a Expo, marcas antes de enviar, pruebas de celular sin verificar y bloqueado, nombres en el papel) · f6ec903fd14

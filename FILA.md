@@ -1,6 +1,6 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
-- [ ] [para: revisor-calidad] Revisar C-TABULADOR-OPERACIONES en fase-precios-operaciones-zona, alcance individual, firma de cambios y revocación.
+- [x] Calidad aprobó localmente C-TABULADOR-OPERACIONES en fase-precios-operaciones-zona, alcance individual, firma de cambios y revocación.
 
 ## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)
 
