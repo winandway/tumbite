@@ -25,9 +25,10 @@ export function pararRelojDeLaBase(base: D1Database, instante: Date) {
 }
 
 function relojDeLaBase(db: DatabaseSync) {
-  // Las cuentas de fechas las sigue haciendo SQLite, en una base aparte con su hora de fábrica.
-  const calculo = new DatabaseSync(':memory:');
   return (instante: Date) => {
+    // Las cuentas de fechas las sigue haciendo SQLite, en una base aparte con su hora de fábrica (se
+    // abre solo aquí: la prueba que no para el reloj no paga nada).
+    const calculo = new DatabaseSync(':memory:');
     const fijo = instante.toISOString().slice(0, 23).replace('T', ' ');
     for (const nombre of ['datetime', 'date', 'time', 'strftime', 'julianday', 'unixepoch'])
       db.function(nombre, { varargs: true, deterministic: true }, (...dados) => {
