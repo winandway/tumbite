@@ -413,8 +413,13 @@
       "puntos": [],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": []
     },
     {
@@ -435,8 +440,13 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [0, 1, 2]
     },
     {
@@ -457,8 +467,13 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [1, 2]
     },
     {
@@ -475,8 +490,13 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [0, 1]
     },
     {
@@ -505,73 +525,14 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [2, 3, 4]
-    },
-    {
-      "nombre": "con viaje en curso nada del viaje se suelta, ni por viejo ni por cantidad",
-      "puntos": [
-        {
-          "leidaEn": 1000,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 2000,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 3000,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 4000,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 5000,
-          "viajeId": "v1"
-        }
-      ],
-      "ahora": 10000,
-      "viajeEnCurso": "v1",
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
-      "espera": [0, 1, 2, 3, 4]
-    },
-    {
-      "nombre": "mezcla: se quedan los del viaje y los libres más nuevos que quepan",
-      "puntos": [
-        {
-          "leidaEn": 2000,
-          "viajeId": null
-        },
-        {
-          "leidaEn": 3000,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 9100,
-          "viajeId": null
-        },
-        {
-          "leidaEn": 9200,
-          "viajeId": null
-        },
-        {
-          "leidaEn": 9300,
-          "viajeId": "v1"
-        },
-        {
-          "leidaEn": 9400,
-          "viajeId": null
-        }
-      ],
-      "ahora": 10000,
-      "viajeEnCurso": "v1",
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
-      "espera": [1, 4, 5]
     },
     {
       "nombre": "el viaje ya terminó: sus puntos se tratan como los demás",
@@ -595,8 +556,13 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [1, 2, 3]
     },
     {
@@ -621,8 +587,13 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": "v2",
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [1, 2, 3]
     },
     {
@@ -635,12 +606,200 @@
       ],
       "ahora": 10000,
       "viajeEnCurso": null,
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
       "espera": [0]
     },
     {
-      "nombre": "solo con el viaje ya se pasa del tope: salen todos los libres y ninguno del viaje",
+      "nombre": "del viaje en curso nada se suelta por viejo",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 2000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 4000,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3]
+    },
+    {
+      "nombre": "los del viaje no le quitan sitio a los demás, ni al revés",
+      "puntos": [
+        {
+          "leidaEn": 2000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "viaje bajo su tope: no se adelgaza aunque esté apretado y viejo",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1010,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1020,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1030,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3]
+    },
+    {
+      "nombre": "viaje pasa su tope por uno: se adelgaza solo lo más viejo y solo hasta caber",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 2, 3, 4]
+    },
+    {
+      "nombre": "viaje muy pasado: lo viejo queda a un punto por intervalo y el primero nunca se va",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1400,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1500,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1600,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1700,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 3, 6, 7]
+    },
+    {
+      "nombre": "los últimos minutos del viaje no se tocan aunque pase el tope",
       "puntos": [
         {
           "leidaEn": 9100,
@@ -660,18 +819,140 @@
         },
         {
           "leidaEn": 9500,
-          "viajeId": null
+          "viajeId": "v1"
         },
         {
           "leidaEn": 9600,
-          "viajeId": null
+          "viajeId": "v1"
         }
       ],
       "ahora": 10000,
       "viajeEnCurso": "v1",
-      "maxPuntos": 3,
-      "maxEdadMs": 1000,
-      "espera": [0, 1, 2, 3]
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "mezcla: se adelgaza lo viejo y lo reciente queda entero",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1050,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9150,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9250,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 3, 4, 5, 6]
+    },
+    {
+      "nombre": "si ni adelgazado cabe, no se borra el tramo: se queda",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 2000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 4000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 5000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 6000,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "el tope del viaje no cuenta los puntos sueltos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1010,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4]
     }
   ],
   "reintento": [
@@ -872,6 +1153,89 @@
       "marcaSesion": null,
       "codigo": null,
       "espera": "reintentar"
+    }
+  ],
+  "vida": [
+    {
+      "nombre": "sin ninguna lectura todavía: se pide una",
+      "ultimaLecturaEn": null,
+      "ahora": 1000000,
+      "espera": true
+    },
+    {
+      "nombre": "lectura de hace 59 segundos: nada",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1059000,
+      "espera": false
+    },
+    {
+      "nombre": "lectura de hace un minuto justo: se pide una fresca",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1060000,
+      "espera": true
+    },
+    {
+      "nombre": "lectura de hace diez minutos: se pide una fresca",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1600000,
+      "espera": true
+    },
+    {
+      "nombre": "reloj del teléfono atrasado después de la lectura: nada",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 990000,
+      "espera": false
+    }
+  ],
+  "edad": [
+    {
+      "nombre": "recién llegada: la edad que traía",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 1000000,
+      "espera": 400
+    },
+    {
+      "nombre": "esperó en el teléfono: se suma",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 1000250,
+      "espera": 650
+    },
+    {
+      "nombre": "esperó media hora en la cola del disco: viaja con su media hora",
+      "edadAlRecibirMs": 1000,
+      "recibidaEn": 1000000,
+      "ahora": 2800000,
+      "espera": 1801000
+    },
+    {
+      "nombre": "el reloj retrocedió un instante (ajuste de la red): no se le quita ni se le suma",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 998000,
+      "espera": 400
+    },
+    {
+      "nombre": "justo en la tolerancia: todavía se le cree",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 995000,
+      "espera": 400
+    },
+    {
+      "nombre": "el reloj retrocedió de verdad: viaja como vieja, nunca como nueva",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 400000,
+      "espera": 90001
+    },
+    {
+      "nombre": "reloj retrocedido y la lectura ya traía más edad: se queda la mayor",
+      "edadAlRecibirMs": 200000,
+      "recibidaEn": 1000000,
+      "ahora": 400000,
+      "espera": 200000
     }
   ]
 }

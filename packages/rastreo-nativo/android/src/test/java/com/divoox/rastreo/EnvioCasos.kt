@@ -10,24 +10,60 @@ import org.json.JSONObject
 object EnvioCasos {
   private class Doble : Transporte {
     val pedidos = mutableListOf<Triple<String, String, JSONObject>>()
+    val preguntas = mutableListOf<String>()
     var contesta: () -> RespuestaHttp = { RespuestaHttp(200, null, """{"ok":true}""") }
+    var actual: () -> RespuestaHttp = { RespuestaHttp(200, null, """{"operacion":{"id":"viaje-de-prueba-1"}}""") }
 
     override fun post(url: String, token: String, cuerpo: String): RespuestaHttp {
       pedidos.add(Triple(url, token, JSONObject(cuerpo)))
       return contesta()
     }
+
+    override fun get(url: String, token: String): RespuestaHttp {
+      // Solo cuentan las preguntas que tuvieron respuesta.
+      return actual().also { preguntas.add(url) }
+    }
+
+    fun sinRed() {
+      contesta = { throw IOException("sin red") }
+      actual = { throw IOException("sin red") }
+    }
+
+    fun conRed() {
+      contesta = { RespuestaHttp(200, null, """{"ok":true}""") }
+      actual = { RespuestaHttp(200, null, """{"operacion":{"id":"viaje-de-prueba-1"}}""") }
+    }
   }
 
   private class Mesa(modo: Modo = Modo.ACTIVO, viaje: String? = "viaje-de-prueba-1") {
     val red = Doble()
+    val cola = ColaEnMemoria()
     var reloj = 1_000_000_000_000L
     var sesion: DatosSesion? = DatosSesion("ficha-de-prueba", "https://servidor.invalid/", modo, viaje)
     var terminadas = 0
+    val perdidos = mutableListOf<String>()
     val notas = mutableListOf<String>()
-    val envio = Envio(red, { sesion }, { reloj }, { que, d -> notas.add("$que · $d") }, { terminadas += 1 })
+    val envio = Envio(
+      red,
+      cola,
+      { sesion },
+      { reloj },
+      { que, d -> notas.add("$que · $d") },
+      { terminadas += 1 },
+      { perdidos.add(it) },
+    )
 
     fun lectura(lat: Double = 10.0, precision: Double? = 8.0, edad: Long = 400) =
       Lectura(lat, -67.0, precision, false, reloj - edad, reloj, edad)
+
+    /** `n` lecturas moviéndose (unos cien metros cada una), una cada 15 segundos. */
+    fun rodar(n: Int, desde: Int = 0): List<Envio.Resultado> = (0 until n).map {
+      reloj += 15_000
+      envio.alLeer(lectura(lat = 10.0 + (desde + it + 1) * 0.001))
+    }
+
+    fun ruta(i: Int) = red.pedidos[i].first.removePrefix("https://servidor.invalid")
+    fun puntos(i: Int) = red.pedidos[i].third.getJSONArray("puntos")
   }
 
   private val fallos = mutableListOf<String>()
@@ -89,9 +125,11 @@ object EnvioCasos {
       igual(m.envio.alLeer(m.lectura()), Envio.Resultado.REINTENTAR, "resultado")
       igual(m.terminadas, 0, "sesiones terminadas")
       // Y el siguiente sale igual: no quedó nada roto ni dado por mandado.
+      igual(m.cola.tamano(), 1, "el punto sigue guardado")
       m.red.contesta = { RespuestaHttp(200, null, "{}") }
       m.reloj += 15_000
       igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "el siguiente")
+      igual(m.cola.tamano(), 0, "y salió")
     }
 
     caso("500, 403, 429 y una respuesta que no es JSON: se reintenta, nunca termina la sesión") {
@@ -152,19 +190,28 @@ object EnvioCasos {
       igual(m.red.pedidos.size, 0, "peticiones")
     }
 
-    caso("el viaje ya no es suyo: la posición sigue saliendo, sin ese viaje") {
+    caso("el viaje ya no es suyo: se avisa y la posición sigue saliendo, sin ese viaje") {
       val m = Mesa()
-      m.red.contesta = { RespuestaHttp(409, null, """{"codigo":"viaje_no_es_tuyo"}""") }
-      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.VIAJE_NO_ES_TUYO, "resultado")
+      // Como el servidor: rechaza el viaje, pero recibe la posición sin él.
+      m.red.contesta = {
+        if (m.red.pedidos.last().third.has("viajeId")) {
+          RespuestaHttp(409, null, """{"codigo":"viaje_no_es_tuyo"}""")
+        } else {
+          RespuestaHttp(200, null, "{}")
+        }
+      }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "resultado")
+      igual(m.perdidos, listOf("viaje-de-prueba-1"), "aviso de viaje perdido")
       igual(m.terminadas, 0, "sesiones terminadas")
-      m.red.contesta = { RespuestaHttp(200, null, "{}") }
-      m.reloj += 5_000
-      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "el siguiente")
+      igual(m.red.pedidos.size, 2, "el mismo punto, otra vez, sin el viaje")
       igual(m.red.pedidos.last().third.has("viajeId"), false, "ya sin el viaje rechazado")
+      igual(m.cola.tamano(), 0, "cola vacía")
+      m.rodar(1)
+      igual(m.red.pedidos.last().third.has("viajeId"), false, "el siguiente tampoco lo lleva")
       // Con un viaje nuevo, vuelve a viajar el campo.
       m.sesion = m.sesion!!.copy(viajeId = "viaje-de-prueba-2")
-      m.reloj += Reglas.LATIDO_MS
-      m.envio.alLeer(m.lectura())
+      m.red.conRed()
+      m.rodar(1, desde = 3)
       igual(m.red.pedidos.last().third.optString("viajeId"), "viaje-de-prueba-2", "viaje nuevo")
     }
 
@@ -176,6 +223,288 @@ object EnvioCasos {
       m.envio.alLeer(m.lectura())
       igual(m.notas.any { it.contains("ficha-de-prueba") }, false, "token en las notas")
       igual(m.notas.any { it.startsWith("respuesta · 200 recibido") }, true, "nota de la respuesta")
+    }
+
+    // ───────── La cola, el lote y el reintento ─────────
+
+    caso("un envío que falla NO pierde el punto: queda en la cola y sale después") {
+      val m = Mesa()
+      m.red.sinRed()
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.REINTENTAR, "sin red")
+      igual(m.cola.tamano(), 1, "guardado")
+      igual(m.envio.enCola, 1, "lo que dice el estado")
+      m.red.conRed()
+      m.reloj += 30_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.RECIBIDO, "al tocar el reloj de envío")
+      igual(m.cola.tamano(), 0, "cola vacía")
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 30_400L, "viaja con la edad verdadera")
+    }
+
+    caso("sin red y rodando: al volver sale UN lote, en orden, cada punto con su edad, tras preguntar por el viaje") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(3)
+      igual(m.cola.tamano(), 3, "guardados")
+      val intentos = m.red.pedidos.size
+      m.red.conRed()
+      m.reloj += 1_000
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "al volver la red")
+      igual(m.red.pedidos.size, intentos + 1, "un solo envío")
+      igual(m.ruta(intentos), Envio.RUTA_LOTE, "ruta del lote")
+      igual(m.red.preguntas.single(), "https://servidor.invalid" + Envio.RUTA_VIAJE_ACTUAL, "la pregunta, antes")
+      val puntos = m.puntos(intentos)
+      igual(puntos.length(), 3, "puntos")
+      igual((0..2).map { puntos.getJSONObject(it).getDouble("lat") }, listOf(10.001, 10.002, 10.003), "orden")
+      igual((0..2).map { puntos.getJSONObject(it).getLong("edadMs") }, listOf(31_400L, 16_400L, 1_400L), "edades")
+      igual(m.red.pedidos.last().third.getString("viajeId"), "viaje-de-prueba-1", "viaje del lote")
+      igual(m.cola.tamano(), 0, "cola vacía: sin repetidos")
+      m.reloj += 30_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.NADA, "nada más que mandar")
+    }
+
+    caso("el reintento se espacia: antes de tiempo no sale nada; al volver la red, sale ya") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.envio.alLeer(m.lectura())
+      val n = m.red.pedidos.size
+      m.reloj += 4_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.EN_COLA, "a los 4 s")
+      igual(m.red.pedidos.size, n, "sin petición")
+      m.reloj += 1_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.REINTENTAR, "a los 5 s lo intenta")
+      igual(m.envio.fallosSeguidos, 2, "fallos seguidos")
+      m.reloj += 9_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.EN_COLA, "el segundo reintento espera el doble")
+      m.red.conRed()
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "volvió la red: no espera")
+      igual(m.envio.fallosSeguidos, 0, "fallos a cero")
+    }
+
+    caso("la pregunta dice que el viaje ya no es suyo: se avisa y el lote sale sin el viaje") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(2)
+      m.red.conRed()
+      m.red.actual = { RespuestaHttp(200, null, """{"operacion":null,"perdido":{"motivo":"cancelado"}}""") }
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "resultado")
+      igual(m.perdidos, listOf("viaje-de-prueba-1"), "aviso de viaje perdido")
+      igual(m.red.pedidos.last().third.has("viajeId"), false, "sin el viaje")
+      igual(m.red.pedidos.last().third.getJSONArray("puntos").length(), 2, "pero con sus puntos")
+    }
+
+    caso("la pregunta no da una respuesta clara (error o basura): el viaje se sigue dando por suyo") {
+      for (r in listOf(RespuestaHttp(500, null, ""), RespuestaHttp(200, null, "no es json"))) {
+        val m = Mesa()
+        m.red.sinRed()
+        m.rodar(2)
+        m.red.conRed()
+        m.red.actual = { r }
+        igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "resultado")
+        igual(m.perdidos.size, 0, "sin aviso")
+        igual(m.red.pedidos.last().third.getString("viajeId"), "viaje-de-prueba-1", "con el viaje")
+      }
+    }
+
+    caso("ni la pregunta sale (sin red): no se gasta otro intento con el lote y nada se pierde") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(2)
+      val n = m.red.pedidos.size
+      m.reloj += 60_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.REINTENTAR, "resultado")
+      igual(m.red.pedidos.size, n, "el lote no salió")
+      igual(m.cola.tamano(), 2, "guardados")
+      igual(m.perdidos.size, 0, "sin aviso")
+    }
+
+    caso("puntos de dos viajes: cada envío lleva un solo viaje, y solo se pregunta por el que está en curso") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(2)
+      m.sesion = m.sesion!!.copy(viajeId = "viaje-de-prueba-2")
+      m.rodar(2, desde = 2)
+      val n = m.red.pedidos.size
+      m.red.conRed()
+      m.red.actual = { RespuestaHttp(200, null, """{"operacion":{"id":"viaje-de-prueba-2"}}""") }
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "resultado")
+      igual(m.red.pedidos.size, n + 2, "dos envíos")
+      igual(m.red.pedidos[n].third.getString("viajeId"), "viaje-de-prueba-1", "primero el viaje viejo")
+      igual(m.red.pedidos[n + 1].third.getString("viajeId"), "viaje-de-prueba-2", "después el nuevo")
+      igual(m.red.preguntas.size, 1, "una sola pregunta")
+      igual(m.cola.tamano(), 0, "cola vacía")
+    }
+
+    caso("un lote que el servidor rechaza por formato no tranca la cola") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(2)
+      m.red.conRed()
+      m.red.contesta = { RespuestaHttp(400, null, """{"error":"cuerpo inválido"}""") }
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.DESCARTADO, "resultado")
+      igual(m.cola.tamano(), 0, "se soltó")
+      m.red.conRed()
+      igual(m.rodar(1, desde = 5).single(), Envio.Resultado.RECIBIDO, "lo siguiente sale")
+    }
+
+    caso("más puntos que el tope del servidor: salen en varios lotes de 300, en orden") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(650)
+      val n = m.red.pedidos.size
+      m.red.conRed()
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "resultado")
+      igual((n until m.red.pedidos.size).map { m.puntos(it).length() }, listOf(300, 300, 50), "tamaños")
+      igual(m.puntos(n).getJSONObject(0).getDouble("lat"), 10.001, "el más viejo primero")
+      igual(m.cola.tamano(), 0, "cola vacía")
+    }
+
+    caso("libre: lo guardado hace más de media hora ya no sale; lo del viaje en curso, sí, con su edad") {
+      val libre = Mesa(Modo.LIBRE, null)
+      libre.red.sinRed()
+      libre.envio.alLeer(libre.lectura())
+      val n = libre.red.pedidos.size
+      libre.red.conRed()
+      libre.reloj += 31 * 60_000
+      igual(libre.envio.alVolverLaRed(), Envio.Resultado.NADA, "libre")
+      igual(libre.red.pedidos.size, n, "sin petición")
+
+      val viaje = Mesa()
+      viaje.red.sinRed()
+      viaje.envio.alLeer(viaje.lectura())
+      viaje.red.conRed()
+      viaje.reloj += 31 * 60_000
+      igual(viaje.envio.alVolverLaRed(), Envio.Resultado.RECIBIDO, "en viaje")
+      igual(viaje.red.pedidos.last().third.getLong("edadMs"), 31 * 60_000L + 400, "edad verdadera")
+    }
+
+    caso("el reloj del teléfono retrocedió: el punto guardado viaja como viejo, nunca como nuevo") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.envio.alLeer(m.lectura())
+      m.red.conRed()
+      m.reloj -= 10 * 60_000
+      m.envio.alVolverLaRed()
+      igual(m.red.pedidos.last().third.getLong("edadMs"), Reglas.EDAD_RELOJ_DUDOSO_MS, "edad")
+    }
+
+    caso("«ok» pero el servidor dice lectura vieja: no cuenta como envío y la próxima sale aunque esté quieto") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true}""") }
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "primero")
+      igual(m.envio.ultimoRecibidoEn, null, "no cuenta como recibido")
+      m.red.conRed()
+      m.reloj += 15_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "la siguiente, quieto")
+      igual(m.envio.ultimoRecibidoEn, m.reloj, "ahora sí")
+    }
+
+    caso("sesión terminada en medio de la cola: avisa una vez y, al olvidar, no sale nada más") {
+      val m = Mesa()
+      m.red.sinRed()
+      m.rodar(3)
+      m.red.conRed()
+      m.red.contesta = { RespuestaHttp(401, "terminada", """{"codigo":"sesion_terminada"}""") }
+      igual(m.envio.alVolverLaRed(), Envio.Resultado.SESION_TERMINADA, "resultado")
+      igual(m.terminadas, 1, "sesiones terminadas")
+      m.envio.olvidar()
+      igual(m.cola.tamano(), 0, "cola vacía")
+      val n = m.red.pedidos.size
+      m.reloj += 60_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.NADA, "nada")
+      igual(m.red.pedidos.size, n, "sin petición")
+    }
+
+    // ───────── Los dos relojes y el latido ─────────
+
+    caso("reloj de vida: con lectura reciente no pide nada; al minuto sin lecturas, pide una fresca") {
+      val m = Mesa(Modo.LIBRE, null)
+      igual(m.envio.tocaVida(), true, "sin ninguna lectura todavía")
+      m.envio.alLeer(m.lectura())
+      m.reloj += 59_000
+      igual(m.envio.tocaVida(), false, "a los 59 s")
+      m.reloj += 1_000
+      igual(m.envio.tocaVida(), true, "al minuto")
+      m.sesion = null
+      igual(m.envio.tocaVida(), false, "sin sesión no se pide nada")
+    }
+
+    caso("la fresca llega: sale como punto normal aunque esté quieto, sin marca de latido") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura())
+      m.reloj += 60_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.OMITIDO, "una lectura normal, quieto, no sale")
+      igual(m.envio.alResponderFresca(m.lectura()), Envio.Resultado.RECIBIDO, "la fresca sí")
+      igual(m.red.pedidos.size, 2, "peticiones")
+      igual(m.red.pedidos.last().third.has("latido"), false, "no es latido")
+      igual(m.envio.ultimoRecibidoEn, m.reloj, "cuenta como envío")
+    }
+
+    caso("la fresca NO llega: sale el latido con la última posición y su edad VERDADERA") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura(edad = 400))
+      val recibido = m.envio.ultimoRecibidoEn
+      m.reloj += 75_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "resultado")
+      val (url, _, cuerpo) = m.red.pedidos.last()
+      igual(url, "https://servidor.invalid" + Envio.RUTA_PUNTO, "misma ruta")
+      igual(cuerpo.getBoolean("latido"), true, "marca de latido")
+      igual(cuerpo.getDouble("lat"), 10.0, "la última posición")
+      igual(cuerpo.getLong("edadMs"), 75_400L, "edad verdadera: nunca disfrazada de nueva")
+      igual(m.envio.ultimoLatidoEn, m.reloj, "último latido")
+      igual(m.envio.ultimoRecibidoEn, recibido, "el latido NO cuenta como posición recibida")
+      igual(m.cola.tamano(), 0, "el latido no entra en la cola")
+    }
+
+    caso("una fresca que no sirve (precisión imposible) cuenta como que no llegó: latido") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura())
+      m.reloj += 61_000
+      igual(m.envio.alResponderFresca(m.lectura(precision = 250_000.0)), Envio.Resultado.LATIDO, "resultado")
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 61_400L, "edad de la última buena")
+    }
+
+    caso("latido sin ninguna posición todavía: no se inventa una, no sale nada") {
+      val m = Mesa(Modo.LIBRE, null)
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "resultado")
+      igual(m.red.pedidos.size, 0, "peticiones")
+    }
+
+    caso("latido sin red: se pierde ese, no entra en la cola ni atrasa el reintento de los puntos") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura())
+      m.red.sinRed()
+      m.reloj += 61_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.REINTENTAR, "resultado")
+      igual(m.cola.tamano(), 0, "cola")
+      igual(m.envio.fallosSeguidos, 0, "fallos del envío")
+    }
+
+    caso("latido con 401 marcado: termina la sesión; con 401 sin marca, no") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura())
+      m.red.contesta = { RespuestaHttp(401, null, "{}") }
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.REINTENTAR, "sin marca")
+      igual(m.terminadas, 0, "sesiones terminadas")
+      m.red.contesta = { RespuestaHttp(401, "terminada", "{}") }
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.SESION_TERMINADA, "con marca")
+      igual(m.terminadas, 1, "sesiones terminadas")
+    }
+
+    caso("los relojes: el de envío y el de vida tocan solos y un toque que falla no los para") {
+      var envios = 0
+      var vidas = 0
+      val reloj = Latido({ envios += 1; throw IllegalStateException("fallo de prueba") }, { vidas += 1 }, 20, 40)
+      reloj.arrancar()
+      reloj.arrancar()
+      Thread.sleep(400)
+      reloj.parar()
+      val (e, v) = envios to vidas
+      igual(e >= 5, true, "toques de envío ($e)")
+      igual(v >= 3, true, "toques de vida ($v)")
+      igual(e <= 25, true, "un solo reloj aunque se arranque dos veces ($e)")
+      Thread.sleep(100)
+      igual(envios, e, "parado no toca más")
+      igual(reloj.andando(), false, "parado")
     }
 
     return fallos.toList() to corridos

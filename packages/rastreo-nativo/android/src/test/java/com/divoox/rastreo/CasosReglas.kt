@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object CasosReglas {
   /** Los grupos de la lista. Uno nuevo en el JSON que no esté aquí es un fallo. */
-  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta")
+  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad")
 
   private fun JSONObject.largoONulo(k: String): Long? = if (isNull(k)) null else getLong(k)
   private fun JSONObject.textoONulo(k: String): String? = if (isNull(k)) null else getString(k)
@@ -64,13 +64,19 @@ object CasosReglas {
     }
     for (c in doc.getJSONArray("recorteCola").objetos()) {
       val puntos = c.getJSONArray("puntos").objetos()
+      val t = c.getJSONObject("topes")
       val dio = Reglas.recorteDeCola(
         puntos.map { it.getLong("leidaEn") },
         puntos.map { it.textoONulo("viajeId") },
         c.getLong("ahora"),
         c.textoONulo("viajeEnCurso"),
-        c.getLong("maxPuntos"),
-        c.getLong("maxEdadMs"),
+        Reglas.Topes(
+          t.getLong("maxPuntos"),
+          t.getLong("maxEdadMs"),
+          t.getLong("maxViaje"),
+          t.getLong("adelgazaCadaMs"),
+          t.getLong("intactoMs"),
+        ),
       )
       val e = c.getJSONArray("espera")
       comparar("recorteCola", c, dio, (0 until e.length()).map { e.getInt(it) })
@@ -82,6 +88,14 @@ object CasosReglas {
     for (c in doc.getJSONArray("respuesta").objetos()) {
       val dio = Reglas.respuesta(c.getInt("estado"), c.textoONulo("marcaSesion"), c.textoONulo("codigo"))
       comparar("respuesta", c, dio, c.getString("espera"))
+    }
+    for (c in doc.getJSONArray("vida").objetos()) {
+      val dio = Reglas.tocaPedirFresca(c.largoONulo("ultimaLecturaEn"), c.getLong("ahora"))
+      comparar("vida", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("edad").objetos()) {
+      val dio = Reglas.edadVerdadera(c.getLong("edadAlRecibirMs"), c.getLong("recibidaEn"), c.getLong("ahora"))
+      comparar("edad", c, dio, c.getLong("espera"))
     }
     return fallos to corridos
   }

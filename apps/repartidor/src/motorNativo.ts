@@ -74,3 +74,18 @@ export function detenerMotorNativo(motivo: string): void {
     console.warn('motor nativo: no se pudo detener', e);
   }
 }
+
+/**
+ * El servicio supo, al vaciar su cola o en un latido, que el viaje ya no es de este conductor. La
+ * pantalla roja la pone quien escucha. Devuelve cómo dejar de escuchar (o null si este motor no manda).
+ */
+export function alPerderViajeNativo(avisar: (viajeId: string) => void): (() => void) | null {
+  if (!motorNativoEncendido() || !RastreoNativo) return null;
+  try {
+    const oyente = RastreoNativo.addListener('viajePerdido', (d) => avisar(d.viajeId));
+    return () => oyente.remove();
+  } catch (e) {
+    console.warn('motor nativo: no se pudo escuchar el viaje perdido', e);
+    return null;
+  }
+}

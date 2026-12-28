@@ -9,6 +9,7 @@ import {
   motorNativoEncendido,
   motorNativoVivo,
   ponerViajeNativo,
+  alPerderViajeNativo,
 } from './motorNativo';
 import { URL_SERVIDOR, leerTokenConEstado, leerTokenGuardado, versionApp } from '@tumbite/movil';
 import {
@@ -743,11 +744,20 @@ async function iniciarConMotorNativo(causa: string): Promise<boolean> {
     modo: modoActual ?? 'libre',
     causa,
   });
+  // El servicio también se entera de que el viaje ya no es suyo (al vaciar su cola): misma pantalla roja.
+  dejarDeOirNativo ??= alPerderViajeNativo((viajeId) => {
+    if (viajeRastreado !== viajeId) return;
+    avisarPerdido(null);
+    ponerViajeNativo(null, modoActual ?? 'libre');
+  });
   return respuesta === 'pedido';
 }
+let dejarDeOirNativo: (() => void) | null = null;
 
 export async function detenerUbicacionFondo(): Promise<void> {
   detenerMotorNativo('desconectado');
+  dejarDeOirNativo?.();
+  dejarDeOirNativo = null;
   await detenerTareaDeSiempre();
 }
 

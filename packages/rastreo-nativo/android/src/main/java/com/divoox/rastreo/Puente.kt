@@ -52,6 +52,18 @@ object Puente {
     }
   }
 
+  /** Quien quiera saber que el servidor dijo «ese viaje ya no es tuyo» (lo pone `PuenteModule`). */
+  @Volatile
+  var alViajePerdido: ((String) -> Unit)? = null
+
+  fun avisarViajePerdido(viajeId: String) {
+    try {
+      alViajePerdido?.invoke(viajeId)
+    } catch (e: Throwable) {
+      // Igual que el punto: si JavaScript no está, el servidor ya avisa al conductor por su cuenta.
+    }
+  }
+
   /** Cómo está el motor ahora. Lo lee el aviso «Sin ubicación» y su botón «Arreglar». */
   fun estado(ctx: Context): Map<String, Any?> {
     val ultima = Bitacora.ultimas().lastOrNull()
@@ -59,7 +71,9 @@ object Puente {
       "motor" to if (Motor.encendido(ctx)) "nativo" else APAGADO,
       "vivo" to ServicioRastreo.vivo(),
       "debeRastrear" to Sesion.debeRastrear(ctx),
-      "enCola" to 0,
+      "enCola" to ServicioRastreo.enCola,
+      "fallosSeguidos" to ServicioRastreo.fallosSeguidos,
+      "ultimoLatidoEn" to ServicioRastreo.ultimoLatidoEn?.toDouble(),
       "ultimaLecturaEn" to ServicioRastreo.ultimaLecturaEn?.toDouble(),
       "ultimoEnvioEn" to ServicioRastreo.ultimoEnvioEn?.toDouble(),
       "ultimaRespuesta" to Bitacora.ultima(Bitacora.RESPUESTA)?.detalle,

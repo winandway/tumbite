@@ -23,6 +23,16 @@ export const puntoAdmisibleNativo = ubicacionAdmisible;
 /** La cola del teléfono: tantos puntos o tanto tiempo, lo que llegue primero (plano, sección 5). */
 export const COLA_MAX_PUNTOS = 500;
 export const COLA_MAX_EDAD_MS = 30 * 60_000;
+/** El viaje en curso: tope alto, no infinito. Al pasarlo se adelgaza lo más viejo, nunca lo reciente. */
+export const COLA_MAX_VIAJE = 2_000;
+export const COLA_ADELGAZA_CADA_MS = 30_000;
+export const COLA_INTACTO_MS = 5 * 60_000;
+/** Cuánto puede retroceder el reloj del teléfono sin que se dude de la edad de un punto guardado. */
+export const RELOJ_TOLERANCIA_MS = 5_000;
+/** La edad que viaja cuando el reloj retrocedió: un milisegundo más que el tope de «lectura vieja». */
+export const EDAD_RELOJ_DUDOSO_MS = 90_001;
+/** Cuántos puntos caben en un envío (el tope del servidor, `MAX_PUNTOS_LOTE`). */
+export const LOTE_MAX_PUNTOS = 300;
 /** El reintento del envío: de cinco segundos a dos minutos; con un viaje en curso, medio minuto. */
 export const REINTENTO_BASE_MS = 5_000;
 export const REINTENTO_TOPE_MS = 120_000;
@@ -43,6 +53,12 @@ export const CONSTANTES_RASTREO_NATIVO = {
   MAXIMO_CORTE_S,
   COLA_MAX_PUNTOS,
   COLA_MAX_EDAD_MS,
+  COLA_MAX_VIAJE,
+  COLA_ADELGAZA_CADA_MS,
+  COLA_INTACTO_MS,
+  LOTE_MAX_PUNTOS,
+  RELOJ_TOLERANCIA_MS,
+  EDAD_RELOJ_DUDOSO_MS,
   REINTENTO_BASE_MS,
   REINTENTO_TOPE_MS,
   REINTENTO_TOPE_ACTIVO_MS,
@@ -104,30 +120,84 @@ export function corteNativo(h: HechosDelHueco): { s: number; causa: CausaCorteNa
   return { s, causa };
 }
 
+/** Los topes de la cola. En las pruebas se pasan otros, pequeños, para ver cada regla. */
+export type TopesDeCola = {
+  maxPuntos: number;
+  maxEdadMs: number;
+  maxViaje: number;
+  adelgazaCadaMs: number;
+  intactoMs: number;
+};
+export const TOPES_DE_COLA: TopesDeCola = {
+  maxPuntos: COLA_MAX_PUNTOS,
+  maxEdadMs: COLA_MAX_EDAD_MS,
+  maxViaje: COLA_MAX_VIAJE,
+  adelgazaCadaMs: COLA_ADELGAZA_CADA_MS,
+  intactoMs: COLA_INTACTO_MS,
+};
+
 /**
- * Qué puntos de la cola se quedan (sus posiciones en la lista, que va del más viejo al más nuevo). Los
- * del viaje en curso no se sueltan nunca. De los demás: fuera los de más de `maxEdadMs`, y si aun así
- * hay más de `maxPuntos`, fuera los más viejos hasta caber.
+ * Qué puntos de la cola se quedan (sus posiciones en la lista, que va del más viejo al más nuevo).
+ *
+ *  - Los que NO son del viaje en curso: fuera los de más de `maxEdadMs`, y si aun así hay más de
+ *    `maxPuntos`, fuera los más viejos hasta caber.
+ *  - Los del viaje en curso no se sueltan por viejos ni por los otros. Tienen su propio tope, alto
+ *    (`maxViaje`, Gerencia, 28 dic 2026): al pasarlo se ADELGAZA lo más viejo a un punto cada
+ *    `adelgazaCadaMs`, del más viejo hacia adelante y solo hasta caber. Nunca se borra el tramo entero
+ *    (el primero siempre queda) ni se toca nada de los últimos `intactoMs`. Si ni adelgazado cabe, se
+ *    queda como está: el viaje no pierde su camino.
  */
 export function recorteDeCola(
   puntos: readonly { leidaEn: number; viajeId: string | null }[],
   ahora: number,
   viajeEnCurso: string | null,
-  maxPuntos = COLA_MAX_PUNTOS,
-  maxEdadMs = COLA_MAX_EDAD_MS,
+  topes: TopesDeCola = TOPES_DE_COLA,
 ): number[] {
-  const delViaje = (v: string | null) => viajeEnCurso !== null && v === viajeEnCurso;
-  const quedan = puntos
-    .map((p, i) => ({ i, protegido: delViaje(p.viajeId), edad: ahora - p.leidaEn }))
-    .filter((p) => p.protegido || p.edad <= maxEdadMs);
-  let sobran = quedan.length - maxPuntos;
-  return quedan
-    .filter((p) => {
-      if (sobran <= 0 || p.protegido) return true;
+  const todos = puntos.map((p, i) => ({
+    i,
+    leidaEn: p.leidaEn,
+    delViaje: viajeEnCurso !== null && p.viajeId === viajeEnCurso,
+  }));
+  const fuera = new Set<number>();
+  const libres = todos.filter((p) => !p.delViaje);
+  const vigentes = libres.filter((p) => ahora - p.leidaEn <= topes.maxEdadMs);
+  for (const p of libres) if (!vigentes.includes(p)) fuera.add(p.i);
+  for (const p of vigentes.slice(0, Math.max(0, vigentes.length - topes.maxPuntos))) fuera.add(p.i);
+
+  const delViaje = todos.filter((p) => p.delViaje);
+  let sobran = delViaje.length - topes.maxViaje;
+  let guardado: number | null = null;
+  for (const p of delViaje) {
+    if (sobran <= 0 || ahora - p.leidaEn <= topes.intactoMs) break;
+    if (guardado === null || p.leidaEn - guardado >= topes.adelgazaCadaMs) {
+      guardado = p.leidaEn;
+    } else {
+      fuera.add(p.i);
       sobran -= 1;
-      return false;
-    })
-    .map((p) => p.i);
+    }
+  }
+  return todos.filter((p) => !fuera.has(p.i)).map((p) => p.i);
+}
+
+/**
+ * La edad VERDADERA de un punto al mandarlo: la que ya traía la lectura al llegar más lo que esperó en
+ * el teléfono (en memoria o en la cola del disco, también tras un reinicio). Si el reloj del teléfono
+ * retrocedió más que la tolerancia, no se puede saber cuánto esperó: se manda como vieja, nunca como
+ * nueva. El servidor no refresca la señal con una lectura vieja.
+ */
+export function edadVerdaderaNativa(
+  edadAlRecibirMs: number,
+  recibidaEn: number,
+  ahora: number,
+): number {
+  const espera = ahora - recibidaEn;
+  if (espera < -RELOJ_TOLERANCIA_MS) return Math.max(edadAlRecibirMs, EDAD_RELOJ_DUDOSO_MS);
+  return edadAlRecibirMs + Math.max(0, espera);
+}
+
+/** ¿Toca pedir una lectura fresca? (el reloj de vida): sí si la última tiene un minuto o no hay ninguna. */
+export function tocaPedirFresca(ultimaLecturaEn: number | null, ahora: number): boolean {
+  return ultimaLecturaEn === null || ahora - ultimaLecturaEn >= RELOJ_VIDA_MS;
 }
 
 /**

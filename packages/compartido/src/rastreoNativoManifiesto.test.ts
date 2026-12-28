@@ -199,6 +199,9 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Cofre',
       'Tipos',
       'TransporteOkHttp',
+      'ColaSqlite',
+      'Fuente',
+      'Avisos',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -245,6 +248,66 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
     const aviso = leer(`${MODULO}/NOTICE`);
     expect(aviso).toContain('Traccar');
     expect(aviso).toContain('Apache');
+  });
+});
+
+describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => {
+  it('lo que decide (reglas, cola, envío, relojes) no usa nada de Android: se ejecuta en la Mac', () => {
+    for (const pieza of ['Reglas', 'Tipos', 'Cola', 'Envio', 'Latido', 'Fuente']) {
+      expect(kotlin[pieza], pieza).not.toMatch(
+        /^import (android|androidx|com\.google|okhttp3|expo)\./m,
+      );
+    }
+    // Y el guion las ejecuta: reglas y envío, con dobles.
+    const guion = leer('scripts/rastreo-nativo/casos-kotlin.sh');
+    expect(guion).toContain('com.divoox.rastreo.CasosReglas');
+    expect(guion).toContain('com.divoox.rastreo.EnvioCasos');
+  });
+
+  it('cada lectura entra primero en la cola del disco; el servicio usa la de SQLite', () => {
+    const envio = sinComentarios(kotlin.Envio!);
+    expect(envio.indexOf('cola.agregar(l, datos.viajeId)')).toBeGreaterThan(-1);
+    expect(envio.indexOf('cola.agregar(l, datos.viajeId)')).toBeLessThan(
+      envio.indexOf('return vaciar(forzado = false)\n  }'),
+    );
+    expect(sinComentarios(kotlin.ServicioRastreo!)).toContain('cola = ColaSqlite(this)');
+    expect(kotlin.ColaSqlite).toContain('SQLiteOpenHelper');
+  });
+
+  it('los topes de la cola salen de las reglas compartidas, no de la cola', () => {
+    expect(sinComentarios(kotlin.Cola!)).toContain('Reglas.recorteDeCola(');
+    expect(sinComentarios(kotlin.ColaSqlite!)).not.toMatch(/\b(500|2_?000|1_?800_?000)\b/);
+  });
+
+  it('nunca se rastrea a alguien desconectado: al parar se vacía la cola, esté o no el servicio', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const detener = servicio.slice(servicio.indexOf('fun detener(ctx: Context, motivo: String)'));
+    expect(detener).toContain('Sesion.borrar(app)');
+    expect(detener).toContain('ColaSqlite(app).vaciar()');
+    const terminar = servicio.slice(servicio.indexOf('private fun alTerminarSesion()'));
+    expect(terminar.slice(0, terminar.indexOf('\n  }\n'))).toContain('envio?.olvidar()');
+  });
+
+  it('los dos relojes van a los tiempos de las reglas y el latido lleva su marca', () => {
+    const latido = sinComentarios(kotlin.Latido!);
+    expect(latido).toContain('cadaEnvioMs: Long = Reglas.RELOJ_ENVIO_MS');
+    expect(latido).toContain('cadaVidaMs: Long = Reglas.RELOJ_VIDA_MS');
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    expect(servicio).toContain('nueva.unaFresca(Reglas.TOPE_LECTURA_FRESCA_MS)');
+    expect(servicio).toContain('relojes.arrancar()');
+    expect(sinComentarios(kotlin.Envio!)).toContain('.put("latido", true)');
+    // El latido manda la edad que da la regla: nunca una hora puesta a mano.
+    expect(sinComentarios(kotlin.Envio!)).toContain(
+      'o.put("edadMs", Reglas.edadVerdadera(l.edadAlRecibirMs, l.recibidaEn, ahora))',
+    );
+  });
+
+  it('sin candado de energía ni alarmas: los relojes son hilos del propio servicio', () => {
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      expect(sinComentarios(texto), pieza).not.toMatch(
+        /WakeLock|AlarmManager\.RTC_WAKEUP|setRepeating\(/,
+      );
+    }
   });
 });
 

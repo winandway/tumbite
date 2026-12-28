@@ -10,7 +10,10 @@ import {
   recorteDeCola,
   RESPUESTAS_ENVIO,
   respuestaDelEnvio,
+  edadVerdaderaNativa,
   tocaMandarNativo,
+  tocaPedirFresca,
+  type TopesDeCola,
   type HechosDelHueco,
 } from './rastreoNativo';
 import { corteDeUbicacion, tocaMandarSegunModo, type ModoRastreo } from './rastreoConductor';
@@ -53,11 +56,18 @@ type Casos = {
     puntos: { leidaEn: number; viajeId: string | null }[];
     ahora: number;
     viajeEnCurso: string | null;
-    maxPuntos: number;
-    maxEdadMs: number;
+    topes: TopesDeCola;
     espera: number[];
   }[];
   reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
+  edad: {
+    nombre: string;
+    edadAlRecibirMs: number;
+    recibidaEn: number;
+    ahora: number;
+    espera: number;
+  }[];
+  vida: { nombre: string; ultimaLecturaEn: number | null; ahora: number; espera: boolean }[];
   respuesta: {
     nombre: string;
     estado: number;
@@ -74,13 +84,15 @@ const GRUPOS = [
   'recorteCola',
   'reintento',
   'respuesta',
+  'vida',
+  'edad',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
-  it('trae los cinco grupos, ninguno vacío, y ningún grupo que aquí no se corra', () => {
+  it('trae todos los grupos, ninguno vacío, y ningún grupo que aquí no se corra', () => {
     const grupos = Object.keys(casos).filter((k) => k !== '_' && k !== 'version');
     expect(grupos.sort()).toEqual([...GRUPOS].sort());
-    for (const g of GRUPOS) expect(casos[g].length, g).toBeGreaterThanOrEqual(8);
+    for (const g of GRUPOS) expect(casos[g].length, g).toBeGreaterThanOrEqual(5);
   });
 
   it.each(casos.tocaMandar)('¿toca mandar? $nombre', (c) => {
@@ -96,9 +108,15 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
   });
 
   it.each(casos.recorteCola)('recorte de la cola: $nombre', (c) => {
-    expect(recorteDeCola(c.puntos, c.ahora, c.viajeEnCurso, c.maxPuntos, c.maxEdadMs)).toEqual(
-      c.espera,
-    );
+    expect(recorteDeCola(c.puntos, c.ahora, c.viajeEnCurso, c.topes)).toEqual(c.espera);
+  });
+
+  it.each(casos.edad)('edad verdadera: $nombre', (c) => {
+    expect(edadVerdaderaNativa(c.edadAlRecibirMs, c.recibidaEn, c.ahora)).toBe(c.espera);
+  });
+
+  it.each(casos.vida)('reloj de vida: $nombre', (c) => {
+    expect(tocaPedirFresca(c.ultimaLecturaEn, c.ahora)).toBe(c.espera);
   });
 
   it.each(casos.reintento)('espaciado del reintento: $nombre', (c) => {

@@ -4,6 +4,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -24,14 +26,18 @@ import java.util.concurrent.RejectedExecutionException
  *  - Nunca se rastrea a alguien desconectado: sin sesión, se apaga (después de pasar por primer plano,
  *    porque Android cierra la app si un servicio pedido en primer plano se para antes).
  *
- * PRIMER CORTE DEL NÚCLEO: la fuente entrega cada lectura a un callback dentro del servicio y el envío
- * la manda por HTTP nativo desde un hilo propio, un punto por petición. Sin cola ni relojes todavía.
+ * NÚCLEO: la fuente entrega cada lectura a un callback dentro del servicio; la que toca mandar entra
+ * en la cola del disco y sale por HTTP nativo desde un hilo propio. Dos relojes (`Latido`) mandan lo
+ * pendiente cada 30 segundos y, si en un minuto no hubo lectura, piden una fresca o mandan el latido.
  * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
  */
 class ServicioRastreo : Service() {
   private var enPrimerPlano = false
   private var fuente: FuenteUbicacion? = null
   private var hiloEnvio: ExecutorService? = null
+  private var envio: Envio? = null
+  private var latido: Latido? = null
+  private var oyenteRed: ConnectivityManager.NetworkCallback? = null
 
   override fun onCreate() {
     super.onCreate()
@@ -68,65 +74,125 @@ class ServicioRastreo : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   /**
-   * La fuente y el envío, una sola vez por vida del servicio. La lectura llega al hilo de la fuente y
-   * pasa al hilo del envío: una petición lenta no frena las lecturas.
+   * La fuente, la cola, el envío y los dos relojes, una sola vez por vida del servicio. La lectura llega
+   * al hilo de la fuente y pasa al hilo del envío: una petición lenta no frena las lecturas. Todo lo que
+   * toca el envío (lecturas, relojes, vuelta de la red) entra por ese mismo hilo, en fila.
    */
   @Synchronized
   private fun armarNucleo() {
     if (fuente != null) return
-    val hilo = Executors.newSingleThreadExecutor()
-    val envio = Envio(
-      transporte = TransporteOkHttp(),
-      sesion = { Sesion.leer(this) },
-      ahora = { System.currentTimeMillis() },
-      anotar = { que, detalle -> Bitacora.anotar(que, detalle) },
-      alTerminarSesion = { alTerminarSesion() },
-    )
-    val nueva = FuenteUbicacion.para(this)
-    val arranco = nueva.iniciar { lectura ->
-      ultimaLecturaEn = lectura.recibidaEn
-      Bitacora.anotar(
-        Bitacora.LECTURA,
-        "%.5f,%.5f ±%s m edad=%d ms%s".format(
-          Locale.US,
-          lectura.lat,
-          lectura.lng,
-          lectura.precisionM?.toInt()?.toString() ?: "?",
-          lectura.edadAlRecibirMs,
-          if (lectura.simulada) " SIMULADA" else "",
-        ),
-      )
-      Puente.avisarPunto(lectura)
+    val hilo = Executors.newSingleThreadExecutor { r -> Thread(r, "divoox-rastreo-envio") }
+    val enFila = { tarea: () -> Unit ->
       try {
-        hilo.execute {
-          if (envio.alLeer(lectura) == Envio.Resultado.RECIBIDO) ultimoEnvioEn = envio.ultimoRecibidoEn
-        }
+        hilo.execute(tarea)
       } catch (e: RejectedExecutionException) {
         // el servicio se está apagando
       }
     }
+    val nuevoEnvio = Envio(
+      transporte = TransporteOkHttp(),
+      cola = ColaSqlite(this),
+      sesion = { Sesion.leer(this) },
+      ahora = { System.currentTimeMillis() },
+      anotar = { que, detalle -> Bitacora.anotar(que, detalle) },
+      alTerminarSesion = { alTerminarSesion() },
+      alPerderViaje = { viaje -> Puente.avisarViajePerdido(viaje) },
+    )
+    val nueva = Fuentes.para(this)
+    val arranco = nueva.iniciar { lectura ->
+      ultimaLecturaEn = lectura.recibidaEn
+      Bitacora.anotar(Bitacora.LECTURA, describir(lectura))
+      Puente.avisarPunto(lectura)
+      enFila { nuevoEnvio.alLeer(lectura) }
+    }
     if (!arranco) {
-      // Sin permiso o sin servicios de Google: queda dicho y el conductor lo ve. El servicio no se rinde:
-      // el siguiente arranque (al volver a la app) lo intenta otra vez.
+      // Sin permiso o sin GPS: queda dicho y el conductor lo ve. El servicio no se rinde: el siguiente
+      // arranque (al volver a la app) lo intenta otra vez.
       hilo.shutdown()
       Avisos.abreDriver(this)
       return
     }
+    val relojes = Latido(
+      alTocarEnvio = { enFila { nuevoEnvio.tocaEnvio() } },
+      alTocarVida = {
+        enFila {
+          if (nuevoEnvio.tocaVida()) {
+            Bitacora.anotar(Bitacora.FRESCA_PEDIDA, "tope ${Reglas.TOPE_LECTURA_FRESCA_MS} ms")
+            nueva.unaFresca(Reglas.TOPE_LECTURA_FRESCA_MS) { lectura ->
+              if (lectura == null) {
+                Bitacora.anotar(Bitacora.FRESCA_NO_LLEGO)
+              } else {
+                ultimaLecturaEn = lectura.recibidaEn
+                Bitacora.anotar(Bitacora.LECTURA, describir(lectura) + " FRESCA")
+                Puente.avisarPunto(lectura)
+              }
+              enFila { nuevoEnvio.alResponderFresca(lectura) }
+            }
+          }
+        }
+      },
+    )
+    relojes.arrancar()
+    escucharRed { enFila { nuevoEnvio.alVolverLaRed() } }
     fuente = nueva
     hiloEnvio = hilo
+    envio = nuevoEnvio
+    latido = relojes
   }
 
   @Synchronized
   private fun desarmarNucleo() {
+    latido?.parar()
+    latido = null
+    dejarDeEscucharRed()
     fuente?.detener()
     fuente = null
     hiloEnvio?.shutdown()
     hiloEnvio = null
+    envio = null
   }
+
+  /** Al volver la red, lo pendiente sale ya, sin esperar al reintento. */
+  private fun escucharRed(alVolver: () -> Unit) {
+    try {
+      val oyente = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+          Bitacora.anotar(Bitacora.RED_VOLVIO)
+          alVolver()
+        }
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(oyente)
+        oyenteRed = oyente
+      }
+    } catch (e: RuntimeException) {
+      // Sin este aviso el reloj de envío igual reintenta cada 30 segundos.
+    }
+  }
+
+  private fun dejarDeEscucharRed() {
+    val oyente = oyenteRed ?: return
+    oyenteRed = null
+    try {
+      (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(oyente)
+    } catch (e: RuntimeException) {
+      // ya no estaba registrado
+    }
+  }
+
+  private fun describir(l: Lectura) = "%.5f,%.5f ±%s m edad=%d ms%s".format(
+    Locale.US,
+    l.lat,
+    l.lng,
+    l.precisionM?.toInt()?.toString() ?: "?",
+    l.edadAlRecibirMs,
+    if (l.simulada) " SIMULADA" else "",
+  )
 
   /** El servidor dijo, con su marca, que la sesión terminó: se borra el token, se avisa y se para. */
   private fun alTerminarSesion() {
     Bitacora.anotar(Bitacora.SESION_TERMINADA)
+    envio?.olvidar()
     Sesion.borrar(this)
     Avisos.sesionTerminada(this)
     Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
@@ -182,9 +248,10 @@ class ServicioRastreo : Service() {
     var ultimaLecturaEn: Long? = null
       private set
 
-    @Volatile
-    var ultimoEnvioEn: Long? = null
-      private set
+    val ultimoEnvioEn: Long? get() = instancia?.envio?.ultimoRecibidoEn
+    val ultimoLatidoEn: Long? get() = instancia?.envio?.ultimoLatidoEn
+    val enCola: Int get() = instancia?.envio?.enCola ?: 0
+    val fallosSeguidos: Int get() = instancia?.envio?.fallosSeguidos ?: 0
 
     /** ¿El servicio corre en este proceso y está en primer plano? */
     fun vivo(): Boolean = instancia?.enPrimerPlano == true
@@ -223,6 +290,12 @@ class ServicioRastreo : Service() {
       Sesion.borrar(app)
       Vigia.cancelar(app)
       Avisos.quitarAbreDriver(app)
+      // Nada guardado sale después de desconectarse: la cola del disco se vacía, esté o no el servicio.
+      try {
+        ColaSqlite(app).vaciar()
+      } catch (e: RuntimeException) {
+        Bitacora.anotar(Bitacora.COLA_FALLO, "al vaciar · ${e.javaClass.simpleName}")
+      }
       instancia?.apagar(motivo)
     }
   }

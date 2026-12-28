@@ -17,7 +17,7 @@ class PuenteModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RastreoNativo")
 
-    Events("punto")
+    Events("punto", "viajePerdido")
 
     OnCreate {
       val modulo = WeakReference(this@PuenteModule)
@@ -31,9 +31,15 @@ class PuenteModule : Module() {
         }
         modulo.get()?.sendEvent("punto", cuerpo)
       }
+      Puente.alViajePerdido = { viaje ->
+        modulo.get()?.sendEvent("viajePerdido", Bundle().apply { putString("viajeId", viaje) })
+      }
     }
 
-    OnDestroy { Puente.alPunto = null }
+    OnDestroy {
+      Puente.alPunto = null
+      Puente.alViajePerdido = null
+    }
 
     Function("iniciar") { causa: String ->
       val c = contexto ?: return@Function Puente.APAGADO

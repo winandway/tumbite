@@ -18,6 +18,9 @@ internal class TransporteOkHttp : Transporte {
     .callTimeout(TOPE_S * 2, TimeUnit.SECONDS)
     .build()
 
+  /** La pregunta corta no puede comerse el tiempo del envío. */
+  private val pregunta = cliente.newBuilder().callTimeout(TOPE_PREGUNTA_S, TimeUnit.SECONDS).build()
+
   override fun post(url: String, token: String, cuerpo: String): RespuestaHttp {
     val pedido = Request.Builder()
       .url(url)
@@ -29,8 +32,16 @@ internal class TransporteOkHttp : Transporte {
     }
   }
 
+  override fun get(url: String, token: String): RespuestaHttp {
+    val pedido = Request.Builder().url(url).header("authorization", "Bearer $token").get().build()
+    pregunta.newCall(pedido).execute().use { r ->
+      return RespuestaHttp(r.code, r.header("x-sesion"), r.body?.string()?.take(20_000) ?: "")
+    }
+  }
+
   private companion object {
     const val TOPE_S = 10L
+    const val TOPE_PREGUNTA_S = 4L
     val JSON = "application/json".toMediaType()
   }
 }

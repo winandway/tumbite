@@ -35,6 +35,13 @@ object Bitacora {
   const val ENVIO_OMITIDO = Envio.ENVIO_OMITIDO
   const val ENVIO_FALLO = Envio.ENVIO_FALLO
   const val RESPUESTA = Envio.RESPUESTA
+  const val LATIDO = Envio.LATIDO
+  const val COLA_RECORTADA = Envio.COLA_RECORTADA
+  const val VIAJE_PERDIDO = Envio.VIAJE_PERDIDO
+  const val COLA_FALLO = "cola_fallo"
+  const val FRESCA_PEDIDA = "fresca_pedida"
+  const val FRESCA_NO_LLEGO = "fresca_no_llego"
+  const val RED_VOLVIO = "red_volvio"
   const val SESION_GUARDADA = "sesion_guardada"
   const val SESION_ILEGIBLE = "sesion_ilegible"
   const val SESION_TERMINADA = "sesion_terminada"

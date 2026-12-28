@@ -29,7 +29,12 @@ const tel = vi.hoisted(() => ({
   lectura: { edadMs: 5_000, metros: 20 },
   corte: null as unknown,
   /** C-RASTREO-NATIVO: el motor nativo. `marca` es la de la copia de pruebas; la tienda no la lleva. */
-  nativo: { marca: false, vivo: false, sesion: null as string | null },
+  nativo: {
+    marca: false,
+    vivo: false,
+    sesion: null as string | null,
+    oyentes: [] as ((d: { viajeId: string }) => void)[],
+  },
 }));
 vi.mock('react-native', () => ({
   AppState: {
@@ -138,6 +143,10 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
       tel.nativo.vivo = true;
       return 'pedido';
     },
+    addListener: (_evento: string, f: (d: { viajeId: string }) => void) => {
+      tel.nativo.oyentes.push(f);
+      return { remove: () => void tel.nativo.oyentes.splice(tel.nativo.oyentes.indexOf(f), 1) };
+    },
     detener: (motivo: string) => {
       tel.pasos.push(`nativo:detener:${motivo}`);
       tel.nativo = { ...tel.nativo, vivo: false, sesion: null };
@@ -178,7 +187,7 @@ beforeEach(() => {
     precision: 'fine',
     lectura: { edadMs: 5_000, metros: 20 },
     corte: null,
-    nativo: { marca: false, vivo: false, sesion: null },
+    nativo: { marca: false, vivo: false, sesion: null, oyentes: [] },
   });
   envios = [];
   red = true;
@@ -389,6 +398,28 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.nativo.sesion).toBe('t');
   });
 
+  it('con la marca: si el servicio dice que el viaje ya no es suyo, sale el mismo aviso y el viaje se suelta', async () => {
+    tel.nativo.marca = true;
+    tel.app = 'active';
+    tel.registrada = false;
+    const { fondo } = await abrir();
+    const avisos: unknown[] = [];
+    fondo.alPerderViaje((p) => avisos.push(p));
+    fondo.fijarViajeRastreado('viaje-de-prueba-1');
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(tel.nativo.oyentes).toHaveLength(1);
+    tel.pasos.length = 0;
+    // Un aviso atrasado de OTRO viaje no tumba el que está en curso.
+    tel.nativo.oyentes[0]!({ viajeId: 'viaje-de-prueba-0' });
+    expect(avisos).toEqual([]);
+    tel.nativo.oyentes[0]!({ viajeId: 'viaje-de-prueba-1' });
+    expect(avisos).toEqual([null]);
+    expect(tel.pasos).toEqual(['nativo:viaje:-:libre']);
+    await fondo.detenerUbicacionFondo();
+    expect(tel.nativo.oyentes).toHaveLength(0);
+  });
+
   it('con la marca: nunca los dos a la vez; la tarea de siempre que seguía registrada se apaga antes', async () => {
     tel.nativo.marca = true;
     tel.app = 'active';
@@ -402,13 +433,13 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
   });
 
   it('con la marca: desconectarse borra la sesión nativa y apaga el servicio', async () => {
-    tel.nativo = { marca: true, vivo: true, sesion: 't' };
+    tel.nativo = { marca: true, vivo: true, sesion: 't', oyentes: [] };
     tel.registrada = false;
     const { fondo } = await abrir();
     tel.pasos.length = 0;
     await fondo.detenerUbicacionFondo();
     expect(tel.pasos).toEqual(['nativo:detener:desconectado']);
-    expect(tel.nativo).toEqual({ marca: true, vivo: false, sesion: null });
+    expect(tel.nativo).toEqual({ marca: true, vivo: false, sesion: null, oyentes: [] });
   });
 
   it('con la marca: el aviso del servidor levanta el nativo muerto y no toca uno vivo', async () => {

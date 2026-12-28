@@ -1,6 +1,7 @@
 package com.divoox.rastreo
 
 import java.io.IOException
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Lo que contestó el servidor: el estado, la cabecera `x-sesion` y el cuerpo. */
@@ -11,89 +12,281 @@ interface Transporte {
   /** Lanza `IOException` si no hubo respuesta (sin red, tope de tiempo). */
   @Throws(IOException::class)
   fun post(url: String, token: String, cuerpo: String): RespuestaHttp
+
+  /** La pregunta corta («¿el viaje sigue siendo mío?»), con tope más bajo que el envío. */
+  @Throws(IOException::class)
+  fun get(url: String, token: String): RespuestaHttp
 }
 
 /**
  * C-RASTREO-NATIVO: manda la posición al servidor, por HTTP nativo y desde hilo propio, a las MISMAS
  * rutas de hoy y con el mismo cuerpo que manda JavaScript. No usa nada de Android: se ejecuta en la Mac
- * con un transporte de mentira.
+ * con un transporte y una cola de mentira.
  *
- * PRIMER CORTE: un punto por envío (`RUTA_PUNTO`), sin cola. Si el envío falla, ese punto se pierde y el
- * siguiente sale a su hora. La cola en disco, el lote y el reintento espaciado llegan en el corte
- * siguiente.
+ *  - Cada lectura que toca mandar entra PRIMERO en la cola y sale de ahí. Si el envío falla, el punto no
+ *    se pierde: se reintenta con espaciado (`Reglas.esperaReintento`), al tocar el reloj de envío o al
+ *    volver la red.
+ *  - Un punto pendiente sale por `RUTA_PUNTO`; varios, en lote por `RUTA_LOTE`, en orden y cada uno con
+ *    su edad VERDADERA. Antes de un lote del viaje en curso se pregunta si el viaje sigue siendo suyo.
+ *  - Lo que decide con la respuesta es `Reglas.respuesta`: SOLO un 401 marcado por el servidor termina
+ *    la sesión. Cualquier otro 401 o error no borra nada.
+ *  - El latido («sigo vivo») lleva la última posición con su edad verdadera y la marca `latido`. No
+ *    entra en la cola: si no sale, el siguiente toque manda otro.
  *
- * Lo que decide con la respuesta es `Reglas.respuesta`: SOLO un 401 marcado por el servidor termina la
- * sesión. Cualquier otro 401 o error no borra nada.
+ * Todos sus métodos se llaman desde UN solo hilo (el del envío).
  */
 class Envio(
   private val transporte: Transporte,
+  private val cola: Cola,
   private val sesion: () -> DatosSesion?,
   private val ahora: () -> Long,
   private val anotar: (que: String, detalle: String?) -> Unit,
   private val alTerminarSesion: () -> Unit,
+  private val alPerderViaje: (viajeId: String) -> Unit = {},
 ) {
   enum class Resultado {
     SIN_SESION,
     NO_ADMITIDO,
     OMITIDO,
+    /** Guardado en la cola; todavía no toca reintentar. */
+    EN_COLA,
+    /** No había nada que mandar. */
+    NADA,
     RECIBIDO,
+    LATIDO,
     REINTENTAR,
     DESCARTADO,
     SESION_TERMINADA,
     VIAJE_NO_ES_TUYO,
   }
 
-  private var ultimoLat = 0.0
-  private var ultimoLng = 0.0
-  private var ultimoEn: Long? = null
-  /** El viaje que el servidor ya dijo que no es suyo: la posición sigue saliendo sin él. */
-  private var viajeRechazado: String? = null
+  private class Marca(val lat: Double, val lng: Double, val en: Long)
+
+  /** El último punto que entró en la cola: contra él se mide «¿toca mandar?». */
+  private var ultimoEncolado: Marca? = null
+  private var ultima: Lectura? = null
+  private var fallos = 0
+  private var proximoIntento = 0L
+  /** Los viajes que el servidor ya dijo que no son suyos: sus puntos siguen saliendo, sin el viaje. */
+  private val rechazados = HashSet<String>()
 
   @Volatile
   var ultimoRecibidoEn: Long? = null
     private set
 
-  /** Una lectura nueva del GPS. Se llama siempre desde el mismo hilo (el del envío). */
-  fun alLeer(l: Lectura): Resultado {
+  @Volatile
+  var ultimoLatidoEn: Long? = null
+    private set
+
+  @Volatile
+  var ultimaLecturaEn: Long? = null
+    private set
+
+  @Volatile
+  var enCola: Int = 0
+    private set
+
+  @Volatile
+  var fallosSeguidos: Int = 0
+    private set
+
+  /**
+   * Una lectura nueva del GPS. `forzada` es la que pidió el reloj de vida: sale aunque el conductor
+   * esté quieto.
+   */
+  fun alLeer(l: Lectura, forzada: Boolean = false): Resultado {
     val datos = sesion() ?: return Resultado.SIN_SESION
     if (!Reglas.seAdmite(l.lat, l.lng, l.precisionM)) {
       anotar(ENVIO_OMITIDO, "punto no admitido")
       return Resultado.NO_ADMITIDO
     }
+    ultima = l
+    ultimaLecturaEn = l.recibidaEn
     val t = ahora()
-    if (!Reglas.tocaMandar(datos.modo, ultimoLat, ultimoLng, ultimoEn, l.lat, l.lng, t)) {
+    val u = ultimoEncolado
+    if (!forzada && !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)) {
       anotar(ENVIO_OMITIDO, "no toca (modo ${datos.modo.texto})")
-      return Resultado.OMITIDO
+      // Si quedó algo guardado, esta lectura sirve de ocasión para reintentar (respeta el espaciado).
+      return if (enCola > 0) vaciar(forzado = false) else Resultado.OMITIDO
     }
-    val viaje = datos.viajeId?.takeIf { it != viajeRechazado }
-    if (datos.viajeId != viajeRechazado) viajeRechazado = null
-    anotar(ENVIO, "POST $RUTA_PUNTO modo=${datos.modo.texto} viaje=${viaje ?: "-"}")
-    val respuesta = try {
-      transporte.post(datos.servidor.trimEnd('/') + RUTA_PUNTO, datos.token, cuerpoDe(l, viaje, t))
+    cola.agregar(l, datos.viajeId)
+    ultimoEncolado = Marca(l.lat, l.lng, t)
+    return vaciar(forzado = false)
+  }
+
+  /** El reloj de envío: manda lo pendiente sin esperar a que llegue un punto. */
+  fun tocaEnvio(): Resultado = vaciar(forzado = false)
+
+  /** Volvió la red: no se espera al reintento, sale ya. */
+  fun alVolverLaRed(): Resultado = vaciar(forzado = true)
+
+  /** El reloj de vida: ¿hay que pedir una lectura fresca? */
+  fun tocaVida(): Boolean = sesion() != null && Reglas.tocaPedirFresca(ultimaLecturaEn, ahora())
+
+  /** Lo que contestó la fuente a «dame una fresca». Si no llegó (o no sirve), sale el latido. */
+  fun alResponderFresca(l: Lectura?): Resultado {
+    val r = l?.let { alLeer(it, forzada = true) }
+    return if (r == null || r == Resultado.NO_ADMITIDO) latido() else r
+  }
+
+  /** Se desconectó o terminó la sesión: nada guardado sale después. */
+  fun olvidar() {
+    cola.vaciar()
+    enCola = 0
+    ultimoEncolado = null
+    ultima = null
+    fallos = 0
+    fallosSeguidos = 0
+    proximoIntento = 0
+    rechazados.clear()
+  }
+
+  private fun vaciar(forzado: Boolean): Resultado {
+    var resultado = Resultado.NADA
+    var preguntado = false
+    var vuelta = 0
+    while (vuelta++ < MAX_VUELTAS) {
+      val datos = sesion() ?: return Resultado.SIN_SESION
+      val t = ahora()
+      val fuera = cola.recortar(t, datos.viajeId)
+      if (fuera > 0) anotar(COLA_RECORTADA, "$fuera puntos")
+      val lote = cola.lote(Reglas.LOTE_MAX_PUNTOS.toInt())
+      enCola = cola.tamano()
+      if (lote.isEmpty()) return resultado
+      // El espaciado se mira una vez, al entrar: lo que sigue en este mismo toque ya tiene red.
+      if (vuelta == 1 && !forzado && t < proximoIntento) return Resultado.EN_COLA
+      // Un envío lleva un solo viaje: salen juntos los más viejos que comparten el del primero.
+      val viaje = viajeDe(lote.first())
+      val grupo = lote.takeWhile { viajeDe(it) == viaje }
+      if (grupo.size > 1 && viaje != null && viaje == datos.viajeId && !preguntado) {
+        // Al volver la señal, LO PRIMERO: ¿el viaje sigue siendo mío? (C-UN-VIAJE-UN-CONDUCTOR)
+        preguntado = true
+        when (sigueSiendoSuyo(datos, viaje)) {
+          false -> {
+            perder(viaje)
+            continue
+          }
+          // Ni la pregunta salió: no hay red. No se gasta otro intento con el lote.
+          null -> return fallar(datos.modo, t)
+          true -> Unit
+        }
+      }
+      val uno = grupo.size == 1
+      val ruta = if (uno) RUTA_PUNTO else RUTA_LOTE
+      val cuerpo = if (uno) cuerpoDe(grupo[0].lectura, viaje, t) else cuerpoDeLote(grupo, viaje, t)
+      anotar(ENVIO, "POST $ruta puntos=${grupo.size} modo=${datos.modo.texto} viaje=${viaje ?: "-"} cola=$enCola")
+      val r = try {
+        transporte.post(datos.servidor.trimEnd('/') + ruta, datos.token, cuerpo.toString())
+      } catch (e: IOException) {
+        anotar(ENVIO_FALLO, "${e.javaClass.simpleName}: ${e.message}")
+        return fallar(datos.modo, t)
+      }
+      val que = Reglas.respuesta(r.estado, r.marcaSesion, codigoDe(r.cuerpo))
+      anotar(RESPUESTA, "${r.estado} $que en ${ahora() - t} ms")
+      val ids = grupo.map { it.id }
+      when (que) {
+        "recibido" -> {
+          cola.soltar(ids)
+          enCola = cola.tamano()
+          fallos = 0
+          fallosSeguidos = 0
+          proximoIntento = 0
+          // «ok» pero el servidor no la guardó por vieja: no cuenta como envío y la próxima lectura
+          // sale enseguida (C-LECTURA-VIEJA-NO-ES-ENVIO).
+          if (esLecturaVieja(r.cuerpo)) ultimoEncolado = null else ultimoRecibidoEn = t
+          resultado = Resultado.RECIBIDO
+        }
+        "sesion_terminada" -> {
+          alTerminarSesion()
+          return Resultado.SESION_TERMINADA
+        }
+        "viaje_no_es_tuyo" -> {
+          // Ese viaje ya no es suyo: sus puntos salen en la vuelta siguiente, sin el viaje (sigue
+          // contando como conductor conectado). Sin viaje en el envío no puede pasar: se suelta.
+          if (viaje != null) perder(viaje) else cola.soltar(ids)
+          resultado = Resultado.VIAJE_NO_ES_TUYO
+        }
+        "descartar" -> {
+          // C-COLA-NO-SE-TRANCA: lo que el servidor rechaza por formato no vuelve a servir.
+          cola.soltar(ids)
+          enCola = cola.tamano()
+          resultado = Resultado.DESCARTADO
+        }
+        else -> return fallar(datos.modo, t)
+      }
+    }
+    return resultado
+  }
+
+  private fun latido(): Resultado {
+    val datos = sesion() ?: return Resultado.SIN_SESION
+    val u = ultima
+    if (u == null) {
+      anotar(LATIDO, "sin posición todavía: no se manda")
+      return Resultado.NADA
+    }
+    val t = ahora()
+    val viaje = datos.viajeId?.takeIf { it !in rechazados }
+    val cuerpo = cuerpoDe(u, viaje, t).put("latido", true)
+    anotar(LATIDO, "POST $RUTA_PUNTO edad=${cuerpo.getLong("edadMs")} ms viaje=${viaje ?: "-"}")
+    val r = try {
+      transporte.post(datos.servidor.trimEnd('/') + RUTA_PUNTO, datos.token, cuerpo.toString())
     } catch (e: IOException) {
-      anotar(ENVIO_FALLO, "${e.javaClass.simpleName}: ${e.message}")
+      anotar(ENVIO_FALLO, "latido · ${e.javaClass.simpleName}: ${e.message}")
       return Resultado.REINTENTAR
     }
-    val que = Reglas.respuesta(respuesta.estado, respuesta.marcaSesion, codigoDe(respuesta.cuerpo))
-    anotar(RESPUESTA, "${respuesta.estado} $que en ${ahora() - t} ms")
+    val que = Reglas.respuesta(r.estado, r.marcaSesion, codigoDe(r.cuerpo))
+    anotar(RESPUESTA, "${r.estado} $que en ${ahora() - t} ms (latido)")
     return when (que) {
       "recibido" -> {
-        ultimoLat = l.lat
-        ultimoLng = l.lng
-        ultimoEn = t
-        ultimoRecibidoEn = t
-        Resultado.RECIBIDO
+        ultimoLatidoEn = t
+        Resultado.LATIDO
       }
       "sesion_terminada" -> {
         alTerminarSesion()
         Resultado.SESION_TERMINADA
       }
       "viaje_no_es_tuyo" -> {
-        viajeRechazado = viaje
+        if (viaje != null) perder(viaje)
         Resultado.VIAJE_NO_ES_TUYO
       }
       "descartar" -> Resultado.DESCARTADO
       else -> Resultado.REINTENTAR
+    }
+  }
+
+  private fun viajeDe(p: Cola.Punto): String? = p.viajeId?.takeIf { it !in rechazados }
+
+  private fun fallar(modo: Modo, t: Long): Resultado {
+    fallos += 1
+    fallosSeguidos = fallos
+    proximoIntento = t + Reglas.esperaReintento(fallos, modo)
+    return Resultado.REINTENTAR
+  }
+
+  private fun perder(viaje: String) {
+    if (rechazados.size >= MAX_RECHAZADOS) rechazados.clear()
+    rechazados.add(viaje)
+    anotar(VIAJE_PERDIDO, viaje)
+    alPerderViaje(viaje)
+  }
+
+  /**
+   * true = sigue siendo suyo; false = el servidor dijo claro que no; null = no hubo respuesta (sin red).
+   * Solo un «no» claro cuenta: con un error del servidor, el viaje se sigue dando por suyo.
+   */
+  private fun sigueSiendoSuyo(datos: DatosSesion, viaje: String): Boolean? {
+    val r = try {
+      transporte.get(datos.servidor.trimEnd('/') + RUTA_VIAJE_ACTUAL, datos.token)
+    } catch (e: IOException) {
+      anotar(ENVIO_FALLO, "pregunta del viaje · ${e.javaClass.simpleName}: ${e.message}")
+      return null
+    }
+    if (r.estado !in 200..299) return true
+    return try {
+      JSONObject(r.cuerpo).optJSONObject("operacion")?.optString("id") == viaje
+    } catch (e: Exception) {
+      true
     }
   }
 
@@ -103,28 +296,43 @@ class Envio(
     /** «¿El viaje sigue siendo mío?»: se pregunta antes de mandar un lote guardado sin señal. */
     const val RUTA_VIAJE_ACTUAL = "/datos/conductor/operaciones/actual"
 
+    /** Envíos seguidos en un mismo toque: 12 lotes de 300 vacían una cola llena de un viaje largo. */
+    private const val MAX_VUELTAS = 12
+    private const val MAX_RECHAZADOS = 20
+
     // Las mismas palabras que `Bitacora` (aquí no se puede nombrar: `Bitacora` usa el registro de Android).
     const val ENVIO = "envio"
     const val ENVIO_OMITIDO = "envio_omitido"
     const val ENVIO_FALLO = "envio_fallo"
     const val RESPUESTA = "respuesta"
+    const val LATIDO = "latido"
+    const val COLA_RECORTADA = "cola_recortada"
+    const val VIAJE_PERDIDO = "viaje_perdido"
 
     /**
      * El cuerpo que recibe el servidor, igual al de JavaScript (`paraEnviarUbicacion`): posición,
-     * precisión, si el teléfono la marca simulada, la EDAD de la lectura medida con un solo reloj y la
-     * hora del envío. La edad es la que traía al llegar más lo que esperó en el teléfono.
+     * precisión, si el teléfono la marca simulada, la EDAD de la lectura y la hora del envío. La edad es
+     * la verdadera (`Reglas.edadVerdadera`): la que traía al llegar más lo que esperó en el teléfono.
      */
-    fun cuerpoDe(l: Lectura, viajeId: String?, ahora: Long): String {
-      val edad = l.edadAlRecibirMs + (ahora - l.recibidaEn).coerceAtLeast(0)
+    fun cuerpoDe(l: Lectura, viajeId: String?, ahora: Long): JSONObject {
       val o = JSONObject()
       o.put("lat", l.lat)
       o.put("lng", l.lng)
       o.put("precision", l.precisionM ?: JSONObject.NULL)
       o.put("simulada", l.simulada)
-      o.put("edadMs", edad)
+      o.put("edadMs", Reglas.edadVerdadera(l.edadAlRecibirMs, l.recibidaEn, ahora))
       o.put("enviadaEn", ahora)
       if (viajeId != null) o.put("viajeId", viajeId)
-      return o.toString()
+      return o
+    }
+
+    /** El lote: los puntos en orden (el más nuevo al final) y, una sola vez, el viaje. */
+    fun cuerpoDeLote(puntos: List<Cola.Punto>, viajeId: String?, ahora: Long): JSONObject {
+      val lista = JSONArray()
+      for (p in puntos) lista.put(cuerpoDe(p.lectura, null, ahora))
+      val o = JSONObject().put("puntos", lista)
+      if (viajeId != null) o.put("viajeId", viajeId)
+      return o
     }
 
     /** El `codigo` del cuerpo de un error del servidor, si lo trae. */
@@ -132,6 +340,12 @@ class Envio(
       JSONObject(cuerpo).optString("codigo").takeIf { it.isNotEmpty() }
     } catch (e: Exception) {
       null
+    }
+
+    private fun esLecturaVieja(cuerpo: String): Boolean = try {
+      JSONObject(cuerpo).optBoolean("lecturaVieja", false)
+    } catch (e: Exception) {
+      false
     }
   }
 }

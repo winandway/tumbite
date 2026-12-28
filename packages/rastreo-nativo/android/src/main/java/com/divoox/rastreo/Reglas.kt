@@ -26,6 +26,12 @@ object Reglas {
   const val MAXIMO_CORTE_S = 86_400L
   const val COLA_MAX_PUNTOS = 500L
   const val COLA_MAX_EDAD_MS = 1_800_000L
+  const val COLA_MAX_VIAJE = 2_000L
+  const val COLA_ADELGAZA_CADA_MS = 30_000L
+  const val COLA_INTACTO_MS = 300_000L
+  const val LOTE_MAX_PUNTOS = 300L
+  const val RELOJ_TOLERANCIA_MS = 5_000L
+  const val EDAD_RELOJ_DUDOSO_MS = 90_001L
   const val REINTENTO_BASE_MS = 5_000L
   const val REINTENTO_TOPE_MS = 120_000L
   const val REINTENTO_TOPE_ACTIVO_MS = 30_000L
@@ -107,31 +113,64 @@ object Reglas {
     return Corte(s, causa)
   }
 
+  /** Los topes de la cola (`TopesDeCola`). En las pruebas se pasan otros, pequeños. */
+  data class Topes(
+    val maxPuntos: Long = COLA_MAX_PUNTOS,
+    val maxEdadMs: Long = COLA_MAX_EDAD_MS,
+    val maxViaje: Long = COLA_MAX_VIAJE,
+    val adelgazaCadaMs: Long = COLA_ADELGAZA_CADA_MS,
+    val intactoMs: Long = COLA_INTACTO_MS,
+  )
+
   /**
    * Qué puntos de la cola se quedan (`recorteDeCola`): sus posiciones, con la lista del más viejo al más
-   * nuevo. Los del viaje en curso no se sueltan nunca. De los demás: fuera los de más de `maxEdadMs`, y
-   * si aun así hay más de `maxPuntos`, fuera los más viejos hasta caber.
+   * nuevo. Los que no son del viaje en curso: fuera los viejos y, si no caben, los más viejos. Los del
+   * viaje en curso tienen su tope alto: al pasarlo se adelgaza lo más viejo a un punto cada
+   * `adelgazaCadaMs`, solo hasta caber; nunca el tramo entero ni los últimos `intactoMs`.
    */
   fun recorteDeCola(
     leidas: List<Long>,
     viajes: List<String?>,
     ahora: Long,
     viajeEnCurso: String?,
-    maxPuntos: Long = COLA_MAX_PUNTOS,
-    maxEdadMs: Long = COLA_MAX_EDAD_MS,
+    topes: Topes = Topes(),
   ): List<Int> {
     val delViaje = { i: Int -> viajeEnCurso != null && viajes[i] == viajeEnCurso }
-    val quedan = leidas.indices.filter { delViaje(it) || ahora - leidas[it] <= maxEdadMs }
-    var sobran = quedan.size - maxPuntos
-    return quedan.filter { i ->
-      if (sobran <= 0 || delViaje(i)) {
-        true
+    val fuera = HashSet<Int>()
+    val libres = leidas.indices.filter { !delViaje(it) }
+    val vigentes = libres.filter { ahora - leidas[it] <= topes.maxEdadMs }
+    fuera.addAll(libres - vigentes.toSet())
+    fuera.addAll(vigentes.take(maxOf(0, vigentes.size - topes.maxPuntos.toInt())))
+
+    val suyos = leidas.indices.filter(delViaje)
+    var sobran = suyos.size - topes.maxViaje
+    var guardado: Long? = null
+    for (i in suyos) {
+      if (sobran <= 0 || ahora - leidas[i] <= topes.intactoMs) break
+      val g = guardado
+      if (g == null || leidas[i] - g >= topes.adelgazaCadaMs) {
+        guardado = leidas[i]
       } else {
+        fuera.add(i)
         sobran -= 1
-        false
       }
     }
+    return leidas.indices.filter { it !in fuera }
   }
+
+  /**
+   * La edad VERDADERA de un punto al mandarlo (`edadVerdaderaNativa`): la que traía más lo que esperó en
+   * el teléfono. Si el reloj retrocedió más que la tolerancia, viaja como vieja, nunca como nueva.
+   */
+  fun edadVerdadera(edadAlRecibirMs: Long, recibidaEn: Long, ahora: Long): Long {
+    val espera = ahora - recibidaEn
+    if (espera < -RELOJ_TOLERANCIA_MS) return maxOf(edadAlRecibirMs, EDAD_RELOJ_DUDOSO_MS)
+    return edadAlRecibirMs + maxOf(0, espera)
+  }
+
+  /** ¿Toca pedir una lectura fresca? (`tocaPedirFresca`, el reloj de vida). */
+  fun tocaPedirFresca(ultimaLecturaEn: Long?, ahora: Long): Boolean =
+    ultimaLecturaEn == null || ahora - ultimaLecturaEn >= RELOJ_VIDA_MS
 
   /** Lo que puede decir `respuesta` (RESPUESTAS_ENVIO). */
   val RESPUESTAS = listOf("recibido", "sesion_terminada", "viaje_no_es_tuyo", "descartar", "reintentar")

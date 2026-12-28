@@ -23,6 +23,10 @@ export type EstadoRastreoNativo = {
   debeRastrear: boolean;
   /** Puntos guardados en el teléfono que el servidor todavía no recibió. */
   enCola: number;
+  /** Envíos fallidos seguidos (0 = el último salió bien). */
+  fallosSeguidos: number;
+  /** El último latido «sigo vivo» que el servidor recibió (reloj del teléfono, ms). */
+  ultimoLatidoEn: number | null;
   /** La última lectura del GPS y el último envío que el servidor recibió (reloj del teléfono, ms). */
   ultimaLecturaEn: number | null;
   ultimoEnvioEn: number | null;
@@ -54,6 +58,8 @@ type RastreoNativo = {
   ponerViaje(viajeId: string | null, modo: ModoRastreoNativo): boolean;
   estado(): EstadoRastreoNativo | null;
   addListener(evento: 'punto', f: (p: PuntoRastreoNativo) => void): { remove(): void };
+  /** El servidor dijo que ese viaje ya no es de este conductor (al vaciar la cola o en un latido). */
+  addListener(evento: 'viajePerdido', f: (d: { viajeId: string }) => void): { remove(): void };
 };
 
 export const RastreoNativo = requireOptionalNativeModule<RastreoNativo>('RastreoNativo');
