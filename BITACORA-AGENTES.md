@@ -803,3 +803,4 @@
 - 2026-12-27 · revisor de calidad · llamada en la web, guía y colgar en Camiones 285971c4bb6..e5d5c678448 (todos los países): APROBADO el código, 462/462; faltan nube y llamada real en producción · ok · e5d5c678448
 - 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
 - 2026-12-27 · desarrollador · C-CAMIONES-DOS-LADOS (Venezuela, visible desde cualquier país; solo servidor): lo de prueba y lo real no se cruzan en Camiones; cada pieza vista en rojo · ok
+- 2026-12-27 · revisor de calidad · C-CIUDADES-VECINAS bbe5f573b47..5d84f9540d9 (todos los países): con la pareja apagada el sondeo pregunta como main y con ella encendida mueve el viaje de la vecina; 69/69; falta nube · ok, APROBADO · 5d84f9540d9
