@@ -65,6 +65,13 @@ class Envio(
   /** El último punto que entró en la cola: contra él se mide «¿toca mandar?». */
   private var ultimoEncolado: Marca? = null
   private var ultima: Lectura? = null
+  /**
+   * «200» no es «guardado»: el servidor no dice si reescribió la posición. Desde el primer 200 se repite
+   * cada 30 s hasta llevar un piso entero; ahí queda confirmado y cada envío siguiente va espaciado
+   * para que el servidor lo guarde (`Reglas.cadaCuanto`).
+   */
+  private var sinConfirmarDesde: Long? = null
+  private var confirmado = false
   private var fallos = 0
   private var proximoIntento = 0L
   /** Los viajes que el servidor ya dijo que no son suyos: sus puntos siguen saliendo, sin el viaje. */
@@ -104,7 +111,8 @@ class Envio(
     ultimaLecturaEn = l.recibidaEn
     val t = ahora()
     val u = ultimoEncolado
-    if (!forzada && !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)) {
+    val cumplido = u != null && datos.modo != Modo.APAGADO && t - u.en >= Reglas.cadaCuanto(datos.modo, confirmado)
+    if (!forzada && !cumplido && !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)) {
       anotar(ENVIO_OMITIDO, "no toca (modo ${datos.modo.texto})")
       // Si quedó algo guardado, esta lectura sirve de ocasión para reintentar (respeta el espaciado).
       return if (enCola > 0) vaciar(forzado = false) else Resultado.OMITIDO
@@ -135,10 +143,25 @@ class Envio(
     enCola = 0
     ultimoEncolado = null
     ultima = null
+    confirmado = false
+    sinConfirmarDesde = null
     fallos = 0
     fallosSeguidos = 0
     proximoIntento = 0
     rechazados.clear()
+  }
+
+  /** Un 200 que no es «lectura vieja»: ¿ya se puede dar por guardado? */
+  private fun confirmar(modo: Modo, t: Long) {
+    if (confirmado) return
+    val desde = sinConfirmarDesde
+    if (desde == null) {
+      sinConfirmarDesde = t
+    } else if (Reglas.guardoSeguro(modo, desde, t)) {
+      confirmado = true
+      sinConfirmarDesde = null
+      anotar(RESPUESTA, "guardado confirmado: los envíos van al piso del servidor")
+    }
   }
 
   private fun vaciar(forzado: Boolean): Resultado {
@@ -193,7 +216,14 @@ class Envio(
           proximoIntento = 0
           // «ok» pero el servidor no la guardó por vieja: no cuenta como envío y la próxima lectura
           // sale enseguida (C-LECTURA-VIEJA-NO-ES-ENVIO).
-          if (esLecturaVieja(r.cuerpo)) ultimoEncolado = null else ultimoRecibidoEn = t
+          if (esLecturaVieja(r.cuerpo)) {
+            ultimoEncolado = null
+            confirmado = false
+            sinConfirmarDesde = null
+          } else {
+            ultimoRecibidoEn = t
+            confirmar(datos.modo, t)
+          }
           resultado = Resultado.RECIBIDO
         }
         "sesion_terminada" -> {

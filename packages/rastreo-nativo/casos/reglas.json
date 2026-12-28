@@ -1284,5 +1284,88 @@
       "intentos": 40,
       "espera": 60000
     }
+  ],
+  "cadaCuanto": [
+    {
+      "nombre": "libre sin confirmar: repite a los 30 s",
+      "modo": "libre",
+      "confirmado": false,
+      "espera": 30000
+    },
+    {
+      "nombre": "con trabajo sin confirmar: repite a los 30 s",
+      "modo": "activo",
+      "confirmado": false,
+      "espera": 30000
+    },
+    {
+      "nombre": "libre confirmado: al piso del servidor",
+      "modo": "libre",
+      "confirmado": true,
+      "espera": 90000
+    },
+    {
+      "nombre": "con trabajo confirmado: el latido de siempre",
+      "modo": "activo",
+      "confirmado": true,
+      "espera": 120000
+    },
+    {
+      "nombre": "apagado confirmado: como libre (no manda igual)",
+      "modo": "apagado",
+      "confirmado": true,
+      "espera": 90000
+    }
+  ],
+  "guardoSeguro": [
+    {
+      "nombre": "sin primer 200 no hay nada que confirmar",
+      "modo": "libre",
+      "desde": null,
+      "ahora": 1000000000000,
+      "espera": false
+    },
+    {
+      "nombre": "libre a los 60 s: todavía no",
+      "modo": "libre",
+      "desde": 1000000000000,
+      "ahora": 1000000060000,
+      "espera": false
+    },
+    {
+      "nombre": "libre a un milisegundo del piso: todavía no",
+      "modo": "libre",
+      "desde": 1000000000000,
+      "ahora": 1000000089999,
+      "espera": false
+    },
+    {
+      "nombre": "libre al cumplir el piso de 90 s: sí",
+      "modo": "libre",
+      "desde": 1000000000000,
+      "ahora": 1000000090000,
+      "espera": true
+    },
+    {
+      "nombre": "con trabajo a los 30 s: todavía no",
+      "modo": "activo",
+      "desde": 1000000000000,
+      "ahora": 1000000030000,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo al cumplir su piso de 60 s: sí",
+      "modo": "activo",
+      "desde": 1000000000000,
+      "ahora": 1000000060000,
+      "espera": true
+    },
+    {
+      "nombre": "el reloj fue hacia atrás: no",
+      "modo": "libre",
+      "desde": 1000000000000,
+      "ahora": 999999995000,
+      "espera": false
+    }
   ]
 }

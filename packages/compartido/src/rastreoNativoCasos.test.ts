@@ -6,6 +6,10 @@ import {
   CONSTANTES_RASTREO_NATIVO,
   corteNativo,
   esperaFuente,
+  cadaCuanto,
+  guardoSeguro,
+  PISO_GUARDADO_LIBRE_MS,
+  PISO_GUARDADO_ACTIVO_MS,
   esperaReintento,
   puntoAdmisibleNativo,
   recorteDeCola,
@@ -62,6 +66,14 @@ type Casos = {
   }[];
   reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
   esperaFuente: { nombre: string; intentos: number; espera: number }[];
+  cadaCuanto: { nombre: string; modo: ModoRastreo; confirmado: boolean; espera: number }[];
+  guardoSeguro: {
+    nombre: string;
+    modo: ModoRastreo;
+    desde: number | null;
+    ahora: number;
+    espera: boolean;
+  }[];
   edad: {
     nombre: string;
     edadAlRecibirMs: number;
@@ -89,6 +101,8 @@ const GRUPOS = [
   'vida',
   'edad',
   'esperaFuente',
+  'cadaCuanto',
+  'guardoSeguro',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -128,6 +142,20 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.esperaFuente)('volver a pedir las lecturas: $nombre', (c) => {
     expect(esperaFuente(c.intentos)).toBe(c.espera);
+  });
+
+  it.each(casos.cadaCuanto)('cada cuánto sale un envío: $nombre', (c) => {
+    expect(cadaCuanto(c.modo, c.confirmado)).toBe(c.espera);
+  });
+
+  it.each(casos.guardoSeguro)('¿ya es seguro que el servidor guardó? $nombre', (c) => {
+    expect(guardoSeguro(c.modo, c.desde, c.ahora)).toBe(c.espera);
+  });
+
+  it('el piso del motor es el del servidor: si el servidor lo cambia, esto cae', () => {
+    const ruta = readFileSync(join(raiz, 'apps/servidor/src/rutas/operacion.ts'), 'utf8');
+    expect(ruta).toContain(`export const REFRESCO_LIBRE_S = ${PISO_GUARDADO_LIBRE_MS / 1000};`);
+    expect(ruta).toContain(`export const REFRESCO_POSICION_S = ${PISO_GUARDADO_ACTIVO_MS / 1000};`);
   });
 });
 

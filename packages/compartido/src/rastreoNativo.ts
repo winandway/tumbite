@@ -50,6 +50,15 @@ export const FUENTE_REINTENTO_TOPE_MS = 60_000;
  */
 export const CANDADO_TOPE_MS = 30_000;
 export const CANDADO_TOPE_SEGUIDO_MS = 120_000;
+/**
+ * «200» no es «guardado». El servidor contesta 200 pero no reescribe la posición de un conductor quieto
+ * antes de su piso (`REFRESCO_LIBRE_S` y `REFRESCO_POSICION_S` de la ruta de ubicación), y la respuesta
+ * no dice si guardó. El motor se acomoda al piso: sin confirmar repite cada 30 s; confirmado, el
+ * conductor libre manda justo al piso, para que cada envío se guarde.
+ */
+export const PISO_GUARDADO_LIBRE_MS = 90_000;
+export const PISO_GUARDADO_ACTIVO_MS = 60_000;
+export const REPETIR_SIN_CONFIRMAR_MS = 30_000;
 
 /** Los números que Kotlin tiene que repetir igual, con el mismo nombre que en `Reglas.kt`. */
 export const CONSTANTES_RASTREO_NATIVO = {
@@ -78,6 +87,9 @@ export const CONSTANTES_RASTREO_NATIVO = {
   FUENTE_REINTENTO_TOPE_MS,
   CANDADO_TOPE_MS,
   CANDADO_TOPE_SEGUIDO_MS,
+  PISO_GUARDADO_LIBRE_MS,
+  PISO_GUARDADO_ACTIVO_MS,
+  REPETIR_SIN_CONFIRMAR_MS,
 } as const;
 
 /** Por qué se cortó, de lo que más manda a lo que menos (plano, sección 6). */
@@ -222,6 +234,18 @@ export function esperaReintento(fallosSeguidos: number, modo: ModoRastreo): numb
   if (fallosSeguidos <= 0) return 0;
   const tope = modo === 'activo' ? REINTENTO_TOPE_ACTIVO_MS : REINTENTO_TOPE_MS;
   return Math.min(tope, REINTENTO_BASE_MS * 2 ** (Math.min(fallosSeguidos, 20) - 1));
+}
+
+/** Cada cuánto sale un envío aunque no se haya movido. */
+export function cadaCuanto(modo: ModoRastreo, confirmado: boolean): number {
+  if (!confirmado) return REPETIR_SIN_CONFIRMAR_MS;
+  return modo === 'activo' ? LATIDO_UBICACION_MS : PISO_GUARDADO_LIBRE_MS;
+}
+
+/** ¿Ya es seguro que el servidor guardó? Solo tras un piso entero mandando desde el primer 200. */
+export function guardoSeguro(modo: ModoRastreo, desde: number | null, ahora: number): boolean {
+  const piso = modo === 'activo' ? PISO_GUARDADO_ACTIVO_MS : PISO_GUARDADO_LIBRE_MS;
+  return desde != null && ahora - desde >= piso;
 }
 
 /**

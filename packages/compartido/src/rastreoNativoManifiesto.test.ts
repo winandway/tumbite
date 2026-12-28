@@ -838,6 +838,23 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     expect(leer(`${KOTLIN}/Telefono.kt`)).toContain('getRunningServices(');
   });
 
+  it('las coordenadas del conductor nunca se escriben en el registro: solo precisión y edad', () => {
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    const desde = servicio.indexOf('private fun describir(');
+    const cuerpo = servicio.slice(desde, servicio.indexOf('\n  )\n', desde));
+    expect(cuerpo).toContain('l.precisionM');
+    expect(cuerpo).toContain('l.edadAlRecibirMs');
+    expect(cuerpo).not.toMatch(/\blat\b|\blng\b|latitude|longitude/);
+    // En ninguna pieza una línea que anota o escribe al registro nombra la latitud o la longitud.
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      for (const linea of sinComentarios(texto).split('\n')) {
+        if (/\b(anotar|medir|Log\.[a-z]|println)\(/.test(linea)) {
+          expect(linea, pieza).not.toMatch(/\blat\b|\blng\b|latitude|longitude|\.lat\b|\.lng\b/);
+        }
+      }
+    }
+  });
+
   it('C-BITACORA-CORTES: de la muerte del proceso el lado nativo no lee ni el texto libre ni el código de salida', () => {
     const telefono = sinComentarios(kotlin.Telefono!);
     expect(telefono).not.toMatch(/\.description|\.status\b|"detalle"|"senal"/);

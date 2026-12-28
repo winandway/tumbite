@@ -271,10 +271,9 @@ class ServicioRastreo : Service() {
     }
   }
 
-  private fun describir(l: Lectura) = "%.5f,%.5f ±%s m edad=%d ms%s".format(
+  /** Lo que se escribe de una lectura: precisión redondeada y edad. NUNCA la latitud ni la longitud. */
+  private fun describir(l: Lectura) = "±%s m edad=%d ms%s".format(
     Locale.US,
-    l.lat,
-    l.lng,
     l.precisionM?.toInt()?.toString() ?: "?",
     l.edadAlRecibirMs,
     if (l.simulada) " SIMULADA" else "",

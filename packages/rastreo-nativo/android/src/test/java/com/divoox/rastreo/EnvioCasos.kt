@@ -215,6 +215,62 @@ object EnvioCasos {
       igual(m.red.pedidos.last().third.optString("viajeId"), "viaje-de-prueba-2", "viaje nuevo")
     }
 
+    // ───────── «200» no es «guardado»: el piso del servidor ─────────
+
+    /** Un conductor quieto: una lectura cada 10 s durante `segundos`. Devuelve en qué segundo salió cada petición. */
+    fun quieto(m: Mesa, segundos: Int): List<Int> {
+      val salidas = mutableListOf<Int>()
+      var s = 0
+      while (s <= segundos) {
+        val antes = m.red.pedidos.size
+        m.envio.alLeer(m.lectura())
+        if (m.red.pedidos.size > antes) salidas.add(s)
+        s += 10
+        m.reloj += 10_000
+      }
+      return salidas
+    }
+
+    caso("libre y quieto: el primer 200 no se da por guardado; repite a los 30 s hasta el piso y luego va al piso del servidor") {
+      val m = Mesa(Modo.LIBRE, null)
+      igual(quieto(m, 370), listOf(0, 30, 60, 90, 180, 270, 360), "segundos de cada envío")
+    }
+
+    caso("con viaje y quieto: repite hasta su piso de 60 s y luego vuelve al latido") {
+      val m = Mesa()
+      igual(quieto(m, 310), listOf(0, 30, 60, 180, 300), "segundos de cada envío")
+    }
+
+    caso("el servidor dijo «lectura vieja»: la cuenta de lo no confirmado empieza de nuevo") {
+      val m = Mesa(Modo.LIBRE, null)
+      quieto(m, 200)
+      val antes = m.red.pedidos.size
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true}""") }
+      m.envio.alLeer(m.lectura(), forzada = true)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true}""") }
+      m.reloj += 10_000
+      val desde = m.red.pedidos.size
+      igual(desde, antes + 1, "salió la vieja")
+      igual(quieto(m, 100), listOf(0, 30, 60, 90), "vuelve a repetir a los 30 s")
+    }
+
+    caso("desconectarse olvida lo confirmado: la conexión siguiente no hereda la cuenta") {
+      val m = Mesa(Modo.LIBRE, null)
+      quieto(m, 200)
+      m.envio.olvidar()
+      igual(quieto(m, 100), listOf(0, 30, 60, 90), "segundos de cada envío")
+    }
+
+    caso("las coordenadas nunca quedan escritas en las notas") {
+      val m = Mesa()
+      m.envio.alLeer(m.lectura())
+      m.rodar(3)
+      m.red.sinRed()
+      m.rodar(2, desde = 3)
+      igual(m.notas.isNotEmpty(), true, "hay notas")
+      igual(m.notas.any { it.contains("10.0") || it.contains("67.0") || it.contains("lat") }, false, "coordenadas en las notas")
+    }
+
     caso("el token nunca queda escrito en las notas") {
       val m = Mesa()
       m.envio.alLeer(m.lectura())
@@ -431,7 +487,8 @@ object EnvioCasos {
     caso("la fresca llega: sale como punto normal aunque esté quieto, sin marca de latido") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura())
-      m.reloj += 60_000
+      // Antes de los 30 s de la repetición sin confirmar: una lectura normal no sale.
+      m.reloj += 20_000
       igual(m.envio.alLeer(m.lectura()), Envio.Resultado.OMITIDO, "una lectura normal, quieto, no sale")
       igual(m.envio.alResponderFresca(m.lectura()), Envio.Resultado.RECIBIDO, "la fresca sí")
       igual(m.red.pedidos.size, 2, "peticiones")

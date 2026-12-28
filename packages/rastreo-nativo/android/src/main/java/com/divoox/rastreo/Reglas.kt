@@ -42,6 +42,9 @@ object Reglas {
   const val FUENTE_REINTENTO_TOPE_MS = 60_000L
   const val CANDADO_TOPE_MS = 30_000L
   const val CANDADO_TOPE_SEGUIDO_MS = 120_000L
+  const val PISO_GUARDADO_LIBRE_MS = 90_000L
+  const val PISO_GUARDADO_ACTIVO_MS = 60_000L
+  const val REPETIR_SIN_CONFIRMAR_MS = 30_000L
 
   /** Las causas de un corte, de la que más manda a la que menos (CAUSAS_CORTE_NATIVO). */
   val CAUSAS_CORTE = listOf(
@@ -200,6 +203,32 @@ object Reglas {
     val tope = if (modo == Modo.ACTIVO) REINTENTO_TOPE_ACTIVO_MS else REINTENTO_TOPE_MS
     return min(tope, REINTENTO_BASE_MS shl (min(fallosSeguidos, 20) - 1))
   }
+
+  /**
+   * «200» no es «guardado». El servidor contesta 200 pero NO reescribe la posición de un conductor quieto
+   * antes de su piso (90 s libre, 60 s con trabajo), y la respuesta no dice si guardó. El piso es del
+   * servidor y no se toca: el motor se acomoda a él.
+   */
+  fun pisoGuardado(modo: Modo): Long =
+    if (modo == Modo.ACTIVO) PISO_GUARDADO_ACTIVO_MS else PISO_GUARDADO_LIBRE_MS
+
+  /**
+   * Cada cuánto sale un envío aunque no se haya movido (`cadaCuanto`). Sin confirmar que el servidor
+   * guardó, se repite cada 30 s. Confirmado: libre, al piso del servidor (así cada envío se guarda);
+   * con trabajo, el latido de siempre.
+   */
+  fun cadaCuanto(modo: Modo, confirmado: Boolean): Long = when {
+    !confirmado -> REPETIR_SIN_CONFIRMAR_MS
+    modo == Modo.ACTIVO -> LATIDO_MS
+    else -> PISO_GUARDADO_LIBRE_MS
+  }
+
+  /**
+   * ¿Ya es seguro que el servidor guardó? (`guardoSeguro`). Solo cuando se lleva un piso entero mandando
+   * desde el primer 200 sin confirmar: lo que hubiera guardado de otro lado ya venció. `desde` null = no.
+   */
+  fun guardoSeguro(modo: Modo, desde: Long?, ahora: Long): Boolean =
+    desde != null && ahora - desde >= pisoGuardado(modo)
 
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {
