@@ -67,6 +67,9 @@ class Envio(
 
   /** El último punto que entró en la cola: contra él se mide «¿toca mandar?». */
   private var ultimoEncolado: Marca? = null
+
+  /** El modo con que salió la última: al cambiar (aceptó un viaje, lo terminó), la siguiente sale ya. */
+  private var modoEncolado: Modo? = null
   private var ultima: Lectura? = null
   /**
    * «200» no es «guardado». Cuándo toca el próximo envío de alguien quieto lo dice la respuesta del
@@ -118,13 +121,22 @@ class Envio(
     val u = ultimoEncolado
     val toca = proximoQuietoEn
     val cumplido = u != null && toca != null && datos.modo != Modo.APAGADO && t >= toca
-    if (!forzada && !cumplido && !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)) {
-      anotar(ENVIO_OMITIDO, "no toca (modo ${datos.modo.texto})")
+    // Aceptó un viaje (o lo terminó): la lectura siguiente sale ya, sin esperar a moverse ni al ritmo
+    // de quien estaba esperando. El pasajero ve dónde está su conductor desde el primer momento.
+    val cambioDeModo = u != null && modoEncolado != null && modoEncolado != datos.modo
+    if (!forzada && !cumplido && !cambioDeModo &&
+      !Reglas.tocaMandar(datos.modo, u?.lat ?: 0.0, u?.lng ?: 0.0, u?.en, l.lat, l.lng, t)
+    ) {
+      // Cuánto se movió y hace cuánto salió la última: con eso se sabe POR QUÉ no tocó. Nunca coordenadas.
+      val movido = u?.let { Reglas.metrosEntre(it.lat, it.lng, l.lat, l.lng) } ?: 0
+      val hace = u?.let { (t - it.en) / 1000 } ?: 0
+      anotar(ENVIO_OMITIDO, "no toca (modo ${datos.modo.texto}, $movido m, $hace s)")
       // Si quedó algo guardado, esta lectura sirve de ocasión para reintentar (respeta el espaciado).
       return if (enCola > 0) vaciar(forzado = false) else Resultado.OMITIDO
     }
     cola.agregar(l, datos.viajeId)
     ultimoEncolado = Marca(l.lat, l.lng, t)
+    modoEncolado = datos.modo
     // Sin respuesta todavía (o sin red): el siguiente de alguien quieto, a los 30 s. Nunca uno por lectura.
     proximoQuietoEn = t + Reglas.REPETIR_SIN_CONFIRMAR_MS
     return vaciar(forzado = false)

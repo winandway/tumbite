@@ -738,6 +738,87 @@ object EnvioCasos {
       igual(enViaje.desconectadas, 0, "avisos en viaje")
     }
 
+    // ───────── En viaje: nunca menos puntos que el motor de siempre ─────────
+
+    caso("en viaje, cuatro lecturas separadas 200 m cada 10 s: salen las cuatro (lo medido el 28 dic: salió una sola)") {
+      val m = Mesa()
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "la primera")
+      repeat(4) { i ->
+        m.reloj += 10_000
+        // 0,0018 grados de latitud son unos 200 m.
+        igual(m.envio.alLeer(m.lectura(lat = 10.0 + (i + 1) * 0.0018)), Envio.Resultado.RECIBIDO, "lectura ${i + 1}")
+      }
+      igual(m.red.pedidos.size, 5, "peticiones")
+      igual(m.notas.none { it.contains("no toca") }, true, "ninguna omitida")
+    }
+
+    caso("en viaje, lo mismo con el servidor de hoy (dice «guardado») y respuestas lentas: salen las cuatro") {
+      val m = Mesa()
+      m.red.contesta = {
+        m.reloj += 3_000
+        RespuestaHttp(200, null, """{"ok":true,"guardado":true,"conectado":true}""")
+      }
+      m.envio.alLeer(m.lectura())
+      repeat(4) { i ->
+        m.reloj += 10_000
+        m.envio.alLeer(m.lectura(lat = 10.0 + (i + 1) * 0.0018))
+      }
+      igual(m.red.pedidos.size, 5, "peticiones")
+    }
+
+    caso("al aceptar un viaje (esperando → con trabajo) la lectura siguiente sale ya, aunque esté quieto y recién mandado") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"guardado":true,"conectado":true}""") }
+      m.envio.alLeer(m.lectura())
+      m.reloj += 10_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.OMITIDO, "quieto y libre: no toca")
+      m.sesion = m.sesion?.copy(modo = Modo.ACTIVO, viajeId = "viaje-de-prueba-1")
+      m.reloj += 10_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "la primera con viaje")
+      igual(m.red.pedidos.last().third.optString("viajeId"), "viaje-de-prueba-1", "lleva el viaje")
+      m.reloj += 10_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.OMITIDO, "después, quieto: no toca")
+      igual(m.red.pedidos.size, 2, "peticiones")
+    }
+
+    caso("la lectura omitida dice cuánto se movió y hace cuánto salió la última, sin coordenadas") {
+      val m = Mesa()
+      m.envio.alLeer(m.lectura())
+      m.reloj += 10_000
+      // 0,0001 grados de latitud son unos 11 m: por debajo de los 25 m del viaje.
+      m.envio.alLeer(m.lectura(lat = 10.0001))
+      val nota = m.notas.last { it.contains("no toca") }
+      igual(nota.contains("no toca (modo activo, 11 m, 10 s)"), true, "la nota: $nota")
+      igual(nota.contains("10.0"), false, "sin coordenadas")
+    }
+
+    caso("un viaje entero (arranca, rueda, semáforos, rueda): el motor nativo nunca manda menos puntos que el de siempre") {
+      for (cuerpo in listOf("""{"ok":true}""", """{"ok":true,"guardado":true}""", """{"ok":true,"guardado":false,"faltaS":40}""")) {
+        val m = Mesa()
+        m.red.contesta = { RespuestaHttp(200, null, cuerpo) }
+        // El motor de siempre: la misma regla (`tocaMandarSegunModo`), contra el último que mandó.
+        var deSiempre = 0
+        var uLat = 0.0
+        var uEn: Long? = null
+        var lat = 10.0
+        // Una lectura por segundo: 60 s parado, 4 min a unos 10 m/s, 90 s en un semáforo, 3 min a 5 m/s, 60 s parado.
+        val tramos = listOf(60 to 0.0, 240 to 0.00009, 90 to 0.0, 180 to 0.000045, 60 to 0.0)
+        for ((segundos, paso) in tramos) repeat(segundos) {
+          lat += paso
+          if (Reglas.tocaMandar(Modo.ACTIVO, uLat, -67.0, uEn, lat, -67.0, m.reloj)) {
+            deSiempre += 1
+            uLat = lat
+            uEn = m.reloj
+          }
+          m.envio.alLeer(m.lectura(lat = lat))
+          m.reloj += 1_000
+        }
+        val nativo = m.red.pedidos.sumOf { if (it.third.has("puntos")) it.third.getJSONArray("puntos").length() else 1 }
+        igual(deSiempre >= 100, true, "el de siempre mandó $deSiempre")
+        igual(nativo >= deSiempre, true, "nativo $nativo contra $deSiempre del de siempre, con $cuerpo")
+      }
+    }
+
     caso("los relojes: el de envío y el de vida tocan solos y un toque que falla no los para") {
       var envios = 0
       var vidas = 0
