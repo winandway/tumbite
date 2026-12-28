@@ -65,15 +65,20 @@ object Avisos {
   }
 
   /** «Abre Driver»: Android no dejó seguir. Devuelve false si no se pudo mostrar. */
-  fun abreDriver(ctx: Context): Boolean {
+  fun abreDriver(ctx: Context): Boolean =
+    alerta(ctx, if (espanol()) "Abre Driver para seguir en línea" else "Open Driver to stay online")
+
+  /** La sesión terminó (entró en otro teléfono): ya no se rastrea hasta que vuelva a entrar. */
+  fun sesionTerminada(ctx: Context): Boolean =
+    alerta(ctx, if (espanol()) "Abre Driver para volver a entrar" else "Open Driver to sign in again")
+
+  private fun alerta(ctx: Context, texto: String): Boolean {
     if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
     canal(ctx, CANAL_ALERTA, NotificationManager.IMPORTANCE_HIGH)
     val aviso = NotificationCompat.Builder(ctx, CANAL_ALERTA)
       .setSmallIcon(icono(ctx))
       .setContentTitle(nombreApp(ctx))
-      .setContentText(
-        if (espanol()) "Abre Driver para seguir en línea" else "Open Driver to stay online",
-      )
+      .setContentText(texto)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)
       .setContentIntent(abrirDriver(ctx))

@@ -5,8 +5,9 @@ import { requireOptionalNativeModule } from 'expo';
  * ubicación se captura, se guarda y se envía dentro de un servicio en primer plano, sin pasar por
  * JavaScript. JavaScript solo conecta, desconecta, entrega la sesión y pinta.
  *
- * SALE APAGADO. El motor de fábrica de Driver sigue siendo el de siempre (`ubicacionFondo.ts`); nada de
- * la app importa todavía este módulo. En iPhone, en la web o en una compilación sin el módulo es null.
+ * SALE APAGADO en la tienda: el motor de fábrica de Driver sigue siendo el de siempre. Solo la copia de
+ * pruebas lo enciende (una marca en su manifiesto) y solo `apps/repartidor/src/motorNativo.ts` habla con
+ * él. En iPhone, en la web o en una compilación sin el módulo es null.
  */
 export type ModoRastreoNativo = 'apagado' | 'libre' | 'activo';
 
@@ -22,6 +23,11 @@ export type EstadoRastreoNativo = {
   debeRastrear: boolean;
   /** Puntos guardados en el teléfono que el servidor todavía no recibió. */
   enCola: number;
+  /** La última lectura del GPS y el último envío que el servidor recibió (reloj del teléfono, ms). */
+  ultimaLecturaEn: number | null;
+  ultimoEnvioEn: number | null;
+  /** Lo último que contestó el servidor, tal como sale en el registro («200 recibido en 180 ms»). */
+  ultimaRespuesta: string | null;
   /** Lo último que le pasó al servicio, y cuándo (reloj del teléfono, ms). */
   ultimaNota: string | null;
   ultimaNotaEn: number | null;
@@ -31,7 +37,8 @@ export type EstadoRastreoNativo = {
 export type PuntoRastreoNativo = {
   lat: number;
   lng: number;
-  precision: number | null;
+  /** Falta cuando el GPS no la informa. */
+  precision?: number;
   simulada: boolean;
   leidaEn: number;
 };

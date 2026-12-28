@@ -34,28 +34,36 @@ const versionDeCompilacion = (version) => {
     : version;
 };
 
+// C-RASTREO-NATIVO (28 dic 2026): el motor nativo de rastreo se enciende SOLO en la copia de pruebas,
+// con una marca en el manifiesto. En cualquier otro perfil (la tienda incluida) la marca no existe y el
+// motor es el de siempre.
+const conMotorNativoDePruebas = require('../../plugins/rastreo-nativo-pruebas.js');
+const soloEnPruebas = (config) => (esPruebas ? conMotorNativoDePruebas(config) : config);
+
 module.exports = ({ config }) =>
-  conMapaGoogleEnIphone(
-    exigirLlaveMapaReal({
-      ...config,
-      version: versionDeCompilacion(config.version),
-      name: esPruebas ? `${config.name} PRUEBAS` : config.name,
-      ios: {
-        ...config.ios,
-        associatedDomains: enlaces.associatedDomains,
-      },
-      android: {
-        ...config.android,
-        intentFilters: enlaces.intentFilters,
-        ...(process.env.GOOGLE_SERVICES_JSON
-          ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
-          : {}),
-        config: {
-          ...config.android?.config,
-          ...(process.env.GOOGLE_MAPS_ANDROID_KEY
-            ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
-            : {}),
+  soloEnPruebas(
+    conMapaGoogleEnIphone(
+      exigirLlaveMapaReal({
+        ...config,
+        version: versionDeCompilacion(config.version),
+        name: esPruebas ? `${config.name} PRUEBAS` : config.name,
+        ios: {
+          ...config.ios,
+          associatedDomains: enlaces.associatedDomains,
         },
-      },
-    }),
+        android: {
+          ...config.android,
+          intentFilters: enlaces.intentFilters,
+          ...(process.env.GOOGLE_SERVICES_JSON
+            ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+            : {}),
+          config: {
+            ...config.android?.config,
+            ...(process.env.GOOGLE_MAPS_ANDROID_KEY
+              ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
+              : {}),
+          },
+        },
+      }),
+    ),
   );

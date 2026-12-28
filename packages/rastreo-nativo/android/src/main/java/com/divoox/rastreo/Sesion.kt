@@ -10,25 +10,66 @@ import android.content.Context
  * (`Puente.actualizarSesion`). Regla que no se negocia: nunca se rastrea a alguien desconectado. Sin
  * token no hay servicio; al desconectarse o cerrar sesión se borra todo.
  *
- * ESQUELETO: no guarda nada (un token no se escribe en disco sin cifrar). Paso 2 del plano: archivo
- * propio, cifrado con una llave del almacén de claves de Android.
+ * El token se guarda SOLO cifrado (`Cofre`, almacén de claves de Android), en un archivo propio del
+ * módulo que la copia de seguridad de Android no puede abrir en otro teléfono.
  */
 object Sesion {
-  data class Datos(val token: String, val servidor: String, val modo: Modo, val viajeId: String?)
+  private const val ARCHIVO = "divoox.rastreo-nativo"
+  private const val TOKEN = "token"
+  private const val SERVIDOR = "servidor"
+  private const val MODO = "modo"
+  private const val VIAJE = "viaje"
 
-  @Suppress("UNUSED_PARAMETER")
-  fun leer(ctx: Context): Datos? = null
+  @Volatile
+  private var enMemoria: DatosSesion? = null
 
-  /** false = no quedó guardada (en el esqueleto, siempre). */
-  @Suppress("UNUSED_PARAMETER")
-  fun guardar(ctx: Context, token: String, servidor: String): Boolean = false
+  private fun archivo(ctx: Context) =
+    ctx.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
 
-  @Suppress("UNUSED_PARAMETER")
-  fun ponerViaje(ctx: Context, viajeId: String?, modo: Modo): Boolean = false
+  /** null = sin sesión (nunca se entregó, se borró, o lo guardado ya no se puede leer). */
+  fun leer(ctx: Context): DatosSesion? {
+    enMemoria?.let { return it }
+    val a = archivo(ctx)
+    val cifrado = a.getString(TOKEN, null) ?: return null
+    val servidor = a.getString(SERVIDOR, null) ?: return null
+    val token = try {
+      Cofre.descifrar(cifrado)
+    } catch (e: Exception) {
+      // No es «sin sesión» del conductor: es un guardado que este teléfono no puede leer. Queda dicho.
+      Bitacora.anotar(Bitacora.SESION_ILEGIBLE, e.javaClass.simpleName)
+      return null
+    }
+    return DatosSesion(token, servidor, Modo.de(a.getString(MODO, null)), a.getString(VIAJE, null))
+      .also { enMemoria = it }
+  }
 
-  /** Desconectarse, cerrar sesión o un 401 del servidor: no queda nada. */
-  @Suppress("UNUSED_PARAMETER")
-  fun borrar(ctx: Context) = Unit
+  /** false = no quedó guardada (el almacén de claves falló): sin token en disco no hay servicio. */
+  fun guardar(ctx: Context, token: String, servidor: String): Boolean {
+    val cifrado = try {
+      Cofre.cifrar(token)
+    } catch (e: Exception) {
+      Bitacora.anotar(Bitacora.SESION_ILEGIBLE, "al guardar · ${e.javaClass.simpleName}")
+      return false
+    }
+    val previo = leer(ctx)
+    archivo(ctx).edit().putString(TOKEN, cifrado).putString(SERVIDOR, servidor).apply()
+    enMemoria = DatosSesion(token, servidor, previo?.modo ?: Modo.LIBRE, previo?.viajeId)
+    Bitacora.anotar(Bitacora.SESION_GUARDADA, servidor)
+    return true
+  }
+
+  fun ponerViaje(ctx: Context, viajeId: String?, modo: Modo): Boolean {
+    archivo(ctx).edit().putString(MODO, modo.texto).putString(VIAJE, viajeId).apply()
+    enMemoria = enMemoria?.copy(modo = modo, viajeId = viajeId)
+    return true
+  }
+
+  /** Desconectarse, cerrar sesión o la sesión terminada por el servidor: no queda nada. */
+  fun borrar(ctx: Context) {
+    enMemoria = null
+    archivo(ctx).edit().clear().apply()
+    Cofre.olvidarLlave()
+  }
 
   /** ¿Hay que estar rastreando? Motor encendido, con sesión y sin estar desconectado. */
   fun debeRastrear(ctx: Context): Boolean {

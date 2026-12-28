@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -57,6 +57,18 @@ const PERMISOS_DE_LA_TIENDA = [
   'android.permission.ACCESS_NETWORK_STATE',
 ];
 
+/**
+ * Lista CERRADA de lo que el módulo puede traer. Los manifiestos de la librería de ubicación de Google
+ * (y de las tres que arrastra: base, basement y tasks) se leyeron en la caché de Gradle el 28 dic 2026:
+ * ninguno declara permisos. OkHttp es un .jar: no tiene manifiesto. Una línea nueva aquí exige leer el
+ * manifiesto de esa librería antes.
+ */
+const DEPENDENCIAS_PERMITIDAS = [
+  'androidx.core:core-ktx:1.13.1',
+  'com.google.android.gms:play-services-location:21.0.1',
+  'com.squareup.okhttp3:okhttp:4.9.2',
+];
+
 describe('C-RASTREO-NATIVO: el manifiesto del módulo', () => {
   const servicio = etiqueta('service', 'ServicioRastreo');
   const receptor = etiqueta('receiver', 'ArranqueReceiver');
@@ -108,10 +120,18 @@ describe('C-RASTREO-NATIVO: el manifiesto del módulo', () => {
     }
   });
 
-  it('el módulo no trae dependencias que metan permisos por su cuenta', () => {
+  it('las dependencias del módulo son una lista cerrada, y ya vienen en el paquete de Driver', () => {
     const gradle = sinComentarios(leer(`${MODULO}/android/build.gradle`));
     const deps = [...gradle.matchAll(/^\s*(?:implementation|api)\s+'([^']+)'/gm)].map((m) => m[1]);
-    expect(deps).toEqual(['androidx.core:core-ktx:1.13.1']);
+    expect(deps).toEqual(DEPENDENCIAS_PERMITIDAS);
+    // Las dos librerías que no son de AndroidX ya van en el paquete de Driver, en esas mismas versiones:
+    // la de ubicación la trae expo-location y la de red, React Native. No entra ninguna librería nueva.
+    expect(leer('node_modules/expo-location/android/build.gradle')).toContain(
+      "'com.google.android.gms:play-services-location:21.0.1'",
+    );
+    expect(leer('node_modules/react-native/gradle/libs.versions.toml')).toContain(
+      'okhttp = "4.9.2"',
+    );
   });
 });
 
@@ -176,6 +196,9 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'PuenteModule',
       'Reglas',
       'Motor',
+      'Cofre',
+      'Tipos',
+      'TransporteOkHttp',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -225,11 +248,77 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
   });
 });
 
-describe('C-RASTREO-NATIVO: sale apagado', () => {
-  it('el interruptor del motor nativo dice que no', () => {
-    expect(sinComentarios(kotlin.Motor!)).toMatch(
-      /fun encendido\(ctx: Context\): Boolean = false\b/,
+describe('C-RASTREO-NATIVO: en la tienda sale apagado; solo la copia de pruebas lo enciende', () => {
+  const MARCA = 'com.divoox.rastreo.MOTOR';
+  const motor = sinComentarios(kotlin.Motor!);
+  /** La configuración de Driver, evaluada de verdad con un perfil de compilación. */
+  const conPerfil = (perfil: string) => {
+    const r = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `const base = require('./app.json').expo;
+         const c = require('./app.config.js')({ config: base });
+         console.log(JSON.stringify({ nombre: c.name, manifiesto: Boolean(c.mods?.android?.manifest) }));`,
+      ],
+      {
+        cwd: join(raiz, 'apps/repartidor'),
+        encoding: 'utf8',
+        env: { ...process.env, EAS_BUILD_PROFILE: perfil },
+      },
     );
+    expect(r.status, r.stderr).toBe(0);
+    return JSON.parse(r.stdout) as { nombre: string; manifiesto: boolean };
+  };
+
+  it('el interruptor solo dice que sí con la marca de pruebas en el manifiesto de la app', () => {
+    expect(motor).toContain(`const val MARCA = "${MARCA}"`);
+    expect(motor).toContain('const val SOLO_PRUEBAS = "pruebas"');
+    expect(motor).toContain('return (marca == SOLO_PRUEBAS)');
+    // Un solo camino: no hay otro «true» ni otra fuente que lo encienda.
+    expect(motor).not.toMatch(/\btrue\b/);
+    expect(motor).not.toMatch(/SharedPreferences|System\.getenv|BuildConfig|DEBUG/);
+  });
+
+  it('la marca no está en el manifiesto del módulo ni en la configuración fija de Driver', () => {
+    expect(manifiesto).not.toContain(MARCA);
+    expect(manifiesto).not.toContain('<meta-data');
+    expect(leer('apps/repartidor/app.json')).not.toContain('rastreo-nativo');
+    // Ningún otro lugar del repositorio la escribe: solo el plugin de pruebas y el interruptor.
+    const busca = spawnSync(
+      'git',
+      ['grep', '--untracked', '-l', MARCA, '--', ':!docs', ':!*.test.ts'],
+      {
+        cwd: raiz,
+        encoding: 'utf8',
+      },
+    );
+    expect([0, 1], busca.stderr).toContain(busca.status);
+    expect(busca.stdout.trim().split('\n').sort()).toEqual([
+      `${KOTLIN}/Motor.kt`,
+      'plugins/rastreo-nativo-pruebas.js',
+    ]);
+  });
+
+  it('el perfil de la tienda y todos los demás compilan SIN la marca; solo «pruebas» la lleva', () => {
+    const perfiles = Object.keys(
+      (JSON.parse(leer('apps/repartidor/eas.json')) as { build: Record<string, unknown> }).build,
+    );
+    expect(perfiles).toContain('production');
+    expect(perfiles).toContain('pruebas');
+    for (const perfil of [...perfiles, '']) {
+      const c = conPerfil(perfil);
+      expect(c.manifiesto, `perfil «${perfil}»`).toBe(perfil === 'pruebas');
+      // La copia que lo lleva se reconoce a la vista: dice PRUEBAS en el nombre.
+      expect(c.nombre.includes('PRUEBAS'), `perfil «${perfil}»`).toBe(perfil === 'pruebas');
+    }
+  });
+
+  it('el plugin de pruebas pone esa marca y ningún permiso', () => {
+    const plugin = leer('plugins/rastreo-nativo-pruebas.js');
+    expect(plugin).toContain(`const MARCA = '${MARCA}'`);
+    expect(plugin).toContain("const SOLO_PRUEBAS = 'pruebas'");
+    expect(plugin).not.toMatch(/uses-permission|permission\./);
   });
 
   it('con el motor apagado nada arranca: ni el puente, ni el servicio, ni el receptor, ni el aviso', () => {
@@ -246,6 +335,9 @@ describe('C-RASTREO-NATIVO: sale apagado', () => {
     expect(cuerpoDe('Puente', 'fun iniciar(')).toMatch(
       /^fun iniciar\([^)]*\): String \{\s*if \(!Motor\.encendido\(ctx\)\) return APAGADO/,
     );
+    expect(cuerpoDe('Puente', 'fun actualizarSesion(')).toMatch(
+      /\{\s*if \(!Motor\.encendido\(ctx\)\) return false/,
+    );
     expect(cuerpoDe('Sesion', 'fun debeRastrear(')).toMatch(
       /\{\s*if \(!Motor\.encendido\(ctx\)\) return false/,
     );
@@ -255,16 +347,42 @@ describe('C-RASTREO-NATIVO: sale apagado', () => {
     expect(cuerpoDe('DespertarFcm', 'fun alLlegar(')).toMatch(
       /\{\s*if \(!Sesion\.debeRastrear\(ctx\)\) return "sin_sesion"/,
     );
-    // El servicio solo se pide desde un sitio.
+    // El servicio solo se pide desde un sitio, y solo arma su núcleo si debe rastrear.
     expect(codigo.match(/startForegroundService\(/g)).toHaveLength(1);
+    const arranque = cuerpoDe('ServicioRastreo', 'override fun onStartCommand(');
+    expect(arranque.indexOf('if (!Sesion.debeRastrear(this))')).toBeGreaterThan(-1);
+    expect(arranque.indexOf('if (!Sesion.debeRastrear(this))')).toBeLessThan(
+      arranque.indexOf('armarNucleo()'),
+    );
   });
 
-  it('el esqueleto no guarda el token: eso llega cifrado en el paso 2', () => {
+  it('desconectado no es un modo del servicio: lo para y borra la sesión', () => {
+    const puente = sinComentarios(kotlin.Puente!);
+    const desde = puente.indexOf('fun ponerViaje(');
+    const cuerpo = puente.slice(desde, puente.indexOf('\n  }\n', desde));
+    expect(cuerpo).toContain('if (modo == Modo.APAGADO.texto) return detener(ctx, "desconectado")');
+    const detener = sinComentarios(kotlin.ServicioRastreo!);
+    const d = detener.slice(detener.indexOf('fun detener('));
+    expect(d.indexOf('Sesion.borrar(app)')).toBeGreaterThan(-1);
+    expect(d.indexOf('Sesion.borrar(app)')).toBeLessThan(d.indexOf('instancia?.apagar(motivo)'));
+  });
+
+  it('el token solo se guarda cifrado con el almacén de claves, y nunca se escribe en el registro', () => {
     const sesion = sinComentarios(kotlin.Sesion!);
-    expect(sesion).not.toMatch(/SharedPreferences|getSharedPreferences|File\(|openFileOutput/);
+    expect(sesion).toContain('putString(TOKEN, cifrado)');
+    expect(sesion).toContain('Cofre.cifrar(token)');
+    expect(sesion).not.toMatch(/putString\(TOKEN, token\)/);
+    expect(sinComentarios(kotlin.Cofre!)).toContain('"AndroidKeyStore"');
+    expect(sinComentarios(kotlin.Cofre!)).toContain('"AES/GCM/NoPadding"');
+    // Kotlin no lee el llavero de Expo.
+    expect(codigo).not.toMatch(/SecureStore|expo\.modules\.securestore/);
+    // Ninguna nota lleva el token.
+    for (const [nombre, texto] of Object.entries(kotlin)) {
+      expect(sinComentarios(texto), nombre).not.toMatch(/anotar\([^\n]*token/i);
+    }
   });
 
-  it('Driver lo lleva instalado y ningún archivo de las apps lo usa todavía', () => {
+  it('Driver lo lleva instalado, y solo UN archivo de las apps habla con él, siempre detrás del interruptor', () => {
     const paquete = JSON.parse(leer('apps/repartidor/package.json')) as {
       dependencies: Record<string, string>;
     };
@@ -276,26 +394,36 @@ describe('C-RASTREO-NATIVO: sale apagado', () => {
     for (const app of ['cliente', 'restaurante']) {
       expect(leer(`apps/${app}/package.json`)).not.toContain('rastreo-nativo');
     }
-    // Ningún archivo de código de las apps ni del paquete móvil lo importa ni nombra su módulo.
     const busca = spawnSync(
       'git',
       [
         'grep',
+        '--untracked',
         '-lE',
         'rastreo-nativo|RastreoNativo',
         '--',
         'apps/*.ts',
         'apps/*.tsx',
-        'apps/*.js',
         'packages/movil',
-        'plugins',
       ],
       { cwd: raiz, encoding: 'utf8' },
     );
-    // git grep sale con 1 cuando no encuentra nada; cualquier otra salida es un fallo de la búsqueda.
     expect([0, 1], busca.stderr).toContain(busca.status);
-    const quienes = busca.stdout;
-    expect(quienes.trim()).toBe('');
-    expect(existsSync(join(raiz, 'apps/repartidor/src/ubicacionFondo.ts'))).toBe(true);
+    const quienes = busca.stdout
+      .trim()
+      .split('\n')
+      .filter((f) => f && !f.endsWith('.test.ts'));
+    expect(quienes).toEqual(['apps/repartidor/src/motorNativo.ts']);
+    // En ese archivo, cada orden al módulo mira antes el interruptor.
+    const puente = leer('apps/repartidor/src/motorNativo.ts');
+    for (const f of ['iniciarMotorNativo', 'ponerViajeNativo', 'detenerMotorNativo']) {
+      const desde = puente.indexOf(`export function ${f}(`);
+      expect(desde, f).toBeGreaterThan(-1);
+      const cuerpo = puente.slice(desde, puente.indexOf('\n}\n', desde));
+      const mira = cuerpo.indexOf('if (!motorNativoEncendido()');
+      expect(mira, f).toBeGreaterThan(-1);
+      expect(mira, f).toBeLessThan(cuerpo.indexOf('RastreoNativo', mira + 30));
+    }
+    expect(puente).toContain("RastreoNativo.estado()?.motor === 'nativo'");
   });
 });

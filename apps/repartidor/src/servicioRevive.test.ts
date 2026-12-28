@@ -28,6 +28,8 @@ const tel = vi.hoisted(() => ({
   /** La última lectura que guarda el teléfono: su edad y su precisión en metros. */
   lectura: { edadMs: 5_000, metros: 20 },
   corte: null as unknown,
+  /** C-RASTREO-NATIVO: el motor nativo. `marca` es la de la copia de pruebas; la tienda no la lleva. */
+  nativo: { marca: false, vivo: false, sesion: null as string | null },
 }));
 vi.mock('react-native', () => ({
   AppState: {
@@ -118,6 +120,32 @@ vi.mock('@tumbite/oferta-bloqueo', () => ({
   },
 }));
 
+vi.mock('@tumbite/rastreo-nativo', () => ({
+  RastreoNativo: {
+    estado: () => ({ motor: tel.nativo.marca ? 'nativo' : 'apagado', vivo: tel.nativo.vivo }),
+    actualizarSesion: (token: string, servidor: string) => {
+      tel.pasos.push(`nativo:sesion:${servidor}`);
+      tel.nativo.sesion = token;
+      return tel.nativo.marca;
+    },
+    ponerViaje: (viaje: string | null, modo: string) => {
+      tel.pasos.push(`nativo:viaje:${viaje ?? '-'}:${modo}`);
+      return tel.nativo.marca;
+    },
+    iniciar: (causa: string) => {
+      tel.pasos.push(`nativo:iniciar:${causa}`);
+      if (!tel.nativo.marca) return 'apagado';
+      tel.nativo.vivo = true;
+      return 'pedido';
+    },
+    detener: (motivo: string) => {
+      tel.pasos.push(`nativo:detener:${motivo}`);
+      tel.nativo = { ...tel.nativo, vivo: false, sesion: null };
+      return true;
+    },
+  },
+}));
+
 const DESPERTAR = { data: { data: { tipo: 'rearmar_ubicacion' } } };
 const OFERTA = { data: { oferta: true } };
 const TEXTOS = { titulo: 'Divoox Driver', cuerpo: 'x' };
@@ -150,6 +178,7 @@ beforeEach(() => {
     precision: 'fine',
     lectura: { edadMs: 5_000, metros: 20 },
     corte: null,
+    nativo: { marca: false, vivo: false, sesion: null },
   });
   envios = [];
   red = true;
@@ -321,5 +350,90 @@ describe('C-SERVICIO-REVIVE: la causa viaja en el informe del corte que ya salí
     await fondo.enviarUbicacionConCola(punto, 'libre', true);
     await vi.waitFor(() => expect(tel.corte).toMatchObject({ causa: 'internet' }));
     vi.mocked(Date.now).mockRestore();
+  });
+});
+
+describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', () => {
+  const nativos = () => tel.pasos.filter((p) => p.startsWith('nativo:'));
+
+  it('en la tienda (sin la marca) Driver no le pide nada al motor nativo', async () => {
+    tel.app = 'active';
+    tel.registrada = false;
+    const { fondo, aviso } = await abrir();
+    fondo.fijarViajeRastreado('viaje-de-prueba-1');
+    fondo.fijarModoRastreo('activo');
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    tel.app = 'background';
+    tel.registrada = true;
+    tel.servicio.vivo = false;
+    await aviso(DESPERTAR);
+    await fondo.detenerUbicacionFondo();
+    expect(nativos()).toEqual([]);
+    // Y el motor de siempre trabajó como siempre.
+    expect(tel.pasos).toEqual(['armar', 'levantar:aviso', 'DETENER']);
+  });
+
+  it('con la marca: al conectarse entrega la sesión y arranca el nativo; el de siempre no se arma', async () => {
+    tel.nativo.marca = true;
+    tel.app = 'active';
+    tel.registrada = false;
+    const { fondo } = await abrir();
+    fondo.fijarViajeRastreado('viaje-de-prueba-1');
+    tel.pasos.length = 0;
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
+    expect(tel.pasos).toEqual([
+      'nativo:sesion:https://prueba.test',
+      'nativo:viaje:viaje-de-prueba-1:libre',
+      'nativo:iniciar:conectar',
+    ]);
+    expect(tel.nativo.sesion).toBe('t');
+  });
+
+  it('con la marca: nunca los dos a la vez; la tarea de siempre que seguía registrada se apaga antes', async () => {
+    tel.nativo.marca = true;
+    tel.app = 'active';
+    tel.registrada = true;
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(tel.pasos[0]).toBe('DETENER');
+    expect(tel.pasos).not.toContain('armar');
+    expect(tel.pasos.at(-1)).toBe('nativo:iniciar:conectar');
+  });
+
+  it('con la marca: desconectarse borra la sesión nativa y apaga el servicio', async () => {
+    tel.nativo = { marca: true, vivo: true, sesion: 't' };
+    tel.registrada = false;
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    await fondo.detenerUbicacionFondo();
+    expect(tel.pasos).toEqual(['nativo:detener:desconectado']);
+    expect(tel.nativo).toEqual({ marca: true, vivo: false, sesion: null });
+  });
+
+  it('con la marca: el aviso del servidor levanta el nativo muerto y no toca uno vivo', async () => {
+    tel.nativo.marca = true;
+    tel.registrada = false;
+    const { aviso } = await abrir();
+    tel.pasos.length = 0;
+    await aviso(DESPERTAR);
+    expect(tel.pasos).not.toContain('armar');
+    expect(tel.pasos).not.toContain('levantar:aviso');
+    expect(tel.pasos.at(-1)).toBe('nativo:iniciar:aviso');
+    tel.pasos.length = 0;
+    await aviso(DESPERTAR);
+    expect(tel.pasos).toEqual([]);
+  });
+
+  it('con la marca: el viaje y el modo llegan al nativo cuando cambian', async () => {
+    tel.nativo.marca = true;
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    fondo.fijarViajeRastreado('viaje-de-prueba-2');
+    fondo.fijarModoRastreo('activo');
+    expect(tel.pasos).toEqual([
+      'nativo:viaje:viaje-de-prueba-2:libre',
+      'nativo:viaje:viaje-de-prueba-2:activo',
+    ]);
   });
 });

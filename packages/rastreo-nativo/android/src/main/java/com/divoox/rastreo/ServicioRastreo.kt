@@ -5,7 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026) — todos los países · Driver Android. El servicio en primer plano que es
@@ -18,11 +24,14 @@ import android.os.IBinder
  *  - Nunca se rastrea a alguien desconectado: sin sesión, se apaga (después de pasar por primer plano,
  *    porque Android cierra la app si un servicio pedido en primer plano se para antes).
  *
- * ESQUELETO: el ciclo de vida es el de verdad; la fuente, la cola, el envío y los relojes llegan en el
- * paso 2 del plano. Ningún camino lo arranca mientras `Motor.encendido` sea false.
+ * PRIMER CORTE DEL NÚCLEO: la fuente entrega cada lectura a un callback dentro del servicio y el envío
+ * la manda por HTTP nativo desde un hilo propio, un punto por petición. Sin cola ni relojes todavía.
+ * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
  */
 class ServicioRastreo : Service() {
   private var enPrimerPlano = false
+  private var fuente: FuenteUbicacion? = null
+  private var hiloEnvio: ExecutorService? = null
 
   override fun onCreate() {
     super.onCreate()
@@ -38,7 +47,7 @@ class ServicioRastreo : Service() {
       apagar("sin_sesion")
       return START_NOT_STICKY
     }
-    // Paso 2: aquí se arman la fuente, la cola, el envío y los dos relojes.
+    armarNucleo()
     return START_STICKY
   }
 
@@ -50,12 +59,78 @@ class ServicioRastreo : Service() {
 
   override fun onDestroy() {
     if (instancia === this) instancia = null
+    desarmarNucleo()
     enPrimerPlano = false
     Bitacora.anotar(Bitacora.SERVICIO_DESTRUIDO)
     super.onDestroy()
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
+
+  /**
+   * La fuente y el envío, una sola vez por vida del servicio. La lectura llega al hilo de la fuente y
+   * pasa al hilo del envío: una petición lenta no frena las lecturas.
+   */
+  @Synchronized
+  private fun armarNucleo() {
+    if (fuente != null) return
+    val hilo = Executors.newSingleThreadExecutor()
+    val envio = Envio(
+      transporte = TransporteOkHttp(),
+      sesion = { Sesion.leer(this) },
+      ahora = { System.currentTimeMillis() },
+      anotar = { que, detalle -> Bitacora.anotar(que, detalle) },
+      alTerminarSesion = { alTerminarSesion() },
+    )
+    val nueva = FuenteUbicacion.para(this)
+    val arranco = nueva.iniciar { lectura ->
+      ultimaLecturaEn = lectura.recibidaEn
+      Bitacora.anotar(
+        Bitacora.LECTURA,
+        "%.5f,%.5f ±%s m edad=%d ms%s".format(
+          Locale.US,
+          lectura.lat,
+          lectura.lng,
+          lectura.precisionM?.toInt()?.toString() ?: "?",
+          lectura.edadAlRecibirMs,
+          if (lectura.simulada) " SIMULADA" else "",
+        ),
+      )
+      Puente.avisarPunto(lectura)
+      try {
+        hilo.execute {
+          if (envio.alLeer(lectura) == Envio.Resultado.RECIBIDO) ultimoEnvioEn = envio.ultimoRecibidoEn
+        }
+      } catch (e: RejectedExecutionException) {
+        // el servicio se está apagando
+      }
+    }
+    if (!arranco) {
+      // Sin permiso o sin servicios de Google: queda dicho y el conductor lo ve. El servicio no se rinde:
+      // el siguiente arranque (al volver a la app) lo intenta otra vez.
+      hilo.shutdown()
+      Avisos.abreDriver(this)
+      return
+    }
+    fuente = nueva
+    hiloEnvio = hilo
+  }
+
+  @Synchronized
+  private fun desarmarNucleo() {
+    fuente?.detener()
+    fuente = null
+    hiloEnvio?.shutdown()
+    hiloEnvio = null
+  }
+
+  /** El servidor dijo, con su marca, que la sesión terminó: se borra el token, se avisa y se para. */
+  private fun alTerminarSesion() {
+    Bitacora.anotar(Bitacora.SESION_TERMINADA)
+    Sesion.borrar(this)
+    Avisos.sesionTerminada(this)
+    Handler(Looper.getMainLooper()).post { apagar("sesion_terminada") }
+  }
 
   /** Pasa a primer plano o deja dicho por qué no. Nunca lanza y nunca apaga el servicio. */
   private fun ponerEnPrimerPlano(causa: String): Boolean {
@@ -85,6 +160,7 @@ class ServicioRastreo : Service() {
   /** El ÚNICO camino para parar el servicio. Siempre deja dicho por qué. */
   private fun apagar(motivo: String) {
     Bitacora.anotar(Bitacora.SERVICIO_APAGADO, motivo)
+    desarmarNucleo()
     enPrimerPlano = false
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       stopForeground(STOP_FOREGROUND_REMOVE)
@@ -100,6 +176,15 @@ class ServicioRastreo : Service() {
 
     @Volatile
     private var instancia: ServicioRastreo? = null
+
+    /** La última lectura del GPS y el último envío que el servidor recibió (reloj del teléfono, ms). */
+    @Volatile
+    var ultimaLecturaEn: Long? = null
+      private set
+
+    @Volatile
+    var ultimoEnvioEn: Long? = null
+      private set
 
     /** ¿El servicio corre en este proceso y está en primer plano? */
     fun vivo(): Boolean = instancia?.enPrimerPlano == true

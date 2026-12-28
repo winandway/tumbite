@@ -15,20 +15,6 @@ import kotlin.math.sqrt
  * lista `casos/reglas.json` corre contra los dos. Un cambio aquí sin el mismo cambio allá (o al revés)
  * tiene que salir en rojo. Este archivo no usa nada de Android: se puede correr en cualquier máquina.
  */
-enum class Modo(val texto: String) {
-  APAGADO("apagado"),
-  LIBRE("libre"),
-  ACTIVO("activo");
-
-  companion object {
-    /** Con duda, el más exigente (activo), igual que `modoGuardadoAlArrancar`. */
-    fun de(texto: String?): Modo = entries.firstOrNull { it.texto == texto } ?: ACTIVO
-  }
-}
-
-/** Un corte: cuántos segundos duró y por qué. */
-data class Corte(val s: Long, val causa: String)
-
 object Reglas {
   // Los mismos nombres y números que CONSTANTES_RASTREO_NATIVO (la prueba de la nube los compara).
   const val LATIDO_MS = 120_000L
@@ -145,6 +131,21 @@ object Reglas {
         false
       }
     }
+  }
+
+  /** Lo que puede decir `respuesta` (RESPUESTAS_ENVIO). */
+  val RESPUESTAS = listOf("recibido", "sesion_terminada", "viaje_no_es_tuyo", "descartar", "reintentar")
+
+  /**
+   * Qué hace el envío con lo que contestó el servidor (`respuestaDelEnvio`). SOLO un 401 con la marca
+   * del servidor es «sesión terminada». Ningún otro 401 ni error borra nada: se reintenta.
+   */
+  fun respuesta(estado: Int, marcaSesion: String?, codigo: String?): String = when {
+    estado in 200..299 -> "recibido"
+    estado == 401 && (marcaSesion == "terminada" || codigo == "sesion_terminada") -> "sesion_terminada"
+    estado == 409 && codigo == "viaje_no_es_tuyo" -> "viaje_no_es_tuyo"
+    estado == 400 || estado == 413 || estado == 422 -> "descartar"
+    else -> "reintentar"
   }
 
   /**

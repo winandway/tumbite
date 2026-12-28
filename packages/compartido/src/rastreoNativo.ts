@@ -1,3 +1,4 @@
+import { CODIGO_VIAJE_NO_ES_TUYO } from './colaPuntosGps';
 import { LATIDO_UBICACION_MS, LECTURA_VIEJA_MS, MOVIDO_LATIDO_M } from './latidoUbicacion';
 import {
   MAXIMO_CORTE_S,
@@ -138,4 +139,35 @@ export function esperaReintento(fallosSeguidos: number, modo: ModoRastreo): numb
   if (fallosSeguidos <= 0) return 0;
   const tope = modo === 'activo' ? REINTENTO_TOPE_ACTIVO_MS : REINTENTO_TOPE_MS;
   return Math.min(tope, REINTENTO_BASE_MS * 2 ** (Math.min(fallosSeguidos, 20) - 1));
+}
+
+/** Qué hace el envío con lo que contestó el servidor. */
+export const RESPUESTAS_ENVIO = [
+  'recibido',
+  'sesion_terminada',
+  'viaje_no_es_tuyo',
+  'descartar',
+  'reintentar',
+] as const;
+export type RespuestaEnvio = (typeof RESPUESTAS_ENVIO)[number];
+
+/**
+ * Qué hace el envío nativo con la respuesta del servidor (Gerencia, 28 dic 2026).
+ *  - SOLO un 401 con la marca del servidor (cabecera `x-sesion: terminada` o código `sesion_terminada`)
+ *    es «sesión terminada»: borra el token, para y avisa. Ningún otro 401 ni error borra nada.
+ *  - 409 con `viaje_no_es_tuyo`: el viaje ya no es suyo; la posición sigue saliendo sin ese viaje.
+ *  - 400, 413 y 422: el servidor no quiere ESE envío y repetirlo no cambia nada; se suelta ese punto.
+ *  - Todo lo demás (401 sin marca, 403, 429, 5xx, sin respuesta): se reintenta con su espaciado.
+ */
+export function respuestaDelEnvio(
+  estado: number,
+  marcaSesion: string | null,
+  codigo: string | null,
+): RespuestaEnvio {
+  if (estado >= 200 && estado <= 299) return 'recibido';
+  if (estado === 401 && (marcaSesion === 'terminada' || codigo === 'sesion_terminada'))
+    return 'sesion_terminada';
+  if (estado === 409 && codigo === CODIGO_VIAJE_NO_ES_TUYO) return 'viaje_no_es_tuyo';
+  if (estado === 400 || estado === 413 || estado === 422) return 'descartar';
+  return 'reintentar';
 }

@@ -8,11 +8,14 @@ import {
   esperaReintento,
   puntoAdmisibleNativo,
   recorteDeCola,
+  RESPUESTAS_ENVIO,
+  respuestaDelEnvio,
   tocaMandarNativo,
   type HechosDelHueco,
 } from './rastreoNativo';
 import { corteDeUbicacion, tocaMandarSegunModo, type ModoRastreo } from './rastreoConductor';
 import { ubicacionAdmisible } from './servicioUbicacion';
+import { esSesionTerminada } from './api';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026; todos los países · Driver Android). Prueba 1 del plano: UNA lista de
@@ -55,9 +58,23 @@ type Casos = {
     espera: number[];
   }[];
   reintento: { nombre: string; fallos: number; modo: ModoRastreo; espera: number }[];
+  respuesta: {
+    nombre: string;
+    estado: number;
+    marcaSesion: string | null;
+    codigo: string | null;
+    espera: string;
+  }[];
 };
 const casos = JSON.parse(leer(`${MODULO}/casos/reglas.json`)) as Casos & Record<string, unknown>;
-const GRUPOS = ['tocaMandar', 'seAdmite', 'corte', 'recorteCola', 'reintento'] as const;
+const GRUPOS = [
+  'tocaMandar',
+  'seAdmite',
+  'corte',
+  'recorteCola',
+  'reintento',
+  'respuesta',
+] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
   it('trae los cinco grupos, ninguno vacío, y ningún grupo que aquí no se corra', () => {
@@ -86,6 +103,32 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.reintento)('espaciado del reintento: $nombre', (c) => {
     expect(esperaReintento(c.fallos, c.modo)).toBe(c.espera);
+  });
+});
+
+describe('C-RASTREO-NATIVO: qué hace el envío con la respuesta del servidor', () => {
+  it.each(casos.respuesta)('$nombre', (c) => {
+    expect(respuestaDelEnvio(c.estado, c.marcaSesion, c.codigo)).toBe(c.espera);
+  });
+
+  it('lo que el envío nativo llama «sesión terminada» también lo es para la app', () => {
+    for (const c of casos.respuesta.filter((x) => x.espera === 'sesion_terminada')) {
+      const cabeceras = { get: (n: string) => (n === 'x-sesion' ? c.marcaSesion : null) };
+      expect(
+        esSesionTerminada({ status: c.estado, headers: cabeceras }, { codigo: c.codigo }),
+      ).toBe(true);
+    }
+  });
+
+  it('las respuestas posibles son las mismas en Kotlin', () => {
+    const reglas = leer(`${KOTLIN}/Reglas.kt`);
+    const lista = reglas.slice(reglas.indexOf('val RESPUESTAS = listOf('));
+    expect([...lista.slice(0, lista.indexOf(')')).matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual([
+      ...RESPUESTAS_ENVIO,
+    ]);
+    expect([...new Set(casos.respuesta.map((c) => c.espera))].sort()).toEqual(
+      [...RESPUESTAS_ENVIO].sort(),
+    );
   });
 });
 

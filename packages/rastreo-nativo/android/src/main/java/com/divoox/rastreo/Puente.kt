@@ -7,7 +7,7 @@ import android.content.Context
  * punto: solo conecta, desconecta, entrega la sesión y pinta. Vive aparte de `PuenteModule` (que es solo
  * la forma en que Expo lo expone) para poder probarlo sin React Native.
  *
- * ESQUELETO: con el motor apagado, todo contesta «apagado» y no arranca ni guarda nada.
+ * Con el motor apagado (el paquete de la tienda), todo contesta «apagado» y no arranca ni guarda nada.
  */
 object Puente {
   const val APAGADO = "apagado"
@@ -35,7 +35,21 @@ object Puente {
   /** El viaje en curso (o null) y el modo: «libre», «activo» o «apagado». */
   fun ponerViaje(ctx: Context, viajeId: String?, modo: String): Boolean {
     if (!Motor.encendido(ctx)) return false
+    // Nunca se rastrea a alguien desconectado: «apagado» no es un modo del servicio, es pararlo.
+    if (modo == Modo.APAGADO.texto) return detener(ctx, "desconectado")
     return Sesion.ponerViaje(ctx, viajeId, Modo.de(modo))
+  }
+
+  /** Quien quiera una copia de cada lectura para pintar el mapa (lo pone `PuenteModule`). */
+  @Volatile
+  var alPunto: ((Lectura) -> Unit)? = null
+
+  fun avisarPunto(l: Lectura) {
+    try {
+      alPunto?.invoke(l)
+    } catch (e: Throwable) {
+      // La pantalla es una copia: si JavaScript no está o su emisor falla, el servicio sigue igual.
+    }
   }
 
   /** Cómo está el motor ahora. Lo lee el aviso «Sin ubicación» y su botón «Arreglar». */
@@ -46,6 +60,9 @@ object Puente {
       "vivo" to ServicioRastreo.vivo(),
       "debeRastrear" to Sesion.debeRastrear(ctx),
       "enCola" to 0,
+      "ultimaLecturaEn" to ServicioRastreo.ultimaLecturaEn?.toDouble(),
+      "ultimoEnvioEn" to ServicioRastreo.ultimoEnvioEn?.toDouble(),
+      "ultimaRespuesta" to Bitacora.ultima(Bitacora.RESPUESTA)?.detalle,
       "ultimaNota" to ultima?.que,
       "ultimaNotaEn" to ultima?.en?.toDouble(),
     )

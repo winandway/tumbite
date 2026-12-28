@@ -759,5 +759,119 @@
       "modo": "activo",
       "espera": 0
     }
+  ],
+  "respuesta": [
+    {
+      "nombre": "200: recibido",
+      "estado": 200,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "recibido"
+    },
+    {
+      "nombre": "204: recibido",
+      "estado": 204,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "recibido"
+    },
+    {
+      "nombre": "401 con la cabecera de sesión terminada",
+      "estado": 401,
+      "marcaSesion": "terminada",
+      "codigo": null,
+      "espera": "sesion_terminada"
+    },
+    {
+      "nombre": "401 con el código de sesión terminada",
+      "estado": 401,
+      "marcaSesion": null,
+      "codigo": "sesion_terminada",
+      "espera": "sesion_terminada"
+    },
+    {
+      "nombre": "401 sin marca: se reintenta, no borra nada",
+      "estado": 401,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "401 con otra marca: se reintenta",
+      "estado": 401,
+      "marcaSesion": "otra",
+      "codigo": "otro_codigo",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "429 aunque traiga la marca: se reintenta",
+      "estado": 429,
+      "marcaSesion": "terminada",
+      "codigo": "sesion_terminada",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "403: se reintenta",
+      "estado": 403,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "409 del viaje que ya no es suyo",
+      "estado": 409,
+      "marcaSesion": null,
+      "codigo": "viaje_no_es_tuyo",
+      "espera": "viaje_no_es_tuyo"
+    },
+    {
+      "nombre": "409 por otra cosa: se reintenta",
+      "estado": 409,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "400: ese punto se suelta",
+      "estado": 400,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "413: ese envío se suelta",
+      "estado": 413,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "422: ese punto se suelta",
+      "estado": 422,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "500: se reintenta",
+      "estado": 500,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "503 de base ocupada: se reintenta",
+      "estado": 503,
+      "marcaSesion": null,
+      "codigo": "base_ocupada",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "sin respuesta (estado 0): se reintenta",
+      "estado": 0,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    }
   ]
 }

@@ -3,15 +3,22 @@ package com.divoox.rastreo
 import android.util.Log
 
 /**
- * C-RASTREO-NATIVO: lo que le pasa al servicio queda dicho, nunca callado.
+ * C-RASTREO-NATIVO: lo que le pasa al servicio queda dicho, nunca callado. Todo sale por el registro de
+ * Android con UNA etiqueta (`adb logcat -s DivooxRastreoNativo`), una línea por hecho:
  *
- * ESQUELETO: guarda las últimas notas en memoria y las escribe en el registro de Android. Paso 3 del
- * plano: cada corte de tres minutos o más con su causa (`Reglas.corte`), por qué murió el proceso, quién
- * lo levantó y el estado del teléfono, guardado en disco y enviado al servidor.
+ *   lectura · lat,lng ±precisión edad=…ms          cada lectura que entrega el GPS
+ *   envio_omitido · motivo                         no tocaba mandar, o el punto no se admite
+ *   envio · POST ruta modo=… viaje=…               sale una petición
+ *   respuesta · estado resultado en …ms            lo que contestó el servidor
+ *   envio_fallo · clase: mensaje                   no hubo respuesta (sin red, tope de tiempo)
+ *   primer_plano, servicio_apagado, sesion_…       el ciclo de vida
+ *
+ * Nunca escribe el token. Guarda las últimas notas en memoria. Paso 3 del plano: cada corte de tres
+ * minutos o más con su causa (`Reglas.corte`), guardado en disco y enviado al servidor.
  */
 object Bitacora {
-  private const val TAG = "DivooxRastreoNativo"
-  private const val TOPE = 50
+  const val TAG = "DivooxRastreoNativo"
+  private const val TOPE = 80
 
   const val PRIMER_PLANO = "primer_plano"
   const val PRIMER_PLANO_NEGADO = "primer_plano_negado"
@@ -21,6 +28,16 @@ object Bitacora {
   const val SERVICIO_DESTRUIDO = "servicio_destruido"
   const val QUITADA_DE_RECIENTES = "quitada_de_recientes"
   const val AVISO_DEGRADADO = "aviso_degradado"
+  const val FUENTE_INICIADA = "fuente_iniciada"
+  const val FUENTE_NEGADA = "fuente_negada"
+  const val LECTURA = "lectura"
+  const val ENVIO = Envio.ENVIO
+  const val ENVIO_OMITIDO = Envio.ENVIO_OMITIDO
+  const val ENVIO_FALLO = Envio.ENVIO_FALLO
+  const val RESPUESTA = Envio.RESPUESTA
+  const val SESION_GUARDADA = "sesion_guardada"
+  const val SESION_ILEGIBLE = "sesion_ilegible"
+  const val SESION_TERMINADA = "sesion_terminada"
 
   data class Nota(val en: Long, val que: String, val detalle: String?)
 
@@ -35,4 +52,7 @@ object Bitacora {
 
   @Synchronized
   fun ultimas(): List<Nota> = notas.toList()
+
+  @Synchronized
+  fun ultima(que: String): Nota? = notas.lastOrNull { it.que == que }
 }

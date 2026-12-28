@@ -3,6 +3,13 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  detenerMotorNativo,
+  iniciarMotorNativo,
+  motorNativoEncendido,
+  motorNativoVivo,
+  ponerViajeNativo,
+} from './motorNativo';
 import { URL_SERVIDOR, leerTokenConEstado, leerTokenGuardado, versionApp } from '@tumbite/movil';
 import {
   accionPermisoFondo,
@@ -114,6 +121,8 @@ let sinRedEn: number | null = null;
 let rearmadoEn: number | null = null;
 export function fijarViajeRastreado(id: string | null) {
   viajeRastreado = id;
+  // C-RASTREO-NATIVO: solo en la copia de pruebas; en la tienda no hace nada.
+  if (modoActual) ponerViajeNativo(id, modoActual);
 }
 
 /**
@@ -156,6 +165,7 @@ export const marcarLectura = <T extends object>(l: T) =>
 
 export function fijarModoRastreo(modo: ModoRastreo) {
   modoActual = modo;
+  ponerViajeNativo(viajeRastreado, modo);
   void AsyncStorage.setItem(LLAVE_MODO, modo).catch(() => undefined);
   // C-ESTADO-DEL-TELEFONO: desconectado no hay cortes que medir; la cuenta empieza de cero.
   if (modo === 'apagado') void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch(() => undefined);
@@ -620,7 +630,10 @@ async function revisarAhora(): Promise<void> {
           permiso: frente && frente.granted,
           precisa: frente?.android ? frente.android.accuracy !== 'coarse' : null,
           fondo: fondo && fondo.granted,
-          servicioVivo: estadoDelServicio()?.vivo ?? null,
+          // C-RASTREO-NATIVO: con el motor nativo (copia de pruebas), el servicio que cuenta es el suyo.
+          servicioVivo: motorNativoEncendido()
+            ? motorNativoVivo()
+            : (estadoDelServicio()?.vivo ?? null),
         }),
   );
 }
@@ -643,6 +656,8 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     }
     // C-RASTREO-NO-SE-APAGA: al conectarse (la llamada con explicación), «Permitir todo el tiempo».
     if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
+    // C-RASTREO-NATIVO (solo la copia de pruebas): manda el servicio nativo y el de siempre no se arma.
+    if (motorNativoEncendido()) return await iniciarConMotorNativo('conectar');
     const yaRegistrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
     if (yaRegistrada) {
       // C-SERVICIO-REVIVE: lo levantó un aviso o el pulso y vive de verdad: se toma como armado. Apagarlo
@@ -715,7 +730,28 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   }
 }
 
+/**
+ * C-RASTREO-NATIVO: arranca el servicio nativo con la sesión de ahora. Nunca los dos motores a la vez:
+ * si la tarea de siempre seguía registrada (venía de una versión anterior), primero se apaga.
+ */
+async function iniciarConMotorNativo(causa: string): Promise<boolean> {
+  await detenerTareaDeSiempre();
+  const respuesta = iniciarMotorNativo({
+    token: await leerTokenGuardado(),
+    servidor: URL_SERVIDOR,
+    viajeId: viajeRastreado,
+    modo: modoActual ?? 'libre',
+    causa,
+  });
+  return respuesta === 'pedido';
+}
+
 export async function detenerUbicacionFondo(): Promise<void> {
+  detenerMotorNativo('desconectado');
+  await detenerTareaDeSiempre();
+}
+
+async function detenerTareaDeSiempre(): Promise<void> {
   try {
     if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))
       await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
@@ -752,6 +788,11 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     })
   )
     return false;
+  // C-RASTREO-NATIVO (solo la copia de pruebas): el aviso levanta el servicio nativo; el de siempre no.
+  if (motorNativoEncendido()) {
+    if (iniciando) await iniciando;
+    return motorNativoVivo() === true || (await iniciarConMotorNativo('aviso'));
+  }
   let textos = { titulo: 'Divoox Driver', cuerpo: '' };
   try {
     if (guardados) textos = JSON.parse(guardados) as typeof textos;

@@ -40,9 +40,13 @@ for extra in \
 done
 kotlinc() { java -cp "$COMPILADOR" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect "$@"; }
 
-mkdir -p "$SALIDA/reglas"
-kotlinc -cp "$STD:$JSON" -d "$SALIDA/reglas" "$FUENTES/Reglas.kt" "$PRUEBAS/CasosReglas.kt"
-java -cp "$SALIDA/reglas:$STD:$JSON" com.divoox.rastreo.CasosReglas "$MODULO/casos/reglas.json"
+# Lo que no importa nada de Android se compila solo con Kotlin y se EJECUTA aquí, con dobles.
+PUROS=$(grep -LE '^import (android|androidx|com\.google|okhttp3|expo)\.' "$FUENTES"/*.kt)
+mkdir -p "$SALIDA/puros"
+# shellcheck disable=SC2086
+kotlinc -cp "$STD:$JSON" -d "$SALIDA/puros" $PUROS "$PRUEBAS/CasosReglas.kt" "$PRUEBAS/EnvioCasos.kt"
+java -cp "$SALIDA/puros:$STD:$JSON" com.divoox.rastreo.CasosReglas "$MODULO/casos/reglas.json"
+java -cp "$SALIDA/puros:$STD:$JSON" com.divoox.rastreo.EnvioCasos
 
 if [ "${1:-}" = "--todo" ]; then
   SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -56,6 +60,22 @@ if [ "${1:-}" = "--todo" ]; then
     mkdir -p "$d" && unzip -qo "$aar" classes.jar -d "$d" && LIBS="$LIBS:$d/classes.jar"
   done
   for j in $(find "$CACHE/androidx.annotation" -name 'annotation-jvm-*.jar' 2>/dev/null | sort -V | tail -1); do LIBS="$LIBS:$j"; done
+  # Las mismas librerías y versiones que declara el build.gradle del módulo (ya vienen en Driver).
+  for aar in \
+    "com.google.android.gms/play-services-location/21.0.1" \
+    "com.google.android.gms/play-services-base/18.1.0" \
+    "com.google.android.gms/play-services-basement/18.1.0" \
+    "com.google.android.gms/play-services-tasks/18.0.2"; do
+    a=$(find "$CACHE/$aar" -name '*.aar' 2>/dev/null | head -1)
+    [ -n "$a" ] || falta "$aar"
+    d="$SALIDA/aar/$(basename "$a" .aar)"
+    mkdir -p "$d" && unzip -qo "$a" classes.jar -d "$d" && LIBS="$LIBS:$d/classes.jar"
+  done
+  OKHTTP=$(find "$CACHE/com.squareup.okhttp3/okhttp/4.9.2" -name 'okhttp-4.9.2.jar' 2>/dev/null | head -1)
+  [ -n "$OKHTTP" ] || falta "okhttp 4.9.2"
+  OKIO=$(find "$CACHE/com.squareup.okio/okio" "$CACHE/com.squareup.okio/okio-jvm" -name 'okio*.jar' ! -name '*sources*' 2>/dev/null | sort -V | head -1)
+  [ -n "$OKIO" ] || falta "okio"
+  LIBS="$LIBS:$OKHTTP:$OKIO"
   mkdir -p "$SALIDA/todo"
   # shellcheck disable=SC2046
   kotlinc -cp "$LIBS" -d "$SALIDA/todo" $(find "$FUENTES" -name '*.kt' ! -name 'PuenteModule.kt')

@@ -1,8 +1,10 @@
 package com.divoox.rastreo
 
 import android.content.Context
+import android.os.Bundle
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.ref.WeakReference
 
 /**
  * C-RASTREO-NATIVO: el puente tal como lo ve JavaScript (`packages/rastreo-nativo/index.ts`). Solo traduce:
@@ -16,6 +18,22 @@ class PuenteModule : Module() {
     Name("RastreoNativo")
 
     Events("punto")
+
+    OnCreate {
+      val modulo = WeakReference(this@PuenteModule)
+      Puente.alPunto = { l ->
+        val cuerpo = Bundle().apply {
+          putDouble("lat", l.lat)
+          putDouble("lng", l.lng)
+          if (l.precisionM != null) putDouble("precision", l.precisionM)
+          putBoolean("simulada", l.simulada)
+          putDouble("leidaEn", l.leidaEn.toDouble())
+        }
+        modulo.get()?.sendEvent("punto", cuerpo)
+      }
+    }
+
+    OnDestroy { Puente.alPunto = null }
 
     Function("iniciar") { causa: String ->
       val c = contexto ?: return@Function Puente.APAGADO
