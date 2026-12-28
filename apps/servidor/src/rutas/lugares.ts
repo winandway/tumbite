@@ -10,6 +10,7 @@ import {
   lugarBloqueado,
   partirDireccion,
   sinPlusCode,
+  sinReferencia,
   textoParaBuscar,
 } from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
@@ -421,7 +422,7 @@ const HORA_MS = 3_600_000;
  * solo si no lleva números.
  */
 export function nombreSinNumero(direccion: string): { titulo: string; detalle: string } {
-  const { titulo, detalle } = partirDireccion(direccion);
+  const { titulo, detalle } = partirDireccion(sinReferencia(direccion));
   // Por palabras (sin expresiones que puedan atascarse): fuera el número del principio («43381 …») y
   // el del final con su marca («# 25», «No. 25», «25-10»).
   const esNumero = (x: string) => /^\d+[A-Za-z]?$/.test(x) || /^\d+-\d+$/.test(x);
@@ -515,7 +516,8 @@ lugares.get('/lugares/populares', async (c) => {
       ...g,
       lugares: sinBloqueados(g.lugares).map((l) => ({
         ...l,
-        detalle: sinPlusCode(String(l.detalle ?? '')),
+        titulo: sinReferencia(String(l.titulo ?? '')),
+        detalle: sinReferencia(sinPlusCode(String(l.detalle ?? ''))),
       })),
     });
   }

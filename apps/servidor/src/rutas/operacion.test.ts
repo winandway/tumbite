@@ -1537,6 +1537,18 @@ describe('código QR, entrega en mano o en lugar seguro, chat y repartidor que s
   it('el repartidor se baja antes de recoger: el pedido vuelve a la fila y otro lo toma (C-SOLTAR)', async () => {
     const { m, dueno, rep, repartidor, id } = await hastaListo();
     const otro = await repartidor('Otro Repartidor', 25.772, -80.192);
+    // C-REFERENCIA-PRIVADA: la ve completa quien lo lleva (también al reabrir la app); al soltarlo, no.
+    await m.DB.prepare(
+      "UPDATE pedidos SET direccion = 'Calle 5 · Ref.: portón negro', notas = 'clave 1234', alergias = 'maní' WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    const ve = async (token: string) =>
+      (await m.llamar('GET', '/datos/repartidor/estado', undefined, token)).datos.activo;
+    expect(await ve(rep.token)).toMatchObject({
+      direccion: 'Calle 5 · Ref.: portón negro',
+      notas: 'clave 1234',
+    });
     const r = await m.llamar(
       'POST',
       `/datos/repartidor/pedidos/${id}/soltar`,
@@ -1544,13 +1556,20 @@ describe('código QR, entrega en mano o en lugar seguro, chat y repartidor que s
       rep.token,
     );
     expect(r.estado).toBe(200);
+    expect(await ve(rep.token)).toBeNull();
     const ofertas = await m.llamar('GET', '/datos/repartidor/ofertas', undefined, otro.token);
-    expect(ofertas.datos.ofertas[0]?.id).toBe(id);
+    expect(ofertas.datos.ofertas[0]).toMatchObject({
+      id,
+      direccion: 'Calle 5',
+      notas: '',
+      alergias: '',
+    });
     // El que se bajó no lo vuelve a ver.
     expect(
       (await m.llamar('GET', '/datos/repartidor/ofertas', undefined, rep.token)).datos.ofertas,
     ).toHaveLength(0);
     await m.llamar('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}, otro.token);
+    expect(await ve(otro.token)).toMatchObject({ direccion: 'Calle 5 · Ref.: portón negro' });
     await m.recoger(id, otro.token, dueno.token);
     // Ya recogido, no se puede soltar.
     expect(
