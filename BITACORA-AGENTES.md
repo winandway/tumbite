@@ -840,3 +840,4 @@
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-QUIEN-PIDE: quien pide ya no es candidato y una oferta no creada pasa al siguiente; APROBADO con menores · ok · 3190796b06f
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: vecinas, lecturas y daños a propósito; APROBADO con dos riesgos para Gerencia y cinco menores · ok · 973ed06ccd3
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: la racha perdona solo el aviso que falló por nuestro lado; APROBADO con menores · ok · b8289c660a6
+- 2026-12-28 · revisor de calidad · C-RECARGA-AVISO-OPERACIONES: segunda vuelta, 74/74 en los archivos tocados y cada arreglo visto en rojo · APROBADO · 5956f3443b1

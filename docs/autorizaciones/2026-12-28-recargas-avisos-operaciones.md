@@ -29,7 +29,7 @@ Revertir los commits `e8641ca0499`, `347b324f236`, `5bd874c8822`, `57f282197d1`,
 
 <!-- La escribe el dueño (tesorero) o el suplente (revisor-calidad), nunca el autor. -->
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad (suplente del tesorero)
+Qué gana: Sí. Quienes atienden las recargas se enteran a tiempo y el conductor espera menos, sin tocar saldo, tasa, topes ni la decisión de aprobar o rechazar.
+Qué puede romper: Solo avisos: más campana y correos (cuentan en el cupo del día), y si el reloj se corta a media entrega algún recordatorio puede perderse sin repetirse.
+¿Puede esperar a la 1.0?: No; hoy las recargas sin confirmar no les llegan a quienes las atienden y Richard lo autorizó como importante.
