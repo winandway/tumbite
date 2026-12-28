@@ -37,6 +37,10 @@ const tel = vi.hoisted(() => ({
   nativo: {
     marca: false,
     vivo: false,
+    /** Android no lo deja pasar a primer plano: contesta «pedido» y nunca queda vivo. */
+    noArranca: false,
+    /** El motor va en el paquete (lo que mira Driver antes de preguntarle al servidor). */
+    enPaquete: false,
     sesion: null as string | null,
     oyentes: [] as ((d: { viajeId: string }) => void)[],
   },
@@ -138,7 +142,16 @@ vi.mock('@tumbite/oferta-bloqueo', () => ({
 
 vi.mock('@tumbite/rastreo-nativo', () => ({
   RastreoNativo: {
-    estado: () => ({ motor: tel.nativo.marca ? 'nativo' : 'apagado', vivo: tel.nativo.vivo }),
+    estado: () => ({
+      motor: tel.nativo.marca ? 'nativo' : 'apagado',
+      vivo: tel.nativo.vivo,
+      enElPaquete: tel.nativo.enPaquete,
+    }),
+    elegirMotor: (si: boolean) => {
+      tel.pasos.push(`nativo:elegir:${si}`);
+      tel.nativo.marca = si;
+      return si;
+    },
     actualizarSesion: (token: string, servidor: string) => {
       tel.pasos.push(`nativo:sesion:${servidor}`);
       tel.nativo.sesion = token;
@@ -151,7 +164,7 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
     iniciar: (causa: string) => {
       tel.pasos.push(`nativo:iniciar:${causa}`);
       if (!tel.nativo.marca) return 'apagado';
-      tel.nativo.vivo = true;
+      tel.nativo.vivo = !tel.nativo.noArranca;
       return 'pedido';
     },
     // C-BITACORA-CORTES: lo que Android dice del teléfono (solo lectura; sirve con el motor de siempre).
@@ -206,7 +219,14 @@ beforeEach(() => {
     precision: 'fine',
     lectura: { edadMs: 5_000, metros: 20 },
     corte: null,
-    nativo: { marca: false, vivo: false, sesion: null, oyentes: [] },
+    nativo: {
+      marca: false,
+      vivo: false,
+      noArranca: false,
+      enPaquete: false,
+      sesion: null,
+      oyentes: [],
+    },
   });
   envios = [];
   red = true;
@@ -602,26 +622,90 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.nativo.oyentes).toHaveLength(0);
   });
 
-  it('con la marca: nunca los dos a la vez; la tarea de siempre que seguía registrada se apaga antes', async () => {
+  it('con la marca: la tarea de siempre se detiene SOLO cuando el nativo ya quedó en primer plano', async () => {
     tel.nativo.marca = true;
     tel.app = 'active';
     tel.registrada = true;
     const { fondo } = await abrir();
     tel.pasos.length = 0;
-    await fondo.iniciarUbicacionFondo(TEXTOS);
-    expect(tel.pasos[0]).toBe('DETENER');
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
     expect(tel.pasos).not.toContain('armar');
-    expect(tel.pasos.at(-1)).toBe('nativo:iniciar:conectar');
+    expect(tel.pasos.at(-1)).toBe('DETENER');
+    expect(tel.pasos.indexOf('nativo:iniciar:conectar')).toBeLessThan(tel.pasos.indexOf('DETENER'));
+    expect(tel.nativo.vivo).toBe(true);
+  });
+
+  it('con la marca: si el nativo NO arranca, el de siempre que estaba vivo no se toca y el nativo queda parado', async () => {
+    tel.nativo.marca = true;
+    tel.nativo.noArranca = true;
+    tel.app = 'active';
+    tel.registrada = true;
+    tel.servicio = { ...tel.servicio, vivo: true };
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
+    expect(tel.pasos).not.toContain('DETENER');
+    expect(tel.pasos.filter((x) => x.startsWith('nativo:')).slice(-2)).toEqual([
+      'nativo:iniciar:conectar',
+      'nativo:detener:no_arranco',
+    ]);
+    // Y no lo vuelve a intentar en cada vuelta: hasta la próxima conexión manda el de siempre.
+    tel.pasos.length = 0;
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(tel.pasos.filter((x) => x.startsWith('nativo:'))).toEqual([]);
+  });
+
+  it('con la marca: si el nativo NO arranca y no había nada armado, se arma el de siempre: nunca sin rastreo', async () => {
+    tel.nativo.marca = true;
+    tel.nativo.noArranca = true;
+    tel.app = 'active';
+    tel.registrada = false;
+    const { fondo } = await abrir();
+    tel.pasos.length = 0;
+    expect(await fondo.iniciarUbicacionFondo(TEXTOS)).toBe(true);
+    expect(tel.pasos).toContain('nativo:detener:no_arranco');
+    expect(tel.pasos.at(-1)).toBe('armar');
+    expect(tel.servicio.vivo).toBe(true);
+  });
+
+  it('al conectarse le pregunta al servidor UNA vez qué motor usa; con un viaje en curso no pregunta ni cambia', async () => {
+    const CON_EXPLICACION = {
+      ...TEXTOS,
+      explicacion: { titulo: 'x', cuerpo: 'x', seguir: 'x', ahoraNo: 'x' },
+    };
+    const preguntas = () => envios.filter((e) => e.url.endsWith('/datos/repartidor/motor-rastreo'));
+    tel.nativo.enPaquete = true;
+    tel.app = 'active';
+    tel.registrada = false;
+    const { fondo } = await abrir();
+    // En viaje: ni una pregunta, ni una elección.
+    fondo.fijarViajeRastreado('viaje-de-prueba-1');
+    await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
+    expect(preguntas()).toHaveLength(0);
+    expect(tel.pasos.filter((x) => x.startsWith('nativo:elegir'))).toEqual([]);
+    // Con trabajo activo y sin viaje fijado, tampoco.
+    fondo.fijarViajeRastreado(null);
+    fondo.fijarModoRastreo('activo');
+    await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
+    expect(preguntas()).toHaveLength(0);
+    // Libre: pregunta una vez y elige lo que dijo el servidor (aquí la respuesta no trae «nativo»: no).
+    fondo.fijarModoRastreo('libre');
+    await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
+    expect(preguntas()).toHaveLength(1);
+    expect(tel.pasos.filter((x) => x.startsWith('nativo:elegir'))).toEqual(['nativo:elegir:false']);
+    // Y sin la llamada de conectarse (la vuelta al frente) no pregunta otra vez.
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(preguntas()).toHaveLength(1);
   });
 
   it('con la marca: desconectarse borra la sesión nativa y apaga el servicio', async () => {
-    tel.nativo = { marca: true, vivo: true, sesion: 't', oyentes: [] };
+    tel.nativo = { ...tel.nativo, marca: true, vivo: true, sesion: 't', oyentes: [] };
     tel.registrada = false;
     const { fondo } = await abrir();
     tel.pasos.length = 0;
     await fondo.detenerUbicacionFondo();
     expect(tel.pasos).toEqual(['nativo:detener:desconectado']);
-    expect(tel.nativo).toEqual({ marca: true, vivo: false, sesion: null, oyentes: [] });
+    expect(tel.nativo).toMatchObject({ marca: true, vivo: false, sesion: null, oyentes: [] });
   });
 
   it('con la marca: el aviso del servidor levanta el nativo muerto y no toca uno vivo', async () => {

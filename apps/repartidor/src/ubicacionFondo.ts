@@ -683,7 +683,7 @@ async function revisarAhora(): Promise<void> {
           fondo: fondo && fondo.granted,
           bateriaRestringida: bateriaRestringida(),
           // C-RASTREO-NATIVO: con el motor nativo (copia de pruebas), el servicio que cuenta es el suyo.
-          servicioVivo: motorNativoEncendido() ? motorNativoVivo() : (servicio?.vivo ?? null),
+          servicioVivo: mandaElNativo() ? motorNativoVivo() : (servicio?.vivo ?? null),
         }),
   );
 }
@@ -708,14 +708,17 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
     // C-RASTREO-NATIVO: al conectarse (la llamada con explicación) se le pregunta al servidor, una vez,
     // qué motor usa este conductor. Nunca en viaje. Si no contesta, el de siempre.
-    if (textos.explicacion)
+    if (textos.explicacion) {
+      nativoNoArranco = false;
       await acordarMotorConServidor({
         token: await leerTokenGuardado(),
         servidor: URL_SERVIDOR,
         enViaje: viajeRastreado != null || modoActual === 'activo',
       });
-    // Manda uno solo: con el nativo elegido, el de siempre no se arma (y al revés).
-    if (motorNativoEncendido()) return await iniciarConMotorNativo('conectar');
+    }
+    // Manda uno solo: con el nativo elegido y arrancado, el de siempre no se arma. Si el nativo no
+    // arranca, se sigue abajo con el de siempre: el conductor nunca queda sin rastreo.
+    if (mandaElNativo() && (await iniciarConMotorNativo('conectar'))) return true;
     const yaRegistrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
     if (yaRegistrada) {
       // C-SERVICIO-REVIVE: lo levantó un aviso o el pulso y vive de verdad: se toma como armado. Apagarlo
@@ -788,12 +791,34 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   }
 }
 
+/** Lo más que se espera a que el servicio nativo quede en primer plano, y cada cuánto se mira. */
+const ESPERA_NATIVO_VIVO_MS = 2_500;
+const PASO_NATIVO_VIVO_MS = 250;
 /**
- * C-RASTREO-NATIVO: arranca el servicio nativo con la sesión de ahora. Nunca los dos motores a la vez:
- * si la tarea de siempre seguía registrada (venía de una versión anterior), primero se apaga.
+ * El nativo no arrancó en esta conexión: hasta la próxima manda el motor de siempre (no se reintenta en
+ * cada vuelta al frente, y nunca quedan los dos).
+ */
+let nativoNoArranco = false;
+/** ¿Manda el motor nativo ahora mismo? */
+const mandaElNativo = () => !nativoNoArranco && motorNativoEncendido();
+
+async function esperarNativoVivo(): Promise<boolean> {
+  const hasta = Date.now() + ESPERA_NATIVO_VIVO_MS;
+  for (;;) {
+    if (motorNativoVivo() === true) return true;
+    if (Date.now() >= hasta) return false;
+    await new Promise((r) => setTimeout(r, PASO_NATIVO_VIVO_MS));
+  }
+}
+
+/**
+ * C-RASTREO-NATIVO: arranca el servicio nativo con la sesión de ahora, SIN RED DE MENOS: primero se
+ * arranca el nativo, se confirma que Android lo tiene en primer plano y SOLO ENTONCES se detiene la
+ * tarea de siempre (los dos conviven ese instante, nada más). Si no arranca, el de siempre no se toca,
+ * el nativo queda parado (con su motivo guardado: «no_arranco») y devuelve false para que el que llama
+ * siga con el motor de siempre.
  */
 async function iniciarConMotorNativo(causa: string): Promise<boolean> {
-  await detenerTareaDeSiempre();
   const respuesta = iniciarMotorNativo({
     token: await leerTokenGuardado(),
     servidor: URL_SERVIDOR,
@@ -801,13 +826,20 @@ async function iniciarConMotorNativo(causa: string): Promise<boolean> {
     modo: modoActual ?? 'libre',
     causa,
   });
+  if (respuesta !== 'pedido' || !(await esperarNativoVivo())) {
+    nativoNoArranco = true;
+    console.warn('motor nativo: no arrancó, sigue el motor de siempre', respuesta);
+    detenerMotorNativo('no_arranco');
+    return false;
+  }
+  await detenerTareaDeSiempre();
   // El servicio también se entera de que el viaje ya no es suyo (al vaciar su cola): misma pantalla roja.
   dejarDeOirNativo ??= alPerderViajeNativo((viajeId) => {
     if (viajeRastreado !== viajeId) return;
     avisarPerdido(null);
     ponerViajeNativo(null, modoActual ?? 'libre');
   });
-  return respuesta === 'pedido';
+  return true;
 }
 let dejarDeOirNativo: (() => void) | null = null;
 
@@ -856,9 +888,10 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
   )
     return false;
   // C-RASTREO-NATIVO (solo la copia de pruebas): el aviso levanta el servicio nativo; el de siempre no.
-  if (motorNativoEncendido()) {
+  if (mandaElNativo()) {
     if (iniciando) await iniciando;
-    return motorNativoVivo() === true || (await iniciarConMotorNativo('aviso'));
+    if (motorNativoVivo() === true || (await iniciarConMotorNativo('aviso'))) return true;
+    // No arrancó: sigue abajo el motor de siempre.
   }
   let textos = { titulo: 'Divoox Driver', cuerpo: '' };
   try {
