@@ -25,6 +25,7 @@ const {
   aplicarParcheServicio,
   exigirDesdeElCodigo,
 } = require('../scripts/parches/expoServicioNoTumba.cjs');
+const { aplicarParcheRevive } = require('../scripts/parches/expoServicioRevive.cjs');
 
 const TAREA = 'tumbite-ubicacion-fondo';
 const PREFS = 'divoox.rastreo';
@@ -94,6 +95,11 @@ object RastreoRevivir {
     val prefs = app.getSharedPreferences("${PREFS}", Context.MODE_PRIVATE)
     val appId = prefs.getString("appId", null) ?: return
     if (!permisoFondo(app)) return
+    // C-SERVICIO-REVIVE: mira si vive de verdad, no toca uno vivo y lo levanta conectado a su tarea.
+    val respuesta = levantar(app, motivo)
+    Log.i(TAG, "revivir: " + respuesta)
+    if (respuesta != null && respuesta != "sin_tarea") return
+    // Sin la tarea a mano (no se pudo restaurar): el servicio la vuelve a registrar al nacer.
     try {
       val intent = Intent(app, Class.forName("expo.modules.location.services.LocationTaskService"))
       intent.putExtra("appId", appId)
@@ -104,6 +110,16 @@ object RastreoRevivir {
       // Android 12+ sin una excepción vigente: el siguiente pulso o el aviso del servidor lo intentan.
       Log.w(TAG, "Android no dejó levantar el servicio desde atrás", e)
     }
+  }
+
+  /** Lo que contestó el servicio; null si no se pudo preguntar. Nunca lanza. */
+  private fun levantar(ctx: Context, causa: String): String? = try {
+    Class.forName("expo.modules.location.services.LocationTaskService")
+      .getMethod("divooxLevantar", Context::class.java, String::class.java)
+      .invoke(null, ctx, causa) as? String
+  } catch (e: Exception) {
+    Log.w(TAG, "no se pudo preguntar por el servicio", e)
+    null
   }
 
   /** El pulso cada 15 minutos (el mínimo de Android). KEEP: no se reinicia el reloj en cada arranque. */
@@ -142,7 +158,7 @@ import android.content.Intent
 class ArranqueRastreoReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     RastreoRevivir.programarPulso(context)
-    RastreoRevivir.revivir(context, intent.action ?: "arranque")
+    RastreoRevivir.revivir(context, "encendido")
   }
 }
 `,
@@ -211,6 +227,8 @@ module.exports = function rastreoFondoAndroid(config) {
         JSON.parse(fs.readFileSync(path.join(c.modRequest.projectRoot, 'package.json'), 'utf8')),
       );
       aplicarParcheServicio(raiz);
+      // C-SERVICIO-REVIVE: el tercero, encima de los dos.
+      aplicarParcheRevive(raiz);
       const carpeta = path.join(
         c.modRequest.platformProjectRoot,
         'app/src/main/java',

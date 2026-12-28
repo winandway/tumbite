@@ -40,7 +40,15 @@ type OfertaBloqueoNativo = {
     motivo: string | null;
     detalle: string | null;
     en: number;
+    /** C-SERVICIO-REVIVE: quién lo levantó la última vez y cuándo (reloj del teléfono, ms). */
+    levantadoPor?: string | null;
+    levantadoEn?: number;
   } | null;
+  /**
+   * C-SERVICIO-REVIVE (28 dic 2026): levanta el servicio de ubicación si está muerto; uno vivo no se
+   * toca. Falta en las compilaciones anteriores. null = no se pudo preguntar.
+   */
+  levantarServicioUbicacion?(causa: string): string | null;
 };
 
 export const OfertaBloqueo = requireOptionalNativeModule<OfertaBloqueoNativo>('OfertaBloqueo');

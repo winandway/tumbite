@@ -70,6 +70,18 @@ class OfertaBloqueoModule : Module() {
   private val contexto: Context?
     get() = appContext.reactContext?.applicationContext
 
+  private fun servicioDeUbicacion() =
+    Class.forName("expo.modules.location.services.LocationTaskService")
+
+  /** null = no se pudo saber: ahí manda la nota del servicio. */
+  private fun enPrimerPlano(): Boolean? = try {
+    servicioDeUbicacion().getMethod("divooxEnPrimerPlano", Context::class.java)
+      .invoke(null, contexto) as? Boolean
+  } catch (e: Exception) {
+    android.util.Log.w("OfertaBloqueo", "no se pudo mirar el servicio de ubicación", e)
+    null
+  }
+
   override fun definition() = ModuleDefinition {
     Name("OfertaBloqueo")
 
@@ -228,11 +240,28 @@ class OfertaBloqueoModule : Module() {
       if (!prefs.contains("en")) return@Function null
       val deEsteProceso = prefs.getInt("pid", -1) == android.os.Process.myPid()
       mapOf(
-        "vivo" to (deEsteProceso && prefs.getBoolean("vivo", false)),
+        // C-SERVICIO-REVIVE: además de la nota, lo que dice Android ahora mismo.
+        "vivo" to (deEsteProceso && prefs.getBoolean("vivo", false) && enPrimerPlano() != false),
         "motivo" to prefs.getString("motivo", null),
         "detalle" to prefs.getString("detalle", null),
         "en" to prefs.getLong("en", 0L).toDouble(),
+        "levantadoPor" to prefs.getString("levantadoPor", null),
+        "levantadoEn" to prefs.getLong("levantadoEn", 0L).toDouble(),
       )
+    }
+
+    // C-SERVICIO-REVIVE (28 dic 2026): levanta el servicio de ubicación si está muerto. Nunca toca uno
+    // vivo. Lo hace el parche de expo-location (scripts/parches/expoServicioRevive.cjs).
+    Function("levantarServicioUbicacion") { causa: String ->
+      val c = contexto ?: return@Function null
+      try {
+        servicioDeUbicacion()
+          .getMethod("divooxLevantar", Context::class.java, String::class.java)
+          .invoke(null, c, causa) as? String
+      } catch (e: Exception) {
+        android.util.Log.w("OfertaBloqueo", "no se pudo levantar el servicio de ubicación", e)
+        null
+      }
     }
 
     // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.

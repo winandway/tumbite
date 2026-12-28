@@ -1,0 +1,46 @@
+# C-SERVICIO-REVIVE — el servicio de ubicación muerto se levanta sin abrir la app
+
+- **Alcance:** todos los países · Driver Android (versión nueva de tienda) y servidor (causa del corte). Orden de Gerencia, 28 dic 2026: los viajes tienen que llegar.
+- **Qué se rompía:** Driver seguía viva detrás y su tarea constaba como registrada, pero el servicio de ubicación había muerto. Nada lo levantaba hasta que el conductor abría la app.
+
+## Causa
+
+**Código leído** (no medido en teléfono):
+
+- `rearmarDesdeFondo` preguntaba «¿la tarea está registrada?», y registrada no es viva.
+- Con el proceso vivo, `TaskService` no restaura nada (`tasksExist()`), así que la librería no vuelve a pasar por `didRegister`.
+- `startLocationUpdatesAsync` lanza un error si la app está detrás (`LocationModule.kt`), aunque Android sí lo dejara.
+- Solo quedaba el pulso de 15 minutos, que arrancaba el servicio sin conectarlo a la tarea. Al desconectarse el conductor, ese servicio no se apagaba.
+
+**Documentación oficial de Android y Firebase:**
+
+- Desde Android 12 un servicio en primer plano solo arranca desde atrás en casos contados: aviso de Firebase de prioridad alta (si Google no se la bajó), encendido o actualización, app sin ahorro de batería, entre otros. El trabajo periódico (el pulso) NO es uno de ellos: sirve si el conductor quitó el ahorro de batería.
+- Desde Android 14, además, hace falta «Permitir todo el tiempo».
+- Firebase baja la prioridad a los avisos altos que no muestran nada. Las ofertas se ven; el aviso silencioso puede perderla.
+- `getRunningServices` sigue contestando por los servicios de la propia app.
+
+**Sin medir:** nada de esto se compiló ni se probó en un teléfono. No se sabe cuántos cortes vienen de aquí ni en cuántos Android dirá que no.
+
+## Qué se hizo
+
+- **Tercer parche a expo-location** (`scripts/parches/expoServicioRevive.cjs`, encima de los otros dos). `divooxLevantar(contexto, causa)` mira si el servicio está en primer plano según Android. Uno vivo no se toca. Si está muerto y la tarea sigue registrada, usa el arranque normal de la librería. Un turno impide pedir dos a la vez.
+- **Quién lo llama:** el aviso silencioso y las ofertas que llegan como aviso de datos (`TAREA_DESPERTAR`), el pulso y el encendido (`RastreoRevivir`).
+- **Al volver a pantalla** sigue la regla de C-SERVICIO-SE-REARMA. Uno vivo que levantó un aviso se toma como armado en vez de reiniciarse.
+- **La oferta manda:** primero suena; levantar el servicio va después y un fallo suyo no la toca. Con el servicio vivo no hace nada.
+- **Si Android lo niega:** no se cierra nada, sale una posición con su edad verdadera y se reintenta con la pausa de C-SERVICIO-NO-TUMBA. Con más de ochenta segundos no se manda: el servidor no la guarda.
+- **Desconectarse lo apaga siempre,** lo haya levantado quien sea. Si el arranque venía en camino, se apaga al llegar, después de pasar por primer plano (si se para antes, Android cierra la app).
+- **Una sola revisión** al abrir y al volver (`revisarAhora`): GPS encendido, permiso, ubicación precisa, «todo el tiempo» y servicio vivo. La muestra `AvisoServicioUbicacion` con un solo botón.
+- **Ningún arranque fallido se traga:** queda anotado para el aviso y para la causa del corte.
+- **La causa del corte** viaja en el informe que ya salía (`/datos/cuentas/dispositivo/estado`): `aviso`, `pulso`, `encendido`, `conductor`, `gps`, `permiso`, `aproximada`, `negado` o `internet`.
+
+## Cómo comprobar
+
+- `npx vitest run apps/repartidor/src/servicioRevive.test.ts packages/compartido/src/servicioRevive.test.ts` (con el Driver de antes fallan nueve).
+- **Falta en teléfono:** compilar; con Driver detrás, matar solo el servicio y ver que un aviso lo levanta; desconectarse y ver que la notificación fija se va.
+
+## Qué NO tocar
+
+- No detener ni reiniciar un servicio vivo para «armarlo mejor».
+- No decidir que vive porque la tarea está registrada.
+- No poner nada delante de la oferta.
+- No llamar a `stopService` con un arranque en camino.

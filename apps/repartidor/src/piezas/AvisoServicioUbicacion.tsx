@@ -14,6 +14,10 @@ export const TEXTOS_SERVICIO = {
     ajustes:
       'Tu teléfono no deja que Driver envíe tu ubicación con la pantalla apagada. Mientras tanto, déjalo abierto. En los ajustes de Driver, pon la ubicación en «Permitir todo el tiempo» y la batería en «Sin restricciones».',
     abrir: 'Abrir los ajustes',
+    gps: 'La ubicación de tu teléfono está apagada. Enciéndela para que te sigan llegando viajes.',
+    encender: 'Encender la ubicación',
+    precisa:
+      'Driver solo recibe tu zona aproximada. En los ajustes de Driver, entra a la ubicación y activa «Usar ubicación precisa».',
   },
   en: {
     permiso:
@@ -22,6 +26,10 @@ export const TEXTOS_SERVICIO = {
     ajustes:
       'Your phone isn’t letting Driver send your location while the screen is off. For now, keep Driver open. In Driver’s settings, set location to “Allow all the time” and battery to “Unrestricted.”',
     abrir: 'Open settings',
+    gps: 'Your phone’s location is off. Turn it on so you keep getting trips.',
+    encender: 'Turn on location',
+    precisa:
+      'Driver only gets your approximate area. In Driver’s settings, open location and turn on “Use precise location.”',
   },
 };
 
@@ -34,19 +42,26 @@ export function AvisoServicioUbicacion({ idioma }: { idioma: Idioma }) {
   const [ocupado, setOcupado] = useState(false);
   if (!aviso) return null;
   const t = idioma === 'en' ? TEXTOS_SERVICIO.en : TEXTOS_SERVICIO.es;
+  const [texto, boton] =
+    aviso === 'permiso'
+      ? [t.permiso, t.darPermiso]
+      : aviso === 'gps'
+        ? [t.gps, t.encender]
+        : [aviso === 'precisa' ? t.precisa : t.ajustes, t.abrir];
   const resolver = async () => {
     setOcupado(true);
     try {
       if (aviso === 'permiso' && (await asegurarUbicacionFondo()))
         return await reintentarServicioYa();
-      if (aviso === 'ajustes') {
+      if (aviso !== 'permiso') {
         // Al volver de los ajustes se intenta en seguida, sin esperar la pausa.
         const sub = AppState.addEventListener('change', (e) => {
           if (e !== 'active') return;
           sub.remove();
           void reintentarServicioYa();
         });
-        await Linking.openSettings();
+        if (aviso === 'gps') await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
+        else await Linking.openSettings();
       }
     } catch (e) {
       console.warn('servicio de ubicación: no se pudo abrir el arreglo', e);
@@ -67,11 +82,9 @@ export function AvisoServicioUbicacion({ idioma }: { idioma: Idioma }) {
         gap: 10,
       }}
     >
-      <Text style={{ fontSize: 15, lineHeight: 21, color: C.secundario }}>
-        {aviso === 'permiso' ? t.permiso : t.ajustes}
-      </Text>
+      <Text style={{ fontSize: 15, lineHeight: 21, color: C.secundario }}>{texto}</Text>
       <Boton
-        texto={aviso === 'permiso' ? t.darPermiso : t.abrir}
+        texto={boton}
         alTocar={() => void resolver()}
         cargando={ocupado}
         testID="aviso-servicio-boton"

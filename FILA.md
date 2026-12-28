@@ -8,6 +8,11 @@
 - [ ] [para: desarrollador] En el emulador, con la Driver compilada: quitar el permiso, apagar la ubicación y cortar el internet más de tres minutos. Sale la franja, el botón arregla o dice un solo paso, y se va sola.
 - [ ] [para: desarrollador] Cuando esté en Play, sumar la franja a la guía de Docs de permisos para conectarse, en los dos idiomas y con su captura.
 
+## Driver Android: el servicio de ubicación muerto se levanta solo (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-driver-revive-servicio-28dic` (C-SERVICIO-REVIVE). Sin compilar.
+- [ ] [para: tiendas-lanzamientos] Compilar y probar en teléfono: con Driver detrás, matar solo el servicio y ver que un aviso lo levanta; desconectarse y ver que la notificación fija se va.
+
 ## Driver Android: los cierres del servicio de ubicación (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Revisar `fase-driver-servicio-ubicacion-28dic` (C-SERVICIO-NO-TUMBA): parche nativo de Expo, reintento, puntos que llegan juntos y constancia. Falta la verificación completa en la nube.

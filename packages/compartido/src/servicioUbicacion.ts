@@ -10,6 +10,9 @@ export type EstadoServicioUbicacion = {
   detalle: string | null;
   /** Reloj del teléfono (ms) en que el servicio lo dejó escrito. */
   en: number;
+  /** C-SERVICIO-REVIVE: quién lo levantó la última vez y cuándo (reloj del teléfono, ms). */
+  levantadoPor?: string | null;
+  levantadoEn?: number;
 };
 
 /** Pausa antes del siguiente intento: medio minuto, uno, dos y de ahí en adelante cinco. */
@@ -49,10 +52,78 @@ export function respuestaDelServicio(
 export function avisoDelServicio(
   motivo: string | null,
   negativas: number,
-): 'permiso' | 'ajustes' | null {
+  falla: FallaUbicacion | null = null,
+): 'permiso' | 'ajustes' | 'gps' | 'precisa' | null {
+  // C-SERVICIO-REVIVE: esto no lo arregla ningún reintento; se dice aunque el servicio viva.
+  if (falla === 'gps_apagado') return 'gps';
+  if (falla === 'aproximada') return 'precisa';
   if (negativas === 0 || !motivo || motivo === 'detras') return null;
   if (motivo === 'sin_permiso' || motivo === 'mientras_se_usa') return 'permiso';
   return negativas >= 2 ? 'ajustes' : null;
+}
+
+/**
+ * C-SERVICIO-REVIVE (28 dic 2026): la única revisión de la ubicación, al abrir y al volver a pantalla. Lo
+ * que no se pudo leer (null) se da por bueno. Devuelve lo primero que hay que arreglar.
+ */
+export type FallaUbicacion =
+  'gps_apagado' | 'sin_permiso' | 'aproximada' | 'mientras_se_usa' | 'servicio_muerto';
+export function revisarUbicacion(p: {
+  gps: boolean | null;
+  permiso: boolean | null;
+  precisa: boolean | null;
+  fondo: boolean | null;
+  servicioVivo: boolean | null;
+}): FallaUbicacion | null {
+  if (p.gps === false) return 'gps_apagado';
+  if (p.permiso === false) return 'sin_permiso';
+  if (p.precisa === false) return 'aproximada';
+  if (p.fondo === false) return 'mientras_se_usa';
+  return p.servicioVivo === false ? 'servicio_muerto' : null;
+}
+
+/** Quién puede levantar el servicio desde fuera de la pantalla (lo anota el lado nativo). */
+const LEVANTADORES = ['aviso', 'pulso', 'encendido'] as const;
+/** Por qué se cortó la ubicación o cómo volvió. El servidor guarda «origen/causa». */
+export const CAUSAS_CORTE = [
+  ...LEVANTADORES,
+  'conductor',
+  'gps',
+  'permiso',
+  'aproximada',
+  'negado',
+  'internet',
+] as const;
+export type CausaCorte = (typeof CAUSAS_CORTE)[number];
+const CAUSA_DE_FALLA: Record<FallaUbicacion, CausaCorte | null> = {
+  gps_apagado: 'gps',
+  sin_permiso: 'permiso',
+  aproximada: 'aproximada',
+  mientras_se_usa: 'permiso',
+  servicio_muerto: null,
+};
+
+/**
+ * La causa del corte que acaba de terminar, o null si no se sabe. Solo cuenta lo que pasó DESPUÉS del
+ * último envío bueno (`desde`): lo de antes es de otro corte.
+ */
+export function causaDelCorte(p: {
+  desde: number;
+  falla: { cual: FallaUbicacion; en: number } | null;
+  servicio: EstadoServicioUbicacion | null;
+  appDelante: boolean;
+  rearmadoEn: number | null;
+  negadoEn: number | null;
+  sinRedEn: number | null;
+}): CausaCorte | null {
+  const enElCorte = (en: number | null | undefined) => en != null && en >= p.desde;
+  const deLaFalla = p.falla && enElCorte(p.falla.en) ? CAUSA_DE_FALLA[p.falla.cual] : null;
+  if (deLaFalla) return deLaFalla;
+  const por = LEVANTADORES.find((x) => x === p.servicio?.levantadoPor);
+  if (por && p.servicio?.vivo && enElCorte(p.servicio.levantadoEn)) return por;
+  if (enElCorte(p.rearmadoEn) || (p.appDelante && p.servicio?.vivo === false)) return 'conductor';
+  if (enElCorte(p.negadoEn)) return 'negado';
+  return enElCorte(p.sinRedEn) ? 'internet' : null;
 }
 
 /** El tope de precisión que admite el servidor, en metros (`puntoConPrecision` en operacion.ts). */
