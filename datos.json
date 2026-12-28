@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-28T13:00:00Z",
+  "actualizado": "2026-12-28T17:48:00Z",
   "version": "3e6bf90",
-  "ahora": "La versión nueva de Driver se envió a Google Play y espera su revisión. Camiones sigue en vivo en Venezuela por la web de Driver, con su guía paso a paso.",
+  "ahora": "En vivo hoy: el camionero ya ve «Enviar el acuerdo» y «Recargar saldo» en Driver, el pago del camión muestra el monto en bolívares y los avisos de recargas sin confirmar llegan a los Gerentes de Operaciones. La versión nueva de Driver espera la revisión de Google.",
   "proximo": "Cuando Google apruebe Driver, medir en la calle si a más conductores les suenan y les llegan las ofertas. Después, la versión siguiente: el parón de la conexión y el motor nuevo de ubicación.",
   "esperando": [
     {
@@ -745,6 +745,21 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-28",
+      "titulo": "Camiones: «Enviar el acuerdo» y «Recargar saldo» siempre a la vista",
+      "texto": "Venezuela. En la web de Driver el aviso de saldo ya no esconde los botones para enviar el acuerdo y recargar. Probado a 375 puntos en la computadora; falta verlo en un teléfono real y en iPhone."
+    },
+    {
+      "fecha": "2026-12-28",
+      "titulo": "Avisos de recargas sin confirmar a los Gerentes de Operaciones",
+      "texto": "Venezuela. Cuando un conductor avisa que pagó una recarga y nadie la confirma, el aviso llega también a los Gerentes de Operaciones. Solo avisa: no acredita ni rechaza. Construido y publicado; todavía sin un aviso real medido."
+    },
+    {
+      "fecha": "2026-12-28",
+      "titulo": "Camiones: el pago muestra el monto en bolívares",
+      "texto": "Venezuela. Al pagar un camión se ve el monto en bolívares, la tasa oficial con su fecha y un botón para copiarlo. No cambia precios ni saldos."
+    },
     {
       "fecha": "2026-12-28",
       "titulo": "Driver nueva enviada a Google Play: la oferta suena con el teléfono bloqueado y aceptar aguanta la señal débil",
