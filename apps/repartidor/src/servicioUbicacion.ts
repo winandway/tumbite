@@ -61,6 +61,8 @@ export function bateriaRestringida(): boolean | null {
  * le cuenta al equipo en la primera ocasión, con el mismo tope de siempre.
  */
 export function contarLoPendiente(estado: EstadoServicioUbicacion | null) {
+  // Sin «Permitir todo el tiempo» el pulso ni lo intenta: falta un permiso, no es un servicio caído.
+  if (estado?.motivo === 'mientras_se_usa') return;
   if (estado && !estado.vivo && estado.motivo) void contarNegativa(estado.motivo, estado.detalle);
 }
 
@@ -81,6 +83,19 @@ export function olvidarNegativas() {
   permisoEntonces = null;
   motivo = null;
   avisar();
+}
+
+/**
+ * C-SERVICIO-REVIVE: el conductor quitó la restricción por su cuenta, sin tocar el botón. El aviso se va en
+ * el acto y la pausa también, para armar el servicio ya. Si no se sabe (null), se queda lo anotado.
+ */
+export function olvidarBateriaLibre() {
+  if (bateriaRestringida() !== false) return;
+  if (falla === 'bateria_restringida') {
+    falla = null;
+    avisar();
+  }
+  if (motivo === 'bateria_restringida') olvidarNegativas();
 }
 
 function anotarNegativa(m: string, permisoFondo: boolean) {
@@ -212,6 +227,8 @@ async function contarNegativa(m: string, detalle: string | null) {
   }
 }
 
+export const avisoAhora = () => avisoDelServicio(motivo, negativas, falla);
+
 /** Lo que ve el conductor: le falta el permiso, revisar los ajustes, o nada. */
 export function useAvisoServicio() {
   return useSyncExternalStore(
@@ -221,7 +238,7 @@ export function useAvisoServicio() {
         oyentes.delete(f);
       };
     },
-    () => avisoDelServicio(motivo, negativas, falla),
+    avisoAhora,
     () => null,
   );
 }

@@ -49,6 +49,11 @@
 - Esa causa se le cuenta al equipo la próxima vez que Driver se abre, con el tope de una al día.
 - `bateriaRestringida()` en el módulo nativo (`isBackgroundRestricted`, Android 9 en adelante). El conductor ve «Quita la restricción de batería de Driver» con el botón que abre los ajustes de Driver; ahí toca «Batería». La causa del corte suma `bateria`.
 
+**Dos correcciones del revisor:**
+
+- El aviso de la batería se borra al volver Driver al frente si Android dice que ya no está restringida, aunque el conductor la haya quitado sin usar el botón. El servicio se arma en ese momento, sin esperar la pausa.
+- Sin «Permitir todo el tiempo» el pulso no pide nada: anota `mientras_se_usa` (no `detras`), no espera, no termina en fallo y no se cuenta como servicio caído.
+
 **Sin medir:** el arreglo no se compiló ni se probó. Mientras la batería siga restringida, Android ignora el pedido con la app detrás: no hay código que lo evite. Quitada la restricción, el pulso lo pide otra vez, pero desde atrás Android puede negarlo si Driver tiene ahorro de batería; entonces vuelve al abrir la app.
 
 **Cómo comprobar en el emulador:** `adb shell cmd appops set com.windoce.tumbite.driver RUN_ANY_IN_BACKGROUND ignore`, ver que se pierde el primer plano; ponerlo en `allow`, forzar el pulso y ver `isForeground=true` en `dumpsys activity services`.

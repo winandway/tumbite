@@ -140,7 +140,7 @@ describe('El primer plano de verdad, nunca una marca nuestra', () => {
     expect(w.match(/Result\.success\(\)/g)).toHaveLength(1);
     const q = trozo(k['RastreoRevivir.kt'] ?? '', 'fun quedoEnPrimerPlano(', '\n  }\n');
     expect(q.indexOf('"divooxEnPrimerPlano"')).toBeLessThan(q.indexOf('"divooxComprobar"'));
-    expect(q).toContain('causa == null');
+    expect(q).toContain('causa == null || !pedido');
     const c = trozo(servicio, 'fun divooxComprobar(', '\n    }\n');
     for (const causa of [
       '"bateria_restringida"',
@@ -151,6 +151,16 @@ describe('El primer plano de verdad, nunca una marca nuestra', () => {
       expect(c).toContain(causa);
     expect(c).toContain('putBoolean("vivo", false)');
     expect(c).not.toMatch(/stop\w*\(/);
+  });
+  it('sin «Permitir todo el tiempo» dice eso, no «detras», no espera y no cuenta como fallo', () => {
+    const c = trozo(servicio, 'fun divooxComprobar(', '\n    }\n');
+    expect(c).toContain('ACCESS_BACKGROUND_LOCATION');
+    const causa = c.indexOf('sinTodoElTiempo -> "mientras_se_usa"');
+    expect(causa).toBeGreaterThan(-1);
+    expect(causa).toBeLessThan(c.indexOf('-> "bateria_restringida"'));
+    const q = trozo(k['RastreoRevivir.kt'] ?? '', 'fun quedoEnPrimerPlano(', '\n  }\n');
+    expect(q).toContain('val pedido = permisoFondo(app)');
+    expect(q).toContain('while (pedido && ');
   });
   it('el encendido también lo comprueba, sin esperar en el hilo de la pantalla', () => {
     const r = k['ArranqueRastreoReceiver.kt'] ?? '';

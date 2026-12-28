@@ -72,6 +72,7 @@ import {
   loQuePaso,
   mirarRespuesta,
   negativasSeguidas,
+  olvidarBateriaLibre,
   olvidarNegativas,
   tocaIntentar,
 } from './servicioUbicacion';
@@ -616,6 +617,8 @@ type TextosRastreo = {
  */
 let iniciando: Promise<boolean> | null = null;
 export function iniciarUbicacionFondo(textos: TextosRastreo): Promise<boolean> {
+  // Corre cada vez que la app vuelve al frente: el aviso de la batería no sobrevive a su arreglo.
+  olvidarBateriaLibre();
   iniciando ??= iniciarInterno(textos).finally(() => {
     iniciando = null;
     revisarAhora().catch((e: unknown) => console.warn('ubicación: no se pudo revisar', e));

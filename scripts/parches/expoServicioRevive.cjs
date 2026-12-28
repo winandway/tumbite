@@ -105,7 +105,12 @@ const CAMBIOS_SERVICIO = [
       val nota = context.getSharedPreferences("${PREFS_ESTADO}", Context.MODE_PRIVATE)
       val dicho = if (nota.getLong("en", 0L) >= desde) nota.getString("motivo", null) else null
       val constabaVivo = nota.getBoolean("vivo", false) && nota.getInt("pid", -1) == android.os.Process.myPid()
+      val sinTodoElTiempo = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+        context.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) !=
+        android.content.pm.PackageManager.PERMISSION_GRANTED
       val causa = when {
+        // Sin este permiso ni siquiera se pidió: es lo primero que hay que arreglar.
+        sinTodoElTiempo -> "mientras_se_usa"
         divooxBateriaRestringida(context) == true -> "bateria_restringida"
         dicho != null -> dicho
         constabaVivo -> "quitado"
@@ -113,7 +118,9 @@ const CAMBIOS_SERVICIO = [
       }
       val editor = nota.edit().putBoolean("vivo", false).putString("motivo", causa)
         .putInt("pid", android.os.Process.myPid()).putLong("en", System.currentTimeMillis())
-      if (dicho == null) editor.putString("detalle", "sin primer plano tras pedirlo")
+      if (dicho == null || causa != dicho) {
+        editor.putString("detalle", if (sinTodoElTiempo) "falta «Permitir todo el tiempo»" else "sin primer plano tras pedirlo")
+      }
       editor.apply()
       return causa
     }

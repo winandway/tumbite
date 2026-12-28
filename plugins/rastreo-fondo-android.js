@@ -122,8 +122,10 @@ object RastreoRevivir {
     return try {
       val servicio = Class.forName("expo.modules.location.services.LocationTaskService")
       val mirar = servicio.getMethod("divooxEnPrimerPlano", Context::class.java)
+      // Sin «Permitir todo el tiempo» no se pidió nada: no hay a quién esperar.
+      val pedido = permisoFondo(app)
       var vueltas = 0
-      while (mirar.invoke(null, app) != true && vueltas < 20) {
+      while (pedido && mirar.invoke(null, app) != true && vueltas < 20) {
         Thread.sleep(250)
         vueltas++
       }
@@ -131,7 +133,8 @@ object RastreoRevivir {
         .getMethod("divooxComprobar", Context::class.java, java.lang.Long.TYPE)
         .invoke(null, app, desde) as? String
       if (causa != null) Log.w(TAG, "sin primer plano: " + causa)
-      causa == null
+      // Le falta un permiso, no es un servicio caído: queda dicho y no cuenta como fallo.
+      causa == null || !pedido
     } catch (e: Exception) {
       Log.w(TAG, "no se pudo comprobar el servicio", e)
       false

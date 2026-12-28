@@ -25,7 +25,7 @@ const tel = vi.hoisted(() => ({
   deja: true,
   rompe: false,
   /** Batería de Driver en «Restringida», y lo que el servicio deja dicho al negarlo. */
-  restringida: false,
+  restringida: false as boolean | null,
   motivoAlNegar: null as string | null,
   fondo: true,
   gps: true,
@@ -379,6 +379,42 @@ describe('C-SERVICIO-REVIVE: Android le quitó el primer plano', () => {
     await fondo.iniciarUbicacionFondo(TEXTOS);
     await vi.waitFor(() => expect(servicio.loQuePaso().falla?.cual).toBe('bateria_restringida'));
     expect(servicio.bateriaRestringida()).toBe(true);
+  });
+  it('si el conductor la quita por su cuenta, al volver el aviso se va y el servicio se arma ya', async () => {
+    tel.deja = false;
+    tel.restringida = true;
+    tel.motivoAlNegar = 'bateria_restringida';
+    const { aviso, fondo, servicio } = await abrir();
+    await aviso(DESPERTAR);
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await vi.waitFor(() => expect(servicio.avisoAhora()).toBe('bateria'));
+    tel.pasos = [];
+    tel.restringida = false;
+    tel.app = 'active';
+    const armado = fondo.iniciarUbicacionFondo(TEXTOS);
+    expect(servicio.avisoAhora()).toBeNull();
+    await armado;
+    expect(tel.pasos).toEqual(['DETENER', 'armar']);
+    expect(servicio.negativasSeguidas()).toBe(0);
+  });
+  it('si sigue restringida, o no se sabe, el aviso no se quita', async () => {
+    tel.deja = false;
+    tel.restringida = true;
+    tel.motivoAlNegar = 'bateria_restringida';
+    const { aviso, servicio } = await abrir();
+    await aviso(DESPERTAR);
+    for (const r of [true, null]) {
+      tel.restringida = r;
+      servicio.olvidarBateriaLibre();
+      expect(servicio.avisoAhora()).toBe('bateria');
+    }
+  });
+  it('faltar «todo el tiempo» no se cuenta como servicio caído', async () => {
+    tel.servicio = { vivo: false, motivo: 'mientras_se_usa', detalle: 'falta', en: 5 };
+    const { fondo } = await abrir();
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await asentar();
+    expect(constancias()).toHaveLength(0);
   });
   it('el aviso lo dice con su paso, en los dos idiomas', () => {
     const f = readFileSync(join(__dirname, 'piezas/AvisoServicioUbicacion.tsx'), 'utf8');
