@@ -595,6 +595,9 @@ export async function borrarCuenta(
     // C-VIAJE-SIN-PIN: su preferencia del código de viaje.
     db.prepare('DELETE FROM codigo_viaje_cliente WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),
+    // C-BITACORA-CORTES: la historia de cortes y de conexiones de su teléfono se va con la cuenta.
+    db.prepare('DELETE FROM ubicacion_cortes WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM conexion_sesiones WHERE usuario_id = ?').bind(u.id),
     // Envíos de persona a persona que mandó: qué era, quién lo recibía (nombre y teléfono) y a nombre de quién estaba la compra.
     db
       .prepare(
