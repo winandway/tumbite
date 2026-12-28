@@ -835,3 +835,6 @@
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-QUIEN-PIDE: quien pide ya no es candidato y una oferta no creada pasa al siguiente; APROBADO con menores · ok · 3190796b06f
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: vecinas, lecturas y daños a propósito; APROBADO con dos riesgos para Gerencia y cinco menores · ok · 973ed06ccd3
 - 2026-12-27 · revisor de calidad · C-REPARTO-SIN-ESPERAS: la racha perdona solo el aviso que falló por nuestro lado; APROBADO con menores · ok · b8289c660a6
+- 2026-12-27 · revisor de calidad · paquete corto de menores del reparto (Pago Móvil sin quien pide, racha tapada por lejanas, pasos en la ficha, dos pruebas): APROBADO · ok · 95447aa9f33
+- 2026-12-27 · revisor de calidad · cercanos en sin_oferta y etiqueta nueva (paquete corto de menores): DEVUELTO, el freno compartido cambia lo que pasa con cero candidatos y puede perder cercanos · falló · 3453edd34cf
+- 2026-12-27 · revisor de calidad · cercanos en sin_oferta con freno propio (paquete corto de menores): APROBADO · ok · b771129d4cc
