@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { RESULTADOS_TOQUE } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -23,16 +24,18 @@ const Tiempo = z.object({
   // Entre 2020 y 2100: fuera de ahí el reloj del teléfono no dice nada.
   tocoEn: z.number().int().min(1_577_836_800_000).max(4_102_444_800_000),
   tardoMs: z.number().int().min(0).max(86_400_000),
+  // Fuera de la lista no se guarda, pero el tiempo sí: una app más nueva no pierde la medida.
+  resultado: z.enum(RESULTADOS_TOQUE).nullable().catch(null),
 });
 
 // Una sola vez por vuelta (`toque_recibido_en IS NULL`): repetir el lote no escribe. Van por la clave
 // primaria, así que solo tocan la oferta que fue de ese conductor.
 const SQL = {
   viaje: `UPDATE ofertas_operacion
-             SET toco_en = ?1, respuesta_tardo_ms = ?2, toque_recibido_en = datetime('now')
+             SET toco_en = ?1, respuesta_tardo_ms = ?2, toque_recibido_en = datetime('now'), toque_resultado = ?6
            WHERE operacion_id = ?3 AND conductor_id = ?4 AND expira_en = ?5 AND toque_recibido_en IS NULL`,
   pedido: `UPDATE ofertas
-              SET toco_en = ?1, respuesta_tardo_ms = ?2, toque_recibido_en = datetime('now')
+              SET toco_en = ?1, respuesta_tardo_ms = ?2, toque_recibido_en = datetime('now'), toque_resultado = ?6
             WHERE pedido_id = ?3 AND repartidor_id = ?4 AND creada_en = ?5 AND toque_recibido_en IS NULL`,
 };
 
@@ -63,6 +66,7 @@ tiemposOfertaRutas.post(
             t.id,
             u.id,
             t.vuelta,
+            t.resultado,
           ),
       ),
     );

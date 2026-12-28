@@ -421,7 +421,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "respondida_en",
     "toco_en",
     "respuesta_tardo_ms",
-    "toque_recibido_en"
+    "toque_recibido_en",
+    "toque_resultado"
   ],
   "calificaciones": [
     "pedido_id",
@@ -2096,7 +2097,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vista_en",
     "toco_en",
     "respuesta_tardo_ms",
-    "toque_recibido_en"
+    "toque_recibido_en",
+    "toque_resultado"
   ],
   "eventos_operacion": [
     "id",

@@ -171,7 +171,7 @@ import {
 import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
-import { zNombreOpcional } from '@tumbite/compartido';
+import { CODIGO_NO_SE_TOMO, zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -3364,13 +3364,29 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     )
     .bind(id, u.id)
     .first();
-  if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  if (!oferta)
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // C-RESERVA-POR-VUELTA: si otro ya lo tomó (o dejó de estar para recoger), se le dice sin tocar su
   // saldo ni sus ganancias.
   if (pedido?.repartidor_id && pedido.repartidor_id !== u.id)
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   if (!['aceptado', 'listo'].includes(String(pedido?.estado)))
-    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // Fase 2 · cobro directo: sin saldo para la comisión (o pasado el tope de efectivo) no se acepta.
   const directo = await puedeTomarDirecto(db, id, u.id);
   if (!directo.ok)
@@ -3380,6 +3396,7 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
         : 'Llegaste al tope de efectivo del día. Concilia o recarga para seguir con pedidos en efectivo.',
       undefined,
       409,
+      directo.motivo === 'saldo' ? CODIGO_NO_SE_TOMO.saldo : undefined,
     );
   const activa = await entregaActiva(db, u.id);
   let grupo: string | null = null;
@@ -3394,7 +3411,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       ['aceptado', 'listo'].includes(String(activa.estado)) &&
       !activa.grupo_id;
     if (!puede)
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     grupo = nuevoId();
   }
   // C-RESERVA-POR-VUELTA: la comisión se aparta en el libro ANTES de tomar el pedido (como en los
@@ -3410,7 +3432,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   } catch (e) {
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (esConductorOcupado(e))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     throw e;
   }
   if (!r.meta.changes) {
@@ -3421,10 +3448,25 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     if (tomado?.repartidor_id === u.id) return c.json({ ok: true }); // doble toque: ya es tuyo
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (tomado && !tomado.repartidor_id && ['aceptado', 'listo'].includes(tomado.estado))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     if (tomado && !tomado.repartidor_id)
-      throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+      throw new ErrorDatos(
+        'Esta oferta ya no está disponible.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.cerrada,
+      );
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   }
   // C-CUPON-DIVOOX: un pedido con regalo de Divoox no lo toma quien lo pidió (su cuenta, teléfono o
   // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila (y su comisión, a su saldo).

@@ -12,6 +12,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     setItem: async (k: string, v: string) => void disco.datos.set(k, v),
   },
 }));
+import { TIEMPO_PEDIDO_MS } from '@tumbite/compartido';
 import {
   LLAVE_TIEMPOS,
   TIEMPOS_POR_ENVIO,
@@ -47,17 +48,48 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     );
     await vi.advanceTimersByTimeAsync(2500);
     expect(await r).toEqual({ ok: true });
-    expect(anotados()).toEqual([{ ...oferta, tocoEn: T0, tardoMs: 2500, resultado: 'ok' }]);
+    expect(anotados()).toEqual([{ ...oferta, tocoEn: T0, tardoMs: 2500, resultado: 'aceptada' }]);
   });
 
   it('un «no» o una falta de señal también se anotan, y el error sigue su camino', async () => {
-    const no = Object.assign(new Error('tomada'), { estado: 409 });
+    const no = Object.assign(new Error('tomada'), {
+      estado: 409,
+      datos: { codigo: 'oferta_de_otro' },
+    });
     await expect(conTiempo(oferta, () => Promise.reject(no))).rejects.toBe(no);
     const red = Object.assign(new Error('sin red'), { estado: 0 });
     const rechazo = { de: 'pedido' as const, id: 'p1', vuelta: 'x', accion: 'rechazar' as const };
     await expect(conTiempo(rechazo, () => Promise.reject(red))).rejects.toBe(red);
     await vi.advanceTimersByTimeAsync(0);
-    expect(anotados()).toMatchObject([{ resultado: 409 }, { ...rechazo, resultado: 0 }]);
+    expect(anotados()).toMatchObject([
+      { resultado: 'no_otro_conductor' },
+      { ...rechazo, resultado: 'error_red' },
+    ]);
+  });
+
+  it('treinta segundos sin contestar no es un error de red ni un «no» del servidor', async () => {
+    const falla = (estado: number, ms: number, codigo?: string) => () =>
+      new Promise((_, mal) =>
+        setTimeout(() => mal(Object.assign(new Error('x'), { estado, datos: { codigo } })), ms),
+      );
+    const casos: [number, number, string | undefined, string][] = [
+      [0, TIEMPO_PEDIDO_MS, undefined, 'sin_respuesta'],
+      [0, 3000, undefined, 'error_red'],
+      [409, 29_900, 'oferta_cerrada', 'no_cerrada'],
+      [409, 10, 'conductor_ocupado', 'no_ocupado'],
+      [409, 10, 'saldo_no_alcanza', 'no_saldo'],
+      [403, 10, 'otra_cosa', 'no_otro_motivo'],
+      [503, 40_000, 'base_ocupada', 'fallo_servidor'],
+    ];
+    for (const [estado, ms, codigo] of casos) {
+      const espera = conTiempo(oferta, falla(estado, ms, codigo)).catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(ms);
+      await espera;
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    expect((anotados() as { resultado: string }[]).map((x) => x.resultado)).toEqual(
+      casos.map((c) => c[3]),
+    );
   });
 
   it('guarda solo las últimas y dos a la vez no se pisan', async () => {
@@ -95,7 +127,14 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     await enviarTiempos(mandar);
     expect(mandar).toHaveBeenCalledTimes(1);
     expect(mandar.mock.calls[0]?.[0]).toEqual([
-      { de: 'viaje', id: 'v0', vuelta: oferta.vuelta, tocoEn: T0, tardoMs: 0 },
+      {
+        de: 'viaje',
+        id: 'v0',
+        vuelta: oferta.vuelta,
+        tocoEn: T0,
+        tardoMs: 0,
+        resultado: 'aceptada',
+      },
     ]);
     expect(anotados()).toMatchObject([{ id: 'v0', enviado: true }]);
   });

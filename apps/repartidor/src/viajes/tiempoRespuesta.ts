@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TIEMPO_PEDIDO_MS, resultadoDeError, type ResultadoToque } from '@tumbite/compartido';
 
 /**
  * C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026, Gerencia) — todos los países · Driver. A qué hora tocó Aceptar o
@@ -19,8 +20,8 @@ export type TiempoRespuesta = {
   /** La hora del toque, en el reloj del teléfono. */
   tocoEn: number;
   tardoMs: number;
-  /** 'ok', o el código con que contestó (0 = sin respuesta). */
-  resultado: 'ok' | number;
+  /** Lo que vio el teléfono. */
+  resultado: ResultadoToque;
   /** El servidor ya lo recibió: no se vuelve a mandar. */
   enviado?: true;
 };
@@ -47,9 +48,7 @@ let enviando = false;
  * y no se pudo marcar, repetirlo no duplica (el servidor guarda cada vuelta una sola vez).
  */
 export async function enviarTiempos(
-  mandar: (
-    tiempos: Omit<TiempoRespuesta, 'resultado' | 'accion' | 'enviado'>[],
-  ) => Promise<unknown>,
+  mandar: (tiempos: Omit<TiempoRespuesta, 'accion' | 'enviado'>[]) => Promise<unknown>,
 ): Promise<void> {
   if (enviando) return;
   enviando = true;
@@ -60,7 +59,14 @@ export async function enviarTiempos(
       const lote = (await leer()).filter((t) => !t.enviado).slice(0, TIEMPOS_POR_ENVIO);
       if (!lote.length) return;
       await mandar(
-        lote.map(({ de, id, vuelta, tocoEn, tardoMs }) => ({ de, id, vuelta, tocoEn, tardoMs })),
+        lote.map(({ de, id, vuelta, tocoEn, tardoMs, resultado }) => ({
+          de,
+          id,
+          vuelta,
+          tocoEn,
+          tardoMs,
+          resultado,
+        })),
       );
       const clave = (t: TiempoRespuesta) => `${t.id}@${t.tocoEn}`;
       const salieron = new Set(lote.map(clave));
@@ -81,15 +87,16 @@ export async function conTiempo<T>(
   mandar: () => Promise<T>,
 ): Promise<T> {
   const tocoEn = Date.now();
-  const anotar = (resultado: TiempoRespuesta['resultado']) =>
-    void guardar({ ...p, tocoEn, tardoMs: Date.now() - tocoEn, resultado });
+  const anotar = (cual: (tardoMs: number) => ResultadoToque) => {
+    const tardoMs = Date.now() - tocoEn;
+    void guardar({ ...p, tocoEn, tardoMs, resultado: cual(tardoMs) });
+  };
   try {
     const r = await mandar();
-    anotar('ok');
+    anotar(() => (p.accion === 'aceptar' ? 'aceptada' : 'rechazada'));
     return r;
   } catch (e) {
-    const estado = (e as { estado?: unknown } | null)?.estado;
-    anotar(typeof estado === 'number' ? estado : 0);
+    anotar((tardoMs) => resultadoDeError(e, tardoMs, TIEMPO_PEDIDO_MS));
     throw e;
   }
 }

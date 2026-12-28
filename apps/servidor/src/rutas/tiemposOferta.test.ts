@@ -86,16 +86,34 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     const o = await e.oferta();
     const f = await e.comida();
     const r = await e.mandar([
-      { de: 'viaje', id: e.id, vuelta: o?.expira_en, tocoEn: TOCO, tardoMs: 4200 },
-      { de: 'pedido', id: 'pe-t', vuelta: f?.creada_en, tocoEn: TOCO, tardoMs: 900 },
+      {
+        de: 'viaje',
+        id: e.id,
+        vuelta: o?.expira_en,
+        tocoEn: TOCO,
+        tardoMs: 4200,
+        resultado: 'aceptada',
+      },
+      {
+        de: 'pedido',
+        id: 'pe-t',
+        vuelta: f?.creada_en,
+        tocoEn: TOCO,
+        tardoMs: 900,
+        resultado: 'sin_respuesta',
+      },
     ]);
     expect(r.datos).toEqual({ ok: true, guardados: 2 });
     expect(await e.oferta()).toMatchObject({
       toco_en: '2026-12-28 15:00:01.250',
       respuesta_tardo_ms: 4200,
+      toque_resultado: 'aceptada',
       toque_recibido_en: expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/),
     });
-    expect(await e.comida()).toMatchObject({ respuesta_tardo_ms: 900 });
+    expect(await e.comida()).toMatchObject({
+      respuesta_tardo_ms: 900,
+      toque_resultado: 'sin_respuesta',
+    });
     // Anotar el tiempo no contesta la oferta.
     expect((await e.oferta())?.estado).toBe('ofrecida');
   });
@@ -137,7 +155,7 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
   it('la reoferta empieza de cero y un tiempo de la vuelta anterior no se le pega', async () => {
     const e = await escenario();
     const primera = String((await e.oferta())?.expira_en);
-    const t = { de: 'viaje', id: e.id, tocoEn: TOCO, tardoMs: 10 };
+    const t = { de: 'viaje', id: e.id, tocoEn: TOCO, tardoMs: 10, resultado: 'error_red' };
     await e.mandar([{ ...t, vuelta: primera }]);
     await e.m.DB.prepare(
       "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now', '-5 minutes'), expira_en = datetime('now', '-5 minutes') WHERE operacion_id = ?",
@@ -153,6 +171,7 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
       toco_en: null,
       respuesta_tardo_ms: null,
       toque_recibido_en: null,
+      toque_resultado: null,
     });
     expect((await e.mandar([{ ...t, vuelta: '2020-01-01 00:00:00' }])).datos.guardados).toBe(0);
   });
@@ -179,6 +198,33 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     expect((await e.mandar([{ basura: 1 }, { ...bueno, tardoMs: 7 }])).datos.guardados).toBe(1);
   });
 
+  it('un resultado fuera de la lista no se guarda, pero el tiempo sí', async () => {
+    const e = await escenario();
+    const vuelta = (await e.oferta())?.expira_en;
+    const r = await e.mandar([
+      { de: 'viaje', id: e.id, vuelta, tocoEn: TOCO, tardoMs: 5, resultado: 'texto libre' },
+    ]);
+    expect(r.datos.guardados).toBe(1);
+    expect(await e.oferta()).toMatchObject({ respuesta_tardo_ms: 5, toque_resultado: null });
+  });
+
+  it('el servidor dice con un código por qué no se quedó la oferta (viaje y comida)', async () => {
+    const e = await escenario();
+    const aceptar = async (ruta: string) =>
+      (
+        await e.m.llamar('POST', ruta, {}, e.conductor.token, {
+          'idempotency-key': 'toque-de-prueba',
+        })
+      ).datos.codigo;
+    await e.m.DB.prepare("UPDATE ofertas_operacion SET estado = 'vencida'").run();
+    expect(await aceptar(`/datos/conductor/operaciones/${e.id}/aceptar`)).toBe('oferta_cerrada');
+    const otro = await e.m.cuenta('repartidor', 'Otro Conductor');
+    await e.m.DB.prepare("UPDATE pedidos SET repartidor_id = ? WHERE id = 'pe-t'")
+      .bind(otro.id)
+      .run();
+    expect(await aceptar('/datos/repartidor/ofertas/pe-t/aceptar')).toBe('oferta_de_otro');
+  });
+
   it('rechazar una comida guarda la hora', async () => {
     const e = await escenario();
     await e.m.llamar('POST', '/datos/repartidor/ofertas/pe-t/rechazar', {}, e.conductor.token);
@@ -188,12 +234,12 @@ describe('C-TIEMPO-RESPUESTA-OFERTA', () => {
     });
   });
 
-  it('las seis columnas llegan a una base que ya existe', async () => {
+  it('las ocho columnas llegan a una base que ya existe', async () => {
     const m = mundo();
     const nuevas = COLUMNAS.filter(([, c]) =>
-      ['toco_en', 'respuesta_tardo_ms', 'toque_recibido_en'].includes(c),
+      ['toco_en', 'respuesta_tardo_ms', 'toque_recibido_en', 'toque_resultado'].includes(c),
     );
-    expect(nuevas).toHaveLength(6);
+    expect(nuevas).toHaveLength(8);
     for (const [t, c] of nuevas) await m.DB.prepare(`ALTER TABLE ${t} DROP COLUMN ${c}`).run();
     reiniciarEsquema();
     expect((await m.llamar('GET', '/datos/salud')).datos.piezas.esquema).toBe('ok');

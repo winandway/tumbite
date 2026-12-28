@@ -607,6 +607,7 @@ CREATE TABLE IF NOT EXISTS ofertas (
   toco_en TEXT,
   respuesta_tardo_ms INTEGER,
   toque_recibido_en TEXT,
+  toque_resultado TEXT, -- lo que vio el teléfono (RESULTADOS_TOQUE)
   PRIMARY KEY (pedido_id, repartidor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_repartidor ON ofertas(repartidor_id, estado);
@@ -3452,6 +3453,7 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   toco_en TEXT,
   respuesta_tardo_ms INTEGER,
   toque_recibido_en TEXT,
+  toque_resultado TEXT, -- lo que vio el teléfono (RESULTADOS_TOQUE)
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);

@@ -166,9 +166,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ofertas_operacion', 'toco_en', 'TEXT'],
   ['ofertas_operacion', 'respuesta_tardo_ms', 'INTEGER'],
   ['ofertas_operacion', 'toque_recibido_en', 'TEXT'],
+  ['ofertas_operacion', 'toque_resultado', 'TEXT'],
   ['ofertas', 'toco_en', 'TEXT'],
   ['ofertas', 'respuesta_tardo_ms', 'INTEGER'],
   ['ofertas', 'toque_recibido_en', 'TEXT'],
+  ['ofertas', 'toque_resultado', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
