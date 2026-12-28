@@ -1,9 +1,10 @@
 import { formatoDeChat } from './formatoChat';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
+import { pararRelojDeLaBase } from '../pruebas/d1';
 import { CANALES_ENCENDIDOS } from './canales';
 import { CONOCIMIENTO_DOCS } from './conocimiento';
 import { DOCS_PUBLICOS } from './docsPublicos';
@@ -62,6 +63,7 @@ const texto =
   async () => ({ partes: [{ text: t }], entrada: 1000, salida: 200 });
 
 afterEach(() => {
+  vi.useRealTimers();
   usarModeloCamila(null);
   usarTransporteCorreo(null);
 });
@@ -755,6 +757,11 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
 
   it('C-CAMILA-VISITANTE: el chat sin cuenta se contesta CON IA, con sus frenos: mensajes con IA al día, parte del tope, mensajes por minuto, largo, y topes de fichas', async () => {
     const e = await escenario();
+    // C-RELOJ-DE-PRUEBAS: siempre a mediodía. En el primer minuto del día UTC no existe un «hace diez
+    // minutos, pero hoy»: los mensajes quedaban a las 00:00:00 y saltaba el freno por minuto (28 dic).
+    const mediodia = new Date(`${hoy()}T12:00:00.000Z`);
+    vi.useFakeTimers({ toFake: ['Date'], now: mediodia });
+    pararRelojDeLaBase(e.m.DB, mediodia);
     const llamadas = modelo(texto('Divoox es una app para pedir moto, carro, comida y envíos.'));
     const visita = (n: number) => ({ 'x-camila-visita': `visita-${n}`.padEnd(40, 'x') });
     const decir = (n: number, t: string) =>
@@ -790,15 +797,14 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
     expect((await decir(1, 'una más')).estado).toBe(429);
     // Mensajes con IA al día por visitante: pasados, se le contesta SIN IA (y nunca «no entendí»).
     await e.m.DB.prepare(
-      // Hace unos minutos, pero dentro de hoy (UTC): pasada la medianoche no cae ayer.
-      "UPDATE camila_mensajes SET creado_en = MAX(datetime('now', 'start of day'), datetime('now', '-10 minutes')) WHERE autor = 'persona'",
+      "UPDATE camila_mensajes SET creado_en = datetime('now', '-10 minutes') WHERE autor = 'persona'",
     ).run();
     const persona = await e.m.DB.prepare(
       'SELECT id FROM camila_personas WHERE usuario_id IS NULL AND correo IS NULL',
     ).first<{ id: string }>();
     for (let i = 0; i < MENSAJES_IA_POR_ANONIMO_DIA; i++)
       await e.m.DB.prepare(
-        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'web', 'persona', 'x', MAX(datetime('now', 'start of day'), datetime('now', '-10 minutes')))",
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'web', 'persona', 'x', datetime('now', '-10 minutes'))",
       )
         .bind(`relleno-${i}`, persona!.id)
         .run();

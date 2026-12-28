@@ -12,6 +12,36 @@ import { LIMITES_D1, MESAS_CTE_MAX } from '../limitesD1';
 import { mesasDeSql } from './mesasCte';
 
 /**
+ * C-RELOJ-DE-PRUEBAS (27 dic 2026): para la hora de ESTA base en un instante. La base mira la hora del
+ * sistema en cada `datetime('now')`, así que una prueba que necesita «hace diez minutos, pero hoy» no
+ * se puede cumplir justo después de la medianoche UTC. Se usa junto con `vi.setSystemTime`, para que
+ * el servidor y la base vean la misma hora. También manda en los valores por defecto de las tablas.
+ */
+const RELOJES = new WeakMap<object, (instante: Date) => void>();
+export function pararRelojDeLaBase(base: D1Database, instante: Date) {
+  const parar = RELOJES.get(base);
+  if (!parar) throw new Error('pararRelojDeLaBase: esta base no salió de crearBasePruebas');
+  parar(instante);
+}
+
+function relojDeLaBase(db: DatabaseSync) {
+  // Las cuentas de fechas las sigue haciendo SQLite, en una base aparte con su hora de fábrica.
+  const calculo = new DatabaseSync(':memory:');
+  return (instante: Date) => {
+    const fijo = instante.toISOString().slice(0, 23).replace('T', ' ');
+    for (const nombre of ['datetime', 'date', 'time', 'strftime', 'julianday', 'unixepoch'])
+      db.function(nombre, { varargs: true, deterministic: true }, (...dados) => {
+        const v = dados.map((x) => (typeof x === 'string' && x.toLowerCase() === 'now' ? fijo : x));
+        // Sin fecha, SQLite entiende «ahora».
+        if (v.length === (nombre === 'strftime' ? 1 : 0)) v.push(fijo);
+        const huecos = v.map(() => '?').join(', ');
+        const fila = calculo.prepare(`SELECT ${nombre}(${huecos}) AS r`).get(...v);
+        return (fila?.r ?? null) as string | number | null;
+      });
+  };
+}
+
+/**
  * `archivo`: abre esa base SQLite (una COPIA) en vez de una vacía; sirve para probar una
  * restauración aislada con datos reales del recorrido (restauracionAislada.test.ts).
  */
@@ -118,7 +148,7 @@ export function crearBasePruebas(archivo?: string): D1Database {
     return s;
   }
 
-  return {
+  const base = {
     prepare: (sql: string) => sentencia(sql),
     async batch(lista: ReturnType<typeof sentencia>[]) {
       db.exec('BEGIN');
@@ -141,4 +171,6 @@ export function crearBasePruebas(archivo?: string): D1Database {
       return { count: 1, duration: 0 };
     },
   } as unknown as D1Database;
+  RELOJES.set(base, relojDeLaBase(db));
+  return base;
 }
