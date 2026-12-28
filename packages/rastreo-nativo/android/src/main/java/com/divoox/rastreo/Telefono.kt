@@ -88,7 +88,11 @@ object Telefono {
     }
   }
 
-  /** La última muerte del proceso según Android (11 o más): razón, importancia, hora. null si no hay. */
+  /**
+   * La última muerte del proceso según Android (11 o más): SOLO la razón (de una lista cerrada), la
+   * importancia y la hora. La descripción de Android es texto libre y puede nombrar otra app, y el código
+   * de salida no hace falta: ninguno de los dos se lee, así que no pueden salir de aquí. null si no hay.
+   */
   fun ultimaMuerte(ctx: Context): Map<String, Any?>? {
     if (Build.VERSION.SDK_INT < 30) return null
     return leer {
@@ -98,8 +102,6 @@ object Telefono {
         "razon" to razon(info.reason),
         "importancia" to info.importance,
         "en" to info.timestamp.toDouble(),
-        "detalle" to info.description?.take(80),
-        "senal" to info.status,
       )
     }
   }

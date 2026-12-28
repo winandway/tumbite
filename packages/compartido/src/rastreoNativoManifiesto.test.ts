@@ -837,4 +837,19 @@ describe('C-RASTREO-NATIVO: dos llaves: la de compilación y la del servidor', (
     );
     expect(leer(`${KOTLIN}/Telefono.kt`)).toContain('getRunningServices(');
   });
+
+  it('C-BITACORA-CORTES: de la muerte del proceso el lado nativo no lee ni el texto libre ni el código de salida', () => {
+    const telefono = sinComentarios(kotlin.Telefono!);
+    expect(telefono).not.toMatch(/\.description|\.status\b|"detalle"|"senal"/);
+    const desde = telefono.indexOf('fun ultimaMuerte(');
+    const cuerpo = telefono.slice(desde, telefono.indexOf('\n  }\n', desde));
+    expect([...cuerpo.matchAll(/"(\w+)" to /g)].map((x) => x[1])).toEqual([
+      'razon',
+      'importancia',
+      'en',
+    ]);
+    const tipo = leer(`${MODULO}/index.ts`);
+    const muerte = tipo.slice(tipo.indexOf('export type MuerteNativa = {'));
+    expect(muerte.slice(0, muerte.indexOf('};'))).not.toMatch(/detalle|senal/);
+  });
 });

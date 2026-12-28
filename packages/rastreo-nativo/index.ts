@@ -84,8 +84,6 @@ export type MuerteNativa = {
   razon: string;
   importancia: number;
   en: number;
-  detalle?: string | null;
-  senal?: number | null;
 };
 
 type RastreoNativo = {
