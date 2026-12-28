@@ -55,6 +55,23 @@ export function avisoDelServicio(
   return negativas >= 2 ? 'ajustes' : null;
 }
 
+/** El tope de precisión que admite el servidor, en metros (`puntoConPrecision` en operacion.ts). */
+export const PRECISION_MAX_M = 100_000;
+
+/**
+ * ¿El servidor admite esta lectura? Una sola con un dato imposible tumba el lote entero, con la última
+ * posición incluida: se aparta antes de juntarla. Sola tampoco servía: la rechaza igual.
+ */
+export function ubicacionAdmisible(p: {
+  lat: number;
+  lng: number;
+  precision?: number | null;
+}): boolean {
+  if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return false;
+  if (Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180) return false;
+  return p.precision == null || (p.precision >= 0 && p.precision <= PRECISION_MAX_M);
+}
+
 /**
  * Las lecturas de un lote que van ANTES de la última y todavía no se usaron, en orden. Con el teléfono
  * reteniendo trabajos, varias llegan juntas: son el camino del viaje. Las que ya

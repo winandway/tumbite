@@ -41,6 +41,12 @@ describe('C-SERVICIO-NO-TUMBA en Driver', () => {
 
   it('los puntos que llegan juntos en un viaje van a la cola antes que el último', () => {
     const tarea = trozo(fondo, 'TaskManager.defineTask(TAREA_UBICACION', '\n});');
+    // Las que el servidor no admite se apartan ANTES de juntar, y tampoco entran solas a la cola.
+    const filtro = tarea.indexOf('locations.filter((l) => ubicacionAdmisible(');
+    expect(filtro).toBeGreaterThan(-1);
+    expect(tarea.indexOf('anterioresDelLote(buenas, ultimaUsada)')).toBeGreaterThan(filtro);
+    const enviar = trozo(fondo, 'export async function enviarUbicacionConCola', 'cola.tamano()');
+    expect(enviar).toContain('if (!ubicacionAdmisible(cuerpo)) return;');
     const cola = tarea.indexOf('for (const l of anteriores) cola.agregar(');
     expect(cola).toBeGreaterThan(-1);
     expect(tarea.indexOf('enviarUbicacionConCola(')).toBeGreaterThan(cola);

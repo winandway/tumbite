@@ -50,6 +50,8 @@ const CAMBIOS_SERVICIO = [
 
   fun divooxVivo() = mDivooxVivo
   fun divooxNegado() = mDivooxMotivo != null
+  /** Sigue en marcha: en primer plano, o detrás porque Android lo ignoró sin negarlo. */
+  fun divooxSigue() = mDivooxVivo || mDivooxMotivo == "ignorado"
 
   fun divooxParado() {
     if (mDivooxVivo) divooxAnotar(false, null, null)
@@ -66,7 +68,9 @@ const CAMBIOS_SERVICIO = [
       divooxPonerEnPrimerPlano(serviceOptions)
       // Con la batería restringida Android no lanza nada: lo ignora en silencio. Se comprueba.
       if (divooxSinPrimerPlano()) {
-        divooxNegar("ignorado", "Android ignoró startForeground")
+        // Como el arreglo oficial: aquí el servicio NO se para. Sigue detrás hasta que Android lo quite.
+        mEnPrimerPlano = false
+        divooxAnotar(false, "ignorado", "Android ignoró startForeground")
       } else {
         divooxAnotar(true, null, null)
       }
@@ -77,20 +81,16 @@ const CAMBIOS_SERVICIO = [
       if (mDivooxVivo && !divooxSinPrimerPlano()) {
         divooxAnotar(true, null, texto)
       } else {
-        divooxNegar(divooxMotivoDe(e), texto)
+        // Lo negó con una excepción: se para, como el arreglo oficial (expo/expo#52051). Nunca queda mudo.
+        mEnPrimerPlano = false
+        divooxAnotar(false, divooxMotivoDe(e), texto)
+        stopSelf()
       }
     }
   }
 
   private fun divooxSinPrimerPlano() =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType == 0
-
-  /** Android dijo que no: se anota y el servicio se para él mismo, nunca queda mudo. */
-  private fun divooxNegar(motivo: String, texto: String) {
-    mEnPrimerPlano = false
-    divooxAnotar(false, motivo, texto)
-    stopSelf()
-  }
 
   private fun divooxTiene(permiso: String) =
     checkSelfPermission(permiso) == PackageManager.PERMISSION_GRANTED
@@ -189,7 +189,7 @@ const CAMBIOS_CONSUMIDOR = [
           mService = s
           s?.setParentContext(divooxContexto)
           if (s != null && !s.divooxNegado()) s.startForeground(serviceOptions)
-          if (mTask == null || s == null || !s.divooxVivo()) divooxSoltarServicio()
+          if (mTask == null || s == null || !s.divooxSigue()) divooxSoltarServicio()
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
@@ -209,7 +209,7 @@ const CAMBIOS_CONSUMIDOR = [
     } else {
       // Restart the service with new service options.
       mService?.startForeground(options.getArguments(FOREGROUND_SERVICE_KEY).toBundle())
-      if (mService?.divooxVivo() == false) divooxSoltarServicio()
+      if (mService?.divooxSigue() == false) divooxSoltarServicio()
     }
   }
 

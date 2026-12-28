@@ -5,7 +5,8 @@
 - **Cierre 2, `BadParcelableException` en `TaskManagerUtils`.** Cada lectura es un trabajo guardado. Si el teléfono los retiene, la lista no cabe en un envío y leerla cerraba la app. Referencias: expo/expo#54450 y #54451.
 - **Cierre 3, `NullPointerException` en `TaskService.executeTask`, línea 404.** Una lectura llegaba mientras otro hilo borraba la lista de la anterior. Referencia: expo/expo#48684; de paso, #54355 y #49498.
 - **Qué se hizo:** `scripts/parches/expoServicioNoTumba.cjs`, encima del parche de rastreo y sin subir Expo.
-  - La negativa se atrapa, se anota con su motivo y el servicio se para y se suelta entero. Si ya vivía y solo se negó repetirlo, sigue vivo. Con la batería restringida Android no lanza nada: se mira `foregroundServiceType`.
+  - La negativa con excepción se atrapa, se anota con su motivo y el servicio se para y se suelta, como en Expo 57.0.24. Si ya vivía y solo se negó repetirlo, sigue vivo.
+  - Con la batería restringida Android no lanza nada, lo ignora: se mira `foregroundServiceType`, se anota y el servicio NO se para, sigue detrás hasta que Android lo quite (Expo 57.0.24 tampoco lo para; ni siquiera lo nota).
   - Con 20 trabajos de ubicación esperando, las lecturas se juntan (60 por trabajo).
   - La lista de eventos se mira y se cambia bajo un solo candado.
 - **En Driver:** «armado» solo si el servicio lo confirma; reintento a los 30 s, 1, 2 y 5 minutos, o ya si cambió el permiso; nunca dos arranques a la vez; el GPS de la pantalla sigue solo. Conectado y sin viaje, el conductor ve el motivo y su botón (`AvisoServicioUbicacion`). Durante un viaje el aviso no sale: ahí manda el mapa.
@@ -14,7 +15,8 @@
   - Las que llegan juntas en un trabajo (modo activo) van a la cola y salen con la última. Antes, de un trabajo con varias, solo se usaba la última.
   - Si la pantalla ya mandó una posición más nueva que las retenidas, las intermedias se descartan, igual que antes.
   - Con todos los trabajos llenos (unas tres horas retenidas), de las viejas del último queda una de cada dos.
-  - Dos casos raros en que se puede perder algo que antes no. La cola guarda 300 puntos: si ya venía casi llena por falta de señal, las lecturas que ahora entran la adelgazan antes. Y si una de las que viajan juntas trae un dato que el servidor no admite, rechaza el lote entero, con la última incluida; antes la última viajaba sola.
+  - Una lectura con un dato que el servidor no admite (precisión fuera de rango, coordenadas imposibles) se aparta antes de juntarla: sola la rechazaba, y en un lote tumbaba también las demás.
+  - La cola guarda 300 puntos y al llenarse suelta una de cada dos viejas, como ya hacía. Ahora entran más lecturas que antes: si ya venía casi llena por falta de señal, adelgaza antes, y puede salir un punto viejo que antes se quedaba. Se acepta así (Gerencia, 28 dic).
 - **La constancia:** la negativa se cuenta por `POST /datos/app/error` con el prefijo `servicio-ubicacion-negado`: motivo, versión, Android, modelo y texto recortado. Una por teléfono y VERSIÓN, y nunca dos el mismo día. No cabe más: el registro guarda mil filas y ahí viven los errores de verdad. La pantalla que se manda no dice «ubicación»: la página pública de estado contaría la negativa como fallo del GPS.
 - **Expo trae las librerías ya compiladas:** `expo-location` y `expo-task-manager` van en `buildFromSource` de Driver; el plugin corta la compilación si falta una.
 - **Cómo comprobar:** `npx vitest run packages/compartido/src/servicioNoTumba.test.ts apps/repartidor/src/servicioNoTumba.test.ts`.

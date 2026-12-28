@@ -12,6 +12,7 @@ import {
   textoNegativa,
   tocaContarNegativa,
   tocaIntentarServicio,
+  ubicacionAdmisible,
 } from './servicioUbicacion';
 
 /** C-SERVICIO-NO-TUMBA (28 dic 2026; todos los países · Driver Android). */
@@ -91,7 +92,16 @@ describe('Cierre 1: Android niega el servicio en primer plano', () => {
     expect(f).toMatch(/try \{\s*divooxPonerEnPrimerPlano\(serviceOptions\)/);
     expect(f).toContain('catch (e: RuntimeException)');
     expect(f).not.toContain('throw');
-    expect(trozo(servicio, 'private fun divooxNegar(', '\n  }\n')).toContain('stopSelf()');
+    expect(f.slice(f.indexOf('catch (e: RuntimeException)'))).toContain('stopSelf()');
+  });
+
+  it('si Android lo ignora sin negarlo, el servicio sigue detrás, como en el arreglo oficial', () => {
+    const f = trozo(servicio, '  fun startForeground(serviceOptions: Bundle) {', '\n  }\n');
+    const ignorado = trozo(f, 'if (divooxSinPrimerPlano())', '} else {');
+    expect(ignorado).toContain('"ignorado"');
+    expect(ignorado).not.toMatch(/stop\w*\(/);
+    expect(servicio).toContain('fun divooxSigue() = mDivooxVivo || mDivooxMotivo == "ignorado"');
+    expect(consumidor).toContain('mService?.divooxSigue() == false');
   });
 
   it('la negativa al repetir no apaga un servicio que ya vive', () => {
@@ -107,7 +117,7 @@ describe('Cierre 1: Android niega el servicio en primer plano', () => {
       'override fun onServiceConnected',
       'override fun onServiceDisc',
     );
-    expect(conectar).toContain('!s.divooxVivo()) divooxSoltarServicio()');
+    expect(conectar).toContain('!s.divooxSigue()) divooxSoltarServicio()');
     expect(consumidor).toMatch(
       /if \(mService == null && mDivooxConexion != null\) \{\s*return\s*\}/,
     );
@@ -201,6 +211,22 @@ describe('Las lecturas que llegan juntas en un trabajo', () => {
   it('salen los de antes de la última, en orden', () => {
     expect(anterioresDelLote([l(1), l(2), l(3)], null)).toEqual([l(1), l(2)]);
     expect(anterioresDelLote([l(5)], null)).toEqual([]);
+  });
+  it('una con un dato imposible se aparta: tumbaría el lote con la última incluida', () => {
+    const p = { lat: 8.3, lng: -62.7, precision: 12 };
+    expect(ubicacionAdmisible(p)).toBe(true);
+    expect(ubicacionAdmisible({ ...p, precision: null })).toBe(true);
+    expect(ubicacionAdmisible({ ...p, precision: 100_000 })).toBe(true);
+    for (const malo of [
+      { precision: 100_001 },
+      { precision: -1 },
+      { precision: NaN },
+      { lat: 91 },
+      { lat: NaN },
+      { lng: -181 },
+      { lng: Infinity },
+    ])
+      expect(ubicacionAdmisible({ ...p, ...malo }), JSON.stringify(malo)).toBe(false);
   });
   it('no repite los ya mandados: sumarían recorrido de más', () => {
     expect(anterioresDelLote([l(1), l(2), l(3), l(4)], 2)).toEqual([l(3)]);

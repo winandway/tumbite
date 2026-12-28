@@ -28,6 +28,7 @@ import {
   necesitaExplicacionPrevia,
   tocaMandarSegunModo,
   tocaVaciarFilaDesdeFondo,
+  ubicacionAdmisible,
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
@@ -195,11 +196,16 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
   // La tarea lo ESPERA, con tope: al terminar ella, Android congela la app y el aviso se quedaba a medio salir.
   const recordatorio = Promise.all(locations.map((l) => lecturaParaRecordatorio(l)));
-  const ultima = locations.at(-1);
-  if (!ultima) return;
+  // C-SERVICIO-NO-TUMBA: una lectura con un dato imposible haría que el servidor rechace el lote entero.
+  const buenas = locations.filter((l) => ubicacionAdmisible(cuerpoUbicacion(l)));
+  const ultima = buenas.at(-1);
+  if (!ultima) {
+    await recordatorio;
+    return;
+  }
   // C-SERVICIO-NO-TUMBA: con el teléfono reteniendo lecturas llegan varias juntas. En un viaje son el
   // camino que se cobra: las de antes van a la cola, en orden, y salen con la última.
-  const anteriores = modo === 'activo' ? anterioresDelLote(locations, ultimaUsada) : [];
+  const anteriores = modo === 'activo' ? anterioresDelLote(buenas, ultimaUsada) : [];
   if (anteriores.length) {
     await leerCola();
     for (const l of anteriores) cola.agregar(cuerpoUbicacion(marcarLectura(l)));
@@ -222,6 +228,8 @@ export async function enviarUbicacionConCola(
   modo: ModoRastreo,
   forzar = false,
 ): Promise<void> {
+  // C-SERVICIO-NO-TUMBA: ni sola ni en la cola. El servidor la rechazaría, y con ella todo su lote.
+  if (!ubicacionAdmisible(cuerpo)) return;
   if (cuerpo.leidaEn != null) ultimaUsada = Math.max(ultimaUsada ?? 0, cuerpo.leidaEn);
   await leerCola();
   const pendientes = cola.tamano() > 0;
