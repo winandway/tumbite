@@ -9,7 +9,12 @@
   - Con 20 trabajos de ubicación esperando, las lecturas se juntan (60 por trabajo).
   - La lista de eventos se mira y se cambia bajo un solo candado.
 - **En Driver:** «armado» solo si el servicio lo confirma; reintento a los 30 s, 1, 2 y 5 minutos, o ya si cambió el permiso; nunca dos arranques a la vez; el GPS de la pantalla sigue solo. Conectado y sin viaje, el conductor ve el motivo y su botón (`AvisoServicioUbicacion`). Durante un viaje el aviso no sale: ahí manda el mapa.
-- **Los puntos del viaje:** si llegan varias lecturas juntas en modo activo, las de antes van a la cola y salen con la última. Las ya mandadas no se repiten. Qué se puede perder: con más de unas tres horas retenidas, una de cada dos lecturas viejas del último trabajo; y la cola del teléfono adelgaza pasadas 300, como antes.
+- **Los puntos del viaje, exacto:** esto evita cierres; NO garantiza el recorrido completo.
+  - Las primeras veinte lecturas retenidas siguen llegando de a una. Con más de 90 segundos, el servidor las rechaza por viejas, igual que antes.
+  - Las que llegan juntas en un trabajo (modo activo) van a la cola y salen con la última. Antes, de un trabajo con varias, solo se usaba la última.
+  - Si la pantalla ya mandó una posición más nueva que las retenidas, las intermedias se descartan, igual que antes.
+  - Con todos los trabajos llenos (unas tres horas retenidas), de las viejas del último queda una de cada dos.
+  - Dos casos raros en que se puede perder algo que antes no. La cola guarda 300 puntos: si ya venía casi llena por falta de señal, las lecturas que ahora entran la adelgazan antes. Y si una de las que viajan juntas trae un dato que el servidor no admite, rechaza el lote entero, con la última incluida; antes la última viajaba sola.
 - **La constancia:** la negativa se cuenta por `POST /datos/app/error` con el prefijo `servicio-ubicacion-negado`: motivo, versión, Android, modelo y texto recortado. Una por teléfono y VERSIÓN, y nunca dos el mismo día. No cabe más: el registro guarda mil filas y ahí viven los errores de verdad. La pantalla que se manda no dice «ubicación»: la página pública de estado contaría la negativa como fallo del GPS.
 - **Expo trae las librerías ya compiladas:** `expo-location` y `expo-task-manager` van en `buildFromSource` de Driver; el plugin corta la compilación si falta una.
 - **Cómo comprobar:** `npx vitest run packages/compartido/src/servicioNoTumba.test.ts apps/repartidor/src/servicioNoTumba.test.ts`.

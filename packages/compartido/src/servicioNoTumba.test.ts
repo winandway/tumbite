@@ -196,7 +196,7 @@ describe('Sin bucle: el reintento va con pausa', () => {
   });
 });
 
-describe('Ni un punto del viaje se pierde al llegar juntos', () => {
+describe('Las lecturas que llegan juntas en un trabajo', () => {
   const l = (timestamp: number) => ({ timestamp });
   it('salen los de antes de la última, en orden', () => {
     expect(anterioresDelLote([l(1), l(2), l(3)], null)).toEqual([l(1), l(2)]);

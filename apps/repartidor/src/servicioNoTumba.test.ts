@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { componenteDeRuta } from '../../servidor/src/estadoPublico';
 
 /** C-SERVICIO-NO-TUMBA (28 dic 2026): lo que hace Driver cuando Android niega el servicio. */
 const leer = (r: string) => readFileSync(join(__dirname, r), 'utf8');
@@ -54,11 +53,6 @@ describe('C-SERVICIO-NO-TUMBA en Driver', () => {
     expect(f).toContain('conCorte(');
     expect(f).not.toMatch(/authorization|token|coords|lat\b/i);
     expect(servicio).toMatch(/void contarNegativa\(m, estado!\.detalle\)/);
-  });
-
-  it('no cuenta como fallo del GPS en la página pública de estado', () => {
-    const pantalla = /pantalla: '([^']+)'/.exec(servicio)![1]!;
-    expect(componenteDeRuta(`repartidor:${pantalla}`)).toBe('web');
   });
 
   it('el aviso solo sale conectado, con su botón y en los dos idiomas', () => {

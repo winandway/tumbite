@@ -10,8 +10,8 @@
 //     armar dos a la vez.
 //  2. BadParcelableException en TaskManagerUtils (expo/expo#54450; arreglo oficial #54451). Cada lectura
 //     era un trabajo guardado: si el teléfono los retiene, la lista ya no cabe en un envío y leerla cerraba
-//     la app. Ahora las lecturas retenidas se juntan en pocos trabajos. A diferencia del arreglo oficial, no
-//     se suelta ninguna: son el camino de un viaje.
+//     la app. Ahora las lecturas retenidas se juntan en pocos trabajos. Con todos llenos (más de tres
+//     horas retenidas) se adelgazan las viejas del último: ahí sí se sueltan lecturas.
 //  3. NullPointerException en TaskService.executeTask, línea 404 (arreglo propuesto en expo/expo#48684): una
 //     lectura llegaba mientras otro hilo borraba la lista de la anterior. De paso, el cargador que falta
 //     (expo/expo#54355) y el contexto que muere con la pantalla (expo/expo#49498).
@@ -262,8 +262,8 @@ const CAMBIOS_TRABAJOS = [
   }
 
   /**
-   * Las lecturas que ya esperaban más las nuevas, sin soltar el camino. Solo si pasan del tope (más de
-   * tres horas retenidas) se adelgazan las viejas, una de cada dos; las últimas quedan completas.
+   * Las lecturas que ya esperaban más las nuevas. Si pasan del tope (todos los trabajos llenos, más de
+   * tres horas retenidas) SÍ se sueltan: de las viejas queda una de cada dos; las últimas, completas.
    */
   static <T> List<T> divooxJuntar(List<T> esperaban, List<T> nuevas, int tope) {
     List<T> todas = new ArrayList<>(esperaban);

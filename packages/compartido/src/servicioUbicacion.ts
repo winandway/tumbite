@@ -4,7 +4,7 @@
  * con pausa y le dice al conductor qué lo arregla. Aquí vive la regla; el teléfono la aplica en
  * `apps/repartidor/src/ubicacionFondo.ts`.
  */
-export type EstadoServicio = {
+export type EstadoServicioUbicacion = {
   vivo: boolean;
   motivo: string | null;
   detalle: string | null;
@@ -34,7 +34,7 @@ export function tocaIntentarServicio(p: {
 
 /** Lo que contestó el servicio a ESTE intento; null = todavía nada (lo de antes no cuenta). */
 export function respuestaDelServicio(
-  estado: EstadoServicio | null,
+  estado: EstadoServicioUbicacion | null,
   intentoEn: number,
 ): 'vivo' | 'negado' | null {
   if (!estado || estado.en < intentoEn) return null;
@@ -57,7 +57,7 @@ export function avisoDelServicio(
 
 /**
  * Las lecturas de un lote que van ANTES de la última y todavía no se usaron, en orden. Con el teléfono
- * reteniendo trabajos, varias llegan juntas: son el camino del viaje y no se pierde ninguna. Las que ya
+ * reteniendo trabajos, varias llegan juntas: son el camino del viaje. Las que ya
  * salieron (o son más viejas que lo último que mandó la pantalla) no se repiten: sumarían de más.
  */
 export function anterioresDelLote<T extends { timestamp: number }>(

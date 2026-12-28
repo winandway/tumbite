@@ -11,7 +11,7 @@ import {
   tocaContarNegativa,
   tocaIntentarServicio,
   type ConstanciaServicio,
-  type EstadoServicio,
+  type EstadoServicioUbicacion,
 } from '@tumbite/compartido';
 
 /**
@@ -29,7 +29,7 @@ const avisar = () => {
 };
 
 /** null = no se sabe (iPhone, web, una compilación anterior o nunca arrancó). */
-export function estadoDelServicio(): EstadoServicio | null {
+export function estadoDelServicio(): EstadoServicioUbicacion | null {
   if (Platform.OS !== 'android') return null;
   try {
     const estado = OfertaBloqueo?.servicioUbicacion?.() ?? null;
