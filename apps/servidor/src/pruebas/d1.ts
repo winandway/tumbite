@@ -15,7 +15,8 @@ import { mesasDeSql } from './mesasCte';
  * C-RELOJ-DE-PRUEBAS (27 dic 2026): para la hora de ESTA base en un instante. La base mira la hora del
  * sistema en cada `datetime('now')`, así que una prueba que necesita «hace diez minutos, pero hoy» no
  * se puede cumplir justo después de la medianoche UTC. Se usa junto con `vi.setSystemTime`, para que
- * el servidor y la base vean la misma hora. También manda en los valores por defecto de las tablas.
+ * el servidor y la base vean la misma hora. También manda en los valores por defecto que usan
+ * `datetime('now')`; NO para `CURRENT_TIMESTAMP`, que SQLite resuelve por su cuenta.
  */
 const RELOJES = new WeakMap<object, (instante: Date) => void>();
 export function pararRelojDeLaBase(base: D1Database, instante: Date) {
@@ -37,7 +38,9 @@ function relojDeLaBase(db: DatabaseSync) {
         if (v.length === (nombre === 'strftime' ? 1 : 0)) v.push(fijo);
         const huecos = v.map(() => '?').join(', ');
         const fila = calculo.prepare(`SELECT ${nombre}(${huecos}) AS r`).get(...v);
-        return (fila?.r ?? null) as string | number | null;
+        const r = (fila?.r ?? null) as string | number | null;
+        // `unixepoch` es un entero en SQLite: devuelto como número llegaría decimal y 90 / 60 daría 1.5.
+        return nombre === 'unixepoch' && Number.isInteger(r) ? BigInt(r as number) : r;
       });
   };
 }

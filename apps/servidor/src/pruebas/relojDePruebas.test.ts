@@ -16,6 +16,8 @@ describe('C-RELOJ-DE-PRUEBAS: la base de pruebas con la hora parada', () => {
     expect(await uno(db, "strftime('%H:%M', 'now')")).toBe('00:00');
     expect(await uno(db, "datetime('2026-01-01', '+1 day')")).toBe('2026-01-02 00:00:00');
     expect(await uno(db, 'datetime(NULL)')).toBeNull();
+    // Entero, como en SQLite: la división entre enteros no da decimales.
+    expect(await uno(db, "(unixepoch('now') - unixepoch('now', '-90 seconds')) / 60")).toBe(1);
     await db.exec("CREATE TABLE hora (id INTEGER, en TEXT DEFAULT (datetime('now')))");
     await db.prepare('INSERT INTO hora (id) VALUES (1)').run();
     expect(await db.prepare('SELECT en FROM hora').first('en')).toBe('2026-12-28 00:00:49');
