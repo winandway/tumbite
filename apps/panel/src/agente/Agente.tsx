@@ -3,6 +3,7 @@ import {
   Banknote,
   Briefcase,
   Calculator,
+  Tags,
   CircleHelp,
   ClipboardList,
   History,
@@ -21,6 +22,7 @@ import {
   UserRound,
   Send,
 } from 'lucide-react';
+import { PreciosZona } from './PreciosZona';
 import { BilleteraGerente } from './BilleteraGerente';
 import {
   TEXTOS_BILLETERA_GERENTE,
@@ -217,6 +219,7 @@ const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
 // C-PANICO-ALERTAS-ZONA: «?vista=panico» abre la pestaña «Pánico» (el enlace de la alerta).
 // C-CASOS-SOPORTE: «?vista=casos» abre «Mis casos».
 export const VISTAS_DE_ENLACE = [
+  'precios',
   'soporte',
   'recargas',
   'retiros',
@@ -716,6 +719,7 @@ function Dentro({
     | 'operaciones'
     | 'registros'
     | 'comercios'
+    | 'precios'
     | 'soporte'
     | 'casos'
     | 'avisos'
@@ -751,6 +755,10 @@ function Dentro({
   // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
+  const vePrecios = !!op && yo.permisos?.['tabulador.zona'] === true;
+  const pestanaPrecios: readonly (readonly ['precios', string, typeof Tags])[] = vePrecios
+    ? [['precios', idioma === 'en' ? 'Prices' : 'Precios', Tags]]
+    : [];
   const veRegistros = yo.permisos?.['registros.ver'] === true;
   // C-COMERCIOS-DEL-GERENTE: «Comercios», solo con el permiso encendido.
   const veComercios = yo.permisos?.['comercios.ver'] === true;
@@ -786,6 +794,7 @@ function Dentro({
       ? ([['kyc', enIdioma(TEXTOS_VERIFICACIONES_ZONA, idioma).pestana, ShieldCheck]] as const)
       : []),
     ['recargas', tre.pestana, Smartphone],
+    ...pestanaPrecios,
     // C-BILLETERA-GANANCIAS: «Mi billetera», solo del Gerente de Zona (nunca de su equipo).
     ...(!op && equipo.vista?.esGerente
       ? ([['billetera', enIdioma(TEXTOS_BILLETERA_GERENTE, idioma).pestana, Wallet]] as const)
@@ -1036,6 +1045,16 @@ function Dentro({
         />
       ) : vista === 'operaciones' && !op && equipo.vista?.esGerente ? (
         <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'precios' ? (
+        vePrecios ? (
+          <PreciosZona idioma={idioma} />
+        ) : (
+          <p role="alert">
+            {idioma === 'en'
+              ? 'This account cannot access zone prices. Contact Support.'
+              : 'Esta cuenta no tiene acceso a los precios de la zona. Comunícate con Soporte.'}
+          </p>
+        )
       ) : vista === 'soporte' && veSoporte ? (
         <SoporteGerente
           idioma={idioma}
