@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
-import { AJUSTES_MOTOR_DE_FABRICA, usaMotorNativo, type AjustesMotor } from './motorRastreo';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ALCANCE_TOTAL } from '@tumbite/compartido';
+import {
+  AJUSTES_MOTOR_DE_FABRICA,
+  exigirAlcanceTotalMotor,
+  usaMotorNativo,
+  type AjustesMotor,
+} from './motorRastreo';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026; todos los países · servidor). El interruptor del motor nativo de Driver:
@@ -132,6 +140,67 @@ describe('C-RASTREO-NATIVO · la escritura es del equipo', () => {
     expect(rastro?.n).toBe(1);
     expect((await m.llamar('PUT', ADMIN, AJUSTES_MOTOR_DE_FABRICA, rep.token)).estado).toBe(403);
     expect((await m.llamar('GET', ADMIN, undefined, rep.token)).estado).toBe(403);
+  });
+
+  it('cambiarlo exige ALCANCE TOTAL: quien tiene el permiso pero solo unas zonas no puede, y nada cambia', async () => {
+    const { m, rep, admin, pregunta } = await mesa();
+    const zona = (await m.DB.prepare('SELECT id FROM zonas LIMIT 1').first<{ id: string }>())!.id;
+    const correo = `emp-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+    const inv = await m.llamar(
+      'POST',
+      '/datos/admin/equipo/invitaciones',
+      {
+        correo,
+        nombre: 'Persona Equipo',
+        plantillas: ['total'],
+        motivo: 'Alta de prueba',
+        alcance: { zonas: [zona] },
+      },
+      admin.token,
+    );
+    expect(inv.estado, JSON.stringify(inv.datos)).toBe(201);
+    const codigo = new URL((inv.datos as { enlace: string }).enlace).searchParams.get('code');
+    const alta = await m.llamar('POST', '/datos/equipo-interno/invitacion/aceptar', {
+      codigo,
+      nombre: 'Persona Equipo',
+      clave: 'clave-segura-1',
+    });
+    expect(alta.estado, JSON.stringify(alta.datos)).toBe(201);
+    const limitado = (alta.datos as { token: string }).token;
+    // Con zonas limitadas el permiso de configuración ni se le entrega: no lee ni cambia.
+    expect((await m.llamar('GET', ADMIN, undefined, limitado)).estado).toBe(403);
+    const r = await m.llamar(
+      'PUT',
+      ADMIN,
+      { modo: 'listas', conductores: [rep.id], zonas: [] },
+      limitado,
+    );
+    expect(r.estado).toBe(403);
+    expect((await pregunta()).datos).toEqual({ nativo: false });
+    const rastro = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'motor_rastreo_ajustes'",
+    ).first<{ n: number }>();
+    expect(rastro?.n).toBe(0);
+  });
+
+  it('la guarda propia de la ruta: alcance limitado lanza 403, alcance total y el superadmin pasan, y la ruta la llama', () => {
+    const limitado = { alcance: { paises: null, zonas: ['zona-1'], servicios: null } };
+    expect(() => exigirAlcanceTotalMotor(limitado)).toThrowError(/alcance total/);
+    try {
+      exigirAlcanceTotalMotor({ alcance: { paises: ['VE'], zonas: null, servicios: null } });
+      expect.unreachable();
+    } catch (e) {
+      expect((e as { estado?: number }).estado ?? (e as { status?: number }).status).toBe(403);
+    }
+    expect(() => exigirAlcanceTotalMotor({ alcance: ALCANCE_TOTAL })).not.toThrow();
+    expect(() => exigirAlcanceTotalMotor(null)).not.toThrow();
+    const rutas = readFileSync(join(__dirname, 'rutas/operacion.ts'), 'utf8');
+    const desde = rutas.indexOf("operacion.put('/admin/motor-rastreo'");
+    const cuerpo = rutas.slice(desde, rutas.indexOf('\n});', desde));
+    expect(cuerpo.indexOf('exigirAlcanceTotalMotor(accesoDe(c));')).toBeGreaterThan(-1);
+    expect(cuerpo.indexOf('exigirAlcanceTotalMotor(accesoDe(c));')).toBeLessThan(
+      cuerpo.indexOf('guardarAjustesMotor('),
+    );
   });
 
   it('rechaza un modo que no existe y listas desmedidas', async () => {
