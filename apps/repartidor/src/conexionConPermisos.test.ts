@@ -109,7 +109,9 @@ describe('C-ESTADO-DEL-TELEFONO', () => {
     expect(rastreo).toMatch(
       /modo === 'apagado'\) void AsyncStorage\.removeItem\(LLAVE_ULTIMO_EXITO\)/,
     );
-    expect(rastreo).toContain('if (corte) void informarEstadoTelefono(corte);');
+    expect(rastreo).toContain(
+      'void informarEstadoTelefono({ ...corte, ...(causa ? { causa } : {}) });',
+    );
     // Al conectarse viaja el estado (solo si cambió); nunca en cada lectura.
     expect(permisos).toContain('if (!corte && firma === ultimoInformado) return;');
     expect(inicio.split('void informarEstadoTelefono();').length - 1).toBe(3);

@@ -1,0 +1,181 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  CAUSAS_CORTE,
+  avisoDelServicio,
+  causaDelCorte,
+  revisarUbicacion,
+} from './servicioUbicacion';
+
+/** C-SERVICIO-REVIVE (28 dic 2026; todos los países · Driver Android). */
+const raiz = join(__dirname, '../../..');
+const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
+const requerir = createRequire(__filename);
+type Cambio = { ancla: string; nuevo: string };
+const parche = requerir(join(raiz, 'scripts/parches/expoServicioRevive.cjs')) as {
+  MARCA_REVIVE: string;
+  RUTA_SERVICIO: string;
+  RUTA_CONSUMIDOR: string;
+  ARCHIVOS_REVIVE: [string, string, Cambio[]][];
+  aplicarParcheRevive: (raiz: string) => string[];
+};
+const instalado = (ruta: string) => leer(join('node_modules/expo-location', ruta));
+const trozo = (texto: string, desde: string, hasta: string) => {
+  const i = texto.indexOf(desde);
+  expect(i, desde).toBeGreaterThan(-1);
+  const f = texto.indexOf(hasta, i + desde.length);
+  expect(f, hasta).toBeGreaterThan(i);
+  return texto.slice(i, f);
+};
+const servicio = instalado(parche.RUTA_SERVICIO);
+const consumidor = instalado(parche.RUTA_CONSUMIDOR);
+const plugin = requerir(join(raiz, 'plugins/rastreo-fondo-android.js')) as {
+  fuentesKotlin: (p: string) => Record<string, string>;
+};
+
+describe('C-SERVICIO-REVIVE: el parche', () => {
+  it('está puesto, sale solo al instalar y al compilar, y entra una sola vez', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'revive-'));
+    for (const [libreria, ruta, cambios] of parche.ARCHIVOS_REVIVE) {
+      let texto = leer(join('node_modules', libreria, ruta));
+      for (const c of [...cambios].reverse()) {
+        expect(texto).toContain(c.nuevo);
+        texto = texto.replace(c.nuevo, () => c.ancla);
+      }
+      expect(texto).not.toContain(parche.MARCA_REVIVE);
+      const f = join(dir, 'node_modules', libreria, ruta);
+      mkdirSync(dirname(f), { recursive: true });
+      writeFileSync(f, texto);
+    }
+    expect(parche.aplicarParcheRevive(dir)).toHaveLength(1);
+    expect(parche.aplicarParcheRevive(dir)).toHaveLength(0);
+    writeFileSync(join(dir, 'node_modules/expo-location', parche.RUTA_SERVICIO), 'otra versión');
+    expect(() => parche.aplicarParcheRevive(dir)).toThrow();
+    const orden = leer('scripts/parches/aplicar.cjs');
+    expect(orden.indexOf('aplicarParcheRevive],')).toBeGreaterThan(
+      orden.indexOf('aplicarParcheServicio],'),
+    );
+    const p = leer('plugins/rastreo-fondo-android.js');
+    expect(p.indexOf('aplicarParcheRevive(raiz)')).toBeGreaterThan(
+      p.indexOf('aplicarParcheServicio(raiz)'),
+    );
+  });
+
+  it('mira el servicio de verdad: lo que dice Android, en este proceso y en primer plano', () => {
+    const f = trozo(servicio, 'fun divooxEnPrimerPlano(', '\n    }\n');
+    expect(f).toContain('getRunningServices(');
+    expect(f).toContain('it.foreground');
+    expect(f).toContain('android.os.Process.myPid()');
+  });
+
+  it('levantar: uno vivo se contesta ANTES de nada, una llamada a la vez, y nunca detiene', () => {
+    const f = trozo(consumidor, 'fun divooxLevantar(context: Context', '\n    }\n');
+    expect(f).toContain('synchronized(sDivooxTurno)');
+    expect(f).toContain('vivo -> "vivo"');
+    expect(f.indexOf('vivo -> "vivo"')).toBeLessThan(f.indexOf('divooxEnCamino()'));
+    expect(f.indexOf('divooxEnCamino()')).toBeLessThan(f.indexOf('divooxLevantarEste('));
+    const este = trozo(consumidor, 'private fun divooxLevantarEste(', '\n  }\n');
+    const arrancar = trozo(consumidor, 'private fun divooxArrancar()', '\n  }\n');
+    for (const g of [f, este, arrancar])
+      expect(g).not.toMatch(/\bstop\w*\(|divooxSoltar|divooxApagar|removeLocationUpdates/);
+    // Sin tarea registrada (desconectado) o sin «todo el tiempo», no se pide nada.
+    expect(este.indexOf('"sin_tarea"')).toBeLessThan(este.indexOf('divooxArrancar()'));
+    expect(este.indexOf('"sin_permiso"')).toBeLessThan(este.indexOf('divooxArrancar()'));
+  });
+
+  it('el pulso pregunta primero; solo arranca a mano si no hay tarea a quien pedírselo', () => {
+    const k = plugin.fuentesKotlin('com.windoce.tumbite.driver')['RastreoRevivir.kt'] ?? '';
+    const f = trozo(k, 'fun revivir(', '\n  }\n');
+    const salir = f.indexOf('if (respuesta != null && respuesta != "sin_tarea") return');
+    expect(salir).toBeGreaterThan(f.indexOf('levantar(app, motivo)'));
+    expect(f.indexOf('startForegroundService(intent)')).toBeGreaterThan(salir);
+    expect(f.indexOf('if (!enLinea(app)) return')).toBeLessThan(f.indexOf('levantar(app'));
+  });
+});
+
+describe('Desconectarse lo apaga siempre, lo haya levantado quien lo haya levantado', () => {
+  it('sin conexión con la tarea (el del pulso) también se para, y el pulso no lo revive', () => {
+    const f = trozo(consumidor, 'override fun didUnregister() {', '\n  }\n');
+    expect(f).toMatch(
+      /if \(mService == null && sinOtraTarea\) context\?\.let \{ LocationTaskService\.divooxApagar\(it\) \}/,
+    );
+    const apagar = trozo(servicio, 'fun divooxApagar(', '\n    }\n');
+    expect(apagar.indexOf('.clear()')).toBeLessThan(apagar.indexOf('sDivooxInstancia?.let'));
+    expect(apagar).toContain('it.stop()');
+  });
+  it('si el arranque venía en camino, se apaga al llegar, después de pasar por primer plano', () => {
+    expect(servicio).toMatch(
+      /override fun onStartCommand\([^\n]*\n[^\n]*\n\s*if \(divooxAlArrancar\(intent\)\) return START_NOT_STICKY/,
+    );
+    const f = trozo(servicio, 'private fun divooxAlArrancar(', '\n  }\n');
+    expect(f.indexOf('startForeground(opciones)')).toBeGreaterThan(-1);
+    expect(f.indexOf('stop()')).toBeGreaterThan(f.indexOf('startForeground(opciones)'));
+    expect(trozo(servicio, 'fun divooxApagar(', '\n    }\n')).toContain(
+      'if (divooxEnCamino()) return',
+    );
+  });
+});
+
+describe('La revisión de la ubicación', () => {
+  const bien = { gps: true, permiso: true, precisa: true, fondo: true, servicioVivo: true };
+  it('dice lo primero que hay que arreglar; lo que no se pudo leer se da por bueno', () => {
+    expect(revisarUbicacion(bien)).toBeNull();
+    expect(
+      revisarUbicacion({
+        gps: null,
+        permiso: null,
+        precisa: null,
+        fondo: null,
+        servicioVivo: null,
+      }),
+    ).toBeNull();
+    expect(revisarUbicacion({ ...bien, gps: false, fondo: false })).toBe('gps_apagado');
+    expect(revisarUbicacion({ ...bien, precisa: false })).toBe('aproximada');
+    expect(revisarUbicacion({ ...bien, fondo: false })).toBe('mientras_se_usa');
+    expect(revisarUbicacion({ ...bien, servicioVivo: false })).toBe('servicio_muerto');
+  });
+  it('el conductor ve el GPS apagado aunque el servicio viva; un servicio muerto solo, no alarma', () => {
+    expect(avisoDelServicio(null, 0, 'gps_apagado')).toBe('gps');
+    expect(avisoDelServicio(null, 0, 'aproximada')).toBe('precisa');
+    expect(avisoDelServicio(null, 0, 'mientras_se_usa')).toBeNull();
+    expect(avisoDelServicio(null, 0, 'servicio_muerto')).toBeNull();
+  });
+});
+
+describe('La causa del corte', () => {
+  const vivo = { vivo: true, motivo: null, detalle: null, en: 0 };
+  const base = {
+    desde: 1_000,
+    falla: null,
+    servicio: vivo,
+    appDelante: false,
+    rearmadoEn: null,
+    negadoEn: null,
+    sinRedEn: null,
+  };
+  it('quién lo levantó, solo si fue en este corte y quedó vivo', () => {
+    for (const por of ['aviso', 'pulso', 'encendido'])
+      expect(
+        causaDelCorte({ ...base, servicio: { ...vivo, levantadoPor: por, levantadoEn: 2_000 } }),
+      ).toBe(por);
+    const viejo = { ...vivo, levantadoPor: 'pulso', levantadoEn: 500 };
+    expect(causaDelCorte({ ...base, servicio: viejo })).toBeNull();
+    expect(
+      causaDelCorte({ ...base, servicio: { ...viejo, levantadoEn: 2_000, vivo: false } }),
+    ).toBeNull();
+  });
+  it('el conductor, sin internet, el GPS o una negativa', () => {
+    expect(causaDelCorte({ ...base, rearmadoEn: 2_000 })).toBe('conductor');
+    expect(causaDelCorte({ ...base, appDelante: true, servicio: { ...vivo, vivo: false } })).toBe(
+      'conductor',
+    );
+    expect(causaDelCorte({ ...base, sinRedEn: 2_000 })).toBe('internet');
+    expect(causaDelCorte({ ...base, negadoEn: 2_000, sinRedEn: 2_000 })).toBe('negado');
+    expect(causaDelCorte({ ...base, falla: { cual: 'gps_apagado', en: 2_000 } })).toBe('gps');
+    expect(causaDelCorte(base)).toBeNull();
+    expect(CAUSAS_CORTE).toHaveLength(9);
+  });
+});

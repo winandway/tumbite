@@ -1,5 +1,10 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## Driver Android: el servicio de ubicación muerto se levanta solo (28 dic 2026)
+
+- [ ] [para: revisor-calidad] Rama local `fase-driver-revive-servicio-28dic` (C-SERVICIO-REVIVE). Sin compilar.
+- [ ] [para: tiendas-lanzamientos] Compilar y probar en teléfono: con Driver detrás, matar solo el servicio y ver que un aviso lo levanta; desconectarse y ver que la notificación fija se va.
+
 ## Driver Android: los cierres del servicio de ubicación (28 dic 2026)
 
 - [ ] [para: revisor-calidad] Revisar `fase-driver-servicio-ubicacion-28dic` (C-SERVICIO-NO-TUMBA): parche nativo de Expo, reintento, puntos que llegan juntos y constancia. Falta la verificación completa en la nube.

@@ -12,6 +12,7 @@ import {
   tocaIntentarServicio,
   type ConstanciaServicio,
   type EstadoServicioUbicacion,
+  type FallaUbicacion,
 } from '@tumbite/compartido';
 
 /**
@@ -23,6 +24,10 @@ let negativas = 0;
 let ultimaEn: number | null = null;
 let permisoEntonces: boolean | null = null;
 let motivo: string | null = null;
+/** C-SERVICIO-REVIVE: lo que falta ahora, y lo último que faltó con su hora (para la causa del corte). */
+let falla: FallaUbicacion | null = null;
+let ultimaFalla: { cual: FallaUbicacion; en: number } | null = null;
+let negadoEn: number | null = null;
 const oyentes = new Set<() => void>();
 const avisar = () => {
   for (const f of oyentes) f();
@@ -65,7 +70,51 @@ function anotarNegativa(m: string, permisoFondo: boolean) {
   ultimaEn = Date.now();
   permisoEntonces = permisoFondo;
   motivo = m;
+  negadoEn = ultimaEn;
   avisar();
+}
+
+/** Un arranque que falló queda dicho: lo lee el aviso del conductor y viaja en la causa del corte. */
+export function anotarArranqueFallido(m: string, permisoFondo: boolean, detalle?: string) {
+  if (Platform.OS !== 'android') return;
+  anotarNegativa(m, permisoFondo);
+  if (detalle) void contarNegativa(m, detalle);
+}
+
+/** El resultado de la revisión al abrir y al volver a pantalla. */
+export function anotarRevision(f: FallaUbicacion | null) {
+  if (f) ultimaFalla = { cual: f, en: Date.now() };
+  if (f === falla) return;
+  falla = f;
+  avisar();
+}
+export const loQuePaso = () => ({ falla: ultimaFalla, negadoEn });
+
+/**
+ * C-SERVICIO-REVIVE: levanta el servicio si está muerto (uno vivo no se toca). null = compilación
+ * anterior o no se pudo preguntar. Nunca lanza.
+ */
+export function levantarServicio(causa: 'aviso'): string | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    return OfertaBloqueo?.levantarServicioUbicacion?.(causa) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lo que contestó el servicio hasta ahora, sin esperar: con la app detrás los relojes de JavaScript
+ * pueden estar parados y una espera dejaría la tarea colgada.
+ */
+export function mirarRespuesta(intentoEn: number, permisoFondo: boolean) {
+  const estado = estadoDelServicio();
+  const respuesta = respuestaDelServicio(estado, intentoEn);
+  if (respuesta === 'vivo') olvidarNegativas();
+  if (respuesta === 'negado') {
+    anotarNegativa(estado!.motivo!, permisoFondo);
+    void contarNegativa(estado!.motivo!, estado!.detalle);
+  }
 }
 
 const TOPE_RESPUESTA_MS = 3_000;
@@ -151,7 +200,7 @@ export function useAvisoServicio() {
         oyentes.delete(f);
       };
     },
-    () => avisoDelServicio(motivo, negativas),
+    () => avisoDelServicio(motivo, negativas, falla),
     () => null,
   );
 }

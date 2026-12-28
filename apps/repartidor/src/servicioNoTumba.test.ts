@@ -16,9 +16,11 @@ describe('C-SERVICIO-NO-TUMBA en Driver', () => {
   it('nunca da el servicio por armado sin que Android lo confirme', () => {
     const asignaciones = [...fondo.matchAll(/armadaEnEsteProceso = (.+);/g)].map((m) => m[1]);
     expect(asignaciones.filter((a) => a?.startsWith('await confirmarServicio('))).toHaveLength(2);
-    // La única otra vez que dice que sí es con el servicio vivo a la vista.
-    expect(asignaciones.filter((a) => a === 'true')).toHaveLength(1);
-    expect(fondo).toMatch(/if \(estadoDelServicio\(\)\?\.vivo\) \{\s*armadaEnEsteProceso = true;/);
+    // Las otras veces que dice que sí (al volver y tras una negativa) son con el servicio vivo a la vista.
+    expect(asignaciones.filter((a) => a === 'true')).toHaveLength(2);
+    expect(
+      fondo.match(/estadoDelServicio\(\)\?\.vivo\) \{\s*armadaEnEsteProceso = true;/g),
+    ).toHaveLength(2);
   });
 
   it('con una negativa reciente no lo apaga ni lo vuelve a armar', () => {

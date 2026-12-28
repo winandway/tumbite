@@ -7,6 +7,7 @@ import { URL_SERVIDOR, leerTokenConEstado, leerTokenGuardado, versionApp } from 
 import {
   accionPermisoFondo,
   anterioresDelLote,
+  causaDelCorte,
   colaPuntos,
   crearApi,
   conCorte,
@@ -21,7 +22,9 @@ import {
   cuerpoUbicacion,
   esperaSondeo,
   esSesionTerminada,
+  LECTURA_VIEJA_MS,
   marcarRecibida,
+  revisarUbicacion,
   modoGuardadoAlArrancar,
   paraEnviarUbicacion,
   pausaTrasNegativa,
@@ -42,8 +45,13 @@ import { crearEsperaDeTarea } from './viajes/recordatorioLogica';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import {
+  anotarArranqueFallido,
+  anotarRevision,
   confirmarServicio,
   estadoDelServicio,
+  levantarServicio,
+  loQuePaso,
+  mirarRespuesta,
   negativasSeguidas,
   olvidarNegativas,
   tocaIntentar,
@@ -101,6 +109,9 @@ let armadaEnEsteProceso = false;
 let ultimaLecturaTarea: number | null = null;
 /** C-SERVICIO-NO-TUMBA: la hora de la lectura más nueva ya usada (la tarea o la pantalla). */
 let ultimaUsada: number | null = null;
+/** C-SERVICIO-REVIVE: cuándo falló la red por última vez y cuándo lo rearmó el conductor al volver. */
+let sinRedEn: number | null = null;
+let rearmadoEn: number | null = null;
 export function fijarViajeRastreado(id: string | null) {
   viajeRastreado = id;
 }
@@ -170,7 +181,17 @@ async function anotarEnvioRecibido() {
     primerEnvioDelProceso: primero,
     appDelante: AppState.currentState === 'active',
   });
-  if (corte) void informarEstadoTelefono(corte);
+  if (!corte) return;
+  // C-SERVICIO-REVIVE: por qué se cortó o cómo volvió, dentro del informe que ya salía.
+  const causa = causaDelCorte({
+    desde: antes,
+    ...loQuePaso(),
+    servicio: estadoDelServicio(),
+    appDelante: AppState.currentState === 'active',
+    rearmadoEn,
+    sinRedEn,
+  });
+  void informarEstadoTelefono({ ...corte, ...(causa ? { causa } : {}) });
 }
 
 async function modoAlArrancar(): Promise<ModoRastreo> {
@@ -308,6 +329,7 @@ export async function enviarUbicacionConCola(
     else console.warn(`ubicación: el servidor respondió ${r.status}; la lectura se descarta`);
   } catch {
     marcarRed(false);
+    sinRedEn = Date.now();
     // Sin señal: la lectura se guarda en la cola del teléfono y se reintenta más tarde.
     fallo(cuerpo, pendientes);
   }
@@ -541,6 +563,7 @@ let iniciando: Promise<boolean> | null = null;
 export function iniciarUbicacionFondo(textos: TextosRastreo): Promise<boolean> {
   iniciando ??= iniciarInterno(textos).finally(() => {
     iniciando = null;
+    revisarAhora().catch((e: unknown) => console.warn('ubicación: no se pudo revisar', e));
   });
   return iniciando;
 }
@@ -577,6 +600,31 @@ export async function reintentarServicioYa(): Promise<void> {
   await iniciarUbicacionFondo(JSON.parse(guardados) as TextosRastreo);
 }
 
+/**
+ * C-SERVICIO-REVIVE (28 dic 2026): UNA revisión al abrir y al volver a pantalla (el inicio llama a
+ * `iniciarUbicacionFondo` en los dos momentos): GPS encendido, permiso, ubicación precisa, «todo el
+ * tiempo» y servicio vivo. Solo mira: no pide nada. La lee `AvisoServicioUbicacion`.
+ */
+async function revisarAhora(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const [gps, frente, fondo] = await Promise.all([
+    Location.hasServicesEnabledAsync().catch(() => null),
+    Location.getForegroundPermissionsAsync().catch(() => null),
+    Location.getBackgroundPermissionsAsync().catch(() => null),
+  ]);
+  anotarRevision(
+    modoActual === 'apagado'
+      ? null
+      : revisarUbicacion({
+          gps,
+          permiso: frente && frente.granted,
+          precisa: frente?.android ? frente.android.accuracy !== 'coarse' : null,
+          fondo: fondo && fondo.granted,
+          servicioVivo: estadoDelServicio()?.vivo ?? null,
+        }),
+  );
+}
+
 async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   try {
     void AsyncStorage.setItem(
@@ -595,7 +643,15 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     }
     // C-RASTREO-NO-SE-APAGA: al conectarse (la llamada con explicación), «Permitir todo el tiempo».
     if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
-    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) {
+    const yaRegistrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
+    if (yaRegistrada) {
+      // C-SERVICIO-REVIVE: lo levantó un aviso o el pulso y vive de verdad: se toma como armado. Apagarlo
+      // para armarlo otra vez era reiniciar uno vivo.
+      if (!armadaEnEsteProceso && estadoDelServicio()?.vivo) {
+        armadaEnEsteProceso = true;
+        ultimaLecturaTarea ??= Date.now();
+        olvidarNegativas();
+      }
       const rearmar = debeRearmarServicio({
         plataforma: Platform.OS,
         appDelante: AppState.currentState === 'active',
@@ -643,9 +699,14 @@ async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
     // C-SERVICIO-NO-TUMBA: «armado» solo si Android de verdad lo dejó en primer plano.
     armadaEnEsteProceso = await confirmarServicio(intentoEn, await permisoDeFondo());
     if (!armadaEnEsteProceso) reintentarConPausa(textos);
+    else if (yaRegistrada) rearmadoEn = Date.now();
     return true;
   } catch (e) {
     console.warn('ubicación en segundo plano: no se pudo iniciar', e);
+    // C-SERVICIO-REVIVE: un arranque fallido no se traga: queda anotado y, con la app delante, se repite.
+    const delante = AppState.currentState === 'active';
+    anotarArranqueFallido(delante ? 'otro' : 'detras', await permisoDeFondo(), String(e));
+    if (Platform.OS === 'android' && delante) reintentarConPausa(textos);
     // C-ARRANQUE-NO-APAGA: si falló por estar detrás, se vuelve a intentar al volver al frente.
     if (Platform.OS === 'android' && AppState.currentState !== 'active') reintentarDelante(textos);
     return false;
@@ -696,34 +757,66 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
   // C-SERVICIO-NO-TUMBA: si la pantalla lo está armando ahora mismo, se la espera: nunca dos a la vez.
   if (iniciando) await iniciando;
   let intentoEn: number | null = null;
+  let levantadoEn: number | null = null;
   try {
     // C-DESPERTAR-NO-APAGA (24 dic 2026): desde atrás NUNCA se detiene la tarea. La librería no deja
     // arrancarla de nuevo con la app detrás, y detenerla dejaba al conductor sin rastreo hasta abrir
     // la app. Si sigue registrada, el servicio lo levantan el pulso y el arranque nativos.
-    if (!(await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))) {
+    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) {
+      // C-SERVICIO-REVIVE (28 dic 2026): registrada no es viva. Si el servicio murió, este es uno de los
+      // pocos momentos en que Android deja levantarlo; uno vivo no se toca. Tras un «no», con pausa.
+      if (tocaIntentar(fondo.granted)) {
+        const antes = Date.now();
+        const respuesta = levantarServicio('aviso');
+        if (respuesta === 'pedido' || respuesta === 'en_camino') levantadoEn = antes;
+        if (respuesta === 'negado') anotarArranqueFallido('detras', fondo.granted);
+      }
+    } else {
       intentoEn = Date.now();
       await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
       ultimaLecturaTarea = Date.now();
     }
   } catch (e) {
     console.warn('despertar: no se pudo rearmar el servicio', e);
+    anotarArranqueFallido('detras', fondo.granted, String(e));
+    intentoEn = null;
   }
   // La posición YA, sin esperar la primera lectura del servicio.
-  const p = await Location.getLastKnownPositionAsync({
-    maxAge: 60000,
-    requiredAccuracy: 100,
-  }).catch(() => null);
-  if (p && !p.mocked) await enviarUbicacionConCola(cuerpoUbicacion(p), modo, true);
+  // C-SERVICIO-REVIVE: con lo que haya. Si no hay una buena, la última con menos precisión; siempre con
+  // su edad de verdad. Más vieja que esto no se manda: el servidor no la guarda.
+  const p =
+    (await Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(
+      () => null,
+    )) ??
+    (await Location.getLastKnownPositionAsync({ maxAge: LECTURA_VIEJA_MS - 10_000 }).catch(
+      () => null,
+    ));
+  if (p && !p.mocked) await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(p)), modo, true);
+  if (levantadoEn !== null) mirarRespuesta(levantadoEn, fondo.granted);
   // Primero la posición; después, si el servicio de verdad quedó armado.
   if (intentoEn !== null) armadaEnEsteProceso = await confirmarServicio(intentoEn, fondo.granted);
   return true;
+}
+
+/**
+ * C-SERVICIO-REVIVE: una oferta también es un aviso de prioridad alta, y a diferencia del silencioso
+ * Google no le baja la prioridad (se ve y suena). La oferta va PRIMERO y entera; esto corre después, y si
+ * falla no la toca. Con el servicio vivo no hace nada: ni lecturas ni envíos.
+ */
+async function revivirTrasOferta(): Promise<void> {
+  try {
+    if (AppState.currentState === 'active' || estadoDelServicio()?.vivo !== false) return;
+    await rearmarDesdeFondo();
+  } catch (e) {
+    console.warn('oferta: no se pudo revivir la ubicación', e);
+  }
 }
 
 if (Platform.OS === 'android') {
   TaskManager.defineTask(TAREA_DESPERTAR, async ({ data }) => {
     if (esAvisoDespertar(data)) await rearmarDesdeFondo();
     // C-OFERTA-SOBRE-BLOQUEO: la oferta que llega como aviso de datos se pinta sobre el bloqueo.
-    else await ofertaDesdeFondo(data);
+    else await ofertaDesdeFondo(data).then((era) => (era ? revivirTrasOferta() : undefined));
   });
   void Notifications.registerTaskAsync(TAREA_DESPERTAR).catch((e: unknown) =>
     console.warn('despertar: no se pudo registrar la tarea', e),
