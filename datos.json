@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-28T07:15:00Z",
+  "actualizado": "2026-12-28T13:00:00Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
-  "proximo": "Medir si a más conductores les llegan ofertas con las dos partes del arreglo del reparto, y terminar el estudio de por qué se pierde la ubicación. Lo demás está en pausa.",
+  "ahora": "La versión nueva de Driver se envió a Google Play y espera su revisión. Camiones sigue en vivo en Venezuela por la web de Driver, con su guía paso a paso.",
+  "proximo": "Cuando Google apruebe Driver, medir en la calle si a más conductores les suenan y les llegan las ofertas. Después, la versión siguiente: el parón de la conexión y el motor nuevo de ubicación.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-28",
+      "titulo": "Driver nueva enviada a Google Play: la oferta suena con el teléfono bloqueado y aceptar aguanta la señal débil",
+      "texto": "Todos los países. La oferta suena y se ve aunque el teléfono esté bloqueado o haya otra pantalla encima. Aceptar funciona mejor con señal débil, y la app ya no deja desconectarse por error mientras se confirma o se abre un viaje. Probado en el emulador con viajes completos; falta probarlo en un teléfono real. Espera la revisión de Google. Camiones se sigue usando por la web de Driver."
+    },
     {
       "fecha": "2026-12-28",
       "titulo": "En vivo: el servidor ya puede guardar por qué se corta la ubicación en Driver",
