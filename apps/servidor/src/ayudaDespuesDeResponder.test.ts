@@ -206,11 +206,12 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · la ventana «¿Estás bien?»', () => 
       expect(pidenAyuda(e)).toHaveLength(1);
       expect(alCelular(e)).toHaveLength(1);
 
+      // 121 segundos y no 120: con dos minutos exactos, la cuenta en minutos del servidor a veces da 1 (decimales).
       // A los 2 minutos sin atender, insiste.
       const env = { ...EXTRA, DB: e.m.DB } as unknown as Env;
       expect(await insistirPanicos(env, e.m.DB)).toBe(0);
       await e.q(
-        "UPDATE flex_avisos SET creado_en = datetime('now', '-2 minutes') WHERE clave = ?",
+        "UPDATE flex_avisos SET creado_en = datetime('now', '-121 seconds') WHERE clave = ?",
         `panico:${caso}:reabierta`,
       );
       expect(await insistirPanicos(env, e.m.DB)).toBe(1);
@@ -636,7 +637,7 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · unida con C-EMERGENCIA-SIN-FRENO', () 
       "UPDATE flex_avisos SET creado_en = datetime('now', '-1 minutes') WHERE clave = ?",
       `panico:${caso}:completa`,
     );
-    await e.q("UPDATE emergencias_viaje SET creado_en = datetime('now', '-2 minutes')");
+    await e.q("UPDATE emergencias_viaje SET creado_en = datetime('now', '-121 seconds')");
     await completarAvisosPanico(env, e.m.DB);
     expect(equipo()).toHaveLength(1);
     expect(e.sms).toHaveLength(2);
@@ -734,7 +735,7 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · «¿Todo bien?» cuando el viaje se de
         e.cliente.id,
       );
     await e.q(
-      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-2 minutes') WHERE id = ?",
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-121 seconds') WHERE id = ?",
       boton.caso,
     );
     await contestar('bien');
