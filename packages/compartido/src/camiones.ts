@@ -171,6 +171,25 @@ export const CARROCERIAS_CAMION: readonly string[] = CARROCERIAS.filter((c) =>
   carroceriaEsCamion(c),
 );
 
+/** C-CAMIONES-ASISTENTE: el camión que pide el cliente, en cuatro palabras. Sin elegir, cualquiera. */
+export const TIPOS_DE_CAMION = ['camioneta', 'mediano', 'grande', 'cava'] as const;
+export type TipoDeCamion = (typeof TIPOS_DE_CAMION)[number];
+const TIPO_DE_CAMION: Record<TipoDeCamion, { es: string; en: string; son: readonly string[] }> = {
+  camioneta: { es: 'Camioneta', en: 'Pickup or van', son: ['pickup', 'pickup_doble', 'van'] },
+  mediano: { es: 'Camión mediano', en: 'Medium truck', son: ['camion_350', 'camion_cerrado'] },
+  grande: { es: 'Camión grande', en: 'Large truck', son: ['camion_mudanza'] },
+  cava: { es: 'Cava', en: 'Box truck', son: ['camion_cerrado', 'camion_refrigerado'] },
+};
+export const nombreDeTipoDeCamion = (tipo: TipoDeCamion, idioma: 'es' | 'en'): string =>
+  // eslint-disable-next-line security/detect-object-injection -- `tipo` es una de cuatro palabras fijas
+  TIPO_DE_CAMION[tipo][idioma === 'en' ? 'en' : 'es'];
+/** Las carrocerías registradas que valen como ese tipo; `null` = cualquiera. */
+export const carroceriasDeTipo = (
+  tipo: TipoDeCamion | null | undefined,
+): readonly string[] | null =>
+  // eslint-disable-next-line security/detect-object-injection -- `tipo` es una de cuatro palabras fijas
+  tipo ? TIPO_DE_CAMION[tipo].son : null;
+
 /** El vehículo de Carga que corresponde a una carrocería registrada. */
 export function vehiculoDeCarroceria(carroceria: string | null | undefined): VehiculoCarga | null {
   if (carroceria === 'pickup_doble') return 'pickup';
@@ -614,8 +633,20 @@ export interface Mudanza extends PermisosDeCarga {
   pisoEntregar?: number | null;
   /** C-CAMIONES-HORA: a qué hora se recoge, «HH:MM» en la hora de la ciudad de recogida. */
   hora?: string | null;
+  /** C-CAMIONES-ASISTENTE: cuántos lleva el conductor (0 = ninguno). Manda sobre `quienCarga`. */
+  ayudantes?: number | null;
+  /** Solo cuenta de un piso para arriba. */
+  ascensorRecoger?: boolean | null;
+  ascensorEntregar?: boolean | null;
+  /** Sin elegir, cualquier camión. */
+  tipoCamion?: TipoDeCamion | null;
+  /** Los nombres de sus fotos: se piden con la sesión en `/datos/camiones/fotos-de-carga/:id`. */
+  fotos?: string[];
 }
 export const PISO_MAXIMO = 4;
+export const AYUDANTES_DE_CARGA = 3;
+/** Fotos de lo que lleva: hasta cinco por carga. */
+export const FOTOS_POR_CARGA = 5;
 
 /** «Planta baja», «1», «2», «3» y «4 o más»: los botones de cada pregunta de piso. */
 export const nombreDePiso = (piso: number, idioma: 'es' | 'en'): string =>
@@ -637,23 +668,38 @@ export function textoMudanza(
   idioma: 'es' | 'en',
 ): string {
   const en = idioma === 'en';
-  const quien = !m.quienCarga
-    ? ''
-    : m.quienCarga === 'cliente'
-      ? quienMira === 'cliente'
-        ? en
-          ? 'You load and unload'
-          : 'Tú cargas y descargas'
-        : en
-          ? 'The customer loads and unloads'
-          : 'El cliente carga y descarga'
-      : quienMira === 'cliente'
-        ? en
-          ? 'The driver brings helpers'
-          : 'El conductor lleva ayudantes'
-        : en
-          ? 'Bring helpers'
-          : 'Que lleves ayudantes';
+  const n = m.ayudantes;
+  const ayudantes = en ? `${n} helper${n === 1 ? '' : 's'}` : `${n} ayudante${n === 1 ? '' : 's'}`;
+  const quien =
+    n === 0
+      ? en
+        ? 'No helpers'
+        : 'Sin ayudantes'
+      : n
+        ? quienMira === 'cliente'
+          ? en
+            ? `The driver brings ${ayudantes}`
+            : `El conductor lleva ${ayudantes}`
+          : en
+            ? `Bring ${ayudantes}`
+            : `Que lleves ${ayudantes}`
+        : !m.quienCarga
+          ? ''
+          : m.quienCarga === 'cliente'
+            ? quienMira === 'cliente'
+              ? en
+                ? 'You load and unload'
+                : 'Tú cargas y descargas'
+              : en
+                ? 'The customer loads and unloads'
+                : 'El cliente carga y descarga'
+            : quienMira === 'cliente'
+              ? en
+                ? 'The driver brings helpers'
+                : 'El conductor lleva ayudantes'
+              : en
+                ? 'Bring helpers'
+                : 'Que lleves ayudantes';
   const piso = (n: number) =>
     n <= 0
       ? nombreDePiso(0, idioma).toLowerCase()
@@ -669,7 +715,22 @@ export function textoMudanza(
         : e != null
           ? `${en ? 'delivery:' : 'se entrega en'} ${piso(e)}`
           : '';
-  const linea = [quien, pisos].filter(Boolean).join(' · ');
+  const conAscensor = (si: boolean) =>
+    en ? (si ? 'elevator' : 'no elevator') : `${si ? 'con' : 'sin'} ascensor`;
+  const { ascensorRecoger: ar, ascensorEntregar: ae } = m;
+  const ascensor =
+    ar != null && ar === ae
+      ? `${conAscensor(ar)} ${en ? 'at both ends' : 'en los dos lados'}`
+      : [
+          ar == null ? '' : `${conAscensor(ar)} ${en ? 'at pickup' : 'donde se recoge'}`,
+          ae == null ? '' : `${conAscensor(ae)} ${en ? 'at delivery' : 'donde se entrega'}`,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+  const camion = m.tipoCamion
+    ? `${en ? 'asks for:' : 'pide:'} ${nombreDeTipoDeCamion(m.tipoCamion, idioma).toLowerCase()}`
+    : '';
+  const linea = [quien, pisos, ascensor, camion].filter(Boolean).join(' · ');
   return linea.charAt(0).toUpperCase() + linea.slice(1);
 }
 

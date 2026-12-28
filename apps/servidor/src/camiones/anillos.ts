@@ -3,13 +3,21 @@ import {
   type CiudadConCamiones,
   type ConfigCamiones,
   PAISES_CAMIONES,
+  type TipoDeCamion,
   distanciaKm,
   estadoDeCiudad,
 } from '@tumbite/compartido';
 import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { esZonaDePrueba } from '../territorio';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
-import { type Idioma, SQL_CAPACIDAD_KG, type Zona, abiertoEn, sqlSinBloqueo } from './comun';
+import {
+  type Idioma,
+  SQL_CAPACIDAD_KG,
+  type Zona,
+  abiertoEn,
+  jsonDeTipo,
+  sqlSinBloqueo,
+} from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. A qué camiones les llega una carga (plano, sección 8). Tres
@@ -97,6 +105,7 @@ export async function destinos(
     id: string;
     clienteId: string;
     pesoKg: number | null;
+    tipoCamion?: TipoDeCamion | null;
     camionId: string | null;
     va: DondeVa;
   },
@@ -126,6 +135,7 @@ export async function destinos(
           AND COALESCE(f.visible, 1) = 1 AND u.id != ?4
           AND d.zona_id IN (SELECT value FROM json_each(?5))
           AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
+          AND (?2 != '' OR ?13 IS NULL OR v.carroceria IN (SELECT value FROM json_each(?13)))
           AND ${sqlSinBloqueo('u.id', '?4')} AND ${sqlMismoLado('?1', 'u.id')}
           AND NOT EXISTS (SELECT 1 FROM camiones_respuestas n WHERE n.carga_id = ?8
                             AND n.conductor_id = u.id AND n.estado = 'no_interesa')
@@ -147,6 +157,7 @@ export async function destinos(
       punto.lat + dLat,
       punto.lng - dLng,
       punto.lng + dLng,
+      jsonDeTipo(carga.tipoCamion),
     )
     .all<Destino & Punto & { porBase: number }>();
   const lista = results.filter(
@@ -164,6 +175,7 @@ export async function camionesPorCiudad(
   db: D1Database,
   yo: string | null,
   pesoKg: number | null = null,
+  tipo: TipoDeCamion | null = null,
 ): Promise<Map<string, number>> {
   const { results } = await db
     .prepare(
@@ -177,9 +189,10 @@ export async function camionesPorCiudad(
           AND COALESCE(f.visible, 1) = 1 AND ${sqlSinBloqueo('u.id', '?1')}
           AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?1')}
           AND (?2 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?2)
+          AND (?3 IS NULL OR v.carroceria IN (SELECT value FROM json_each(?3)))
         GROUP BY d.zona_id`,
     )
-    .bind(yo ?? '', pesoKg)
+    .bind(yo ?? '', pesoKg, jsonDeTipo(tipo))
     .all<{ zonaId: string; n: number }>();
   return new Map(results.map((r) => [r.zonaId, Number(r.n)]));
 }
@@ -194,10 +207,11 @@ export async function ciudadesCercanas(
   pesoKg: number | null,
   yo: string,
   idioma: Idioma,
+  tipo: TipoDeCamion | null = null,
 ): Promise<CiudadConCamiones[]> {
   const [ciudades, cuantos] = await Promise.all([
     ciudadesComo(db, zona),
-    camionesPorCiudad(db, yo, pesoKg),
+    camionesPorCiudad(db, yo, pesoKg, tipo),
   ]);
   const punto = recogida ?? { lat: zona.lat, lng: zona.lng };
   const candidatas = ciudades

@@ -10,6 +10,8 @@ import {
   type MomentoPago,
   PAISES_CAMIONES,
   type PasoCamion,
+  type TipoDeCamion,
+  carroceriasDeTipo,
   type ProblemaDeFlete,
   SERVICIO_CAMIONES,
   calificacionPublicada,
@@ -357,6 +359,12 @@ export async function camionesPorIds(
   return new Map(results.map((r) => [r.id, aPublico(r, idioma)]));
 }
 
+/** C-CAMIONES-ASISTENTE: las carrocerías de ese tipo de camión, para `json_each`; `null` = cualquiera. */
+export const jsonDeTipo = (tipo: TipoDeCamion | null | undefined) => {
+  const son = carroceriasDeTipo(tipo);
+  return son && JSON.stringify(son);
+};
+
 /**
  * Un camión de ese conductor que hoy sale en el directorio (aprobado y a la vista): el que se pide con
  * `vehiculoId` o, si no se pide ninguno, el primero que registró. Con `pesoKg`, solo uno que pueda con él.
@@ -368,13 +376,15 @@ export async function camionDelConductor(
   idioma: Idioma,
   vehiculoId: string | null = null,
   pesoKg: number | null = null,
+  tipo: TipoDeCamion | null = null,
 ): Promise<CamionPublico | null> {
   const r = await db
     .prepare(
       `${SQL_CAMION(dias(cfg))} AND u.id = ?1 AND (?2 IS NULL OR v.id = ?2)
-          AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3) ORDER BY v.creado_en LIMIT 1`,
+          AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
+          AND (?4 IS NULL OR v.carroceria IN (SELECT value FROM json_each(?4))) ORDER BY v.creado_en LIMIT 1`,
     )
-    .bind(conductorId, vehiculoId, pesoKg)
+    .bind(conductorId, vehiculoId, pesoKg, jsonDeTipo(tipo))
     .first<FilaCamion>();
   return r ? aPublico(r, idioma) : null;
 }
@@ -469,10 +479,16 @@ export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
           WHERE l.referencia >= 'reserva_camion:' || a.id || ':' AND l.referencia < 'reserva_camion:' || a.id || ';'
             AND l.bolsillo = 'reservado')`;
 
+const sqlSiONo = (x: string) =>
+  `json(CASE ${x} WHEN 1 THEN 'true' WHEN 0 THEN 'false' ELSE 'null' END)`;
 export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
         (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar,
-                            'tipoCarga', g.tipo_carga, 'guia', g.guia, 'hora', g.hora)
+                            'tipoCarga', g.tipo_carga, 'guia', g.guia, 'hora', g.hora, 'ayudantes', g.ayudantes,
+                            'ascensorRecoger', ${sqlSiONo('g.ascensor_recoger')},
+                            'ascensorEntregar', ${sqlSiONo('g.ascensor_entregar')}, 'tipoCamion', g.tipo_camion,
+                            'fotos', json((SELECT json_group_array(id) FROM (SELECT fc.id FROM camiones_fotos_carga fc
+                                             WHERE fc.carga_id = g.id ORDER BY fc.creado_en, fc.rowid))))
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
         (SELECT json_object(
                   'recoger', CASE WHEN COALESCE(g.recibe_recoger_nombre, g.recibe_recoger_tel) IS NOT NULL THEN

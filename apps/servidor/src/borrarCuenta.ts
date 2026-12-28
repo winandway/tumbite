@@ -479,6 +479,8 @@ export async function borrarCuenta(
         'DELETE FROM camiones_documentos WHERE acuerdo_id IN (SELECT id FROM camiones_acuerdos WHERE cliente_id = ?1)',
       )
       .bind(u.id),
+    // C-CAMIONES-ASISTENTE: las fotos de lo que llevaba (los archivos se van con su carpeta).
+    db.prepare('DELETE FROM camiones_fotos_carga WHERE cliente_id = ?1').bind(u.id),
     db.prepare("UPDATE camiones_calificaciones SET comentario = '' WHERE autor_id = ?1").bind(u.id),
     db
       .prepare(

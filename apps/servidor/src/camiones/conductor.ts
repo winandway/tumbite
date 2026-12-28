@@ -13,6 +13,8 @@ import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type PasoCamion,
+  TIPOS_DE_CAMION,
+  carroceriasDeTipo,
   camionConReferencia,
   capacidadDeCamion,
   cargaVigente,
@@ -27,6 +29,7 @@ import {
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { guardarFoto } from '../fotoLimpia';
+import { SQL_FOTOS_DE_CARGA } from './fotosCarga';
 import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -310,6 +313,14 @@ type FilaLista = FilaCarga & {
 };
 
 /** Sus camiones aprobados y a la vista, con los kilos que lleva cada uno, en el orden en que los registró. */
+/** SQL: ese conductor (`?1`) tiene un camión del tipo que pide la carga `g`. */
+const SQL_ES_DE_ESE_TIPO = `SELECT 1 FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
+             WHERE v.conductor_id = ?1 AND v.tipo = 'carro' AND v.estado = 'aprobado' AND COALESCE(f.visible, 1) = 1
+               AND (${TIPOS_DE_CAMION.map(
+                 (t) =>
+                   `(g.tipo_camion = '${t}' AND v.carroceria IN (${(carroceriasDeTipo(t) ?? []).map((c) => `'${c}'`).join(', ')}))`,
+               ).join(' OR ')})`;
+
 async function camionesPropios(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
@@ -417,7 +428,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
   if (!zona || !camion) return c.json({ abierto: false, camion, cargas: [], perdidas: [] });
   const { results } = await db
     .prepare(
-      `SELECT g.*, z.nombre AS ciudad, COALESCE(ze.nombre, '') AS ciudadEntregar, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
+      `SELECT g.*, ${SQL_FOTOS_DE_CARGA('g')} AS fotos, z.nombre AS ciudad, COALESCE(ze.nombre, '') AS ciudadEntregar, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
               r.precio AS miPrecio, r.estado AS miEstado, r.vehiculo_id AS miCamion,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.conductor_id = ?1
                   AND m.de = 'cliente' AND m.leido_en IS NULL
@@ -439,6 +450,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
             SELECT 1 FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
              WHERE v.conductor_id = ?1 AND v.tipo = 'carro' AND v.estado = 'aprobado'
                AND COALESCE(f.visible, 1) = 1 AND ${SQL_CAPACIDAD_KG} >= g.peso_kg))
+          AND (g.tipo_camion IS NULL OR g.camion_id IS NOT NULL OR r.estado = 'enviada' OR EXISTS (${SQL_ES_DE_ESE_TIPO}))
           AND g.creado_en > datetime('now', ?3)
         ORDER BY g.creado_en DESC, g.rowid DESC LIMIT 60`,
     )
@@ -457,9 +469,11 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     if (!cargaVigente({ dia: g.dia, creadaMs: aMs(g.creado_en) }, ahora, hoy, cfg)) continue;
     const enviado = g.miEstado === 'enviada' && g.miPrecio ? g.miPrecio : null;
     // Para cuál de sus camiones es: con el que contestó, el que escogió el cliente o el primero que puede.
+    const tipos = carroceriasDeTipo(g.tipo_camion);
     const suyo =
       (enviado && camiones.find((v) => v.id === g.miCamion)) ||
       camiones.find((v) => v.id === g.camion_id) ||
+      camiones.find((v) => v.kg >= (g.peso_kg ?? 0) && (!tipos || tipos.includes(v.carroceria))) ||
       camiones.find((v) => v.kg >= (g.peso_kg ?? 0)) ||
       camiones[0];
     // C-CAMIONES-REFERENCIA: el mismo rango que ve el cliente, y lo que le queda a él. Al de la pickup
@@ -577,7 +591,11 @@ async function camionParaLaCarga(
       const camion = await suyo(id);
       if (camion) return camion;
     }
-  const cualquiera = await suyo(null);
+  // Si pidió un tipo de camión, primero el suyo que lo es.
+  const cualquiera =
+    (g.tipo_camion &&
+      (await camionDelConductor(db, conductorId, cfg, 'es', null, g.peso_kg, g.tipo_camion))) ||
+    (await suyo(null));
   if (!cualquiera) await noPuede(null);
   return cualquiera;
 }

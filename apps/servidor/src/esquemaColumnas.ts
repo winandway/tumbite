@@ -6139,6 +6139,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "recibe_recoger_tel",
     "recibe_entregar_nombre",
     "recibe_entregar_tel",
+    "ayudantes",
+    "ascensor_recoger",
+    "ascensor_entregar",
+    "tipo_camion",
     "vencida_avisada_en",
     "reavisada_en",
     "repetida_de",
@@ -6213,6 +6217,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "en_disputa",
     "creado_en",
     "actualizado_en"
+  ],
+  "camiones_fotos_carga": [
+    "id",
+    "cliente_id",
+    "carga_id",
+    "subida",
+    "clave",
+    "creado_en"
   ],
   "camiones_documentos": [
     "id",

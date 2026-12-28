@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  AYUDANTES_DE_CARGA,
   type AcuerdoPorAceptar,
   type CargaMia,
   type CargaPublicada,
   type ConfigCamiones,
+  FOTOS_POR_CARGA,
   LARGO_ENCARGADO,
   LARGO_LUGAR,
   LARGO_MENSAJE,
@@ -26,7 +28,9 @@ import {
   partesDePago,
   ESTADOS_GUIA,
   type EstadoGuia,
+  TIPOS_DE_CAMION,
   TIPOS_DE_CARGA,
+  type TipoDeCamion,
   type TipoDeCarga,
   lineaDeGuia,
 } from '@tumbite/compartido';
@@ -88,7 +92,14 @@ import {
 } from './comun';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { llamadasDe } from './llamada';
-import { SQL_FOTOS_PUBLICAS, clavesDe, servirFoto } from './fotos';
+import { SQL_FOTOS_PUBLICAS, clavesDe, leerImagen, servirFoto } from './fotos';
+import {
+  exigirSusFotos,
+  ponerFotos,
+  quitarFotoSuelta,
+  subirFotoDeCarga,
+  verFotoDeCarga,
+} from './fotosCarga';
 import {
   type FilaCarga,
   bloquearEnHilo,
@@ -208,6 +219,59 @@ camionesCliente.get('/camiones/barrios', limiteIntentos(240, 60_000), async (c) 
   return c.json({ barrios: barrios.map(({ nombre, punto }) => ({ nombre, punto })) });
 });
 
+const numeroDe = (x: string | undefined, tope: number) => {
+  const n = Number(x);
+  return x && Number.isFinite(n) && Math.abs(n) <= tope ? n : null;
+};
+
+/**
+ * C-CAMIONES-ASISTENTE: a cuántos camiones les va a llegar («Enviar a los 3 camiones»). Se cuenta con la
+ * misma lista del aviso, sin avisarle a nadie y sin escribir. También va antes de `/camiones/:id`.
+ */
+camionesCliente.get('/camiones/alcance', limiteIntentos(120, 60_000), async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const q = c.req.query();
+  const enviada = await zonaDe(db, q.zona ?? '');
+  if (!enviada) throw new ErrorDatos('Elige la ciudad donde se recoge la carga.', 'zonaId', 422);
+  const recogida = puntoDe(numeroDe(q.rLat, 90), numeroDe(q.rLng, 180));
+  const entrega = puntoDe(numeroDe(q.eLat, 90), numeroDe(q.eLng, 180));
+  const cfg = await leerConfig(db);
+  const ciudades = recogida || entrega ? await ciudadesComo(db, enviada) : [];
+  const otra = ciudadCorrecta(ciudades, enviada, recogida);
+  const zona = (otra && (await zonaDe(db, otra.id))) || enviada;
+  await exigirAbierto(db, zona.id, u.id);
+  const tipo = TIPOS_DE_CAMION.find((t) => t === q.tipo) ?? null;
+  const cuantos = async (tipoCamion: TipoDeCamion | null) =>
+    (
+      await destinos(db, cfg, zona, {
+        id: '',
+        clienteId: u.id,
+        pesoKg: numeroDe(q.peso, 60_000) || null,
+        tipoCamion,
+        camionId: null,
+        va: { recogida, zonaEntregaId: ciudadDeEntrega(ciudades, entrega, cfg)?.id ?? null },
+      })
+    ).length;
+  const camiones = await cuantos(tipo);
+  sinCache(c);
+  return c.json({ camiones, deCualquiera: tipo ? await cuantos(null) : camiones });
+});
+
+/** C-CAMIONES-ASISTENTE: las fotos de lo que lleva. Privadas; ver `fotosCarga.ts`. */
+camionesCliente.post('/camiones/fotos-de-carga', limiteIntentos(30, 60_000), async (c) => {
+  const u = exigir(c);
+  const f = await subirFotoDeCarga(base(c), u.id, c.req.query('subida'), await leerImagen(c));
+  return c.json({ id: f.id }, f.nueva ? 201 : 200);
+});
+camionesCliente.get('/camiones/fotos-de-carga/:id', async (c) =>
+  verFotoDeCarga(c.env, base(c), c.req.param('id'), exigir(c).id),
+);
+camionesCliente.delete('/camiones/fotos-de-carga/:id', async (c) => {
+  await quitarFotoSuelta(c.env, base(c), c.req.param('id'), exigir(c).id);
+  return c.json({ ok: true });
+});
+
 camionesCliente.get('/camiones/:id', async (c) => {
   const db = base(c);
   const u = c.get('usuario');
@@ -247,6 +311,12 @@ const CuerpoCarga = z
     /** C-CAMIONES-PERMISOS: de un toque, y tampoco obliga a nada. */
     tipoCarga: z.enum(TIPOS_DE_CARGA).nullish(),
     guia: z.enum(ESTADOS_GUIA).nullish(),
+    /** C-CAMIONES-ASISTENTE: también opcionales; lo que una app de antes no manda queda como estaba. */
+    ayudantes: z.number().int().min(0).max(AYUDANTES_DE_CARGA).nullish(),
+    ascensorRecoger: z.boolean().nullish(),
+    ascensorEntregar: z.boolean().nullish(),
+    tipoCamion: z.enum(TIPOS_DE_CAMION).nullish(),
+    fotos: z.array(z.string().max(64)).max(FOTOS_POR_CARGA).nullish(),
     /** C-CAMIONES-HORA: «HH:MM»; vacía la quita y sin mandarla queda la que tenía. */
     hora: z
       .string()
@@ -264,6 +334,18 @@ const CuerpoCarga = z
 /** Solo se guarda cómo va la guía si a ese tipo de carga le puede hacer falta una. */
 const guiaDe = (d: { tipoCarga?: TipoDeCarga | null; guia?: EstadoGuia | null }) =>
   lineaDeGuia(d.tipoCarga, 'es') ? (d.guia ?? null) : null;
+
+/** Las columnas del asistente: el ascensor solo cuenta de un piso para arriba. */
+const columnasAsistente = (d: DatosCarga) => {
+  const ascensor = (piso: number | null | undefined, hay: boolean | null | undefined) =>
+    piso && hay != null ? Number(hay) : null;
+  return {
+    quien: d.ayudantes == null ? (d.quienCarga ?? null) : d.ayudantes > 0 ? 'conductor' : null,
+    ayudantes: d.ayudantes ?? null,
+    ascensorRecoger: ascensor(d.pisoRecoger, d.ascensorRecoger),
+    ascensorEntregar: ascensor(d.pisoEntregar, d.ascensorEntregar),
+  };
+};
 
 const sigueVigente = (f: FilaCarga, cfg: ConfigCamiones, hoy: string) =>
   cargaVigente({ dia: f.dia, creadaMs: aMs(f.creado_en) }, Date.now(), hoy, cfg);
@@ -360,6 +442,7 @@ async function alcanceDe(
     avisadosFuera: number;
     recogida: Punto | null;
     pesoKg: number | null;
+    tipoCamion?: TipoDeCamion | null;
     sinCamiones: boolean;
   },
   yo: string,
@@ -370,7 +453,7 @@ async function alcanceDe(
     avisadosFuera: g.avisadosFuera,
     sinCamiones: g.sinCamiones,
     ciudadesCercanas: g.sinCamiones
-      ? await ciudadesCercanas(db, zona, g.recogida, g.pesoKg, yo, idioma)
+      ? await ciudadesCercanas(db, zona, g.recogida, g.pesoKg, yo, idioma, g.tipoCamion)
       : [],
   };
 }
@@ -439,15 +522,20 @@ async function publicarCarga(
   }
   const id = nuevoId();
   const recibe = columnasEncargados(d, zona.pais);
+  await exigirSusFotos(db, u.id, d.fotos);
+  const mas = columnasAsistente(d);
+  // A un camión escogido por su ficha no se le pide otro tipo.
+  const tipoCamion = camionId ? null : (d.tipoCamion ?? null);
   const sector = await sectoresDe(env, db, zona, va, d);
   const puesta = await db
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
          entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
          quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, recoger_sector, entregar_sector, hora,
-         recibe_recoger_nombre, recibe_recoger_tel, recibe_entregar_nombre, recibe_entregar_tel, ruta_m)
+         recibe_recoger_nombre, recibe_recoger_tel, recibe_entregar_nombre, recibe_entregar_tel,
+         ayudantes, ascensor_recoger, ascensor_entregar, tipo_camion, ruta_m)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-              ?23, ?24, ?25, ?26, ?27,
+              ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
               -- Publicada otra vez es la misma ruta: no se vuelve a preguntar.
               (SELECT x.ruta_m FROM camiones_cargas x WHERE x.id = ?15)
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
@@ -469,7 +557,7 @@ async function publicarCarga(
       camionId,
       d.pesoKg ?? null,
       repetidaDe,
-      d.quienCarga ?? null,
+      mas.quien,
       d.pisoRecoger ?? null,
       d.pisoEntregar ?? null,
       d.tipoCarga ?? null,
@@ -478,9 +566,18 @@ async function publicarCarga(
       sector.entregar,
       d.hora || null,
       ...recibe,
+      mas.ayudantes,
+      mas.ascensorRecoger,
+      mas.ascensorEntregar,
+      tipoCamion,
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
+  if (d.fotos?.length)
+    // La carga ya está: una copia que falle no la frena ni la deja sin avisar.
+    await ponerFotos(env, db, u.id, id, d.fotos).catch((e: unknown) =>
+      console.error('camiones: las fotos de la carga', id, String(e)),
+    );
   await medirRuta(env, db, cfg, zona, id);
   // La carga ya quedó publicada: los avisos no la frenan (y si fallan, no se dice que no hay camiones).
   const guardada = (await cargaPorId(db, id)) as FilaCarga;
@@ -494,6 +591,7 @@ async function publicarCarga(
     dia: d.dia,
     hora: d.hora || null,
     pesoKg: d.pesoKg ?? null,
+    tipoCamion,
     camionId,
     va,
   }).catch((e: unknown) => {
@@ -511,6 +609,7 @@ async function publicarCarga(
         avisadosFuera: salio?.avisadosFuera ?? 0,
         recogida: va.recogida,
         pesoKg: d.pesoKg ?? null,
+        tipoCamion,
         sinCamiones: salio?.avisados === 0 && !camionId,
       },
       u.id,
@@ -690,6 +789,7 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
           avisadosFuera: g.avisados_fuera,
           recogida: puntoDe(g.recoger_lat, g.recoger_lng),
           pesoKg: g.peso_kg,
+          tipoCamion: g.tipo_camion,
           sinCamiones: esperando && !g.camion_id && g.avisados === 0 && !respuestas.length,
         },
         u.id,
@@ -829,6 +929,7 @@ camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
         avisadosFuera: misma.avisados_fuera,
         recogida: puntoDe(misma.recoger_lat, misma.recoger_lng),
         pesoKg: misma.peso_kg,
+        tipoCamion: misma.tipo_camion,
         sinCamiones: misma.avisados === 0 && !misma.camion_id,
       },
       u.id,
@@ -848,6 +949,7 @@ const paraAvisar = (g: FilaCarga, cliente: string) => ({
   dia: g.dia,
   hora: g.hora,
   pesoKg: g.peso_kg,
+  tipoCamion: g.tipo_camion,
   camionId: g.camion_id,
   va: { recogida: puntoDe(g.recoger_lat, g.recoger_lng), zonaEntregaId: g.zona_entrega_id },
 });
@@ -878,6 +980,7 @@ async function avisarCambiada(
       avisadosFuera: g.avisados_fuera + (salio?.avisadosFuera ?? 0),
       recogida: puntoDe(g.recoger_lat, g.recoger_lng),
       pesoKg: g.peso_kg,
+      tipoCamion: g.tipo_camion,
       sinCamiones: salio !== null && avisados === 0 && !g.camion_id,
     },
     u.id,
@@ -967,6 +1070,20 @@ async function cambiarCarga(
         422,
       );
   }
+  await exigirSusFotos(db, u.id, d.fotos);
+  // Una app de antes no manda lo del asistente: se queda, salvo los ayudantes si cambió quién carga.
+  const mas = columnasAsistente({
+    ...d,
+    ayudantes:
+      d.ayudantes === undefined && (d.quienCarga ?? null) === g.quien_carga
+        ? g.ayudantes
+        : d.ayudantes,
+    ascensorRecoger:
+      d.ascensorRecoger === undefined ? mudanzaDe(g).ascensorRecoger : d.ascensorRecoger,
+    ascensorEntregar:
+      d.ascensorEntregar === undefined ? mudanzaDe(g).ascensorEntregar : d.ascensorEntregar,
+  });
+  const tipoCamion = g.camion_id ? null : d.tipoCamion === undefined ? g.tipo_camion : d.tipoCamion;
   const antes = [
     [g.zona_id, zona.id],
     [g.que_lleva, d.queLleva],
@@ -979,7 +1096,11 @@ async function cambiarCarga(
     [g.dia, d.dia],
     [g.hora, hora],
     [g.peso_kg, d.pesoKg ?? null],
-    [g.quien_carga, d.quienCarga ?? null],
+    [g.quien_carga, mas.quien],
+    [g.ayudantes, mas.ayudantes],
+    [g.ascensor_recoger, mas.ascensorRecoger],
+    [g.ascensor_entregar, mas.ascensorEntregar],
+    [g.tipo_camion, tipoCamion],
     [g.piso_recoger, d.pisoRecoger ?? null],
     [g.piso_entregar, d.pisoEntregar ?? null],
   ];
@@ -991,6 +1112,7 @@ async function cambiarCarga(
         .prepare(
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
                   entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, hora = ?, peso_kg = ?,
+                  ayudantes = ?, ascensor_recoger = ?, ascensor_entregar = ?, tipo_camion = ?,
                   quien_carga = ?, piso_recoger = ?, piso_entregar = ?, recoger_sector = ?, entregar_sector = ?,
                   -- Si cambió un lugar, la ruta es otra.
                   ruta_m = CASE WHEN recoger_lat IS ? AND recoger_lng IS ? AND entregar_lat IS ?
@@ -1015,7 +1137,11 @@ async function cambiarCarga(
           d.dia,
           hora,
           d.pesoKg ?? null,
-          d.quienCarga ?? null,
+          mas.ayudantes,
+          mas.ascensorRecoger,
+          mas.ascensorEntregar,
+          tipoCamion,
+          mas.quien,
           d.pisoRecoger ?? null,
           d.pisoEntregar ?? null,
           sector.recoger,
@@ -1069,6 +1195,8 @@ async function cambiarCarga(
     )
     .bind(...recibe, g.id)
     .run();
+  // Las fotos ayudan a poner el precio, pero el viaje es el mismo.
+  if (d.fotos) await ponerFotos(env, db, u.id, g.id, d.fotos);
   // Decir cómo va la guía no cambia el viaje: no retira ningún acuerdo ni molesta a nadie.
   if (g.tipo_carga !== (d.tipoCarga ?? null) || g.guia !== guiaDe(d))
     await db

@@ -9510,6 +9510,11 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   recibe_recoger_tel TEXT,
   recibe_entregar_nombre TEXT,
   recibe_entregar_tel TEXT,
+  -- C-CAMIONES-ASISTENTE: cuántos ayudantes lleva el conductor, si hay ascensor en cada punta y qué camión pide.
+  ayudantes INTEGER,
+  ascensor_recoger INTEGER,
+  ascensor_entregar INTEGER,
+  tipo_camion TEXT,
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
   -- porque se canceló el flete: cada una, una sola vez.
   vencida_avisada_en TEXT,
@@ -9620,6 +9625,21 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-CAMIONES-ASISTENTE: las fotos de lo que se lleva, hasta cinco por carga. Se suben al elegirlas, antes de
+-- enviar el pedido (`carga_id` vacío). Las ven el cliente y los conductores que pueden contestar esa carga.
+CREATE TABLE IF NOT EXISTS camiones_fotos_carga (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  carga_id TEXT REFERENCES camiones_cargas(id),
+  -- La marca que le puso la app al elegirla: si la manda otra vez, es la misma.
+  subida TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cliente_id, subida)
+);
+CREATE INDEX IF NOT EXISTS camiones_fotos_carga_de ON camiones_fotos_carga(carga_id);
+CREATE INDEX IF NOT EXISTS camiones_fotos_carga_viejas ON camiones_fotos_carga(creado_en);
 
 -- C-CAMIONES-DOCUMENTOS: hasta cinco por flete, en PDF o foto; los ven solo el cliente y el conductor contratado.
 CREATE TABLE IF NOT EXISTS camiones_documentos (

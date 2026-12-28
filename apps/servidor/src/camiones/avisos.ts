@@ -1,5 +1,6 @@
 import {
   type ConfigCamiones,
+  type TipoDeCamion,
   conHora,
   diaLegible,
   enSilencio,
@@ -42,6 +43,7 @@ export type CargaParaAvisar = {
   dia: string;
   hora: string | null;
   pesoKg: number | null;
+  tipoCamion: TipoDeCamion | null;
   /** Si el cliente le avisó a un solo camión. */
   camionId: string | null;
   /** Nombre de pila del cliente: lo único suyo que ve el conductor antes del acuerdo. */

@@ -13,6 +13,7 @@ import {
 } from './comun';
 import { acuerdoALaVista } from './lugarALaVista';
 import { borrarDocumentosViejos } from './documentos';
+import { borrarFotosDeCargaViejas } from './fotosCarga';
 import { avisarRotcPorVencer } from './papelesCamion';
 import { cuadrarReservas } from './trato';
 
@@ -57,6 +58,7 @@ export async function pasadaCamiones(
   sinEntregar: number;
   comisiones: number;
   documentos: number;
+  fotosDeCarga: number;
   rotc: number;
 } | null> {
   // Cada paso por su lado: si uno falla, los demás corren igual (sobre todo el del dinero) y el equipo lo ve.
@@ -79,6 +81,7 @@ export async function pasadaCamiones(
     sinEntregar: await intentar('sin-entregar', () => avisarSinEntregar(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
     documentos: await intentar('documentos', () => borrarDocumentosViejos(env, db, ahora)),
+    fotosDeCarga: await intentar('fotos-de-carga', () => borrarFotosDeCargaViejas(env, db, ahora)),
     rotc: await intentar('rotc', () => avisarRotcPorVencer(env, db, ahora)),
   };
   return Object.values(hecho).some((n) => n > 0) ? hecho : null;

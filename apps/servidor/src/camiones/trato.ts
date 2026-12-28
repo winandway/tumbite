@@ -9,6 +9,7 @@ import {
   type Mudanza,
   type EstadoGuia,
   type QuienCarga,
+  type TipoDeCamion,
   type TipoDeCarga,
 } from '@tumbite/compartido';
 import { poderParaComision } from '../creditoConductor';
@@ -28,6 +29,7 @@ import { conComisionFlota } from '../flotaComision';
 import { sinCobroVigente } from '../fundador';
 import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
+import { SQL_FOTOS_DE_CARGA } from './fotosCarga';
 import { sqlMismoLado } from './lados';
 import { avisarSinComision } from './avisos';
 import { type FilaAcuerdo, SQL_FLETE_EN_REVISION, sqlMensajeALaVista } from './comun';
@@ -67,6 +69,12 @@ export type FilaCarga = {
   piso_entregar: number | null;
   ruta_m: number | null;
   hora: string | null;
+  ayudantes: number | null;
+  ascensor_recoger: number | null;
+  ascensor_entregar: number | null;
+  tipo_camion: TipoDeCamion | null;
+  /** En JSON, solo donde la consulta las pide (SQL_FOTOS_DE_CARGA). */
+  fotos?: string;
   /** C-CAMIONES-ENCARGADO: nunca salen al conductor desde la carga, solo desde el acuerdo aceptado. */
   recibe_recoger_nombre: string | null;
   recibe_recoger_tel: string | null;
@@ -88,11 +96,23 @@ export const rutaDe = (g: FilaCarga) => ({
   entregarLng: g.entregar_lng,
 });
 
+const siONo = (x: number | null) => (x === null ? null : x === 1);
+
 /** Las preguntas opcionales de la carga (C-CAMIONES-MUDANZA y C-CAMIONES-PERMISOS). */
 export const mudanzaDe = (
   g: Pick<
     FilaCarga,
-    'quien_carga' | 'piso_recoger' | 'piso_entregar' | 'tipo_carga' | 'guia' | 'hora'
+    | 'quien_carga'
+    | 'piso_recoger'
+    | 'piso_entregar'
+    | 'tipo_carga'
+    | 'guia'
+    | 'hora'
+    | 'ayudantes'
+    | 'ascensor_recoger'
+    | 'ascensor_entregar'
+    | 'tipo_camion'
+    | 'fotos'
   >,
 ): Mudanza => ({
   quienCarga: g.quien_carga,
@@ -101,6 +121,11 @@ export const mudanzaDe = (
   tipoCarga: g.tipo_carga,
   guia: g.guia,
   hora: g.hora,
+  ayudantes: g.ayudantes,
+  ascensorRecoger: siONo(g.ascensor_recoger),
+  ascensorEntregar: siONo(g.ascensor_entregar),
+  tipoCamion: g.tipo_camion,
+  ...(g.fotos ? { fotos: JSON.parse(g.fotos) as string[] } : {}),
 });
 
 /** Quién recibe al camión en cada punta, para el dueño de la carga. */
@@ -125,7 +150,8 @@ export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga 
   return db
     .prepare(
       `SELECT g.*, (SELECT z.nombre FROM zonas z WHERE z.id = g.zona_id) AS ciudad_recoger,
-              (SELECT z.nombre FROM zonas z WHERE z.id = g.zona_entrega_id) AS ciudad_entregar
+              (SELECT z.nombre FROM zonas z WHERE z.id = g.zona_entrega_id) AS ciudad_entregar,
+              ${SQL_FOTOS_DE_CARGA('g')} AS fotos
          FROM camiones_cargas g WHERE g.id = ?`,
     )
     .bind(id)

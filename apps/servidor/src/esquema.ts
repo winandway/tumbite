@@ -796,6 +796,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['camiones_cargas', 'recibe_recoger_tel', 'TEXT'],
   ['camiones_cargas', 'recibe_entregar_nombre', 'TEXT'],
   ['camiones_cargas', 'recibe_entregar_tel', 'TEXT'],
+  // C-CAMIONES-ASISTENTE (28 dic 2026).
+  ['camiones_cargas', 'ayudantes', 'INTEGER'],
+  ['camiones_cargas', 'ascensor_recoger', 'INTEGER'],
+  ['camiones_cargas', 'ascensor_entregar', 'INTEGER'],
+  ['camiones_cargas', 'tipo_camion', 'TEXT'],
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],
