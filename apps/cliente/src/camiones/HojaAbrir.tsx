@@ -48,7 +48,7 @@ export function HojaAbrir({
         <Boton
           secundario
           texto={t.dejarlaSolo(nombre)}
-          alTocar={alDejar}
+          alTocar={ocupado ? () => undefined : alDejar}
           testID="camiones-abrir-no"
         />
       </View>

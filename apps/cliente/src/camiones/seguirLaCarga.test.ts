@@ -271,6 +271,43 @@ describe('«Pedir este camión» con una carga ya hecha', () => {
     expect(mandadas('POST')[0]?.[2]).not.toHaveProperty('recogerLat');
   });
 
+  it('con una abierta en otra ciudad, la ciudad y el camión que escogió llegan hasta la carga nueva', async () => {
+    params.valor = { zona: 'z2', camion: 'v9' };
+    mias = [CARGA];
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(ir.replace).toHaveBeenCalled());
+    const { params: aLaAbierta } = ir.replace.mock.calls[0]?.[0] as { params: P };
+    cleanup();
+    params.valor = aLaAbierta as Record<string, string>;
+    render(createElement(PantallaCarga));
+    fireEvent.click(await screen.findByTestId('camiones-otra-carga'));
+    const { params: aLaNueva } = ir.push.mock.calls[0]?.[0] as { params: P };
+    cleanup();
+    params.valor = aLaNueva as Record<string, string>;
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    expect(valor('camiones-recoger')).toBe('');
+    fireEvent.change(screen.getByTestId('camiones-recoger'), { target: { value: 'Naguanagua' } });
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(mandadas('POST')).toHaveLength(1));
+    expect(mandadas('POST')[0]?.[2]).toMatchObject({ zonaId: 'z2', camionId: 'v9' });
+  });
+
+  it('sin ninguna abierta y con un camión de otra ciudad, tampoco le pone la recogida de antes', async () => {
+    params.valor = { zona: 'z2', camion: 'v9' };
+    mias = [{ ...CARGA, estado: 'cerrada' }];
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    expect(valor('camiones-recoger')).toBe('');
+  });
+
+  it('un camión de una ciudad cercana para la misma carga conserva la recogida', async () => {
+    params.valor = { zona: 'z2', camion: 'v9', carga: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(valor('camiones-que-llevas')).toBe('Una sala'));
+    expect(valor('camiones-recoger')).toBe('Centro, El Vigía');
+  });
+
   it('lo que estaba escribiendo manda: vuelve tal cual y no lo saca de ahí', async () => {
     params.valor = { zona: 'z1' };
     mias = [CARGA];

@@ -386,6 +386,19 @@ export function diaLegible(dia: string, idioma: 'es' | 'en'): string {
     .replace(/, (?=\d)/, ' ');
 }
 
+/** «8:00 a. m.» · «8:00 AM», de una hora «HH:MM»; vacío si no lo es. */
+export function horaLegible(hora: string | null | undefined, idioma: 'es' | 'en'): string {
+  const [, h = '', m = ''] = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora ?? '') ?? [];
+  if (!h) return '';
+  const tarde = Number(h) >= 12;
+  const mitad = idioma === 'en' ? (tarde ? 'PM' : 'AM') : tarde ? 'p. m.' : 'a. m.';
+  return `${Number(h) % 12 || 12}:${m} ${mitad}`;
+}
+
+/** El día ya escrito con su hora al lado, si la hay: «lunes 28 de diciembre, 8:00 a. m.». */
+export const conHora = (dia: string, hora: string | null | undefined, idioma: 'es' | 'en') =>
+  [dia, horaLegible(hora, idioma)].filter(Boolean).join(', ');
+
 /** Días completos que faltan desde `hoy` (AAAA-MM-DD) hasta `dia`. Negativo si ya pasó. */
 export function diasParaElViaje(dia: string, hoy: string): number {
   return Math.round((Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / DIA_MS);
@@ -577,6 +590,8 @@ export interface Mudanza extends PermisosDeCarga {
   /** 0 = planta baja; 4 = cuatro o más. */
   pisoRecoger?: number | null;
   pisoEntregar?: number | null;
+  /** C-CAMIONES-HORA: a qué hora se recoge, «HH:MM» en la hora de la ciudad de recogida. */
+  hora?: string | null;
 }
 export const PISO_MAXIMO = 4;
 
@@ -643,6 +658,18 @@ export function volumenDeCamion(m3: number | null | undefined, idioma: 'es' | 'e
   if (v <= 0) return '';
   return idioma === 'en' ? `${Math.round(v * 35.3147).toLocaleString('en-US')} cu ft` : `${v} m³`;
 }
+
+/** C-CAMIONES-ENCARGADO: quien recibe al camión si no es el cliente. Todo es opcional. */
+export interface Encargado {
+  nombre: string;
+  /** En E.164, o vacío. */
+  telefono: string;
+}
+export interface Encargados {
+  recoger: Encargado | null;
+  entregar: Encargado | null;
+}
+export const LARGO_ENCARGADO = 60;
 
 export interface CargaPublicada extends Mudanza {
   id: string;
@@ -747,6 +774,8 @@ export interface AcuerdoDeCamion extends Mudanza {
   problema?: ProblemaDeFlete | null;
   /** Los papeles que subió el cliente (C-CAMIONES-DOCUMENTOS). */
   documentos?: DocumentoDeFlete[];
+  /** Quién recibe al camión. Al conductor, solo con el acuerdo aceptado y hasta que cobra. */
+  encargados?: Encargados | null;
   /** El equipo de Divoox lo está revisando: nadie más lo cancela mientras tanto. */
   enDisputa?: boolean;
 }

@@ -1,5 +1,6 @@
 import {
   type AcuerdoDeCamion,
+  type Encargados,
   CARROCERIAS_CAMION,
   type CamionPublico,
   DIAS_MAX_FLETE,
@@ -429,6 +430,8 @@ export type FilaAcuerdo = {
   peso_kg?: number | null;
   /** Quién carga y en qué pisos, en JSON (C-CAMIONES-MUDANZA). */
   mudanza?: string | null;
+  /** Quién recibe al camión en cada punta, en JSON (C-CAMIONES-ENCARGADO). */
+  encargados?: string | null;
   /** Los papeles del flete, en JSON. */
   documentos?: string | null;
   zona_horaria?: string;
@@ -469,8 +472,14 @@ export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
 export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
         (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar,
-                            'tipoCarga', g.tipo_carga, 'guia', g.guia)
+                            'tipoCarga', g.tipo_carga, 'guia', g.guia, 'hora', g.hora)
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
+        (SELECT json_object(
+                  'recoger', CASE WHEN COALESCE(g.recibe_recoger_nombre, g.recibe_recoger_tel) IS NOT NULL THEN
+                    json_object('nombre', COALESCE(g.recibe_recoger_nombre, ''), 'telefono', COALESCE(g.recibe_recoger_tel, '')) END,
+                  'entregar', CASE WHEN COALESCE(g.recibe_entregar_nombre, g.recibe_entregar_tel) IS NOT NULL THEN
+                    json_object('nombre', COALESCE(g.recibe_entregar_nombre, ''), 'telefono', COALESCE(g.recibe_entregar_tel, '')) END)
+           FROM camiones_cargas g WHERE g.id = a.carga_id) AS encargados,
         (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
           (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
         -- C-CAMIONES-SOLO-SECTOR: el sector de la carga; en las de antes, la ciudad.
@@ -558,6 +567,13 @@ export function acuerdoPublico(
       a.estado === 'aceptado' && a.documentos
         ? (JSON.parse(a.documentos) as DocumentoDeFlete[])
         : [],
+    // C-CAMIONES-ENCARGADO: al conductor, solo con el flete contratado y sin terminar.
+    encargados:
+      a.encargados &&
+      a.estado === 'aceptado' &&
+      (quien === 'cliente' || (a.paso !== null && a.paso !== 'pagado'))
+        ? (JSON.parse(a.encargados) as Encargados)
+        : null,
     miCalificacion: mia ?? null,
     calificacionRecibida: seVe ? recibida : null,
     problema: a.problema ? (JSON.parse(a.problema) as ProblemaDeFlete) : null,

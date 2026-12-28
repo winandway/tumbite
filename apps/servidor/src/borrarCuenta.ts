@@ -485,6 +485,8 @@ export async function borrarCuenta(
         `UPDATE camiones_cargas SET que_lleva = '', recoger = '', entregar = '', recoger_lat = NULL,
          recoger_lng = NULL, entregar_lat = NULL, entregar_lng = NULL,
          recoger_sector = NULL, entregar_sector = NULL,
+         recibe_recoger_nombre = NULL, recibe_recoger_tel = NULL,
+         recibe_entregar_nombre = NULL, recibe_entregar_tel = NULL,
          estado = CASE WHEN estado = 'abierta' THEN 'cerrada' ELSE estado END WHERE cliente_id = ?1`,
       )
       .bind(u.id),

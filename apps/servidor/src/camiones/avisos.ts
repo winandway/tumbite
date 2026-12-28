@@ -1,5 +1,6 @@
 import {
   type ConfigCamiones,
+  conHora,
   diaLegible,
   enSilencio,
   formatearMonto,
@@ -39,6 +40,7 @@ export type CargaParaAvisar = {
   /** En línea recta entre los dos puntos reales; `null` = no se sabe. */
   km: number | null;
   dia: string;
+  hora: string | null;
   pesoKg: number | null;
   /** Si el cliente le avisó a un solo camión. */
   camionId: string | null;
@@ -161,7 +163,7 @@ async function avisarPorCorreo(
           `From: ${recoger}`,
           `To: ${entregar}`,
           ...(carga.km ? [`Distance: about ${carga.km} km in a straight line`] : []),
-          `Day: ${diaLegible(carga.dia, 'en')}`,
+          `Day: ${conHora(diaLegible(carga.dia, 'en'), carga.hora, 'en')}`,
           '',
           sinApp.has(d.id)
             ? 'Sign in with your Divoox Driver account and send your price:'
@@ -176,7 +178,7 @@ async function avisarPorCorreo(
           `Se recoge en: ${recoger}`,
           `Se entrega en: ${entregar}`,
           ...(carga.km ? [`Distancia: unos ${carga.km} km en línea recta`] : []),
-          `Día: ${diaLegible(carga.dia, 'es')}`,
+          `Día: ${conHora(diaLegible(carga.dia, 'es'), carga.hora, 'es')}`,
           '',
           sinApp.has(d.id)
             ? 'Entra con tu misma cuenta de Divoox Driver y pon tu precio:'
@@ -220,7 +222,7 @@ async function sinLeerLaCarga(db: D1Database, cargaId: string, ids: string[]) {
 
 /** El aviso de Driver: quién necesita el camión, de dónde a dónde y qué día. */
 function textoDeCarga(idioma: 'es' | 'en', zona: Zona, carga: CargaParaAvisar) {
-  const dia = diaLegible(carga.dia, idioma);
+  const dia = conHora(diaLegible(carga.dia, idioma), carga.hora, idioma).replace(/\.$/, '');
   const directo = carga.camionId !== null;
   const { recoger, entregar } = idioma === 'en' ? carga.aLaVista.en : carga.aLaVista.es;
   return idioma === 'en'

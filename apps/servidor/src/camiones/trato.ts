@@ -5,6 +5,7 @@ import {
   completaCelular,
   taparCelulares,
   traeCelular,
+  type Encargados,
   type Mudanza,
   type EstadoGuia,
   type QuienCarga,
@@ -65,6 +66,12 @@ export type FilaCarga = {
   piso_recoger: number | null;
   piso_entregar: number | null;
   ruta_m: number | null;
+  hora: string | null;
+  /** C-CAMIONES-ENCARGADO: nunca salen al conductor desde la carga, solo desde el acuerdo aceptado. */
+  recibe_recoger_nombre: string | null;
+  recibe_recoger_tel: string | null;
+  recibe_entregar_nombre: string | null;
+  recibe_entregar_tel: string | null;
   vencida_avisada_en: string | null;
   reavisada_en: string | null;
   repetida_de: string | null;
@@ -83,14 +90,36 @@ export const rutaDe = (g: FilaCarga) => ({
 
 /** Las preguntas opcionales de la carga (C-CAMIONES-MUDANZA y C-CAMIONES-PERMISOS). */
 export const mudanzaDe = (
-  g: Pick<FilaCarga, 'quien_carga' | 'piso_recoger' | 'piso_entregar' | 'tipo_carga' | 'guia'>,
+  g: Pick<
+    FilaCarga,
+    'quien_carga' | 'piso_recoger' | 'piso_entregar' | 'tipo_carga' | 'guia' | 'hora'
+  >,
 ): Mudanza => ({
   quienCarga: g.quien_carga,
   pisoRecoger: g.piso_recoger,
   pisoEntregar: g.piso_entregar,
   tipoCarga: g.tipo_carga,
   guia: g.guia,
+  hora: g.hora,
 });
+
+/** Quién recibe al camión en cada punta, para el dueño de la carga. */
+export const encargadosDe = (
+  g: Pick<
+    FilaCarga,
+    | 'recibe_recoger_nombre'
+    | 'recibe_recoger_tel'
+    | 'recibe_entregar_nombre'
+    | 'recibe_entregar_tel'
+  >,
+): Encargados => {
+  const uno = (nombre: string | null, telefono: string | null) =>
+    nombre || telefono ? { nombre: nombre ?? '', telefono: telefono ?? '' } : null;
+  return {
+    recoger: uno(g.recibe_recoger_nombre, g.recibe_recoger_tel),
+    entregar: uno(g.recibe_entregar_nombre, g.recibe_entregar_tel),
+  };
+};
 
 export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga | null> {
   return db

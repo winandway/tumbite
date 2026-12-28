@@ -5,13 +5,19 @@ import {
   type CargaMia,
   type CargaPublicada,
   type ConfigCamiones,
+  LARGO_ENCARGADO,
   LARGO_LUGAR,
   LARGO_MENSAJE,
   LARGO_QUE_LLEVA,
+  type Mudanza,
   PAISES_CAMIONES,
   PISO_MAXIMO,
   type RespuestaDeCamion,
+  aE164,
   cargaVigente,
+  conHora,
+  diaLegible,
+  esHora,
   formatearMonto,
   nombreDeCamion,
   precioDeReferencia,
@@ -93,6 +99,7 @@ import {
   liberarSinTumbar,
   exigirSinCelular,
   rutaDe,
+  encargadosDe,
   hayHilo,
   leerHilo,
   mudanzaDe,
@@ -108,6 +115,14 @@ import { CuerpoProblema, contarProblema } from './problemas';
  * calificar. No hay cobros: el flete se lo pagan entre ellos.
  */
 export const camionesCliente = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+/** «lunes 28 de diciembre, 8:00 a. m», para cerrar una frase con su propio punto. */
+const cuandoEs = (a: FilaAcuerdo, idioma: 'es' | 'en') =>
+  conHora(
+    diaLegible(a.dia, idioma),
+    a.mudanza ? (JSON.parse(a.mudanza) as Mudanza).hora : null,
+    idioma,
+  ).replace(/\.$/, '');
 
 const sinCache = (c: { header: (n: string, v: string) => void }) =>
   c.header('cache-control', 'private, no-store');
@@ -193,6 +208,10 @@ camionesCliente.get('/camiones/:id', async (c) => {
 // ---------------------------------------------------------------- publicar la carga
 
 const coord = (tope: number) => z.number().finite().min(-tope).max(tope).optional();
+const CAMPOS_ENCARGADO = {
+  nombre: z.string().trim().max(LARGO_ENCARGADO).default(''),
+  telefono: z.string().trim().max(30).default(''),
+};
 const CuerpoCarga = z
   .object({
     zonaId: z.string().trim().min(1).max(64),
@@ -214,6 +233,15 @@ const CuerpoCarga = z
     /** C-CAMIONES-PERMISOS: de un toque, y tampoco obliga a nada. */
     tipoCarga: z.enum(TIPOS_DE_CARGA).nullish(),
     guia: z.enum(ESTADOS_GUIA).nullish(),
+    /** C-CAMIONES-HORA: «HH:MM»; vacía la quita y sin mandarla queda la que tenía. */
+    hora: z
+      .string()
+      .trim()
+      .refine((h) => !h || esHora(h), 'Escribe la hora así: 8:00.')
+      .nullish(),
+    /** C-CAMIONES-ENCARGADO: igual, lo que no se manda queda como estaba. */
+    recibeRecoger: z.object(CAMPOS_ENCARGADO).strict().nullish(),
+    recibeEntregar: z.object(CAMPOS_ENCARGADO).strict().nullish(),
     /** Solo cuando el cliente abrió un camión y tocó «Avisarle que lo necesito». */
     camionId: z.string().trim().max(64).optional(),
   })
@@ -250,6 +278,18 @@ function cargaPublica(f: FilaCarga & { ciudad: string; zonaHoraria: string }, cf
 }
 
 type DatosCarga = z.infer<typeof CuerpoCarga>;
+
+/** Las cuatro columnas de quien recibe: el teléfono en E.164 y sin nada de contacto en el nombre. */
+function columnasEncargados(d: DatosCarga, pais: string) {
+  const una = (e: DatosCarga['recibeRecoger'], campo: string) => {
+    if (e?.nombre) exigirSinCelular({ [campo]: e.nombre });
+    const telefono = e?.telefono ? aE164(e.telefono, pais) : null;
+    if (e?.telefono && !telefono)
+      throw new ErrorDatos('Revisa el teléfono de quien recibe al camión.', campo, 422);
+    return [e?.nombre || null, telefono];
+  };
+  return [...una(d.recibeRecoger, 'recibeRecoger'), ...una(d.recibeEntregar, 'recibeEntregar')];
+}
 
 /**
  * Lo que tiene que cumplir una carga al publicarla y al cambiarla. La ciudad la decide el punto de
@@ -384,13 +424,16 @@ async function publicarCarga(
     camionId = r.camion.id;
   }
   const id = nuevoId();
+  const recibe = columnasEncargados(d, zona.pais);
   const sector = await sectoresDe(env, db, zona, va, d);
   const puesta = await db
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
          entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
-         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, recoger_sector, entregar_sector, ruta_m)
+         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, recoger_sector, entregar_sector, hora,
+         recibe_recoger_nombre, recibe_recoger_tel, recibe_entregar_nombre, recibe_entregar_tel, ruta_m)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
+              ?23, ?24, ?25, ?26, ?27,
               -- Publicada otra vez es la misma ruta: no se vuelve a preguntar.
               (SELECT x.ruta_m FROM camiones_cargas x WHERE x.id = ?15)
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
@@ -419,6 +462,8 @@ async function publicarCarga(
       guiaDe(d),
       sector.recoger,
       sector.entregar,
+      d.hora || null,
+      ...recibe,
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
@@ -433,6 +478,7 @@ async function publicarCarga(
     aLaVista: { es: rutaALaVista(guardada, 'es'), en: rutaALaVista(guardada, 'en') },
     km: kilometrosDe(guardada),
     dia: d.dia,
+    hora: d.hora || null,
     pesoKg: d.pesoKg ?? null,
     camionId,
     va,
@@ -675,6 +721,7 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
     puntoRecoger: puntoDe(g.recoger_lat, g.recoger_lng),
     puntoEntregar: puntoDe(g.entregar_lat, g.entregar_lng),
     zonaEntregaId: g.zona_entrega_id,
+    encargados: encargadosDe(g),
   });
 });
 
@@ -708,6 +755,8 @@ const datosDe = (g: FilaCarga): DatosCarga => ({
   zonaEntregaId: g.zona_entrega_id ?? undefined,
   pesoKg: g.peso_kg ?? undefined,
   ...mudanzaDe(g),
+  recibeRecoger: encargadosDe(g).recoger,
+  recibeEntregar: encargadosDe(g).entregar,
 });
 
 /** Publicar otra vez una carga vencida o cerrada: los mismos datos con un día nuevo. */
@@ -783,6 +832,7 @@ const paraAvisar = (g: FilaCarga, cliente: string) => ({
   aLaVista: { es: rutaALaVista(g, 'es'), en: rutaALaVista(g, 'en') },
   km: kilometrosDe(g),
   dia: g.dia,
+  hora: g.hora,
   pesoKg: g.peso_kg,
   camionId: g.camion_id,
   va: { recogida: puntoDe(g.recoger_lat, g.recoger_lng), zonaEntregaId: g.zona_entrega_id },
@@ -880,6 +930,17 @@ async function cambiarCarga(
   idioma: Idioma,
 ) {
   const { zona, ciudadCorregida, va } = await revisarCarga(db, cfg, d, u.id);
+  // Una app de antes no manda la hora ni quién recibe: no se borran.
+  const hora = d.hora === undefined ? g.hora : d.hora || null;
+  const suyos = encargadosDe(g);
+  const recibe = columnasEncargados(
+    {
+      ...d,
+      recibeRecoger: d.recibeRecoger === undefined ? suyos.recoger : d.recibeRecoger,
+      recibeEntregar: d.recibeEntregar === undefined ? suyos.entregar : d.recibeEntregar,
+    },
+    zona.pais,
+  );
   if (g.camion_id && d.pesoKg) {
     const suyo = await camionPorId(db, g.camion_id, cfg, idioma, u.id);
     if (
@@ -902,6 +963,7 @@ async function cambiarCarga(
     [g.entregar_lat, d.entregarLat ?? null],
     [g.entregar_lng, d.entregarLng ?? null],
     [g.dia, d.dia],
+    [g.hora, hora],
     [g.peso_kg, d.pesoKg ?? null],
     [g.quien_carga, d.quienCarga ?? null],
     [g.piso_recoger, d.pisoRecoger ?? null],
@@ -909,11 +971,12 @@ async function cambiarCarga(
   ];
   if (antes.some(([a, b]) => a !== b)) {
     const sector = await sectoresDe(env, db, zona, va, d);
+    const seEnteran = await queLoRevisan(db, g.id, u.id);
     const [r] = await db.batch([
       db
         .prepare(
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
-                  entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
+                  entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, hora = ?, peso_kg = ?,
                   quien_carga = ?, piso_recoger = ?, piso_entregar = ?, recoger_sector = ?, entregar_sector = ?,
                   -- Si cambió un lugar, la ruta es otra.
                   ruta_m = CASE WHEN recoger_lat IS ? AND recoger_lng IS ? AND entregar_lat IS ?
@@ -936,6 +999,7 @@ async function cambiarCarga(
           d.entregarLng ?? null,
           va.zonaEntregaId,
           d.dia,
+          hora,
           d.pesoKg ?? null,
           d.quienCarga ?? null,
           d.pisoRecoger ?? null,
@@ -967,7 +1031,7 @@ async function cambiarCarga(
     ]);
     if (Number(r?.meta.changes ?? 0) === 0) throw yaNoEstaAbierta(await cargaPorId(db, g.id));
     await medirRuta(env, db, cfg, zona, g.id);
-    for (const conductorId of await queContestaron(db, g.id, u.id))
+    for (const conductorId of seEnteran)
       await avisarA(
         env,
         db,
@@ -983,6 +1047,14 @@ async function cambiarCarga(
         { tipo: 'camiones_cambio', cargaId: g.id },
       );
   }
+  // Quién recibe al camión tampoco cambia el viaje, y el conductor todavía no lo ve.
+  await db
+    .prepare(
+      `UPDATE camiones_cargas SET recibe_recoger_nombre = ?, recibe_recoger_tel = ?, recibe_entregar_nombre = ?,
+              recibe_entregar_tel = ? WHERE id = ?`,
+    )
+    .bind(...recibe, g.id)
+    .run();
   // Decir cómo va la guía no cambia el viaje: no retira ningún acuerdo ni molesta a nadie.
   if (g.tipo_carga !== (d.tipoCarga ?? null) || g.guia !== guiaDe(d))
     await db
@@ -1005,14 +1077,14 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
   return c.json(await cambiarCarga(c.env, db, cfg, u, g, d, idiomaDe(c)));
 });
 
-/** C-CAMIONES-SEGUIR-LA-CARGA: solo el día, desde su fila. Lo demás queda como está. */
+/** C-CAMIONES-SEGUIR-LA-CARGA: solo el día y la hora, desde su fila. Lo demás queda como está. */
 camionesCliente.put('/camiones/cargas/:id/dia', async (c) => {
   const u = exigir(c);
   const db = base(c);
-  const { dia } = await leerCuerpo(c, z.object({ dia: z.string().trim().max(10) }).strict());
+  const nuevo = await leerCuerpo(c, CuerpoCarga.pick({ dia: true, hora: true }));
   const cfg = await leerConfig(db);
   const { g } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
-  return c.json(await cambiarCarga(c.env, db, cfg, u, g, { ...datosDe(g), dia }, idiomaDe(c)));
+  return c.json(await cambiarCarga(c.env, db, cfg, u, g, { ...datosDe(g), ...nuevo }, idiomaDe(c)));
 });
 
 /** Los conductores con un precio puesto en esa carga (sin los de un bloqueo ni el que se indica). */
@@ -1026,6 +1098,19 @@ async function queContestaron(db: D1Database, cargaId: string, clienteId: string
     .bind(cargaId, clienteId, menos)
     .all<{ id: string }>();
   return results.map((r) => r.id);
+}
+
+/** Los que pusieron su precio y los que ya mandaron un acuerdo, aunque no pusieran precio antes. */
+async function queLoRevisan(db: D1Database, cargaId: string, clienteId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.conductor_id AS id FROM camiones_acuerdos a
+        WHERE a.carga_id = ?1 AND a.estado IN ('propuesto', 'cambio_pedido')
+          AND ${sqlSinBloqueo('a.conductor_id', '?2')} LIMIT 120`,
+    )
+    .bind(cargaId, clienteId)
+    .all<{ id: string }>();
+  return new Set([...(await queContestaron(db, cargaId, clienteId)), ...results.map((r) => r.id)]);
 }
 
 /** Cerrar la carga: ya no la ven los camiones. Las respuestas que llegaron se conservan. */
@@ -1286,11 +1371,11 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
     { id: a.conductor_id, app: 'repartidor' },
     {
       titulo: 'Acuerdo aceptado: quedaste contratado',
-      cuerpo: `${primerNombre(u.nombre)} aceptó tu acuerdo. ${a.recoger} a ${a.entregar}, ${a.dia}.`,
+      cuerpo: `${primerNombre(u.nombre)} aceptó tu acuerdo. ${a.recoger} a ${a.entregar}, ${cuandoEs(a, 'es')}.`,
     },
     {
       titulo: 'Deal accepted: you are booked',
-      cuerpo: `${primerNombre(u.nombre)} accepted your deal. ${a.recoger} to ${a.entregar}, ${a.dia}.`,
+      cuerpo: `${primerNombre(u.nombre)} accepted your deal. ${a.recoger} to ${a.entregar}, ${cuandoEs(a, 'en')}.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
   );

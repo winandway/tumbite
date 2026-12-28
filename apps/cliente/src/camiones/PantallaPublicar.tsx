@@ -109,6 +109,8 @@ export function PantallaPublicar() {
     carga?: string;
     /** Es una carga aparte: los mismos datos, pero el día lo escoge. */
     otroDia?: string;
+    /** Escogió otra ciudad para esa carga aparte: la recogida de la anterior no sirve. */
+    otraCiudad?: string;
   }>();
   const editando = params.cambiar ?? '';
   const deCarga = editando || params.carga || '';
@@ -174,7 +176,7 @@ export function PantallaPublicar() {
   const [intento, setIntento] = useState(0);
   const { cargarBase } = borrador;
   const cuenta = usuario?.id;
-  const { zona: zonaPedida = '', camion = '', otroDia = '' } = params;
+  const { zona: zonaPedida = '', camion = '', otroDia = '', otraCiudad: enOtra = '' } = params;
   useEffect(() => {
     if (deCarga) return;
     let vivo = true;
@@ -195,6 +197,7 @@ export function PantallaPublicar() {
             id: suya.id,
             abierta: '1',
             ...(camion && camion !== suya.camionId ? { pedido: camion } : {}),
+            ...(zonaPedida && zonaPedida !== suya.zonaId ? { enZona: zonaPedida } : {}),
           },
         });
       })
@@ -203,7 +206,7 @@ export function PantallaPublicar() {
     return () => {
       vivo = false;
     };
-  }, [api, camion, cuenta, deCarga]);
+  }, [api, camion, cuenta, deCarga, zonaPedida]);
   useEffect(() => {
     if (!origen) return;
     let vivo = true;
@@ -216,8 +219,9 @@ export function PantallaPublicar() {
           zonaEntregaId,
         } = await api.pedir<MiCarga>('GET', `/datos/camiones/cargas/${origen}`);
         if (!vivo) return;
-        // Escogió otra ciudad: la recogida de la carga anterior no es de ahí.
-        const otraCiudad = !deCarga && !camion && zonaPedida && zonaPedida !== g.zonaId;
+        // Escogió otra ciudad: la recogida de la carga anterior no es de ahí. Un camión de una ciudad
+        // cercana para la misma carga sí la conserva.
+        const otraCiudad = (!deCarga || enOtra) && zonaPedida && zonaPedida !== g.zonaId;
         const valores: Borrador = {
           queLleva: g.queLleva,
           peso: g.pesoKg ? String(g.pesoKg) : '',
@@ -252,7 +256,7 @@ export function PantallaPublicar() {
     return () => {
       vivo = false;
     };
-  }, [api, camion, cargarBase, deCarga, editando, idioma, intento, origen, otroDia, zonaPedida]);
+  }, [api, cargarBase, deCarga, editando, enOtra, idioma, intento, origen, otroDia, zonaPedida]);
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const enIdioma = idioma === 'en' ? 'en' : 'es';

@@ -9503,6 +9503,13 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   guia TEXT CHECK (guia IN ('tengo', 'sacando', 'no_se')),
   -- C-CAMIONES-REFERENCIA: metros por carretera de recogida a entrega. Vacío = no se sabe y no se dice nada.
   ruta_m INTEGER CHECK (ruta_m > 0),
+  -- C-CAMIONES-HORA: a qué hora se recoge («HH:MM», hora de la ciudad de recogida). Opcional.
+  hora TEXT,
+  -- C-CAMIONES-ENCARGADO: quien recibe al camión en cada punta. El conductor lo ve solo con el acuerdo aceptado.
+  recibe_recoger_nombre TEXT,
+  recibe_recoger_tel TEXT,
+  recibe_entregar_nombre TEXT,
+  recibe_entregar_tel TEXT,
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
   -- porque se canceló el flete: cada una, una sola vez.
   vencida_avisada_en TEXT,

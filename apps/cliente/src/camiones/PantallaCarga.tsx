@@ -71,17 +71,20 @@ export function PantallaCarga() {
   const { api, idioma } = useSesion();
   const t = textosCamiones(idioma);
   // `corregida`: la ciudad donde quedó publicada, si la recogida caía en otra.
-  // `abierta`: quiso publicar otra y ya tenía esta; `pedido` es el camión que había tocado.
+  // `abierta`: quiso publicar otra y ya tenía esta; `pedido` y `enZona` son el camión y la ciudad que
+  // había escogido.
   const {
     id,
     corregida,
     abierta: yaAbierta,
     pedido,
+    enZona,
   } = useLocalSearchParams<{
     id: string;
     corregida?: string;
     abierta?: string;
     pedido?: string;
+    enZona?: string;
   }>();
   const [d, setD] = useState<Detalle | null>(null);
   const [contrato, setContrato] = useState<ContratoVivo | null>(null);
@@ -221,8 +224,9 @@ export function PantallaCarga() {
     router.push({
       pathname: '/haul/new',
       params: {
-        zona: g?.zonaId ?? '',
+        zona: enZona || (g?.zonaId ?? ''),
         carga: id,
+        ...(enZona ? { otraCiudad: '1' } : {}),
         // La misma carga para otro camión conserva su día; una carga aparte pide el suyo.
         ...(paraOtroCamion ? { camion: pedido } : { otroDia: '1' }),
       },
