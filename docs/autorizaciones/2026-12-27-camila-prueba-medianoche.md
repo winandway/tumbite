@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión de Camila (arquitectura)
 Ordenó: Gerencia
 Cita: «arreglen de raíz una prueba que falla sola y frena las verificaciones de todos» (27 dic 2026, transmitida por la sesión de reparto compartido, de parte de Gerencia). Dentro del congelamiento, Gerencia deja entrar «arreglos de fallos con prueba en rojo».
-Commit:
+Commit: 977eb7a8de3eb00373f140d8ca89b35af050054a
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ Se revierte el commit. No hay nada que apagar en producción.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: La prueba del visitante deja de fallar en el primer minuto del día UTC y de frenar la verificación de otras ramas, sin cambiar los frenos que vigila.
+Qué puede romper: Nada de producción, porque solo cambia pruebas; una prueba futura que pare el reloj debe saber que CURRENT_TIMESTAMP sigue en la hora real.
+¿Puede esperar a la 1.0?: No, porque el fallo vuelve cada día en ese minuto y frena las verificaciones de todos.
