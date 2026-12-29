@@ -1,3 +1,4 @@
+2026-12-29 · desarrollador · C-AVISOS-VIAJE sobre f1dd9a0defd. Separé la respuesta de reintentos para conservar el orden y acercar el aviso de 63 a 39 líneas. Prueba sin modificar, 1 fallo inicial y 57 comprobaciones en verde · a medias, pendiente revisión independiente.
 2026-12-29 · desarrollador · Demora de latidos y GPS nativo tras cierre sobre 68d2ebb8756, casos en rojo y verde · a medias, pendiente revisión independiente.
 2026-12-29 · desarrollador · C-KILOMETROS-UNICOS y espera acreditada en codex/servidor-235-minimo-29 · a medias, falta dictamen independiente y prueba real de cobros.
 2026-12-28 · Gerencia · C-TABULADOR-OPERACIONES. Richard autorizó publicar solo este cambio tras las pruebas. Calidad aprobó el servidor b5a5b3a0972 y panel edf64b8b7b1. Verificar en la nube y validar permisos individuales antes de comunicar el acceso.

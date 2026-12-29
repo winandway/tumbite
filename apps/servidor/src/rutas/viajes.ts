@@ -1406,6 +1406,40 @@ async function guardarFinViaje(db: D1Database, id: string, conductorId: string, 
   });
 }
 
+async function responderReintento(
+  c: Ctx,
+  db: D1Database,
+  op: { id: string; estado: string },
+  conductorId: string,
+  nombre: string,
+  hacia: string,
+) {
+  const { id } = op;
+  if (op.estado !== hacia)
+    throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
+  // Reintento. C-BS-EN-MANO: si «terminar» se cortó antes de responder, aquí se rellena lo
+  // cobrado en mano y se devuelve lo mismo que en el cierre.
+  if (nombre === 'terminar') {
+    await terminarRepetido(c.env, db, id, conductorId, c.req.url); // C-COBRO-SEGUNDO-PLANO y recibo
+    const cobro = await cobroEnManoDeViaje(db, id);
+    return c.json({
+      ok: true,
+      estado: op.estado,
+      ...(cobro
+        ? {
+            cobrarEnMano: cobro.cobrarEnMano,
+            enMano: cobro.enMano,
+            referencia: cobro.enMano?.local ?? null,
+          }
+        : {}),
+    });
+  }
+  // C-RESERVA-VIAJE-DEVUELTA: «no se presentó» repetido termina las devoluciones que el primer
+  // intento pudo dejar a medias (idempotentes: nada vuelve dos veces).
+  if (nombre === 'no-se-presento') await devolverApartadosNoShow(db, id, conductorId);
+  return c.json({ ok: true, estado: op.estado });
+}
+
 const PASOS = new Map([
   ['llegue', { desde: 'asignado', hacia: 'conductor_llego' }],
   ['iniciar', { desde: 'conductor_llego', hacia: 'en_curso' }],
@@ -1782,31 +1816,7 @@ viajes.post(
         ? { topeEsperaProtegidaS: esperaAlGesto }
         : {}),
     });
-    if (!ok) {
-      // Reintento. C-BS-EN-MANO: si «terminar» se cortó antes de responder, aquí se rellena lo
-      // cobrado en mano y se devuelve lo mismo que en el cierre.
-      if (op.estado === paso.hacia && nombre === 'terminar') {
-        await terminarRepetido(c.env, db, id, u.id, c.req.url); // C-COBRO-SEGUNDO-PLANO y recibo
-        const cobro = await cobroEnManoDeViaje(db, id);
-        return c.json({
-          ok: true,
-          estado: op.estado,
-          ...(cobro
-            ? {
-                cobrarEnMano: cobro.cobrarEnMano,
-                enMano: cobro.enMano,
-                referencia: cobro.enMano?.local ?? null,
-              }
-            : {}),
-        });
-      }
-      // C-RESERVA-VIAJE-DEVUELTA: «no se presentó» repetido termina las devoluciones que el primer
-      // intento pudo dejar a medias (idempotentes: nada vuelve dos veces).
-      if (op.estado === paso.hacia && nombre === 'no-se-presento')
-        await devolverApartadosNoShow(db, id, u.id);
-      if (op.estado === paso.hacia) return c.json({ ok: true, estado: op.estado }); // reintento
-      throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
-    }
+    if (!ok) return responderReintento(c, db, op, u.id, nombre, paso.hacia);
     // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
     if (nombre === 'llegue' && esPasajero && gpsAlLlegar != null)
       await db
