@@ -1,5 +1,7 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] C-RECHAZO-CIERRE sobre bdf678775e2. Verificar 409 y referencias, devoluciones y compatibilidad visual de Driver antes de integrar.
+
 - [ ] [para: revisor-calidad] Revisar codex/servidor-235-minimo-29, piloto de espera, reenvíos, purga y reversión antes de despliegue.
 
 - [x] Calidad aprobó localmente C-TABULADOR-OPERACIONES en fase-precios-operaciones-zona, alcance individual, firma de cambios y revocación.

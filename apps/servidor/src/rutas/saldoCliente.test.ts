@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { equivalenteLocal } from '@tumbite/compartido';
 import {
   ORIGEN_CCS,
@@ -508,6 +508,109 @@ describe('C-SALDO-CLIENTE: lo apartado vuelve si el viaje no se hace', () => {
 });
 
 describe('C-SALDO-CLIENTE: al conductor solo se le paga un viaje real', () => {
+  it.each(['cierre', 'reintento'])(
+    'C-RECHAZO-CIERRE: si rechazan justo antes de guardar la referencia del %s, la escritura se detiene',
+    async (momento) => {
+      const p = await preparar();
+      await p.cargar(100);
+      const c = await conductorListoVe(p.e, 2000);
+      const { id } = await hastaIniciar(p, c, { metodoPago: 'efectivo', usarSaldo: true });
+      const { m, admin } = p.e;
+      if (momento === 'reintento') {
+        expect((await c.paso(id, 'terminar')).estado).toBe(200);
+        // El primer cierre se cortó antes de guardar la referencia.
+        await m.DB.prepare('UPDATE viajes SET ref_monto=NULL WHERE operacion_id=?').bind(id).run();
+      }
+      const prepararSql = m.DB.prepare.bind(m.DB);
+      let intercalado = 0;
+      const espia = vi.spyOn(m.DB, 'prepare').mockImplementation((sql) => {
+        const sentencia = prepararSql(sql);
+        if (!sql.includes('UPDATE viajes SET ref_monto =')) return sentencia;
+        const enlazar = sentencia.bind.bind(sentencia);
+        sentencia.bind = (...parametros) => {
+          const consulta = enlazar(...parametros);
+          const ejecutar = consulta.run.bind(consulta);
+          consulta.run = async <T>() => {
+            intercalado++;
+            const rechazo = await m.llamar(
+              'POST',
+              '/datos/admin/saldo-clientes/revisiones/' + id,
+              { aprobar: false, nota: 'Decisión concurrente de prueba' },
+              admin.token,
+            );
+            expect(rechazo.estado).toBe(200);
+            return ejecutar<T>();
+          };
+          return consulta;
+        };
+        return sentencia;
+      });
+      try {
+        const cierre = await c.paso(id, 'terminar');
+        expect(intercalado).toBe(1);
+        expect.soft(cierre.estado).toBe(409);
+        expect.soft(cierre.datos.codigo).toBe('SALDO_VIAJE_RECHAZADO');
+        expect(
+          await m.DB.prepare('SELECT ref_monto FROM viajes WHERE operacion_id=?').bind(id).first(),
+        ).toEqual({ ref_monto: null });
+      } finally {
+        espia.mockRestore();
+      }
+    },
+  );
+
+  it.each([233, 235])(
+    'C-RECHAZO-CIERRE: Driver %i no convierte saldo rechazado en efectivo ni pierde la referencia parcial',
+    async (version) => {
+      const p = await preparar();
+      await p.cargar(100);
+      const c = await conductorListoVe(p.e, 2000);
+      const { id, q } = await hastaIniciar(p, c, { metodoPago: 'efectivo', usarSaldo: true });
+      const { m, admin, cliente } = p.e;
+      const terminar = (clave: string) =>
+        m.llamar('POST', '/datos/conductor/operaciones/' + id + '/terminar', {}, c.rep.token, {
+          'idempotency-key': clave,
+          'x-tumbite-app': 'repartidor/0.1.' + version + ' android',
+          'x-idioma': 'es',
+        });
+      const clave = crypto.randomUUID();
+      const anterior = await terminar(clave);
+      expect(anterior.datos).toMatchObject({ saldoEnRevision: true, cobrarEnMano: q.total - 100 });
+      const referencia = () =>
+        m.DB.prepare(
+          'SELECT ref_monto,ref_tasa,ref_fecha,total_final_centavos FROM viajes WHERE operacion_id=?',
+        )
+          .bind(id)
+          .first();
+      const antes = await referencia();
+      expect(antes).toMatchObject({
+        total_final_centavos: q.total,
+        ref_monto: equivalenteLocal(q.total - 100, TASA),
+      });
+      const revisar = () =>
+        m.llamar(
+          'POST',
+          '/datos/admin/saldo-clientes/revisiones/' + id,
+          { aprobar: false, nota: 'Revisión sintética de saldo' },
+          admin.token,
+        );
+      expect((await revisar()).estado).toBe(200);
+      for (const llave of [clave, crypto.randomUUID()]) {
+        const intento = await terminar(llave);
+        expect.soft(intento.estado).toBe(409);
+        expect.soft(intento.datos).toEqual({
+          codigo: 'SALDO_VIAJE_RECHAZADO',
+          error:
+            'El viaje ya terminó. Se rechazó el pago con saldo. No cobres esa parte al pasajero. Si tienes dudas, contacta a Soporte.',
+        });
+        expect.soft(await referencia()).toEqual(antes);
+        expect(await saldoDeCliente(m.DB, cliente.id)).toBe(100);
+        expect(await movimientoConductor(p, id)).toBeNull();
+      }
+      expect((await revisar()).estado).toBe(409);
+    },
+  );
+
   it('un viaje que no parece real queda en revisión; el equipo lo aprueba o lo devuelve al cliente', async () => {
     const p = await preparar();
     await p.cargar(2000);

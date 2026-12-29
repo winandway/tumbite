@@ -769,6 +769,42 @@ export async function enManoDePedido(
   return montoEnMano(centavos, 'USD', pais, tasa);
 }
 
+// Una revisión puede devolver el saldo antes de terminar de resolver el cobro.
+// No convertir el saldo liberado en efectivo ni sustituir la referencia histórica.
+const bloqueoDeCobro = `CASE
+  WHEN EXISTS (SELECT 1 FROM cobros_viaje_revision WHERE operacion_id=?1 AND estado='rechazado') THEN 'cobro'
+  WHEN EXISTS (SELECT 1 FROM cobros_viaje_revision WHERE operacion_id=?1 AND estado='pendiente' AND decision='rechazar') THEN 'proceso'
+  WHEN EXISTS (SELECT 1 FROM usos_saldo_divoox WHERE operacion_id=?1 AND estado='liberado' AND motivo='revision_rechazada') THEN 'saldo'
+END`;
+
+export async function comprobarCobroAlCerrar(db: D1Database, id: string) {
+  const motivo = await db
+    .prepare(`SELECT ${bloqueoDeCobro} AS motivo`)
+    .bind(id)
+    .first<string>('motivo');
+  if (motivo === 'cobro')
+    throw new ErrorDatos(
+      'El viaje ya terminó. El cobro fue rechazado. No cobres al pasajero. Si tienes dudas, contacta a Soporte.',
+      undefined,
+      409,
+      'COBRO_VIAJE_RECHAZADO',
+    );
+  if (motivo === 'saldo')
+    throw new ErrorDatos(
+      'El viaje ya terminó. Se rechazó el pago con saldo. No cobres esa parte al pasajero. Si tienes dudas, contacta a Soporte.',
+      undefined,
+      409,
+      'SALDO_VIAJE_RECHAZADO',
+    );
+  if (motivo === 'proceso')
+    throw new ErrorDatos(
+      'El viaje ya terminó. El cobro está en revisión. No cobres al pasajero. Contacta a Soporte.',
+      undefined,
+      409,
+      'COBRO_VIAJE_EN_REVISION',
+    );
+}
+
 /**
  * C-BS-EN-MANO (revisión del 18 nov 2026): fija la tasa del viaje si todavía no tiene (cotizado sin
  * tasa, o pedido antes del candado) o, con `refijar`, si se cotizó hace más de 48 horas (un viaje
@@ -801,8 +837,10 @@ export async function fijarTasaViaje(
   const t = await tasaParaFijar(db, v.pais, v.moneda);
   if (!t || t.tasa === v.ref_tasa) return;
   await db
-    .prepare('UPDATE viajes SET ref_tasa = ?, ref_fecha = ? WHERE operacion_id = ?')
-    .bind(t.tasa, t.fecha, operacionId)
+    .prepare(
+      `UPDATE viajes SET ref_tasa = ?2, ref_fecha = ?3 WHERE operacion_id = ?1 AND (${bloqueoDeCobro}) IS NULL`,
+    )
+    .bind(operacionId, t.tasa, t.fecha)
     .run();
 }
 
@@ -853,8 +891,10 @@ export async function cobroEnManoDeViaje(
   );
   if (enMano.local && f.ref_monto !== enMano.local.monto)
     await db
-      .prepare('UPDATE viajes SET ref_monto = ? WHERE operacion_id = ?')
-      .bind(enMano.local.monto, operacionId)
+      .prepare(
+        `UPDATE viajes SET ref_monto = ?2 WHERE operacion_id = ?1 AND (${bloqueoDeCobro}) IS NULL`,
+      )
+      .bind(operacionId, enMano.local.monto)
       .run();
   return { cobrarEnMano, enMano };
 }

@@ -612,6 +612,64 @@ describe('«No estoy en el vehículo» también después de terminar', { timeout
     expect(await e.bolsillo('prepago')).toBe(0);
   });
 
+  it('C-RECHAZO-CIERRE: una decisión incompleta no promete devolución ni pierde su resolución', async () => {
+    const e = await viajeAceptado('efectivo');
+    await e.ir(ORIGEN);
+    await e.paso('llegue');
+    await e.paso('iniciar', { conPasajero: false });
+    await e.recorrer(6000, 700);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    expect((await e.noEstoy()).estado).toBe(200);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE cobros_viaje_revision SET decision='rechazar' WHERE operacion_id=?",
+    )
+      .bind(e.id)
+      .run();
+    const pendiente = await e.paso('terminar');
+    expect.soft(pendiente.estado).toBe(409);
+    expect.soft(pendiente.datos.codigo).toBe('COBRO_VIAJE_EN_REVISION');
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect((await e.paso('terminar')).datos.codigo).toBe('COBRO_VIAJE_RECHAZADO');
+  });
+
+  it('C-RECHAZO-CIERRE: repetir terminar después de rechazar no vuelve a pedir dinero ni cambia la referencia', async () => {
+    const e = await viajeAceptado('efectivo');
+    await e.ir(ORIGEN);
+    await e.paso('llegue');
+    await e.paso('iniciar', { conPasajero: false });
+    await e.recorrer(6000, 700);
+    const clave = crypto.randomUUID();
+    const terminar = (llave: string) =>
+      e.m.llamar('POST', '/datos/conductor/operaciones/' + e.id + '/terminar', {}, e.c.token, {
+        'idempotency-key': llave,
+        'x-idioma': 'en',
+      });
+    const normal = await terminar(clave);
+    expect(normal.datos.cobrarEnMano).toBeGreaterThan(0);
+    expect((await e.paso('terminar')).datos).toMatchObject({
+      cobrarEnMano: normal.datos.cobrarEnMano,
+      enMano: normal.datos.enMano,
+    });
+    expect((await e.noEstoy()).estado).toBe(200);
+    expect((await e.resolver(false)).estado).toBe(200);
+    const referencia = () =>
+      e.m.DB.prepare('SELECT ref_monto,ref_tasa,ref_fecha FROM viajes WHERE operacion_id=?')
+        .bind(e.id)
+        .first();
+    const anterior = await referencia();
+    for (const llave of [clave, crypto.randomUUID()]) {
+      const rechazo = await terminar(llave);
+      expect(rechazo.estado).toBe(409);
+      expect(rechazo.datos).toEqual({
+        codigo: 'COBRO_VIAJE_RECHAZADO',
+        error:
+          'The trip has ended. The charge was rejected. Do not charge the rider. Contact Support if you have questions.',
+      });
+      expect(await referencia()).toEqual(anterior);
+    }
+  });
+
   it('pasado el plazo ya no se ofrece ni se acepta', async () => {
     const e = await viajeAceptado('efectivo');
     await e.ir(ORIGEN);

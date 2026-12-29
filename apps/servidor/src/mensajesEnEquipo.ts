@@ -4,6 +4,18 @@
  */
 export const MENSAJES_EN_EQUIPO: [string, string][] = [
   [
+    'El viaje ya terminó. El cobro fue rechazado. No cobres al pasajero. Si tienes dudas, contacta a Soporte.',
+    'The trip has ended. The charge was rejected. Do not charge the rider. Contact Support if you have questions.',
+  ],
+  [
+    'El viaje ya terminó. Se rechazó el pago con saldo. No cobres esa parte al pasajero. Si tienes dudas, contacta a Soporte.',
+    'The trip has ended. The balance payment was rejected. Do not charge the rider for that portion. Contact Support if you have questions.',
+  ],
+  [
+    'El viaje ya terminó. El cobro está en revisión. No cobres al pasajero. Contacta a Soporte.',
+    'The trip has ended. The charge is under review. Do not charge the rider. Contact Support.',
+  ],
+  [
     'Llegada pendiente. Acércate al punto de recogida o contacta a soporte.',
     'Arrival pending. Move closer to the pickup point or contact support.',
   ],

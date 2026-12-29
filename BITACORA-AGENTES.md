@@ -1,3 +1,4 @@
+2026-12-29 · desarrollador · C-RECHAZO-CIERRE, rechazos de cobro y saldo en codex/cierre-rechazado-29, casos de rechazo concurrente en rojo y verde · a medias, pendiente Calidad y validación de Driver.
 2026-12-29 · desarrollador · C-AVISOS-VIAJE sobre f1dd9a0defd. Separé la respuesta de reintentos para conservar el orden y acercar el aviso de 63 a 39 líneas. Prueba sin modificar, 1 fallo inicial y 57 comprobaciones en verde · a medias, pendiente revisión independiente.
 2026-12-29 · desarrollador · Demora de latidos y GPS nativo tras cierre sobre 68d2ebb8756, casos en rojo y verde · a medias, pendiente revisión independiente.
 2026-12-29 · desarrollador · C-KILOMETROS-UNICOS y espera acreditada en codex/servidor-235-minimo-29 · a medias, falta dictamen independiente y prueba real de cobros.

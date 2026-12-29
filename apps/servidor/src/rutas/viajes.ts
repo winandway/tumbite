@@ -37,6 +37,7 @@ import {
 } from '../pruebaTimbre';
 import {
   cobroEnManoDeViaje,
+  comprobarCobroAlCerrar,
   fijarTasaViaje,
   tasaDeOperacion,
   tasaParaFijar,
@@ -1422,6 +1423,8 @@ async function responderReintento(
   if (nombre === 'terminar') {
     await terminarRepetido(c.env, db, id, conductorId, c.req.url); // C-COBRO-SEGUNDO-PLANO y recibo
     const cobro = await cobroEnManoDeViaje(db, id);
+    // La revisión pudo decidirse durante las consultas del cierre.
+    await comprobarCobroAlCerrar(db, id);
     return c.json({
       ok: true,
       estado: op.estado,
@@ -1793,7 +1796,10 @@ viajes.post(
     }
     // C-RESERVA-POR-VUELTA: «terminar» repetido cierra primero la cuenta del viaje (comisión apartada y
     // total), por si el primer intento se cortó antes de cerrarla. Cerrada ya, no repite nada.
-    if (op.estado === paso.hacia && nombre === 'terminar') await cerrarCuentaViaje(c, id, u.id);
+    if (op.estado === paso.hacia && nombre === 'terminar') {
+      await comprobarCobroAlCerrar(db, id);
+      await cerrarCuentaViaje(c, id, u.id);
+    }
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
     if (nombre === 'terminar' && op.estado === paso.desde && (await paradaSinCerrar(db, id)))
       throw new ErrorDatos(
@@ -2019,6 +2025,11 @@ viajes.post(
       // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
       // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
       const anterior = { s: await deudaAnteriorDe(db, id) };
+      const partes =
+        cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano);
+      // También el primer cierre puede coincidir con una decisión de Soporte.
+      // Es la última lectura antes de responder, sin interrumpir el cierre contable.
+      await comprobarCobroAlCerrar(db, id);
       return c.json({
         ok: true,
         estado: paso.hacia,
@@ -2036,7 +2047,7 @@ viajes.post(
         referencia: enMano?.local ?? null,
         enMano,
         // C-PAGO-DIVIDIDO: la pantalla de cobro dice cuánto por Pago Móvil y cuánto en efectivo.
-        partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
+        partes,
       });
     }
     if (nombre === 'no-se-presento') await devolverApartadosNoShow(db, id, u.id);
