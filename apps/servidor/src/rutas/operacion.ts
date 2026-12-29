@@ -2759,8 +2759,22 @@ async function guardarPosicionYRecorrido(
     const admisibles =
       v.estado === 'terminado'
         ? buenos.filter((p) => {
-            const ms = ahora - edadLecturaMs(p);
-            return inicio != null && fin != null && dentroDelViaje(ms, inicio, fin);
+            if (inicio == null || fin == null) return false;
+            const { instanteGps, enviadaEn, edadMs } = p;
+            if (instanteGps == null) return dentroDelViaje(ahora - edadLecturaMs(p), inicio, fin);
+            // GPS nativo: la demora de red no desplaza la captura hacia otro viaje.
+            // Contrastar los dos relojes y limitar el desfase. La base trunca a segundos.
+            return (
+              enviadaEn != null &&
+              edadMs != null &&
+              edadMs >= 0 &&
+              instanteGps <= enviadaEn &&
+              enviadaEn <= ahora + 5000 &&
+              ahora - enviadaEn <= LECTURA_VIEJA_MS &&
+              Math.abs(enviadaEn - edadMs - instanteGps) <= 1000 &&
+              instanteGps >= inicio &&
+              instanteGps < fin + 1000
+            );
           })
         : buenos;
     const { ancla, origenCierre, avanceTardio, nuevas, registroCon } = lecturasNuevas(
@@ -3022,7 +3036,9 @@ async function edadParaLlegada(
     return { edad: efectiva, repetida: true };
   // Un aviso del botón, mientras el viaje aún está asignado, puede aportar
   // la prueba que falta. Nunca se concede esta vía a un latido ni a un lote.
-  if (activa.estado !== 'asignado') return { edad: efectiva };
+  // C-ESPERA-ACREDITADA. Conservar la captura absoluta después de Llegué.
+  // Si la base tarda, restar la edad inicial a una hora posterior rejuvenece el latido.
+  if (activa.estado !== 'asignado') return { edad: efectiva, capturaMs: comprobada };
   const contexto = {
     id: activa.id,
     asignacion: activa.asignacion,
@@ -3095,12 +3111,15 @@ async function recibirPosicion(
     return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
   if (lectura.repetida) return { ok: true, guardado: false, ...decirConectado(ficha, null) };
   const { edad, prueba, marca, contexto } = lectura;
+  const capturaMs = lectura.capturaMs ?? marca?.efectiva;
+  const capturaS = capturaMs == null ? null : Math.floor(capturaMs / 1000);
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
   if (
     segundos > 0 &&
-    Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
+    (capturaS ?? Math.floor(Date.now() / 1000) - segundos) <
+      (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
     // Repetición del mismo punto: confirmar sin renovar la señal.
     return ficha.lat === d.lat && ficha.lng === d.lng
@@ -3172,7 +3191,7 @@ async function recibirPosicion(
     const reloj = ligera ? '?4' : '?7';
     // En recogida conservar la captura real al cruzar la frontera de un segundo,
     // incluso en la escritura ordinaria. No rejuvenecer la posición al reintentar.
-    const hora = marca ? `datetime(${reloj},'unixepoch')` : `datetime('now', ${reloj})`;
+    const hora = capturaS != null ? `datetime(${reloj},'unixepoch')` : `datetime('now', ${reloj})`;
     // La misma asignación y las mismas marcas deben seguir vigentes al escribir.
     const condicion = contexto
       ? ` AND ubicacion_en IS ? AND unixepoch()-${reloj} BETWEEN 0 AND ?
@@ -3189,7 +3208,7 @@ async function recibirPosicion(
           `UPDATE repartidores SET lat = ?, lng = ?, ${lugar}ubicacion_en = ${hora}
       WHERE usuario_id = ${ligera ? '?3' : '?6'} AND (ubicacion_en IS NULL OR ubicacion_en <= ${hora})${condicion}`,
         )
-        .bind(...parametros, marca ? Math.floor(marca.efectiva / 1000) : desfase, ...vinculo),
+        .bind(...parametros, capturaS ?? desfase, ...vinculo),
       libre === true,
       marca,
       referencia,
@@ -3203,8 +3222,8 @@ async function recibirPosicion(
     console.error('hitos', e),
   );
   if (!libre)
-    await observar(db, u.id, d, Math.floor((ahora - edad) / 1000), viajeId).catch((e: unknown) =>
-      console.error('seguimiento de llegada', e),
+    await observar(db, u.id, d, capturaS ?? Math.floor((ahora - edad) / 1000), viajeId).catch(
+      (e: unknown) => console.error('seguimiento de llegada', e),
     );
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: marcó «Llegué» y va rodando sin iniciar el viaje.
   if (!libre)

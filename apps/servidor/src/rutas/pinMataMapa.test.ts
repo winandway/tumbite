@@ -1251,7 +1251,7 @@ describe('C-ESPERA-ACREDITADA: una lectura nueva nunca completa huecos anteriore
   afterEach(() => vi.restoreAllMocks());
   async function preparar(
     edad = 30,
-    caso?: 'lejos' | 'antigua' | 'al escribir' | 'inicio diferido',
+    caso?: 'lejos' | 'antigua' | 'al escribir' | 'inicio diferido' | 'latido lento',
   ) {
     const e = await ciudad('carro', { edad });
     const { m, c, id, cliente } = e;
@@ -1268,6 +1268,12 @@ describe('C-ESPERA-ACREDITADA: una lectura nueva nunca completa huecos anteriore
     vi.spyOn(Date, 'now').mockImplementation(() => ahora * 1000);
     const original = db.prepare.bind(db);
     vi.spyOn(db, 'prepare').mockImplementation((sql: string) => {
+      if (
+        caso === 'latido lento' &&
+        ahora === inicio + 35 &&
+        sql.includes('FROM ubicaciones_recientes m')
+      )
+        reloj(37);
       if (caso === 'al escribir' && sql.includes('INSERT INTO llegadas_viaje')) reloj(1);
       if (caso === 'inicio diferido' && sql.includes('UPDATE viajes SET iniciado_en = MAX('))
         reloj(361);
@@ -1337,6 +1343,51 @@ describe('C-ESPERA-ACREDITADA: una lectura nueva nunca completa huecos anteriore
     };
     return { e, db, ver, driver, punto, ficha, cerrar, reloj, inicio };
   }
+  it.each(['ubicacion', 'ubicaciones'])(
+    'el latido de %s capturado hace 29 s no acredita espera si pasan otros 2 s en la base',
+    async (ruta) => {
+      const { e, db, reloj, ver, inicio } = await preparar(30, 'latido lento');
+      reloj(35);
+      // Forzar una renovación ordinaria de ficha con el mismo latido.
+      await db
+        .prepare(
+          "UPDATE repartidores SET ubicacion_en=datetime('now','-120 seconds') WHERE usuario_id=?",
+        )
+        .bind(e.c.id)
+        .run();
+      const punto = {
+        lat: ORIGEN.lat,
+        lng: ORIGEN.lng,
+        precision: 5,
+        edadMs: 29000,
+        enviadaEn: Date.now(),
+      };
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/' + ruta,
+        ruta === 'ubicacion' ? { ...punto, viajeId: e.id } : { puntos: [punto], viajeId: e.id },
+        e.c.token,
+      );
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      expect(Date.now()).toBe((inicio + 37) * 1000);
+      expect(
+        await db
+          .prepare('SELECT unixepoch(ubicacion_en) AS t FROM repartidores WHERE usuario_id=?')
+          .bind(e.c.id)
+          .first('t'),
+      ).toBe(inicio + 6);
+      expect
+        .soft(
+          await db
+            .prepare('SELECT ultimo_gps FROM proteccion_llegada WHERE operacion_id=?')
+            .bind(e.id)
+            .first('ultimo_gps'),
+        )
+        .toBe(inicio);
+      expect((await ver()).espera).toBeNull();
+    },
+  );
+
   it('333 s entre llegada e inicio acreditan 149 s y cero recargo, aun con duplicados y posición tardía', async () => {
     const { e, ver, driver, punto, cerrar, reloj } = await preparar();
     for (const s of [28, 59, 164, 255]) await punto(s);

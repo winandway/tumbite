@@ -1263,6 +1263,38 @@ describe('C-KILOMETROS-UNICOS', { timeout: 30_000 }, () => {
     return e;
   }
   it.each([
+    { transito: 10, captura: -5, metros: 111 },
+    { transito: 40, captura: -5, metros: 111 },
+    { transito: 10, captura: 5, metros: 0 },
+    { transito: 40, captura: -5, incoherente: true, metros: 0 },
+    { transito: 180, captura: -5, metros: 0 },
+  ])(
+    'lote nativo al cerrar con $transito s en tránsito y captura $captura s, solo suma $metros m',
+    async ({ transito, captura, incoherente, metros }) => {
+      const e = await viajeCerrado();
+      const fin = Math.floor(Date.now() / 1000) * 1000 - transito * 1000;
+      await e.m.DB.prepare(
+        "UPDATE viajes SET terminado_en=datetime(?,'unixepoch') WHERE operacion_id=?",
+      )
+        .bind(fin / 1000, e.id)
+        .run();
+      const instanteGps = fin + captura * 1000;
+      const enviadaEn = Math.max(fin, instanteGps);
+      const p = {
+        lat: ORIGEN.lat + 0.001,
+        lng: ORIGEN.lng,
+        precision: 8,
+        instanteGps,
+        enviadaEn,
+        edadMs: incoherente ? 0 : enviadaEn - instanteGps,
+      };
+      await mandarLote(e, [p]);
+      expect(await metrosDelViaje(e)).toBe(metros);
+      await mandarLote(e, [p]);
+      expect(await metrosDelViaje(e)).toBe(metros);
+    },
+  );
+  it.each([
     { cerca: 'de la recogida', avance: 0, diferencia: 0.001, metros: 111 },
     { cerca: 'del salto rechazado', avance: 0, diferencia: 1.001, metros: 0 },
     {
