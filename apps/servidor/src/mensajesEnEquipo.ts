@@ -3,6 +3,14 @@
  * inglés. Viven aparte y se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_EQUIPO: [string, string][] = [
+  [
+    'Llegada pendiente. Acércate al punto de recogida o contacta a soporte.',
+    'Arrival pending. Move closer to the pickup point or contact support.',
+  ],
+  [
+    'Para declarar una ausencia necesitas estar en el punto y completar la espera. Puedes pedir ayuda.',
+    'Stay at the pickup point until the wait ends to report a no-show. You can also ask for help.',
+  ],
   // C-CUENTAS-TRABADAS (8 dic 2026): las acciones de «Cuentas trabadas».
   [
     'No está conectado, o tiene un viaje o pedido en curso: no se desconecta desde aquí.',

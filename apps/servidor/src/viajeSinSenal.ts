@@ -40,6 +40,7 @@ const numero = (x: unknown): number | null =>
 export function leerPasoSinSenal(
   cuerpo: unknown,
   minimoS = DEMORA_SIN_SENAL_S,
+  ventanaS = LECTURA_CERCA_DEL_PASO_S,
 ): PasoSinSenal | null {
   const s = (cuerpo as { sinSenal?: unknown } | null)?.sinSenal as
     { lectura?: unknown; hechoEn?: unknown; enviadoEn?: unknown } | null | undefined;
@@ -60,7 +61,7 @@ export function leerPasoSinSenal(
   if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180)
     return { demoraS: demora, lectura: null, calidad: 'sin_lectura' };
   if (l?.simulada === true) return { demoraS: demora, lectura: null, calidad: 'simulada' };
-  if (tomadaEn == null || Math.abs(tomadaEn - hechoEn) > LECTURA_CERCA_DEL_PASO_S * 1000)
+  if (tomadaEn == null || Math.abs(tomadaEn - hechoEn) > ventanaS * 1000)
     return { demoraS: demora, lectura: null, calidad: 'lectura_vieja' };
   const precision = numero(l?.precisionM);
   return {
@@ -81,16 +82,38 @@ const COLUMNA_HORA = new Map([
  * Pone la hora REAL del paso (cuando el conductor deslizó), no la de cuando volvió la señal: la
  * espera y la duración del viaje salen de estas horas. Nunca queda antes del paso anterior.
  */
-export async function ponerHoraReal(db: D1Database, id: string, paso: string, demoraS: number) {
+export async function ponerHoraReal(
+  db: D1Database,
+  id: string,
+  paso: string,
+  demoraS: number,
+  limite?: { conductorId: string; corteEsperaS: number },
+) {
   const h = COLUMNA_HORA.get(paso);
   if (!h) return;
-  await db
+  const cambio = db
     .prepare(
       `UPDATE viajes SET ${h.columna} = MAX(datetime('now', ?2), COALESCE(${h.piso}, datetime('now', ?2)))
         WHERE operacion_id = ?1`,
     )
-    .bind(id, `-${Math.max(0, Math.round(demoraS))} seconds`)
-    .run();
+    .bind(id, `-${Math.max(0, Math.round(demoraS))} seconds`);
+  if (paso === 'iniciar' && limite) {
+    // En el inicio protegido la hora del viaje se ajusta como siempre. La espera
+    // no puede incluir el tiempo de escritura ni una señal posterior al gesto.
+    const suspender = db
+      .prepare(
+        `UPDATE proteccion_llegada SET desde_gps=(
+      SELECT CASE WHEN ultimo_gps>?1 THEN unixepoch(v.iniciado_en)
+        ELSE MAX(COALESCE(desde_gps,0),unixepoch(COALESCE(l.en_punto_en,v.llego_en)))
+          + MAX(0,unixepoch(v.iniciado_en)-?1) END
+      FROM viajes v JOIN llegadas_viaje l ON l.operacion_id=v.operacion_id WHERE v.operacion_id=?2)
+      WHERE changes()=1 AND operacion_id=?2 AND conductor_id=?3 AND ultimo_gps IS NOT NULL
+        AND EXISTS(SELECT 1 FROM viajes v WHERE v.operacion_id=?2 AND v.estado='en_curso'
+          AND v.asignado_en=proteccion_llegada.asignado_en AND unixepoch(v.iniciado_en)>?1)`,
+      )
+      .bind(limite.corteEsperaS, id, limite.conductorId);
+    await db.batch([cambio, suspender]);
+  } else await cambio.run();
 }
 
 /**

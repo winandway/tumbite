@@ -27,6 +27,7 @@
  */
 import type { Env } from './env';
 import { esHoraPico } from './reloj';
+import { filasSinOrigenCierre } from './recorridoGps';
 
 /** La hora de la copia (UTC): la misma de antes (`reloj.yml`, `0 8 * * *`), ahora en punto. */
 export const HORA_COPIA_UTC = 8;
@@ -599,7 +600,11 @@ async function unPaso(
     }
     const escribe = filas.length > 0 || a.parte === 1;
     if (escribe)
-      await almacen.put(claveParte(a.dia, t.nombre, a.parte), JSON.stringify(filas), JSON_META);
+      await almacen.put(
+        claveParte(a.dia, t.nombre, a.parte),
+        JSON.stringify(filasSinOrigenCierre(t.nombre, filas)),
+        JSON_META,
+      );
     const leidas = leidasDe(r, filas.length);
     if (filas.length < o.filasPorParte) {
       const siguiente = tablas[i + 1]?.nombre ?? '￿';
@@ -659,7 +664,11 @@ async function unPaso(
     listas.map(
       ({ tabla, filas }) =>
         () =>
-          almacen.put(claveParte(a.dia, tabla, 1), JSON.stringify(filas), JSON_META),
+          almacen.put(
+            claveParte(a.dia, tabla, 1),
+            JSON.stringify(filasSinOrigenCierre(tabla, filas)),
+            JSON_META,
+          ),
     ),
     SUBIDAS_A_LA_VEZ,
   );

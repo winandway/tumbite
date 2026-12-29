@@ -3469,6 +3469,7 @@ CREATE TABLE IF NOT EXISTS viajes (
   metodo_pago TEXT NOT NULL DEFAULT 'efectivo',
   cotizacion_id TEXT,
   distancia_m_real INTEGER, duracion_s_real INTEGER, total_final_centavos INTEGER,
+  recorrido_marcas TEXT,
   asignado_en TEXT, llego_en TEXT, iniciado_en TEXT, terminado_en TEXT
 );
 
@@ -9803,3 +9804,14 @@ CREATE TABLE IF NOT EXISTS camiones_problemas (
   resuelto_en TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS camiones_problemas_uno_abierto ON camiones_problemas(acuerdo_id, de) WHERE resuelto_en IS NULL;
+
+-- Una política por asignación del piloto. Solo guarda tiempos de presencia, sin coordenadas.
+CREATE TABLE IF NOT EXISTS proteccion_llegada (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id) ON DELETE CASCADE,
+  conductor_id TEXT NOT NULL,
+  asignado_en TEXT NOT NULL,
+  regla TEXT NOT NULL,
+  salida INTEGER NOT NULL DEFAULT 0,
+  ultimo_gps INTEGER,
+  desde_gps INTEGER
+);

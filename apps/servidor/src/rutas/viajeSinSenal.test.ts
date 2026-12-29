@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MARCA_CARGO_SIN_PRUEBA, huellaCodigo } from '@tumbite/compartido';
+import { vigente } from '../llegadaSegura';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarPaisesDePuntos } from '../destinoEnElPais';
@@ -39,7 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function ciudad() {
+async function ciudad(piloto = false) {
   const m = mundo(
     { GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-0001' },
     { host: 'staging.tumbite.com' },
@@ -80,13 +81,33 @@ async function ciudad() {
   const id = r.datos.viaje.id as string;
   // Viaje con código creado antes de retirar la preferencia.
   await m.DB.prepare('UPDATE viajes SET pin_requerido=1 WHERE operacion_id=?').bind(id).run();
-  expect(await c.paso(id, 'aceptar')).toBe(200);
+  if (piloto) {
+    await m.DB.prepare("INSERT INTO config(clave,valor) VALUES('espera_gps_driver_235_v1',?)")
+      .bind(JSON.stringify({ conductores: [c.id] }))
+      .run();
+    expect(
+      (
+        await m.llamar('POST', '/datos/conductor/operaciones/' + id + '/aceptar', {}, c.token, {
+          'x-tumbite-app': 'repartidor/0.1.235 android',
+          'idempotency-key': crypto.randomUUID(),
+        })
+      ).estado,
+    ).toBe(200);
+  } else expect(await c.paso(id, 'aceptar')).toBe(200);
   // El viaje se aceptó hace una hora (la hora real de un paso nunca queda antes del paso anterior).
   await m.DB.prepare(
     "UPDATE viajes SET asignado_en = datetime('now', '-60 minutes') WHERE operacion_id = ?",
   )
     .bind(id)
     .run();
+  if (piloto) {
+    const vinculo = await m.DB.prepare(
+      'UPDATE proteccion_llegada SET asignado_en=(SELECT asignado_en FROM viajes WHERE operacion_id=?1) WHERE operacion_id=?1 AND conductor_id=?2',
+    )
+      .bind(id, c.id)
+      .run();
+    expect(vinculo.meta.changes).toBe(1);
+  }
   const pin = (
     (await m.llamar('GET', `/datos/viajes/${id}`, undefined, cliente.token)).datos.viaje as {
       pin: string;
@@ -140,7 +161,7 @@ async function ciudad() {
       },
     };
   };
-  return { m, c, id, cot, pin, paso, ir, fila, guardado };
+  return { m, c, id, cot, pin, paso, ir, fila, guardado, cliente, admin };
 }
 
 describe(
@@ -426,9 +447,1083 @@ describe(
       // De la recogida al destino hay unos 6,7 km; el punto de después del final no cuenta.
       expect(v?.distancia_m_real).toBeGreaterThan(6000);
       expect(v?.distancia_m_real).toBeLessThan(7500);
+      const reenvio = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicaciones',
+        { puntos, viajeId: e.id },
+        e.c.token,
+      );
+      expect(reenvio.estado).toBe(200);
+      expect(await metrosDelViaje(e)).toBe(v?.distancia_m_real);
     });
   },
 );
+
+type Ciudad = Awaited<ReturnType<typeof ciudad>>;
+async function metrosDelViaje(e: Ciudad) {
+  const fila = await e.m.DB.prepare('SELECT distancia_m_real FROM viajes WHERE operacion_id = ?')
+    .bind(e.id)
+    .first<{ distancia_m_real: number | null }>();
+  return Number(fila?.distancia_m_real);
+}
+
+async function viajeActivo() {
+  const e = await ciudad();
+  await e.ir(ORIGEN);
+  expect((await e.paso('llegue')).estado).toBe(200);
+  expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+  return e;
+}
+
+async function envejecerSenal(e: Ciudad) {
+  await e.m.DB.prepare(
+    "UPDATE ubicaciones_recientes SET creado_en = datetime('now', '-180 seconds') WHERE usuario_id = ?",
+  )
+    .bind(e.c.id)
+    .run();
+  await e.m.DB.prepare(
+    "UPDATE repartidores SET ubicacion_en = datetime('now', '-180 seconds') WHERE usuario_id = ?",
+  )
+    .bind(e.c.id)
+    .run();
+}
+
+function vuelta(ahora: number) {
+  return [0, 0.001, 0].map((dy, i) => ({
+    lat: ORIGEN.lat + dy,
+    lng: ORIGEN.lng,
+    precision: 8,
+    edadMs: 25000 - i * 10000,
+    enviadaEn: ahora,
+  }));
+}
+
+async function mandarLote(e: Ciudad, puntos: unknown[]) {
+  const r = await e.m.llamar(
+    'POST',
+    '/datos/repartidor/ubicaciones',
+    { puntos, viajeId: e.id },
+    e.c.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  expect(r.datos).toMatchObject({ ok: true, recibidos: puntos.length });
+  return r.datos;
+}
+
+describe('C-SALTO-TRAS-CORTE', { timeout: 30_000 }, () => {
+  // Intervalos del banco Android, trasladados a la ciudad sintética de la prueba.
+  async function preparar() {
+    const e = await viajeActivo();
+    await envejecerSenal(e);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET llego_en=datetime('now','-6 minutes'), iniciado_en=datetime('now','-5 minutes') WHERE operacion_id=?",
+    )
+      .bind(e.id)
+      .run();
+    const t = Math.floor(Date.now() / 1000) * 1000;
+    const reloj = vi.spyOn(Date, 'now').mockReturnValue(t + 523);
+    const punto = (metros: number, instante: number, enviada: number, edadMs: number) => ({
+      lat: ORIGEN.lat + metros / 111_195,
+      lng: ORIGEN.lng,
+      precision: 5,
+      simulada: false,
+      instanteGps: t + instante,
+      enviadaEn: t + enviada,
+      edadMs,
+    });
+    const lote = [
+      punto(62, -191596, 641, 192235),
+      { ...punto(62, -86_493, 641, 87134), precision: 100 },
+    ];
+    const actual = punto(846.09, 4568, 4577, 7);
+    expect(actual.instanteGps - lote[1]!.instanteGps).toBe(91_061);
+    const enviar = async (p: object, token = e.c.token) => {
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { viajeId: e.id, ...p },
+        token,
+      );
+      expect(r.estado).toBe(200);
+      return r.datos;
+    };
+    const ficha = () =>
+      e.m.DB.prepare('SELECT lat FROM repartidores WHERE usuario_id=?')
+        .bind(e.c.id)
+        .first<number>('lat');
+    return { e, t, reloj, punto, lote, actual, enviar, ficha };
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    { caso: 'punto literal antes de 10 s', veces: [9], literal: true, lote: false },
+    { caso: 'lote recalculado a los 10 s', veces: [10], literal: false, lote: true },
+    { caso: 'punto recalculado a los 12 s', veces: [12], literal: false, lote: false },
+    { caso: 'lote literal a los 12 s', veces: [12], literal: true, lote: true },
+    { caso: 'punto literal varias veces', veces: [6, 10, 12], literal: true, lote: false },
+    {
+      caso: 'punto a los 12 s con desfase de −2 ms',
+      veces: [12],
+      literal: false,
+      lote: false,
+      delta: -2,
+    },
+    {
+      caso: 'lote a los 12 s con desfase de +2 ms',
+      veces: [12],
+      literal: false,
+      lote: true,
+      delta: 2,
+    },
+    {
+      caso: 'lote con prefijo repetido y fuera de orden',
+      veces: [11, 12],
+      literal: false,
+      lote: true,
+      invertido: true,
+    },
+    {
+      caso: 'lote literal fuera de orden',
+      veces: [11, 12],
+      literal: true,
+      lote: true,
+      invertido: true,
+    },
+  ])('reenvío de $caso conserva la referencia en ambos sentidos', async (caso) => {
+    for (const posible of [false, true]) {
+      const { e, t, reloj, punto, enviar, ficha } = await preparar();
+      const fin = posible ? 14 : 24;
+      const base = -fin * 1000;
+      const primera = punto(60, base - 20_000, base, 20_000);
+      const previa = punto(0, base - 25_000, base, 25_000);
+      const porLote = 'invertido' in caso && caso.invertido;
+      reloj.mockReturnValue(t + base);
+      const entrega = porLote ? await mandarLote(e, [previa, primera]) : await enviar(primera);
+      expect(entrega.guardado).toBe(true);
+      const db = e.m.DB;
+      // SQLite tiene su propio reloj. La última entrega ocurre ahora, las anteriores se fechan en el pasado.
+      await db
+        .prepare(
+          "UPDATE ubicaciones_recientes SET creado_en=datetime(?,'unixepoch') WHERE usuario_id=?",
+        )
+        .bind((t + base) / 1000, e.c.id)
+        .run();
+      await db
+        .prepare("UPDATE repartidores SET ubicacion_en=datetime(?,'unixepoch') WHERE usuario_id=?")
+        .bind((t + base) / 1000 - 20, e.c.id)
+        .run();
+      const muestra = () =>
+        db
+          .prepare(
+            'SELECT id,creado_en FROM ubicaciones_recientes WHERE usuario_id=? ORDER BY id DESC LIMIT 1',
+          )
+          .bind(e.c.id)
+          .first<{ id: number; creado_en: string }>();
+      const original = await muestra();
+      expect(original).not.toBeNull();
+      for (const s of caso.veces) {
+        const ahora = t + base + s * 1000;
+        reloj.mockReturnValue(ahora);
+        const delta = 'delta' in caso ? (caso.delta ?? 0) : 0;
+        const repetir = (p: typeof primera) =>
+          caso.literal ? p : { ...p, enviadaEn: ahora, edadMs: ahora - p.instanteGps + delta };
+        const repetida = caso.lote
+          ? await mandarLote(e, porLote ? [repetir(primera), repetir(previa)] : [repetir(primera)])
+          : await enviar(repetir(primera));
+        expect(repetida.guardado).toBe(false);
+        expect.soft(await muestra()).toEqual(original);
+        expect(await metrosDelViaje(e)).toBe(60);
+      }
+      reloj.mockReturnValue(t);
+      const final = punto(480, posible ? 0 : -41_000, 0, posible ? 0 : 41_000);
+      const r = caso.lote ? await mandarLote(e, [primera, final]) : await enviar(final);
+      expect(r.guardado).toBe(posible);
+      if (!posible) expect(r.salto).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(posible ? 480 : 60);
+      expect(await ficha()).toBeCloseTo((posible ? final : primera).lat, 8);
+      reloj.mockRestore();
+    }
+  });
+
+  it.each(['edad', 'leidaEn'])(
+    '232/233 con %s no renueva una muestra ni obtiene crédito de reloj nativo',
+    async (formato) => {
+      const { e, t, reloj, punto, enviar } = await preparar();
+      const inicio = t - 14_000;
+      const { lat, lng, precision, simulada } = punto(60, -34_000, -14_000, 20_000);
+      const original = (enviadaEn: number) => ({
+        lat,
+        lng,
+        precision,
+        simulada,
+        enviadaEn,
+        ...(formato === 'edad' ? { edadMs: enviadaEn - (t - 34_000) } : { leidaEn: t - 34_000 }),
+      });
+      reloj.mockReturnValue(inicio);
+      expect((await enviar(original(inicio))).guardado).toBe(true);
+      const db = e.m.DB;
+      await db
+        .prepare(
+          "UPDATE ubicaciones_recientes SET creado_en=datetime(?,'unixepoch') WHERE usuario_id=?",
+        )
+        .bind(inicio / 1000, e.c.id)
+        .run();
+      await db
+        .prepare("UPDATE repartidores SET ubicacion_en=datetime(?,'unixepoch') WHERE usuario_id=?")
+        .bind(inicio / 1000 - 20, e.c.id)
+        .run();
+      reloj.mockReturnValue(inicio + 12_000);
+      expect((await enviar(original(inicio + 12_000))).guardado).toBe(false);
+      expect(
+        await db
+          .prepare('SELECT count(*) AS n FROM ubicaciones_recientes WHERE usuario_id=?')
+          .bind(e.c.id)
+          .first<number>('n'),
+      ).toBe(1);
+      expect(
+        await db
+          .prepare(
+            "SELECT json_extract(recorrido_marcas,'$.relojSalto') AS reloj FROM viajes WHERE operacion_id=?",
+          )
+          .bind(e.id)
+          .first<string>('reloj'),
+      ).toBeNull();
+      expect(await metrosDelViaje(e)).toBe(60);
+    },
+  );
+
+  it('en un viaje activo el punto y el lote mantienen las mismas sentencias que en 232/233', async () => {
+    async function contar(nativo: boolean) {
+      const { e, t, reloj, lote, actual, enviar } = await preparar();
+      const prepararSql = vi.spyOn(e.m.DB, 'prepare');
+      const formato = (p: typeof actual) => (nativo ? p : { ...p, instanteGps: undefined });
+      const r = await mandarLote(e, lote.map(formato));
+      expect(r.guardado).toBe(true);
+      const loteSql = prepararSql.mock.calls.length;
+      prepararSql.mockClear();
+      reloj.mockReturnValue(t + 4437);
+      const s = await enviar(formato({ ...actual, lat: ORIGEN.lat + 124 / 111_195 }));
+      expect(s.guardado).toBe(true);
+      const puntoSql = prepararSql.mock.calls.length;
+      expect([r, s].some((resp) => 'relojSalto' in resp || 'referencia' in resp)).toBe(false);
+      prepararSql.mockRestore();
+      reloj.mockRestore();
+      expect(await metrosDelViaje(e)).toBe(124);
+      return { loteSql, puntoSql };
+    }
+    const anteriores = await contar(false);
+    expect(anteriores.loteSql).toBeGreaterThan(0);
+    expect(anteriores.puntoSql).toBeGreaterThan(0);
+    expect(await contar(true)).toEqual(anteriores);
+  });
+
+  it.each(['punto', 'lote'])(
+    '784 m en 91,061 s entre capturas se guardan al primer %s aunque lleguen casi juntas',
+    async (forma) => {
+      const { e, t, reloj, lote, actual, enviar, ficha } = await preparar();
+      expect((await mandarLote(e, lote)).guardado).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(62);
+      reloj.mockReturnValue(t + 4437);
+      const r = forma === 'punto' ? await enviar(actual) : await mandarLote(e, [...lote, actual]);
+      expect(r.salto).not.toBe(true);
+      expect(r).toMatchObject({ guardado: true });
+      expect(await ficha()).toBeCloseTo(actual.lat, 8);
+      expect(await metrosDelViaje(e)).toBe(846);
+      await enviar(actual);
+      await mandarLote(e, [...lote, actual]);
+      expect(await metrosDelViaje(e)).toBe(846);
+    },
+  );
+
+  it('el tiempo esperando red no convierte un salto físico en un tramo real', async () => {
+    const { e, t, reloj, punto, enviar } = await preparar();
+    reloj.mockReturnValue(t - 24_477);
+    expect((await enviar(punto(62, -26000, -24359, 1641))).guardado).toBe(true);
+    // SQLite usa su propio reloj. Simular también allí los 25 segundos entre recepciones.
+    await e.m.DB.prepare(
+      "UPDATE ubicaciones_recientes SET creado_en=datetime(creado_en,'-25 seconds') WHERE usuario_id=?",
+    )
+      .bind(e.c.id)
+      .run();
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en=datetime(ubicacion_en,'-25 seconds') WHERE usuario_id=?",
+    )
+      .bind(e.c.id)
+      .run();
+    reloj.mockReturnValue(t);
+    expect(await enviar(punto(846, -22000, 120, 22120))).toMatchObject({
+      guardado: false,
+      salto: true,
+    });
+    expect(await metrosDelViaje(e)).toBe(62);
+  });
+
+  it.each([
+    'sesión',
+    'otro inicio',
+    'otra muestra',
+    'sin hora',
+    'futuro',
+    'edad incoherente',
+    'histórica',
+    'simulada',
+  ])('no se concede intervalo adicional con %s', async (caso) => {
+    const { e, t, reloj, lote, actual, enviar, ficha } = await preparar();
+    expect((await mandarLote(e, lote)).guardado).toBe(true);
+    let token = e.c.token;
+    if (caso === 'sesión') {
+      const correo = await e.m.DB.prepare('SELECT correo FROM usuarios WHERE id=?')
+        .bind(e.c.id)
+        .first('correo');
+      const entrada = await e.m.llamar('POST', '/datos/cuentas/entrar', {
+        correo,
+        clave: 'clave-segura-1',
+      });
+      expect(entrada.estado).toBe(200);
+      token = entrada.datos.token;
+    }
+    if (caso === 'otro inicio')
+      await e.m.DB.prepare(
+        "UPDATE viajes SET iniciado_en=datetime(iniciado_en,'+1 second') WHERE operacion_id=?",
+      )
+        .bind(e.id)
+        .run();
+    if (caso === 'otra muestra')
+      await e.m.DB.prepare(
+        'INSERT INTO ubicaciones_recientes(usuario_id,lat,lng,precision_m) SELECT usuario_id,lat,lng,5 FROM repartidores WHERE usuario_id=?',
+      )
+        .bind(e.c.id)
+        .run();
+    reloj.mockReturnValue(t + 4437);
+    const r = await enviar(
+      {
+        ...actual,
+        ...(caso === 'sin hora' ? { instanteGps: undefined } : {}),
+        ...(caso === 'futuro' ? { instanteGps: t + 62400, enviadaEn: t + 62410 } : {}),
+        ...(caso === 'edad incoherente' ? { edadMs: 35_000 } : {}),
+        ...(caso === 'histórica' ? { instanteGps: t - 95_000, edadMs: 99_577 } : {}),
+        ...(caso === 'simulada' ? { simulada: true } : {}),
+      },
+      token,
+    );
+    expect(r.guardado).toBe(false);
+    expect(await ficha()).toBeCloseTo(lote[1]!.lat, 8);
+    expect(await metrosDelViaje(e)).toBe(62);
+  });
+});
+
+describe('C-UBICACION-DEL-PASO', { timeout: 30_000 }, () => {
+  // Mismo contrato de ubicacionPuntual de Driver, sin importar Expo ni usar un reloj real de GPS.
+  function punto(e: Ciudad, metros: number, ms: number) {
+    return {
+      lat: ORIGEN.lat + metros / 111_195,
+      lng: ORIGEN.lng,
+      precision: 5,
+      simulada: false,
+      leidaEn: ms,
+      enviadaEn: ms,
+      edadMs: 0,
+      viajeId: e.id,
+    };
+  }
+
+  async function enviar(e: Ciudad, p: ReturnType<typeof punto>) {
+    const r = await e.m.llamar('POST', '/datos/repartidor/ubicacion', p, e.c.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    return r.datos;
+  }
+
+  it.each(['asignado', 'conductor_llego', 'quieto', 'en_curso'] as const)(
+    'reintentar el aviso de %s conserva 50 m, la vuelta y el último tramo real',
+    async (estado) => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      const t = Date.now() - 63_000;
+      const salida = punto(e, 0, t);
+      const avance = punto(e, 50, t + 21_000);
+      if (estado !== 'asignado') expect((await e.paso('llegue')).estado).toBe(200);
+      if (estado === 'en_curso') expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      if (estado !== 'quieto') await envejecerSenal(e);
+      expect((await enviar(e, salida)).guardado).toBe(estado !== 'quieto');
+      if (estado === 'asignado') expect((await e.paso('llegue')).estado).toBe(200);
+      if (estado !== 'en_curso') expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      await envejecerSenal(e);
+      expect((await enviar(e, avance)).guardado).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(50);
+      // Se perdió el acuse. La red entrega de nuevo el mismo cuerpo tras haber avanzado.
+      await envejecerSenal(e);
+      const repetido = await enviar(e, salida);
+      expect(await metrosDelViaje(e)).toBe(50);
+      expect(repetido.guardado).toBe(false);
+      const ficha = await e.m.DB.prepare('SELECT lat FROM repartidores WHERE usuario_id=?')
+        .bind(e.c.id)
+        .first<{ lat: number }>();
+      expect(ficha?.lat).toBe(avance.lat);
+      await envejecerSenal(e);
+      expect((await enviar(e, punto(e, 0, t + 42_000))).guardado).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(100);
+      await envejecerSenal(e);
+      const final = punto(e, 50, t + 63_000);
+      expect((await enviar(e, final)).guardado).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(150);
+      await e.ir(DESTINO);
+      expect((await e.paso('terminar')).estado).toBe(200);
+      await envejecerSenal(e);
+      await enviar(e, final);
+      expect(await metrosDelViaje(e)).toBe(150);
+    },
+  );
+
+  it('la regla se conserva al retirar el piloto pero nunca pasa a otra asignación', async () => {
+    const e = await ciudad(true);
+    await e.m.DB.exec(
+      `UPDATE config SET valor='{"conductores":[]}' WHERE clave='espera_gps_driver_235_v1'`,
+    );
+    expect((await vigente(e.m.DB, e.id)).activa).toBe(true);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET asignado_en=datetime(asignado_en,'+1 second') WHERE operacion_id=?",
+    )
+      .bind(e.id)
+      .run();
+    expect((await vigente(e.m.DB, e.id)).activa).toBe(false);
+  });
+
+  it('tras drenar las marcas, un cierre de servidor anterior sin huellas no guarda coordenadas', async () => {
+    const e = await viajeActivo();
+    await e.ir(DESTINO);
+    await e.m.DB.prepare('UPDATE viajes SET recorrido_marcas=NULL WHERE operacion_id=?')
+      .bind(e.id)
+      .run();
+    expect((await e.paso('terminar')).estado).toBe(200);
+    expect(
+      await e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+        .bind(e.id)
+        .first(),
+    ).toEqual({ recorrido_marcas: null });
+  });
+
+  it('el aviso de recogida vencido tampoco suma metros al repetirse en curso', async () => {
+    const e = await ciudad(true);
+    await e.ir(ORIGEN);
+    expect((await e.paso('llegue')).estado).toBe(200);
+    const t = Date.now() - 45_000;
+    const salida = punto(e, 0, t);
+    expect((await enviar(e, salida)).lecturaVieja).toBe(true);
+    expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+    await envejecerSenal(e);
+    expect((await enviar(e, punto(e, 50, t + 41_000))).guardado).toBe(true);
+    expect(await metrosDelViaje(e)).toBe(50);
+    await envejecerSenal(e);
+    await enviar(e, salida);
+    expect(await metrosDelViaje(e)).toBe(50);
+  });
+
+  it.each(['buscando', 'cancelado', 'no_show', 'sin_conductor'])(
+    'al pasar a %s se retira la huella sin coordenadas de la recogida',
+    async (estado) => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      await enviar(e, punto(e, 0, Date.now()));
+      const marcas = () =>
+        e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+          .bind(e.id)
+          .first<string>('recorrido_marcas');
+      const antes = JSON.parse((await marcas()) ?? 'null');
+      expect(antes?.vistas).toHaveLength(1);
+      expect(antes).not.toHaveProperty('ultimaAceptada');
+      expect(antes).not.toHaveProperty('origenCierre');
+      if (estado === 'no_show') expect((await e.paso('llegue')).estado).toBe(200);
+      const cambiar = (a: string, actor: string) =>
+        e.m.DB.prepare(
+          'UPDATE viajes SET estado=?, ultimo_actor=?, ultima_clave=? WHERE operacion_id=?',
+        )
+          .bind(a, actor, 'prueba-' + a, e.id)
+          .run();
+      if (estado === 'sin_conductor') await cambiar('buscando', 'conductor');
+      await cambiar(
+        estado,
+        estado === 'cancelado' ? 'cliente' : estado === 'sin_conductor' ? 'sistema' : 'conductor',
+      );
+      expect(await marcas()).toBeNull();
+    },
+  );
+
+  it.each([-1, 1])(
+    'un lote nativo con edad distinta por %i ms conserva la salida de 100 m',
+    async (desfase) => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      const t = Date.now() - 42_000;
+      const salida = punto(e, 0, t);
+      await enviar(e, salida);
+      expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      await envejecerSenal(e);
+      await enviar(e, punto(e, 50, t + 21_000));
+      expect(await metrosDelViaje(e)).toBe(50);
+      await envejecerSenal(e);
+      const fin = punto(e, 100, t + 42_000);
+      const lote = [
+        {
+          lat: salida.lat,
+          lng: salida.lng,
+          instanteGps: t,
+          enviadaEn: fin.enviadaEn,
+          edadMs: 42_000 + desfase,
+          precision: 5,
+        },
+        {
+          lat: fin.lat,
+          lng: fin.lng,
+          instanteGps: fin.leidaEn,
+          enviadaEn: fin.enviadaEn,
+          edadMs: 0,
+          precision: 5,
+        },
+      ];
+      expect((await mandarLote(e, lote)).guardado).toBe(true);
+      expect(await metrosDelViaje(e)).toBe(100);
+      await mandarLote(
+        e,
+        lote.map((p) => ({ ...p, enviadaEn: p.enviadaEn + 2000, edadMs: p.edadMs + 2000 })),
+      );
+      expect(await metrosDelViaje(e)).toBe(100);
+    },
+  );
+
+  it('un punto nativo o anterior no se registra como botón antes de la salida', async () => {
+    const e = await ciudad();
+    await e.ir(ORIGEN);
+    const t = Date.now();
+    const aviso = { lat: ORIGEN.lat, lng: ORIGEN.lng, precision: 8, viajeId: e.id };
+    for (const reloj of [
+      {},
+      { leidaEn: t - 200, enviadaEn: t },
+      { edadMs: 200, enviadaEn: t },
+      { instanteGps: t - 199, edadMs: 200, enviadaEn: t },
+    ]) {
+      await envejecerSenal(e);
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...aviso, ...reloj },
+        e.c.token,
+      );
+      expect(r.estado).toBe(200);
+      expect(r.datos.guardado).toBe(true);
+      expect(
+        await e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+          .bind(e.id)
+          .first('recorrido_marcas'),
+      ).toBeNull();
+    }
+  });
+
+  it('el instante nativo no sustituye la edad ni rejuvenece una lectura antigua', async () => {
+    const e = await viajeActivo();
+    await envejecerSenal(e);
+    const t = Date.now();
+    const nativo = {
+      lat: ORIGEN.lat,
+      lng: ORIGEN.lng,
+      precision: 5,
+      viajeId: e.id,
+      instanteGps: t,
+      enviadaEn: t,
+    };
+    for (const campos of [
+      { edadMs: 91_000 },
+      { edadMs: 86_400_001 },
+      { edadMs: -1 },
+      {},
+      { edadMs: 10, instanteGps: t - 180_000 },
+      { edadMs: 10, instanteGps: t - 180_000, enviadaEn: t - 180_000 },
+    ]) {
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...nativo, ...campos },
+        e.c.token,
+      );
+      expect(r.estado).toBe(200);
+      expect(r.datos).toMatchObject({ guardado: false, lecturaVieja: true });
+    }
+    expect(await metrosDelViaje(e)).toBe(0);
+    const nueva = await e.m.llamar(
+      'POST',
+      '/datos/repartidor/ubicacion',
+      { ...nativo, instanteGps: t - 100, edadMs: 101 },
+      e.c.token,
+    );
+    expect(nueva.datos.guardado).toBe(true);
+  });
+
+  it('un lote con otra edad, el aviso de recogida y una lectura nueva solo aporta el avance', async () => {
+    const e = await ciudad();
+    await e.ir(ORIGEN);
+    expect((await e.paso('llegue')).estado).toBe(200);
+    const t = Date.now() - 42_000;
+    const salida = punto(e, 0, t);
+    await enviar(e, salida);
+    expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+    await envejecerSenal(e);
+    await enviar(e, punto(e, 50, t + 21_000));
+    expect(await metrosDelViaje(e)).toBe(50);
+    await envejecerSenal(e);
+    await mandarLote(e, [
+      { lat: salida.lat, lng: salida.lng, enviadaEn: t + 42_000, edadMs: 42_000, precision: 5 },
+      punto(e, 100, t + 42_000),
+    ]);
+    expect(await metrosDelViaje(e)).toBe(100);
+  });
+});
+
+describe('C-KILOMETROS-UNICOS', { timeout: 30_000 }, () => {
+  it('un reintento del mismo lote no cambia la distancia del viaje activo', async () => {
+    const e = await viajeActivo();
+    const puntos = vuelta(Date.now());
+    expect(await metrosDelViaje(e)).toBe(0);
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+
+  it('dos entregas simultáneas, reintento con otra edad y vuelta realmente nueva', async () => {
+    const e = await viajeActivo();
+    const ahora = Date.now();
+    const puntos = vuelta(ahora);
+    const reenvio = puntos.map((p) => ({ ...p, enviadaEn: ahora + 3000, edadMs: p.edadMs + 3000 }));
+    await Promise.all([mandarLote(e, puntos), mandarLote(e, reenvio)]);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await mandarLote(e, reenvio);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await mandarLote(e, vuelta(ahora + 30_000));
+    expect(await metrosDelViaje(e)).toBe(444);
+  });
+
+  it('una curva conserva ambos tramos y no suma también la diagonal', async () => {
+    const e = await viajeActivo();
+    await envejecerSenal(e);
+    const ahora = Date.now();
+    const a = { lat: ORIGEN.lat, lng: ORIGEN.lng, enviadaEn: ahora, edadMs: 30_000, precision: 8 };
+    const b = { ...a, lat: a.lat + 0.001, edadMs: 10_000 };
+    const c = { ...b, lng: b.lng + 0.001, edadMs: 0 };
+    expect((await mandarLote(e, [a, b, c])).guardado).toBe(true);
+    // En esta latitud son unos 111 metros hacia el norte y 100 hacia el este.
+    expect(await metrosDelViaje(e)).toBe(211);
+    await mandarLote(e, [a, b, c]);
+    expect(await metrosDelViaje(e)).toBe(211);
+  });
+
+  it('respeta un solape parcial sin volver al punto anterior', async () => {
+    const e = await viajeActivo();
+    const ahora = Date.now();
+    const a = { lat: ORIGEN.lat, lng: ORIGEN.lng, enviadaEn: ahora, edadMs: 30_000, precision: 8 };
+    const b = { ...a, lat: a.lat + 0.001, edadMs: 20_000 };
+    const c = { ...a, edadMs: 10_000 };
+    const d = { ...a, lat: a.lat - 0.001, edadMs: 0 };
+    await envejecerSenal(e);
+    await mandarLote(e, [a, b, c]);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await envejecerSenal(e);
+    const r = await mandarLote(e, [b, c, d]);
+    expect(r.guardado).toBe(true);
+    expect(await metrosDelViaje(e)).toBe(333);
+    await mandarLote(e, [a, b, c, d]);
+    expect(await metrosDelViaje(e)).toBe(333);
+  });
+
+  it('un punto sin acuse vuelve con el siguiente en un lote y no se repite ni en la ruta individual', async () => {
+    const e = await viajeActivo();
+    const ahora = Date.now();
+    const p = {
+      lat: ORIGEN.lat + 0.001,
+      lng: ORIGEN.lng,
+      leidaEn: ahora,
+      enviadaEn: ahora,
+      precision: 8,
+    };
+    const q = { ...ORIGEN, enviadaEn: ahora + 10_000, edadMs: 0, precision: 8 };
+    const individual = async () => {
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...p, viajeId: e.id },
+        e.c.token,
+      );
+      expect(r.estado).toBe(200);
+      expect(r.datos.ok).toBe(true);
+    };
+    await envejecerSenal(e);
+    await individual();
+    expect(await metrosDelViaje(e)).toBe(111);
+    await envejecerSenal(e);
+    const lote = [
+      { lat: p.lat, lng: p.lng, enviadaEn: ahora + 10_000, edadMs: 10_000, precision: 8 },
+      q,
+    ];
+    await mandarLote(e, lote);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await envejecerSenal(e);
+    await individual();
+    expect(await metrosDelViaje(e)).toBe(222);
+    await mandarLote(e, lote);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+
+  it('los mismos puntos contabilizados en curso no suman otra vez al llegar tras el cierre', async () => {
+    const e = await viajeActivo();
+    const puntos = vuelta(Date.now());
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    await e.ir(DESTINO);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    await e.ir(ORIGEN);
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+  it('si llega un cierre mientras se escribe la ficha, vuelve a validar el intervalo del viaje', async () => {
+    const e = await viajeActivo();
+    await envejecerSenal(e);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    // Solo en SQLite de prueba. Un cierre atrasado entra exactamente antes de la suma.
+    await e.m.DB.exec(`CREATE TRIGGER cierre_justo_al_guardar AFTER UPDATE OF lat ON repartidores
+      BEGIN
+        UPDATE viajes SET estado = 'terminado', ultima_clave = 'prueba-cierre-concurrente'
+          WHERE estado = 'en_curso';
+        -- El disparador del estado pone la hora de recepción. El cierre sin señal aplica su hora después.
+        UPDATE viajes SET terminado_en = datetime('now', '-5 minutes')
+          WHERE ultima_clave = 'prueba-cierre-concurrente';
+      END`);
+    const fuera = vuelta(Date.now());
+    const respuesta = await mandarLote(e, fuera);
+    expect(respuesta.guardado).toBe(true);
+    expect((await e.fila())?.estado).toBe('terminado');
+    expect(await metrosDelViaje(e)).toBe(0);
+    const dentro = fuera.map((p) => ({ ...p, edadMs: p.edadMs + 10 * MIN }));
+    await Promise.all([mandarLote(e, dentro), mandarLote(e, dentro)]);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+  it('las lecturas simuladas no cuentan ni bloquean lecturas válidas en una base local', async () => {
+    const e = await viajeActivo();
+    const puntos = vuelta(Date.now());
+    const ficticio = await mandarLote(
+      e,
+      puntos.map((p) => ({ ...p, simulada: true })),
+    );
+    expect(ficticio).toMatchObject({ simulada: true, guardado: false });
+    expect(await metrosDelViaje(e)).toBe(0);
+    const marcas = await e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+      .bind(e.id)
+      .first();
+    expect(marcas).toEqual({ recorrido_marcas: null });
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+  it('repetir un salto rechazado como prefijo no lo convierte en el origen del siguiente tramo', async () => {
+    const e = await viajeActivo();
+    const ahora = Date.now();
+    const salto = {
+      lat: ORIGEN.lat + 1,
+      lng: ORIGEN.lng,
+      precision: 8,
+      enviadaEn: ahora,
+      edadMs: 0,
+    };
+    await mandarLote(e, [{ ...salto, lat: ORIGEN.lat, enviadaEn: ahora - 10000 }]);
+    expect(await mandarLote(e, [salto])).toMatchObject({ salto: true, guardado: false });
+    await envejecerSenal(e);
+    const nuevo = { ...salto, lat: ORIGEN.lat + 0.001, enviadaEn: ahora + 20000 };
+    expect((await mandarLote(e, [salto, nuevo])).guardado).toBe(true);
+    expect(await metrosDelViaje(e)).toBe(111);
+  });
+  async function viajeCerrado() {
+    const e = await viajeActivo();
+    await e.m.DB.prepare(
+      "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en = datetime('now', '-39 minutes') WHERE usuario_id = ?",
+    )
+      .bind(e.c.id)
+      .run();
+    expect((await e.paso('terminar', e.guardado(5, DESTINO))).estado).toBe(200);
+    return e;
+  }
+  it.each([
+    { cerca: 'de la recogida', avance: 0, diferencia: 0.001, metros: 111 },
+    { cerca: 'del salto rechazado', avance: 0, diferencia: 1.001, metros: 0 },
+    {
+      cerca: 'del último punto válido tras avanzar',
+      avance: 0.002,
+      diferencia: 0.001,
+      metros: 333,
+    },
+  ])(
+    'tras el cierre, repetir un salto y continuar cerca $cerca deja $metros m',
+    async ({ avance, diferencia, metros }) => {
+      const e = await viajeCerrado();
+      const a = {
+        lat: ORIGEN.lat + avance,
+        lng: ORIGEN.lng,
+        precision: 8,
+        enviadaEn: Date.now(),
+        edadMs: 20 * MIN,
+      };
+      const salto = { ...a, lat: a.lat + 1, edadMs: 19 * MIN };
+      const b = { ...a, lat: a.lat + diferencia, edadMs: 18 * MIN };
+      await mandarLote(e, [a, salto]);
+      expect(await metrosDelViaje(e)).toBe(avance ? 222 : 0);
+      await mandarLote(e, [salto]);
+      await mandarLote(e, avance ? [a, salto, b] : [salto, b]);
+      expect(await metrosDelViaje(e)).toBe(metros);
+      await mandarLote(e, [a, salto, b]);
+      expect(await metrosDelViaje(e)).toBe(metros);
+    },
+  );
+  it.each([
+    { entregas: ['AS', 'S', 'SB', 'ASB'], metros: [222, 222, 333, 333] },
+    { entregas: ['A', 'B'], metros: [222, 333] },
+    { entregas: ['P', 'A', 'B'], metros: [111, 222, 333] },
+    { entregas: ['P', 'PA', 'AB'], metros: [111, 222, 333] },
+    { entregas: ['PA', 'PS', 'PB'], metros: [222, 222, 333] },
+  ])(
+    'tras el cierre, los fragmentos $entregas continúan en el último punto aceptado',
+    async ({ entregas, metros }) => {
+      const e = await viajeCerrado();
+      const ahora = Date.now();
+      const punto = (dy: number, minutos: number) => ({
+        lat: ORIGEN.lat + dy,
+        lng: ORIGEN.lng,
+        precision: 8,
+        enviadaEn: ahora,
+        edadMs: minutos * MIN,
+      });
+      const puntos = {
+        P: punto(0.001, 21),
+        A: punto(0.002, 20),
+        S: punto(1.002, 19),
+        B: punto(0.003, 18),
+      };
+      const mediciones = [];
+      for (const envio of entregas) {
+        await mandarLote(
+          e,
+          [...envio].map((id) => puntos[id as keyof typeof puntos]),
+        );
+        mediciones.push(await metrosDelViaje(e));
+      }
+      expect(mediciones).toEqual(metros);
+    },
+  );
+  it.each([false, true])(
+    'al cerrar, conserva A aunque cambie la ficha y llegue B sin A (salto previo %s)',
+    async (conSalto) => {
+      const e = await viajeActivo();
+      const a = {
+        lat: ORIGEN.lat + 0.002,
+        lng: ORIGEN.lng,
+        precision: 8,
+        enviadaEn: Date.now(),
+        edadMs: 0,
+      };
+      await mandarLote(e, [a]);
+      expect(await metrosDelViaje(e)).toBe(222);
+      await e.m.DB.prepare(
+        "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-8 minutes') WHERE usuario_id = ?",
+      )
+        .bind(e.c.id)
+        .run();
+      expect((await e.paso('terminar', e.guardado(5, DESTINO))).estado).toBe(200);
+      await e.ir({ lat: ORIGEN.lat + 0.005, lng: ORIGEN.lng });
+      const b = { ...a, lat: ORIGEN.lat + 0.003, edadMs: 6 * MIN };
+      const salto = { ...a, lat: a.lat + 1, edadMs: 7 * MIN };
+      await mandarLote(e, conSalto ? [salto, b] : [b]);
+      expect(await metrosDelViaje(e)).toBe(333);
+      await mandarLote(e, [salto, b]);
+      expect(await metrosDelViaje(e)).toBe(333);
+    },
+  );
+  it('al corregir la hora real del cierre a 24 horas atrás se descarta incluso la ficha de ese intervalo', async () => {
+    const e = await viajeActivo();
+    await mandarLote(e, [
+      { lat: ORIGEN.lat + 0.001, lng: ORIGEN.lng, precision: 8, enviadaEn: Date.now(), edadMs: 0 },
+    ]);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    const marcas = async () =>
+      (
+        await e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+          .bind(e.id)
+          .first<{ recorrido_marcas: string }>()
+      )?.recorrido_marcas;
+    expect(await marcas()).toContain('origenCierre');
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en = datetime('now', '-25 hours') WHERE usuario_id = ?",
+    )
+      .bind(e.c.id)
+      .run();
+    await e.m.DB.prepare(
+      `UPDATE viajes SET iniciado_en = datetime('now', '-26 hours'),
+      terminado_en = datetime('now', '-24 hours') WHERE operacion_id = ?`,
+    )
+      .bind(e.id)
+      .run();
+    expect(await marcas()).not.toContain('origenCierre');
+  });
+  it.each([24, 25])(
+    'Terminar con %i horas de demora no guarda un punto ya vencido',
+    async (horas) => {
+      const e = await viajeActivo();
+      await mandarLote(e, [
+        {
+          lat: ORIGEN.lat + 0.001,
+          lng: ORIGEN.lng,
+          precision: 8,
+          enviadaEn: Date.now(),
+          edadMs: 0,
+        },
+      ]);
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-25 hours') WHERE usuario_id = ?",
+      )
+        .bind(e.c.id)
+        .run();
+      await e.m.DB.prepare(
+        `UPDATE viajes SET asignado_en=datetime('now','-28 hours'), llego_en=datetime('now', '-27 hours'), iniciado_en = datetime('now', '-26 hours') WHERE operacion_id = ?`,
+      )
+        .bind(e.id)
+        .run();
+      expect((await e.paso('terminar', e.guardado(horas * 60, DESTINO))).estado).toBe(200);
+      const v = await e.m.DB.prepare(
+        `SELECT recorrido_marcas, terminado_en <= datetime('now','-1 day') AS vencido FROM viajes WHERE operacion_id = ?`,
+      )
+        .bind(e.id)
+        .first<{ recorrido_marcas: string; vencido: number }>();
+      expect(v?.vencido).toBe(1);
+      expect(v?.recorrido_marcas).toContain('ultimaAceptada');
+      expect(v?.recorrido_marcas).not.toContain('origenCierre');
+    },
+  );
+  it('un cierre sin ficha de posición no se bloquea ni inventa una referencia', async () => {
+    const e = await viajeActivo();
+    await mandarLote(e, [
+      { lat: ORIGEN.lat + 0.001, lng: ORIGEN.lng, precision: 8, enviadaEn: Date.now(), edadMs: 0 },
+    ]);
+    await e.m.DB.prepare(
+      'UPDATE repartidores SET ubicacion_en = NULL, lat = NULL, lng = NULL WHERE usuario_id = ?',
+    )
+      .bind(e.c.id)
+      .run();
+    expect((await e.paso('terminar')).estado).toBe(200);
+    const v = await e.m.DB.prepare(
+      'SELECT estado, recorrido_marcas FROM viajes WHERE operacion_id=?',
+    )
+      .bind(e.id)
+      .first<{ estado: string; recorrido_marcas: string }>();
+    expect(v?.estado).toBe('terminado');
+    expect(v?.recorrido_marcas).not.toContain('origenCierre');
+  });
+  it('la referencia tardía se sustituye sin historial y no sale en acuses, fichas, recibos ni historiales', async () => {
+    const e = await viajeCerrado();
+    const a = {
+      lat: ORIGEN.lat + 0.0012345678,
+      lng: ORIGEN.lng,
+      precision: 8,
+      enviadaEn: Date.now(),
+      edadMs: 20 * MIN,
+    };
+    const b = { ...a, lat: ORIGEN.lat + 0.0022345678, edadMs: 19 * MIN };
+    await mandarLote(e, [a]);
+    const acuse = await mandarLote(e, [b]);
+    const v = await e.m.DB.prepare('SELECT recorrido_marcas FROM viajes WHERE operacion_id=?')
+      .bind(e.id)
+      .first<{ recorrido_marcas: string }>();
+    const lat = Number(b.lat.toFixed(6));
+    expect(JSON.parse(v!.recorrido_marcas).origenCierre).toEqual({ lat, lng: b.lng });
+    expect(v?.recorrido_marcas).not.toContain(String(Number(a.lat.toFixed(6))));
+    const respuestas = [acuse];
+    for (const [ruta, token] of [
+      [`/datos/viajes/${e.id}`, e.cliente.token],
+      ['/datos/viajes/historial', e.cliente.token],
+      ['/datos/conductor/viajes/historial', e.c.token],
+      [`/datos/viajes/${e.id}/recibo`, e.cliente.token],
+      [`/datos/conductor/viajes/${e.id}/recibo`, e.c.token],
+      [`/datos/admin/viajes/${e.id}`, e.admin.token],
+    ] as const) {
+      const r = await e.m.llamar('GET', ruta, undefined, token);
+      expect(r.estado, ruta).toBe(200);
+      respuestas.push(r.datos);
+    }
+    const texto = JSON.stringify(respuestas);
+    expect(texto).not.toMatch(/recorrido_marcas|recorridoMarcas|origenCierre|ultimaAceptada/);
+    expect(texto).not.toContain(String(lat));
+  });
+  it('el formato sin identificador reusa las marcas del viaje en curso', async () => {
+    const e = await viajeActivo();
+    const puntos = vuelta(Date.now());
+    const primera = await e.m.llamar(
+      'POST',
+      '/datos/repartidor/ubicaciones',
+      { puntos },
+      e.c.token,
+    );
+    expect(primera.estado).toBe(200);
+    expect(await metrosDelViaje(e)).toBe(222);
+    await mandarLote(e, puntos);
+    expect(await metrosDelViaje(e)).toBe(222);
+  });
+  it('la recta de un lote del viaje anterior no se pasa al siguiente viaje del conductor', async () => {
+    const e = await viajeActivo();
+    await e.m.DB.prepare(
+      "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    expect(await e.c.paso(e.id, 'terminar')).toBe(200);
+    const cotizar = await e.m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      { servicio: 'moto', origen: ORIGEN, destino: DESTINO },
+      e.cliente.token,
+    );
+    const pedir = await e.m.llamar(
+      'POST',
+      '/datos/viajes',
+      { cotizacionId: cotizar.datos.cotizacion.id, metodoPago: 'efectivo' },
+      e.cliente.token,
+    );
+    expect(pedir.estado, JSON.stringify(pedir.datos)).toBe(201);
+    const siguiente = pedir.datos.viaje.id as string;
+    expect(await e.c.paso(siguiente, 'aceptar')).toBe(200);
+    expect(await e.c.paso(siguiente, 'llegue')).toBe(200);
+    const pin = (await e.m.llamar('GET', `/datos/viajes/${siguiente}`, undefined, e.cliente.token))
+      .datos.viaje.pin;
+    expect(await e.c.paso(siguiente, 'iniciar', { pin })).toBe(200);
+    await envejecerSenal(e);
+    const puntos = vuelta(Date.now()).slice(0, 2);
+    const r = await mandarLote(e, puntos);
+    expect(r.guardado).toBe(true);
+    expect(await metrosDelViaje(e)).toBe(111);
+    expect(await metrosDelViaje({ ...e, id: siguiente })).toBe(0);
+  });
+});
 
 /**
  * C-PASO-GUARDADO-ANTES (23 dic 2026, Gerencia, T6) — todos los países. La app guarda el paso en el
@@ -658,3 +1753,60 @@ describe(
     });
   },
 );
+
+it('GPS y llegada protegida: 20 puntos pendientes y 3 nuevos en pantalla apagada no duplican el recorrido', async () => {
+  const e = await ciudad(true);
+  const { m, id, c } = e;
+  await e.ir(ORIGEN);
+  expect((await e.paso('llegue')).estado).toBe(200);
+  expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+  await m.DB.prepare(
+    "UPDATE viajes SET iniciado_en=datetime('now','-6 minutes') WHERE operacion_id=?",
+  )
+    .bind(id)
+    .run();
+  // Distancias sintéticas, sin guardar el trazado del laboratorio.
+  const ahora = Date.now();
+  const punto = (metros: number, edadMs: number, enviadaEn: number) => ({
+    lat: ORIGEN.lat + metros / 111195,
+    lng: ORIGEN.lng,
+    edadMs,
+    enviadaEn,
+    precision: 5,
+    simulada: false,
+  });
+  const grupos = [
+    [punto(50, 12, ahora - 252000)],
+    [punto(102, 12, ahora - 241000)],
+    Array.from({ length: 23 }, (_, i) =>
+      punto(102 + (809 * (i + 1)) / 23, (22 - i) * 10000 + 12, ahora),
+    ),
+  ];
+  const metas = [50, 102, 911];
+  for (const [i, puntos] of grupos.entries()) {
+    const lapso = ['-21 seconds', '-11 seconds', '-241 seconds'][i]!;
+    await m.DB.prepare(
+      'UPDATE repartidores SET ubicacion_en=datetime(ubicacion_en,?) WHERE usuario_id=?',
+    )
+      .bind(lapso, c.id)
+      .run();
+    await m.DB.prepare(
+      'UPDATE ubicaciones_recientes SET creado_en=datetime(creado_en,?) WHERE usuario_id=?',
+    )
+      .bind(lapso, c.id)
+      .run();
+    for (let intento = 0; intento < 2; intento++) {
+      if (puntos.length === 1) {
+        const r = await m.llamar(
+          'POST',
+          '/datos/repartidor/ubicacion',
+          { ...puntos[0], viajeId: id },
+          c.token,
+        );
+        expect(r.estado).toBe(200);
+      } else await mandarLote(e, puntos);
+      expect(await metrosDelViaje(e)).toBe(metas[i]);
+    }
+  }
+  expect((await e.fila())?.estado).toBe('en_curso');
+});

@@ -2140,6 +2140,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "metodo_pago",
     "cotizacion_id",
     "distancia_m_real",
+    "recorrido_marcas",
     "asignado_en"
   ],
   "transiciones_pedido": [
@@ -6335,5 +6336,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ticket_id",
     "creado_en",
     "resuelto_en"
+  ],
+  "proteccion_llegada": [
+    "operacion_id",
+    "conductor_id",
+    "asignado_en",
+    "regla",
+    "salida",
+    "ultimo_gps",
+    "desde_gps"
   ]
 };

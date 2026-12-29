@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DINERO_ANTERIOR, CONFIG_DINERO_INICIAL } from '@tumbite/compartido';
 import { app } from './app';
@@ -5,6 +7,51 @@ import { asegurarEsquema, reiniciarEsquema } from './esquema';
 import { crearBasePruebas } from './pruebas/d1';
 
 describe('migraciones seguras', () => {
+  it.each(['anterior', 'nueva'])(
+    'C-KILOMETROS-UNICOS: una base %s admite dos arranques con una sola columna, un índice y los dos disparadores',
+    async (version) => {
+      const DB = crearBasePruebas();
+      if (version === 'anterior') {
+        await DB.exec(
+          'ALTER TABLE viajes DROP COLUMN recorrido_marcas; DROP TABLE proteccion_llegada;',
+        );
+        // La publicación corre schema.sql antes del primer arranque.
+        await DB.exec(readFileSync(new URL('../../../schema.sql', import.meta.url), 'utf8'));
+      }
+      for (let i = 0; i < 2; i++) {
+        reiniciarEsquema();
+        await asegurarEsquema(DB);
+        expect(
+          (
+            await DB.prepare(
+              "SELECT name FROM pragma_table_info('proteccion_llegada') ORDER BY cid",
+            ).all()
+          ).results.map((x) => x.name),
+        ).toEqual([
+          'operacion_id',
+          'conductor_id',
+          'asignado_en',
+          'regla',
+          'salida',
+          'ultimo_gps',
+          'desde_gps',
+        ]);
+        const columnas = await DB.prepare(
+          "SELECT name, type FROM pragma_table_info('viajes') WHERE name = 'recorrido_marcas'",
+        ).all();
+        expect(columnas.results).toEqual([{ name: 'recorrido_marcas', type: 'TEXT' }]);
+        const objetos = await DB.prepare(
+          "SELECT name, type FROM sqlite_master WHERE name IN ('viajes_origen_cierre', 'viajes_marcas_expiran', 'viajes_descarta_recogida') ORDER BY name",
+        ).all();
+        expect(objetos.results).toEqual([
+          { name: 'viajes_descarta_recogida', type: 'trigger' },
+          { name: 'viajes_marcas_expiran', type: 'index' },
+          { name: 'viajes_origen_cierre', type: 'trigger' },
+        ]);
+      }
+    },
+  );
+
   it('una base vieja sin las columnas nuevas queda completa sola, sin perder datos', async () => {
     const DB = crearBasePruebas();
     // Simula la base de producción de antes: sin zona ni celda.

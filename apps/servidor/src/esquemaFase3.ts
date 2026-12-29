@@ -1,3 +1,5 @@
+import { SQL_ORIGEN_AL_CERRAR } from './recorridoGps';
+
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md, candado
  * C-EXCLUSIVIDAD). Disparadores, vistas y el cuadre de la ocupación. Los crea esquema.ts al
@@ -9,6 +11,14 @@
  * en medio ya queda contado y el cuadre fija el número real (idempotente en cada arranque).
  */
 export const ESQUEMA_FASE3: readonly string[] = [
+  SQL_ORIGEN_AL_CERRAR,
+  // Una recogida liberada o cancelada no deja huellas para el siguiente conductor.
+  `CREATE TRIGGER IF NOT EXISTS viajes_descarta_recogida
+AFTER UPDATE OF estado ON viajes
+WHEN NEW.estado IN ('buscando','cancelado','no_show','sin_conductor') AND NEW.recorrido_marcas IS NOT NULL
+BEGIN
+  UPDATE viajes SET recorrido_marcas=NULL WHERE operacion_id=NEW.operacion_id;
+END`,
   // El vehículo activo no cambia con un pedido u operación en curso (aunque llegue a la vez).
   `CREATE TRIGGER IF NOT EXISTS repartidores_vehiculo_fijo_en_operacion
 BEFORE UPDATE OF vehiculo_activo_id ON repartidores

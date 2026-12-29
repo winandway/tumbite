@@ -383,6 +383,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   // C-MOTO-CIUDAD (30 oct 2026): si este viaje pide el código para empezar (según la ciudad y la hora).
   ['viajes', 'pin_requerido', 'INTEGER NOT NULL DEFAULT 1'],
+  // C-KILOMETROS-UNICOS: marcas acotadas de lecturas contabilizadas. NULL en viajes anteriores.
+  ['viajes', 'recorrido_marcas', 'TEXT'],
   // C-REGALO-VIAJE-REAL (19 nov 2026): lecturas del teléfono del pasajero durante un viaje con regalo
   // (junto al conductor o lejos de él). El recorrido se suma en distancia_m_real, que ya existía.
   ['viajes', 'pasajero_cerca', 'INTEGER NOT NULL DEFAULT 0'],
@@ -885,6 +887,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS operaciones_cliente_tipo ON operaciones(cliente_id, tipo_operacion, creado_en)',
   "CREATE INDEX IF NOT EXISTS viajes_por_empezar ON viajes(asignado_en) WHERE estado IN ('asignado', 'conductor_llego')",
   "CREATE INDEX IF NOT EXISTS viajes_pago_pendiente ON viajes(operacion_id) WHERE estado = 'pago_pendiente'",
+  // C-KILOMETROS-UNICOS: la limpieza horaria solo recorre las marcas vencidas.
+  "CREATE INDEX IF NOT EXISTS viajes_marcas_expiran ON viajes(terminado_en) WHERE estado = 'terminado' AND recorrido_marcas IS NOT NULL",
   // C-LECTURAS-POR-PETICION (13 nov 2026): el registro buscaba el correo y el teléfono únicos
   // recorriendo TODAS las cuentas (5.600 filas con el volumen del sitio de pruebas, y crece con
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.

@@ -1,3 +1,4 @@
+2026-12-29 · desarrollador · C-KILOMETROS-UNICOS y espera acreditada en codex/servidor-235-minimo-29 · a medias, falta dictamen independiente y prueba real de cobros.
 2026-12-28 · Gerencia · C-TABULADOR-OPERACIONES. Richard autorizó publicar solo este cambio tras las pruebas. Calidad aprobó el servidor b5a5b3a0972 y panel edf64b8b7b1. Verificar en la nube y validar permisos individuales antes de comunicar el acceso.
 2026-12-28 · desarrollador · C-TABULADOR-OPERACIONES, autorización individual por zona y actualización de precios existentes con firma. Pruebas locales en rojo y verde · a medias, falta revisión y publicación.
 2026-12-28 · desarrollador · Los cuatro arreglos de la devolución de C-RECARGA-AVISO-OPERACIONES, cada uno visto en rojo, y el papel sin nombres de pila · a medias (falta nueva revisión, respuesta del dueño y nube) · e8641ca0499

@@ -891,6 +891,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-IOS-WEB-SIN-PLAY](docs/candados/C-IOS-WEB-SIN-PLAY.md) · C-IOS-WEB-SIN-PLAY (6 dic 2026, auditoría del reenvío a Apple) — todos los países
 - [C-IPHONE-ESPERA-EL-SI](docs/candados/C-IPHONE-ESPERA-EL-SI.md) · C-IPHONE-ESPERA-EL-SI · En iPhone la lectura automática de los documentos espera el «sí» del conductor (12 dic 2026, decisión de Gerencia con el sí adelantado de Richard para lo de Apple) — todos los países · servidor y panel
 - [C-IPHONE-SOLO-VIAJES](docs/candados/C-IPHONE-SOLO-VIAJES.md) · C-IPHONE-SOLO-VIAJES · la app de clientes para iPhone lleva solo viajes en Moto y en Carro; lo demás no viaja en el paquete (11 dic 2026, decisión de Richard por Gerencia; condiciones del auditor de tiendas) — todos los países · app de clientes, guiones de compilar
+- [C-KILOMETROS-UNICOS](docs/candados/C-KILOMETROS-UNICOS.md) · C-KILOMETROS-UNICOS · GPS por captura y espera acreditada (29 dic 2026)
 - [C-KYC-ATOMICO](docs/candados/C-KYC-ATOMICO.md) · C-KYC-ATOMICO · Aprobar la identidad no deja medio estado (13 nov 2026) — todos los países
 - [C-KYC-AUTO--2](docs/candados/C-KYC-AUTO--2.md) · C-KYC-AUTO (29 oct 2026) — todos los países (apagado hasta conectar el motor)
 - [C-KYC-AUTO](docs/candados/C-KYC-AUTO.md) · C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel

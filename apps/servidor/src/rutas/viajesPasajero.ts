@@ -1,3 +1,5 @@
+import { SQL_CAMINO_PROTEGIDO, SQL_SEGUNDOS_ESPERA } from '../esperaProtegida';
+import { validarConsulta } from '../llegadaSegura';
 import {
   SQL_DEUDAS_SIN_FECHA,
   SQL_TARIFAS_SIN_COMISION,
@@ -1834,7 +1836,9 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   destino_lat: number;
   destino_lng: number;
   segundos_asignado: number | null;
+  camino_protegido_s?: number | null;
   segundos_esperando: number | null;
+  sin_prueba?: number;
   /** C-LLEGUE-LEJOS-HONESTO: «Llegué» tocado lejos del punto (1), a qué distancia y desde cuándo corre la espera. */
   llegada_lejos?: number | null;
   llegada_distancia_m?: number | null;
@@ -1898,7 +1902,8 @@ async function viajeDelCliente(
     metrosEntrePuntos(
       { lat: f.conductor_lat, lng: f.conductor_lng },
       { lat: f.origen_lat, lng: f.origen_lng },
-    ) <= METROS_LLEGUE_LEJOS
+    ) <= METROS_LLEGUE_LEJOS &&
+    (await validarConsulta(db, f.id))
   ) {
     if (await ponerEnPunto(db, f.id).catch(() => false))
       return consultaViajeDelCliente(db, clienteId, id, tipo);
@@ -1917,7 +1922,9 @@ async function consultaViajeDelCliente(
       `SELECT o.id, o.servicio_id, v.estado, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.origen_direccion,
               v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER) AS segundos_asignado,
-              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
+              ${SQL_CAMINO_PROTEGIDO} AS camino_protegido_s,
+              ${SQL_SEGUNDOS_ESPERA} AS segundos_esperando,
+              ((${SQL_ESPERA_DESDE}) IS NULL AND EXISTS(SELECT 1 FROM proteccion_llegada pr WHERE pr.operacion_id=o.id AND pr.conductor_id=o.conductor_id AND pr.asignado_en=v.asignado_en)) AS sin_prueba,
               (SELECT l.lejos FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_lejos,
               (SELECT l.distancia_m FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_distancia_m,
               (SELECT l.en_punto_en FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_en_punto_en,
@@ -2011,9 +2018,16 @@ async function llegadaDelViaje(db: D1Database, id: string, estado: string) {
  * C-CANCELACION-JUSTA: lo que pagaría el pasajero si cancela ahora (gratis a tiempo o sin avance; si
  * no, lo que el conductor ya se acercó por la tarifa por km, con mínimo y tope).
  */
+function segundosParaCancelar(f: FilaViajeCliente) {
+  return f.camino_protegido_s == null
+    ? f.segundos_asignado
+    : f.camino_protegido_s + (f.segundos_esperando ?? 0);
+}
 export function cancelacionDe(f: FilaViajeCliente) {
   const t = tarifaDeCopia(f.tarifa_json);
   if (!t) return null;
+  if (f.sin_prueba && f.estado === 'conductor_llego')
+    return { cargo: 0, km: 0, motivo: 'sin_avance' as const };
   const kmAhora =
     Number(f.conductor_gps_fresco) === 1 && f.conductor_lat != null && f.conductor_lng != null
       ? distanciaKm(
@@ -2023,7 +2037,7 @@ export function cancelacionDe(f: FilaViajeCliente) {
       : null;
   return cargoCancelacionJusto(t, {
     estado: f.estado,
-    segundosDesdeAsignacion: f.segundos_asignado,
+    segundosDesdeAsignacion: segundosParaCancelar(f),
     kmAlAceptar: f.km_oferta ?? null,
     kmAhora,
     cobradasHoy: Number(f.cobradas_hoy ?? 0),
@@ -2081,7 +2095,7 @@ function viajePublico(f: FilaViajeCliente) {
     // C-LLEGUE-LEJOS: con el conductor en el punto, la cuenta regresiva de la espera gratis (como
     // Uber y DiDi): cuánto lleva esperando, cuánto es gratis y cuánto cuesta cada minuto de más.
     espera:
-      f.estado === 'conductor_llego' && t && !llegadaSinConfirmar
+      f.estado === 'conductor_llego' && t && !llegadaSinConfirmar && f.segundos_esperando != null
         ? {
             segundos: Math.max(0, Number(f.segundos_esperando ?? 0)),
             gratisS: t.esperaGratisS,
@@ -2171,7 +2185,7 @@ function viajePublico(f: FilaViajeCliente) {
             km: justo?.km ?? 0,
             gratisPorS:
               t && cargo === 0 && f.segundos_asignado != null
-                ? Math.max(0, t.cancelacionGratisS - f.segundos_asignado)
+                ? Math.max(0, t.cancelacionGratisS - (segundosParaCancelar(f) ?? 0))
                 : null,
           },
   };

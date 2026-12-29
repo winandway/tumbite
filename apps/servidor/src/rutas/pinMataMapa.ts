@@ -192,19 +192,22 @@ export async function guardarLlegada(
   db: D1Database,
   id: string,
   l: {
+    pendiente?: boolean;
+    gestoMs?: number;
+    conductor?: string;
     lat: number | null;
     lng: number | null;
     distanciaM: number | null;
     precisionM: number | null;
   },
 ) {
-  const lejos = l.distanciaM == null || l.distanciaM > METROS_LLEGUE_LEJOS;
+  const lejos = l.pendiente || l.distanciaM == null || l.distanciaM > METROS_LLEGUE_LEJOS;
   await db
     .prepare(
-      `INSERT INTO llegadas_viaje (operacion_id, lat, lng, distancia_m, precision_m, lejos)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-       ON CONFLICT(operacion_id) DO UPDATE SET lat = ?2, lng = ?3, distancia_m = ?4,
-         precision_m = ?5, lejos = ?6, actualizado_en = datetime('now')`,
+      `INSERT INTO llegadas_viaje (operacion_id, lat, lng, distancia_m, precision_m, lejos,actualizado_en)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6,COALESCE(?8,datetime('now')) WHERE EXISTS (SELECT 1 FROM operaciones o JOIN viajes v ON v.operacion_id=o.id WHERE o.id=?1 AND (?7 IS NULL OR o.conductor_id=?7) AND v.estado='asignado')
+       ON CONFLICT(operacion_id) DO UPDATE SET en_punto_en=NULL, lat = ?2, lng = ?3, distancia_m = ?4,
+         precision_m = ?5, lejos = ?6, actualizado_en = excluded.actualizado_en`,
     )
     .bind(
       id,
@@ -213,6 +216,8 @@ export async function guardarLlegada(
       l.distanciaM == null ? null : Math.round(l.distanciaM),
       l.precisionM == null ? null : Math.round(l.precisionM),
       lejos ? 1 : 0,
+      l.conductor ?? null,
+      l.gestoMs == null ? null : new Date(l.gestoMs).toISOString().slice(0, 23).replace('T', ' '),
     )
     .run();
   return lejos;
@@ -245,9 +250,7 @@ export async function llegadaLejosSinPin(
  * entonces, no corre ni se muestra ni se cobra. Una sola pieza de SQL para el conductor, el pasajero
  * y el cierre de la cuenta (`v` es la tabla `viajes`).
  */
-export const SQL_ESPERA_DESDE = `COALESCE(
-  (SELECT l.en_punto_en FROM llegadas_viaje l WHERE l.operacion_id = v.operacion_id AND l.lejos = 1 AND l.en_punto_en IS NOT NULL),
-  v.llego_en)`;
+export { SQL_ESPERA_DESDE } from '../esperaProtegida';
 
 /** ¿La espera de este viaje todavía no empezó porque «Llegué» fue lejos y nadie lo confirmó? */
 export const SQL_LLEGADA_SIN_CONFIRMAR = `EXISTS (SELECT 1 FROM llegadas_viaje l WHERE l.operacion_id = v.operacion_id AND l.lejos = 1 AND l.en_punto_en IS NULL)`;
@@ -256,14 +259,19 @@ export const SQL_LLEGADA_SIN_CONFIRMAR = `EXISTS (SELECT 1 FROM llegadas_viaje l
  * Marca desde cuándo corre la espera de un viaje que quedó con «Llegué» lejos. Idempotente: solo la
  * primera vez escribe. Devuelve true si la espera ya corría o empezó ahora.
  */
-export async function ponerEnPunto(db: D1Database, id: string): Promise<boolean> {
+export async function ponerEnPunto(
+  db: D1Database,
+  id: string,
+  conductor?: string,
+  asignacion?: string,
+): Promise<boolean> {
   const r = await db
     .prepare(
       `UPDATE llegadas_viaje SET en_punto_en = datetime('now'), actualizado_en = datetime('now')
         WHERE operacion_id = ? AND lejos = 1 AND en_punto_en IS NULL
-          AND EXISTS (SELECT 1 FROM viajes v WHERE v.operacion_id = llegadas_viaje.operacion_id AND v.estado = 'conductor_llego')`,
+          AND EXISTS (SELECT 1 FROM viajes v WHERE v.operacion_id = llegadas_viaje.operacion_id AND v.estado = 'conductor_llego' AND (?2 IS NULL OR (v.asignado_en=?3 AND (SELECT conductor_id FROM operaciones WHERE id=v.operacion_id)=?2)))`,
     )
-    .bind(id)
+    .bind(id, conductor ?? null, asignacion ?? null)
     .run();
   return (r.meta?.changes ?? 0) > 0;
 }

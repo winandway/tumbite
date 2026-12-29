@@ -712,12 +712,19 @@ export const valorLlaves = (t: Tabla, llaves: string[]) =>
     t.llave.length === 1 ? llaves.map((k) => (t.llave[0] === 'rowid' ? Number(k) : k)) : llaves,
   );
 
+/** C-KILOMETROS-UNICOS: la referencia GPS temporal se excluye tanto al copiar como al comparar. */
+function valorTrasladable(t: Tabla, columna: string) {
+  if (t.nombre === 'viajes' && columna === 'recorrido_marcas')
+    return "json_remove(recorrido_marcas, '$.origenCierre')";
+  return comillas(columna);
+}
+
 /** Lee las filas completas de unas llaves (en el orden de las columnas de la tabla). */
 export async function leerFilas(db: D1Database, t: Tabla, llaves: string[]) {
   const cols = t.llave[0] === 'rowid' ? ['rowid', ...t.columnas] : t.columnas;
   const r = await db
     .prepare(
-      `SELECT ${cols.map((c) => (c === 'rowid' ? 'rowid AS rowid' : comillas(c))).join(', ')} FROM ${comillas(t.nombre)} WHERE ${dondeLlaves(t)}`,
+      `SELECT ${cols.map((c) => (c === 'rowid' ? 'rowid AS rowid' : `${valorTrasladable(t, c)} AS ${comillas(c)}`)).join(', ')} FROM ${comillas(t.nombre)} WHERE ${dondeLlaves(t)}`,
     )
     .bind(valorLlaves(t, llaves))
     .all<Record<string, unknown>>();
@@ -1077,7 +1084,7 @@ export async function huellas(db: D1Database, t: Tabla, llaves: string[], sinCla
       : `json_array(${t.llave.map(comillas).join(', ')})`;
   const r = await db
     .prepare(
-      `SELECT CAST(${llave} AS TEXT) AS k, json_array(${cols.map((c) => `typeof(${comillas(c)}), ${comillas(c)}`).join(', ')}) AS h
+      `SELECT CAST(${llave} AS TEXT) AS k, json_array(${cols.map((c) => `typeof(${comillas(c)}), ${valorTrasladable(t, c)}`).join(', ')}) AS h
          FROM ${comillas(t.nombre)} WHERE ${dondeLlaves(t)}`,
     )
     .bind(valorLlaves(t, llaves))

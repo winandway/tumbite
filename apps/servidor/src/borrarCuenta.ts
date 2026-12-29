@@ -10,6 +10,7 @@ import { PERSONAS_DE_CUENTA } from './casosSoporte/codigos';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
 import { liberarSaldoViaje, saldoLibroCliente, sentenciasCierreSaldo } from './saldoCliente';
 import { vencerLotes } from './saldoLotes';
+import { MARCAS_RETIRADAS } from './recorridoGps';
 
 /**
  * C-CAMILA-AUDITOR: los asuntos de esa persona y su historial. Va antes de borrar sus conversaciones,
@@ -559,6 +560,15 @@ export async function borrarCuenta(
         `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
+    // C-KILOMETROS-UNICOS: se retira la referencia temporal de ambos participantes. La marca
+    // vacía impide que un lote de camino al servidor vuelva a guardar una posición tras el borrado.
+    db
+      .prepare(
+        `UPDATE viajes SET recorrido_marcas = ?2
+        WHERE estado = 'terminado' AND (recorrido_marcas IS NOT NULL OR terminado_en > datetime('now', '-1 day'))
+          AND operacion_id IN (${comoPasajero} UNION SELECT id FROM operaciones WHERE conductor_id = ?1)`,
+      )
+      .bind(u.id, MARCAS_RETIRADAS),
     // C-PIN-MATA-MAPA: dónde empezó de verdad cada viaje suyo (se guardan la distancia y el precio).
     db
       .prepare(
@@ -571,6 +581,12 @@ export async function borrarCuenta(
       .prepare(
         `UPDATE llegadas_viaje SET lat = NULL, lng = NULL
           WHERE operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
+      )
+      .bind(u.id),
+    // C-ESPERA-ACREDITADA: retirar marcas de ambas cuentas.
+    db
+      .prepare(
+        `DELETE FROM proteccion_llegada WHERE conductor_id=?1 OR operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     // C-VIAJE-SIN-SENAL: las lecturas guardadas de sus pasos sin conexión (queda la distancia).

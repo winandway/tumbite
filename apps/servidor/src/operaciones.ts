@@ -187,11 +187,17 @@ export function esConductorOcupado(e: unknown): boolean {
  */
 export async function aceptarOperacion(
   db: D1Database,
-  a: { operacionId: string; conductorId: string; vehiculoId: string; clave: string },
+  a: {
+    operacionId: string;
+    conductorId: string;
+    vehiculoId: string;
+    clave: string;
+    esperaGps?: string;
+  },
 ): Promise<ResultadoAceptar> {
   let fila: { id: string; version: number } | null;
   try {
-    fila = await db
+    const tomar = db
       .prepare(
         `UPDATE operaciones
             SET conductor_id = ?2, vehiculo_id = ?3, ultima_clave = ?4, actualizado_en = datetime('now')
@@ -202,10 +208,31 @@ export async function aceptarOperacion(
             AND EXISTS (SELECT 1 FROM conductores_elegibles e
                          WHERE e.conductor_id = ?2 AND e.vehiculo_id = ?3
                            AND e.servicio_id = operaciones.servicio_id AND e.zona_id = operaciones.zona_id)
-         RETURNING id, version`,
+         ${a.esperaGps ? '' : 'RETURNING id, version'}`,
       )
-      .bind(a.operacionId, a.conductorId, a.vehiculoId, a.clave)
-      .first<{ id: string; version: number }>();
+      .bind(a.operacionId, a.conductorId, a.vehiculoId, a.clave);
+    if (!a.esperaGps) fila = await tomar.first<{ id: string; version: number }>();
+    else {
+      // C-ESPERA-ACREDITADA: una aceptación nueva y su regla quedan en la misma
+      // transacción. Ni la repetición ni un cambio de lista alteran una asignación.
+      const fijar = db
+        .prepare(
+          `INSERT INTO proteccion_llegada(operacion_id,conductor_id,asignado_en,regla)
+        SELECT o.id,o.conductor_id,v.asignado_en,?3 FROM operaciones o JOIN viajes v ON v.operacion_id=o.id
+        WHERE changes()=1 AND o.id=?1 AND o.conductor_id=?2 AND o.tipo_operacion='viaje_pasajero'
+          AND o.servicio_id IN ('carro','moto') AND v.estado='asignado'
+        ON CONFLICT(operacion_id) DO UPDATE SET conductor_id=?2,asignado_en=excluded.asignado_en,regla=?3,
+          salida=0,ultimo_gps=NULL,desde_gps=NULL`,
+        )
+        .bind(a.operacionId, a.conductorId, a.esperaGps);
+      const leer = db.prepare('SELECT id,version FROM operaciones WHERE id=?').bind(a.operacionId);
+      const [resultado, , operacion] = await db.batch<{ id: string; version: number }>([
+        tomar,
+        fijar,
+        leer,
+      ]);
+      fila = resultado?.meta.changes ? (operacion?.results[0] ?? null) : null;
+    }
   } catch (e) {
     if (esConductorOcupado(e)) return { resultado: 'ocupado' };
     throw e;
@@ -287,6 +314,8 @@ export async function cambiarEstadoViaje(
      * MISMA sentencia: una parada agregada en ese instante no se queda sin hacer en un viaje terminado.
      */
     sinParadasPendientes?: boolean;
+    /** Solo en el inicio de una recogida protegida que llegó con demora breve. */
+    topeEsperaProtegidaS?: number;
   },
 ): Promise<boolean> {
   const sinParadas = a.sinParadasPendientes
@@ -303,7 +332,7 @@ export async function cambiarEstadoViaje(
       : a.actor === 'cliente'
         ? ` AND (SELECT o.cliente_id FROM operaciones o WHERE o.id = ?1) = ?4`
         : '';
-  const r = await db
+  const cambio = db
     .prepare(
       `UPDATE viajes
           SET estado = ?2, ultimo_actor = ?3, ultimo_actor_id = ?4, ultima_clave = ?5, motivo_transicion = ?6
@@ -317,8 +346,23 @@ export async function cambiarEstadoViaje(
       a.clave,
       (a.motivo ?? '').slice(0, 200),
       a.desde,
-    )
-    .run();
+    );
+  if (a.hacia === 'en_curso' && a.topeEsperaProtegidaS != null) {
+    // El cierre puede coincidir con el inicio. Congelar el tope y cambiar de
+    // estado en un solo lote. Si el paso se repite, changes() impide descontar dos veces.
+    const tope = db
+      .prepare(
+        `UPDATE proteccion_llegada
+      SET desde_gps=MAX(COALESCE(desde_gps,0), unixepoch()-?1)
+      WHERE changes()=1 AND operacion_id=?2 AND conductor_id=?3 AND EXISTS(
+        SELECT 1 FROM viajes v WHERE v.operacion_id=?2 AND v.asignado_en=proteccion_llegada.asignado_en
+          AND v.estado='en_curso' AND v.ultima_clave=?4)`,
+      )
+      .bind(a.topeEsperaProtegidaS, a.operacionId, a.actorId, a.clave);
+    const [paso] = await db.batch([cambio, tope]);
+    return Boolean(paso?.meta.changes);
+  }
+  const r = await cambio.run();
   return Boolean(r.meta.changes);
 }
 

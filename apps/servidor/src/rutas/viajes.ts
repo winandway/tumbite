@@ -1,3 +1,9 @@
+import {
+  SQL_CAMINO_PROTEGIDO,
+  SQL_SEGUNDOS_ESPERA,
+  SQL_RELOJ_LLEGADA,
+  SQL_SEGUNDOS_AL_INICIO,
+} from '../esperaProtegida';
 import { agrupador } from '../agrupador';
 import { type Celda, celdasEncendidas } from '../celdas';
 import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
@@ -206,9 +212,16 @@ import {
   llegadaLejosSinPin,
   preguntarSiVaEnElViaje,
   METROS_PRECIO_DESDE_PUNTO_REAL,
-  SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
+import {
+  vigente,
+  gps,
+  valida,
+  comprobarEspera,
+  sesionRecogida,
+  pilotoEspera,
+} from '../llegadaSegura';
 import { NOTA_INICIO_TARDE, llegadaParaDriver, llegueEnLaRecogida } from '../inicioOlvidado';
 import {
   abordajeConfirmado,
@@ -237,7 +250,10 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
     .prepare(
       `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
-              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s,
+              ${SQL_SEGUNDOS_ESPERA} AS espera_s,
+              ${SQL_CAMINO_PROTEGIDO} AS camino_protegido_s,
+              (SELECT unixepoch()-pr.ultimo_gps FROM proteccion_llegada pr WHERE pr.operacion_id=v.operacion_id
+                 AND pr.conductor_id=o.conductor_id AND pr.asignado_en=v.asignado_en) AS edad_presencia_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
               v.pasajero_nombre, v.rutina_id, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
@@ -260,6 +276,8 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       destino_lat: number;
       destino_lng: number;
       espera_s: number | null;
+      camino_protegido_s: number | null;
+      edad_presencia_s: number | null;
       tarifa_json: string | null;
       pasajero_nombre: string | null;
       rutina_id: string | null;
@@ -799,9 +817,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
-              v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
+              v.intentos_pin, v.pin_requerido, COALESCE(${SQL_RELOJ_LLEGADA},v.llego_en) AS llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
-              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
+              ${SQL_SEGUNDOS_ESPERA} AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
@@ -1003,6 +1021,11 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   await revisarHorasAlVolante(base(c), u.id);
   // C-MOTO-CIUDAD: donde la ciudad lo pide, la selfie con el casco puesto de las últimas 12 horas.
   await revisarSelfieCasco(base(c), u.id, id);
+  // C-ESPERA-ACREDITADA: leer antes de cualquier reserva. El reintento solo
+  // recupera el resultado de la primera aceptación, aunque cambiara el piloto.
+  const esperaGps = oferta.vigente
+    ? await pilotoEspera(base(c), u.id, c.req.header('x-tumbite-app'))
+    : undefined;
   // C-CUPON-DIVOOX: un viaje con regalo no lo toma quien lo pidió (su cuenta, teléfono o aparato) ni
   // quien ya llegó al tope de viajes con regalo del día.
   await tomarRegaloConductor(base(c), id, u.id, await aparatoDe(c));
@@ -1094,6 +1117,7 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
           operacionId: id,
           conductorId: u.id,
           vehiculoId: oferta.vehiculo_id,
+          esperaGps,
           clave,
         });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
@@ -1334,9 +1358,16 @@ async function asentarPasoSinSenal(
   sinSenal: PasoSinSenal,
   saltaLlegue: boolean,
   clave: string,
+  corteEsperaS?: number,
 ) {
   if (saltaLlegue) await ponerHoraReal(db, op.id, 'llegue', sinSenal.demoraS);
-  await ponerHoraReal(db, op.id, nombre, sinSenal.demoraS);
+  await ponerHoraReal(
+    db,
+    op.id,
+    nombre,
+    sinSenal.demoraS,
+    corteEsperaS == null ? undefined : { conductorId, corteEsperaS },
+  );
   // C-VIAJE-SIN-SENAL-COMPLETO: el historial del paso lleva el punto y la hora en que tocó.
   await anotarPasoSinSenalEnHistorial(db, op.id, clave, sinSenal).catch((e: unknown) =>
     console.error('viajes: historial del paso sin conexión', op.id, nombre, e),
@@ -1385,6 +1416,7 @@ const PASOS = new Map([
 viajes.post(
   '/conductor/operaciones/:id/:paso{llegue|iniciar|terminar|no-se-presento}',
   async (c) => {
+    const recibidoMs = Date.now();
     const u = exigir(c, 'repartidor');
     const id = c.req.param('id');
     const nombre = c.req.param('paso');
@@ -1406,7 +1438,21 @@ viajes.post(
     // lectura del GPS de ESE momento (viene en el cuerpo, con su hora y su precisión), no con dónde
     // está el conductor cuando por fin vuelve la señal. Nunca lo obliga a regresar al punto.
     const cuerpoPaso: unknown = await c.req.json().catch(() => ({}));
-    const sinSenal = leerPasoSinSenal(cuerpoPaso);
+    const diferido = leerPasoSinSenal(cuerpoPaso);
+    const reglaDiferida =
+      diferido && op.tipo_operacion === 'viaje_pasajero' ? await vigente(db, id) : null;
+    const sinSenal = reglaDiferida?.activa ? leerPasoSinSenal(cuerpoPaso, undefined, 60) : diferido;
+    // Antes de 60 s el gesto no altera los relojes del viaje. Su demora solo
+    // puede reducir la espera comprobada. Nunca aporta una posición ni da tiempo.
+    const aviso =
+      op.camino_protegido_s != null && (nombre === 'iniciar' || nombre === 'no-se-presento')
+        ? leerPasoSinSenal(cuerpoPaso, 0, 60)
+        : null;
+    const demora = aviso?.demoraS ?? sinSenal?.demoraS ?? 0;
+    const pruebaAlGesto =
+      !aviso || !demora || (aviso.calidad === 'ok' && (op.edad_presencia_s ?? -1) >= demora);
+    const esperaAlGesto = pruebaAlGesto ? Math.max(0, (op.espera_s ?? 0) - demora) : 0;
+    let gpsAlLlegar: number | null = null;
     const ubicacionServidor = () =>
       db
         .prepare(
@@ -1423,9 +1469,8 @@ viajes.post(
     let sinPruebaDelPunto = false;
     // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
     // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
-    // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): en un viaje de pasajeros «Llegué» se acepta
-    // aunque el GPS diga que está lejos (como Uber y DiDi). Queda guardado dónde lo tocó; si fue a más
-    // de 300 m y el viaje no empieza con el PIN, el cobro por espera o cancelación va a revisión.
+    // Driver 232/233 necesita la hora del gesto para poder soltar el viaje. Solo SQL_ESPERA_DESDE
+    // acredita tiempo de espera. El gesto distante se registra como solicitud pendiente.
     let llegadaLejos: { distanciaM: number | null } | null = null;
     if (
       nombre === 'llegue' &&
@@ -1433,15 +1478,28 @@ viajes.post(
       op.tipo_operacion === 'viaje_pasajero' &&
       op.origen_lat != null
     ) {
-      const yo = await ubicacionFresca();
+      const regla = reglaDiferida ?? (await vigente(db, id));
+      const lectura = regla.activa ? await gps(db, u.id, id, sesionRecogida(c)) : null;
+      const yo = regla.activa ? lectura : await ubicacionFresca();
       const distanciaM = yo ? metrosEntre(yo, { lat: op.origen_lat, lng: op.origen_lng }) : null;
+      // Un paso diferido conserva su orden, pero no acredita espera retroactiva.
+      const pendiente =
+        regla.activa &&
+        (Boolean(leerPasoSinSenal(cuerpoPaso, 0)) ||
+          !lectura ||
+          !valida(regla, distanciaM, lectura.precision_m, lectura.edad));
       const lejos = await guardarLlegada(db, id, {
+        pendiente,
+        gestoMs: regla.activa ? recibidoMs : undefined,
+        conductor: u.id,
         lat: yo?.lat ?? null,
         lng: yo?.lng ?? null,
         distanciaM,
         precisionM: yo?.precision_m ?? null,
       });
       if (lejos) llegadaLejos = { distanciaM };
+      // El reloj arranca al llegar, la vigencia empieza en la captura anterior.
+      if (!lejos && lectura) gpsAlLlegar = lectura.instante;
     } else if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
@@ -1484,6 +1542,20 @@ viajes.post(
     const saltaLlegue = nombre === 'iniciar' && esPasajero && conCodigo && op.estado === 'asignado';
     if (nombre === 'iniciar' && esPasajero && !conCodigo && op.estado === 'asignado')
       throw new ErrorDatos(PRIMERO_LLEGUE, undefined, 409);
+    if (
+      esPasajero &&
+      op.estado === 'conductor_llego' &&
+      (nombre === 'no-se-presento' || (nombre === 'iniciar' && !conCodigo && !sinSenal))
+    ) {
+      await comprobarEspera(
+        db,
+        id,
+        u.id,
+        { lat: op.origen_lat, lng: op.origen_lng },
+        esperaAlGesto,
+        nombre === 'no-se-presento',
+      );
+    }
     let pinBueno = false;
     // C-PIN-CON-SALIDA: el pasajero confirmó en su app que va con este conductor. Vale como el
     // código correcto (y más): el viaje empieza sin escribirlo, aunque los intentos estén agotados.
@@ -1641,7 +1713,7 @@ viajes.post(
       // C-CANCELACION-JUSTA: «no se presentó» después de 5 minutos de espera como mínimo.
       espera = Math.max(espera, ESPERA_NO_SE_PRESENTO_S);
       // C-VIAJE-SIN-SENAL: cuenta la espera que llevaba cuando deslizó, no la de cuando llegó el envío.
-      if ((op.espera_s ?? 0) - (sinSenal?.demoraS ?? 0) < espera)
+      if (esperaAlGesto < espera)
         throw new ErrorDatos(
           'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
           undefined,
@@ -1706,6 +1778,9 @@ viajes.post(
       actorId: u.id,
       clave,
       ...(nombre === 'terminar' ? { sinParadasPendientes: true } : {}),
+      ...(nombre === 'iniciar' && aviso && demora && !sinSenal
+        ? { topeEsperaProtegidaS: esperaAlGesto }
+        : {}),
     });
     if (!ok) {
       // Reintento. C-BS-EN-MANO: si «terminar» se cortó antes de responder, aquí se rellena lo
@@ -1733,7 +1808,23 @@ viajes.post(
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
     // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
-    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue, clave);
+    if (nombre === 'llegue' && esPasajero && gpsAlLlegar != null)
+      await db
+        .prepare(
+          `UPDATE proteccion_llegada SET ultimo_gps=? WHERE operacion_id=? AND conductor_id=? AND ultimo_gps IS NULL
+            AND asignado_en=(SELECT asignado_en FROM viajes WHERE operacion_id=proteccion_llegada.operacion_id)`,
+        )
+        .bind(gpsAlLlegar, id, u.id)
+        .run();
+    if (sinSenal) {
+      // El tiempo de la escritura no es espera. Partir de la recepción en el servidor
+      // y la demora ya comprobada del paso, sin cambiar los demás relojes.
+      const corte =
+        nombre === 'iniciar' && op.camino_protegido_s != null
+          ? Math.floor(recibidoMs / 1000) - sinSenal.demoraS
+          : undefined;
+      await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue, clave, corte);
+    }
     // C-BS-EN-MANO: el viaje sin tasa la fija en el primer paso que la encuentre; al iniciar, uno
     // cotizado hace más de 48 horas (programado) la refija. Conductor y pasajero ven la misma.
     if (nombre !== 'terminar') await fijarTasaViaje(db, id, nombre === 'iniciar');
@@ -2047,7 +2138,10 @@ viajes.post(
           kmAlAceptar: q?.km ?? null,
           cobradasHoy: Number(q?.cobradas_hoy ?? 0),
           // C-CANCELACION-TIEMPO-Y-DISTANCIA: el camino, la espera y el precio del viaje como tope.
-          segundosDesdeAsignacion: q?.segundos_asignado ?? null,
+          segundosDesdeAsignacion:
+            op.camino_protegido_s == null
+              ? (q?.segundos_asignado ?? null)
+              : op.camino_protegido_s + esperaAlGesto,
           precioViaje: precioDelViaje(q?.desglose_json ?? null, q?.total ?? null),
         });
       } catch {
@@ -2471,7 +2565,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               EXISTS (SELECT 1 FROM inicios_viaje i WHERE i.operacion_id = o.id AND i.con_pin = 0
                        AND i.distancia_recogida_m > ${METROS_LLEGUE_LEJOS}) AS inicio_lejos,
-              CAST((julianday(v.iniciado_en) - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s
+              ${SQL_SEGUNDOS_AL_INICIO} AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
     )

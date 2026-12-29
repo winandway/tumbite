@@ -1,5 +1,7 @@
 # Divoox — Estado del circuito de pagos
 
+> 🔴 29 dic 2026 · C-KILOMETROS-UNICOS. El circuito real de cobro de espera NO se probó. Solo pruebas locales ficticias de 333 s totales, 149 acreditados y recargo de 50 a 0 centavos. Sin cambios de tarifa ni operaciones reales. No anunciar ni activar por esta evidencia.
+
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
 ## Valencia · fondo propio en bolívares para retiros · 24 dic 2026

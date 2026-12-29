@@ -1,5 +1,7 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] Revisar codex/servidor-235-minimo-29, piloto de espera, reenvíos, purga y reversión antes de despliegue.
+
 - [x] Calidad aprobó localmente C-TABULADOR-OPERACIONES en fase-precios-operaciones-zona, alcance individual, firma de cambios y revocación.
 
 ## Avisos de recargas a los Gerentes de Operaciones (28 dic 2026)

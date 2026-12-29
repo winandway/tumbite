@@ -1,3 +1,20 @@
+import {
+  esquema as esquemaLlegada,
+  gps as gpsLlegada,
+  sesionRecogida,
+  valida as validaLlegada,
+} from '../llegadaSegura';
+import { observar } from '../seguimientoLlegada';
+import {
+  depurarRecorridosCerrados,
+  firmaRecogida,
+  type PruebaRecogida,
+  relojParaSalto,
+  lecturasNuevas,
+  marcaDeRecorrido,
+  MARCAS_RETIRADAS,
+  MAX_PUNTOS_LOTE,
+} from '../recorridoGps';
 import { despacharRevisiones } from '../segundaRevision';
 import { puedeSalir } from '../destinosDePruebas';
 import { anotarVisita } from '../visitasConductor';
@@ -351,6 +368,8 @@ const puntoConPrecision = punto.extend({
   /** Android marca la ubicación simulada («mock»); G2: nunca cuenta para llegar ni mueve la ficha. */
   simulada: z.boolean().optional(),
   /** C-LATIDO-UBICACION: hora de la lectura y del envío, los dos del reloj del celular (ms). */
+  // C-KILOMETROS-UNICOS: identificador temporal exacto de Android, separado de la edad monotónica.
+  instanteGps: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   leidaEn: z.number().int().min(0).optional(),
   enviadaEn: z.number().int().min(0).optional(),
   /** Revisión 2: edad de la lectura medida con un solo reloj del celular (puede venir negativa). */
@@ -611,17 +630,37 @@ export async function conTrabajoActivo(db: D1Database, repartidorId: string): Pr
 async function trabajoDelConductor(
   db: D1Database,
   repartidorId: string,
-): Promise<{ activo: boolean; ocupado: boolean }> {
+  viajeId?: string,
+  punto?: LecturaGps,
+): Promise<{ activo: boolean; ocupado: boolean; recogida: boolean; repetida: boolean }> {
+  // C-SALTO-TRAS-CORTE. Una entrega literal puede llegar mucho después,
+  // cuando sus relojes ya no sirven para medir velocidad. La identidad
+  // sigue siendo la misma. Buscar la huella exacta (incluidas las comillas)
+  // en las marcas acotadas del viaje, sin leerlas todas hacia el servidor.
+  const huella = viajeId && punto ? marcaDeRecorrido(viajeId, punto) : null;
+  const duplicada = huella
+    ? `WHEN estado_general='en_curso' AND id=?2 AND EXISTS (
+            SELECT 1 FROM viajes v WHERE v.operacion_id=?2 AND v.estado='en_curso'
+            AND (instr(v.recorrido_marcas,?3)>0 OR json_extract(v.recorrido_marcas,'$.hasta')>=?4)
+          ) THEN 'repetida'`
+    : '';
   const f = await db
     .prepare(
-      `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1 AND estado IN ('aceptado','listo','en_camino'))
-           OR EXISTS (SELECT 1 FROM operaciones WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso')) AS si,
+      `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1 AND estado IN ('aceptado','listo','en_camino')) AS pedido,
+          (SELECT CASE WHEN estado_general='asignada' AND tipo_operacion='viaje_pasajero'
+                       THEN 'recogida' ${duplicada} ELSE 'otro' END FROM operaciones
+            WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso') LIMIT 1) AS operacion,
           EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?1) AS ocupado`,
     )
-    .bind(repartidorId)
-    .first<{ si: number; ocupado: number }>();
-  const activo = Boolean(f?.si);
-  return { activo, ocupado: activo || Boolean(f?.ocupado) };
+    .bind(repartidorId, ...(huella ? [viajeId, JSON.stringify(huella[1]), huella[0]] : []))
+    .first<{ pedido: number; operacion: string | null; ocupado: number }>();
+  const activo = Boolean(f?.pedido || f?.operacion);
+  return {
+    activo,
+    ocupado: activo || Boolean(f?.ocupado),
+    recogida: f?.operacion === 'recogida',
+    repetida: f?.operacion === 'repetida',
+  };
 }
 
 /**
@@ -641,19 +680,30 @@ export function anteriorDeLaFicha(ficha: {
   return { lat: Number(ficha.lat), lng: Number(ficha.lng), precisionM: null, en };
 }
 
+type RelojDeMuestra = NonNullable<ReturnType<typeof relojParaSalto>>;
+type ReferenciaMuestra = { reloj: RelojDeMuestra; id: number };
+
 async function guardarMuestra(
   db: D1Database,
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean; ocupado: boolean }> {
+  trabajo: Awaited<ReturnType<typeof trabajoDelConductor>>,
+  juntoConFicha = false,
+  reloj?: RelojDeMuestra,
+): Promise<{
+  muestras: Muestra[];
+  salto: boolean;
+  libre?: boolean;
+  ocupado: boolean;
+  referencia?: ReferenciaMuestra;
+}> {
   const nuevaYa: Muestra = {
     lat: d.lat,
     lng: d.lng,
     precisionM: d.precision ?? null,
     en: Date.now(),
   };
-  const trabajo = await trabajoDelConductor(db, repartidorId);
   if (!trabajo.activo) {
     const anterior = anteriorDeLaFicha(ficha);
     return {
@@ -663,35 +713,69 @@ async function guardarMuestra(
       ocupado: trabajo.ocupado,
     };
   }
-  const leer = async () => {
-    const { results } = await db
-      .prepare(
-        "SELECT lat, lng, precision_m, creado_en FROM ubicaciones_recientes WHERE usuario_id = ? AND creado_en >= datetime('now','-2 minutes') ORDER BY id DESC LIMIT 5",
-      )
-      .bind(repartidorId)
-      .all<{ lat: number; lng: number; precision_m: number | null; creado_en: string }>();
-    return results.map<Muestra>((r) => ({
-      lat: Number(r.lat),
-      lng: Number(r.lng),
-      precisionM: r.precision_m == null ? null : Number(r.precision_m),
-      en: msDeBase(r.creado_en) ?? 0,
-    }));
-  };
-  const previas = await leer();
+  // C-SALTO-TRAS-CORTE. La misma consulta, solo con la referencia del viaje
+  // en curso si esta captura trae los dos relojes de Android. El resto de
+  // conductores conserva la lectura habitual, sin consultar viajes.
+  const conReloj = reloj
+    ? `LEFT JOIN viajes v ON v.operacion_id=?2 AND v.estado='en_curso'
+      AND EXISTS (SELECT 1 FROM operaciones o WHERE o.id=v.operacion_id AND o.conductor_id=?1
+                   AND o.estado_general='en_curso')`
+    : '';
+  const campos = reloj
+    ? ", unixepoch(v.iniciado_en)*1000 AS inicio, json_extract(v.recorrido_marcas,'$.relojSalto') AS reloj"
+    : '';
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.lat, m.lng, m.precision_m, m.creado_en${campos}
+        FROM ubicaciones_recientes m ${conReloj}
+        WHERE m.usuario_id=?1 AND m.creado_en >= datetime('now','-2 minutes') ORDER BY m.id DESC LIMIT 5`,
+    )
+    .bind(repartidorId, ...(reloj ? [reloj.viaje] : []))
+    .all<{
+      id: number;
+      lat: number;
+      lng: number;
+      precision_m: number | null;
+      creado_en: string;
+      inicio: number | null;
+      reloj: string | null;
+    }>();
+  const previas = results.map<Muestra>((r) => ({
+    lat: Number(r.lat),
+    lng: Number(r.lng),
+    precisionM: r.precision_m == null ? null : Number(r.precision_m),
+    en: msDeBase(r.creado_en) ?? 0,
+  }));
   const nueva: Muestra = {
     lat: d.lat,
     lng: d.lng,
     precisionM: d.precision ?? null,
     en: Date.now(),
   };
-  if (saltoImposible(previas[0] ?? null, nueva))
+  // Solo cambia el reloj de la comparación. No alterar los tiempos que
+  // deciden la frecuencia de escritura ni los hitos de llegada.
+  const previa = results[0];
+  const ms =
+    previa && previa.lat === ficha.lat && previa.lng === ficha.lng
+      ? reloj?.intervalo(previa.id, previa.inicio, previa.reloj)
+      : null;
+  const anterior = previas[0];
+  if (
+    saltoImposible(
+      anterior ?? null,
+      anterior && ms != null ? { ...nueva, en: anterior.en + ms } : nueva,
+    )
+  )
     return { muestras: previas, salto: true, ocupado: true };
   // C-GPS-MUESTRA-FILTRADA: casi en el mismo sitio y pocos segundos después no se escribe; la
   // lectura sí cuenta en memoria para los hitos de esta llamada. C-ESCRITURAS-GPS: sin pedido ni
   // viaje, una por minuto como mucho.
   const guardar = hayQueGuardarMuestra(previas[0] ?? null, nueva);
-  if (!guardar) return { muestras: [nueva, ...previas], salto: false, ocupado: true };
-  await db.batch([
+  // No insertar una segunda fila a los 10 s ni mover el reloj del punto original.
+  if (trabajo.repetida) return { muestras: previas, salto: false, ocupado: true };
+  if (juntoConFicha || !guardar)
+    return { muestras: [nueva, ...previas], salto: false, ocupado: true };
+  const [insertada] = await db.batch([
     db
       .prepare(
         'INSERT INTO ubicaciones_recientes (usuario_id, lat, lng, precision_m) VALUES (?, ?, ?, ?)',
@@ -703,7 +787,8 @@ async function guardarMuestra(
       )
       .bind(repartidorId),
   ]);
-  return { muestras: [nueva, ...previas], salto: false, ocupado: true };
+  const referencia = reloj && insertada ? { reloj, id: insertada.meta.last_row_id } : undefined;
+  return { muestras: [nueva, ...previas], salto: false, ocupado: true, referencia };
 }
 
 async function registrarHitos(
@@ -2427,15 +2512,6 @@ export function tramoRecorrido(
   return m >= MOVIDO_MIN_M ? Math.round(m) : 0;
 }
 
-const sumarRecorrido = (db: D1Database, conductorId: string, metros: number) =>
-  db
-    .prepare(
-      `UPDATE viajes SET distancia_m_real = COALESCE(distancia_m_real, 0) + ?1
-        WHERE estado = 'en_curso' AND operacion_id =
-          (SELECT id FROM operaciones WHERE conductor_id = ?2 AND estado_general = 'en_curso')`,
-    )
-    .bind(metros, conductorId);
-
 /**
  * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): la app manda el viaje con su ubicación. Si ese viaje ya no es
  * suyo (el pasajero canceló o pidió otro), se rechaza con el código `viaje_no_es_tuyo` y la app pone
@@ -2470,13 +2546,13 @@ async function exigirViajeSuyo(db: D1Database, conductorId: string, viajeId: str
 }
 
 /** Puntos que la app guardó sin señal y manda juntos al volver (tope por envío). */
-export const MAX_PUNTOS_LOTE = 300;
+export { MAX_PUNTOS_LOTE };
 
 operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+  return c.json(await recibirUbicacion(c, u.id, db, ficha, d.viajeId, [d], false));
 });
 
 /**
@@ -2559,37 +2635,8 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
     }),
   );
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  const buenos = d.puntos.filter((p) => !p.simulada);
-  const ultimo = d.puntos.at(-1)!;
-  // C-VIAJE-SIN-SENAL-COMPLETO: el «terminar» guardado pudo llegar antes que estos puntos. Lo
-  // recorrido entre el inicio y el final reales se suma a ESE viaje, aunque ya esté terminado.
-  const terminado = d.viajeId ? await viajeRecienTerminado(db, u.id, d.viajeId) : null;
-  if (terminado && d.viajeId) {
-    const desdeMs = msDeBase(ficha.ubicacion_en);
-    const metros = recorridoDelViajeTerminado(
-      ficha.lat != null && ficha.lng != null && desdeMs != null && desdeMs <= terminado.finMs
-        ? { lat: Number(ficha.lat), lng: Number(ficha.lng) }
-        : null,
-      buenos.map((p) => ({ lat: p.lat, lng: p.lng, ms: Date.now() - edadLecturaMs(p) })),
-      terminado.inicioMs,
-      terminado.finMs,
-    );
-    if (metros > 0)
-      await db
-        .prepare(
-          'UPDATE viajes SET distancia_m_real = COALESCE(distancia_m_real, 0) + ?1 WHERE operacion_id = ?2',
-        )
-        .bind(metros, d.viajeId)
-        .run();
-  } else if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
-    const extra = recorridoDeMas(
-      { lat: Number(ficha.lat), lng: Number(ficha.lng) },
-      buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
-    );
-    if (extra > 0) await sumarRecorrido(db, u.id, extra).run();
-  }
   return c.json({
-    ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    ...(await recibirUbicacion(c, u.id, db, ficha, d.viajeId, d.puntos, true)),
     recibidos: d.puntos.length,
   });
 });
@@ -2597,19 +2644,26 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
 /** Margen para el reloj del teléfono al cortar los puntos por la hora del inicio y del final. */
 export const MARGEN_PUNTOS_VIAJE_MS = 30_000;
 
-/** El viaje de este conductor terminado en el último día, con sus horas reales (o null). */
-async function viajeRecienTerminado(db: D1Database, conductorId: string, viajeId: string) {
-  const v = await db
-    .prepare(
-      `SELECT v.iniciado_en, v.terminado_en FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
-        WHERE v.operacion_id = ?1 AND o.conductor_id = ?2 AND v.estado = 'terminado'
-          AND v.iniciado_en IS NOT NULL AND v.terminado_en >= datetime('now', '-1 day')`,
-    )
-    .bind(viajeId, conductorId)
-    .first<{ iniciado_en: string; terminado_en: string }>();
-  const inicioMs = msDeBase(v?.iniciado_en);
-  const finMs = msDeBase(v?.terminado_en);
-  return inicioMs != null && finMs != null ? { inicioMs, finMs } : null;
+function dentroDelViaje(ms: number, inicio: number, fin: number) {
+  return ms >= inicio - MARGEN_PUNTOS_VIAJE_MS && ms <= fin + MARGEN_PUNTOS_VIAJE_MS;
+}
+
+// El mismo filtro que decide los metros decide también qué punto puede iniciar el lote siguiente.
+function medirCamino<T extends { lat: number; lng: number }>(
+  desde: { lat: number; lng: number } | null,
+  puntos: T[],
+) {
+  let previo = desde;
+  let ultimaAceptada: T | undefined;
+  let metros = 0;
+  for (const p of puntos) {
+    const m = previo ? metrosEntre(previo, p) : 0;
+    if (m > 2000) continue;
+    if (m >= MOVIDO_MIN_M) metros += m;
+    previo = p;
+    ultimaAceptada = p;
+  }
+  return { metros, ultimaAceptada };
 }
 
 /**
@@ -2624,19 +2678,8 @@ export function recorridoDelViajeTerminado(
   inicioMs: number,
   finMs: number,
 ): number {
-  const dentro = puntos.filter(
-    (p) => p.ms >= inicioMs - MARGEN_PUNTOS_VIAJE_MS && p.ms <= finMs + MARGEN_PUNTOS_VIAJE_MS,
-  );
-  let previo = desde ?? dentro[0];
-  if (!previo) return 0;
-  let camino = 0;
-  for (const p of dentro) {
-    const m = metrosEntre(previo, p);
-    if (m > 2000) continue;
-    if (m >= MOVIDO_MIN_M) camino += m;
-    previo = p;
-  }
-  return Math.round(camino);
+  const dentro = puntos.filter((p) => dentroDelViaje(p.ms, inicioMs, finMs));
+  return Math.round(medirCamino(desde, dentro).metros);
 }
 
 /**
@@ -2648,17 +2691,167 @@ export function recorridoDeMas(
   desde: { lat: number; lng: number },
   puntos: { lat: number; lng: number }[],
 ): number {
-  let camino = 0;
-  let previo = desde;
-  for (const p of puntos) {
-    const m = metrosEntre(previo, p);
-    if (m > 2000) continue;
-    if (m >= MOVIDO_MIN_M) camino += m;
-    previo = p;
-  }
+  const camino = medirCamino(desde, puntos).metros;
   const ultimo = puntos.at(-1);
   const recta = ultimo ? metrosEntre(desde, ultimo) : 0;
   return Math.max(0, Math.round(camino - (recta >= MOVIDO_MIN_M ? recta : 0)));
+}
+
+type LecturaGps = z.infer<typeof puntoConPrecision>;
+
+type ViajeRecorrido = {
+  operacion_id: string;
+  estado: 'asignado' | 'conductor_llego' | 'en_curso' | 'terminado';
+  iniciado_en: string | null;
+  terminado_en: string | null;
+  recorrido_marcas: string | null;
+};
+
+/**
+ * C-KILOMETROS-UNICOS. Tanto el envío individual como el lote usan la misma escritura. Si dos
+ * solicitudes leyeron las mismas marcas, solo una las puede sustituir junto con los metros. La
+ * otra vuelve a leer ESE viaje y aplica únicamente lo pendiente, incluso si se cerró entretanto.
+ */
+async function guardarPosicionYRecorrido(
+  db: D1Database,
+  conductorId: string,
+  ficha: Record<string, unknown>,
+  viajeId: string | undefined,
+  puntos: LecturaGps[],
+  posicion: D1PreparedStatement | null,
+  avisoDePaso: boolean,
+  acreditarLlegada?: PruebaRecogida,
+  referencia?: ReferenciaMuestra,
+): Promise<boolean> {
+  const ahora = Date.now();
+  const buenos = puntos.filter((p) => !p.simulada);
+  const ultimo = puntos.at(-1);
+  const desde =
+    ficha.lat == null || ficha.lng == null
+      ? null
+      : { lat: Number(ficha.lat), lng: Number(ficha.lng) };
+  let id = viajeId ?? null;
+  // Un aviso individual sin escritura solo conserva su huella, nunca completa tramos al cerrar.
+  const soloHuella = avisoDePaso && !posicion;
+  let guardado = false;
+  for (let intento = 0; intento < 4 && buenos.length; intento++) {
+    const v: ViajeRecorrido | null = await db
+      .prepare(
+        `SELECT v.operacion_id, v.estado, v.iniciado_en, v.terminado_en, v.recorrido_marcas
+       FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+       WHERE v.operacion_id = COALESCE(?1, (SELECT id FROM operaciones
+              WHERE conductor_id = ?2 AND estado_general = 'en_curso'))
+         AND o.conductor_id = ?2 AND (
+           (?3 AND v.estado IN ('asignado','conductor_llego') AND o.estado_general = 'asignada')
+           OR (v.estado = 'en_curso' AND o.estado_general = 'en_curso')
+           OR (v.estado = 'terminado' AND v.iniciado_en IS NOT NULL
+             AND v.terminado_en > datetime('now', '-1 day')))`,
+      )
+      .bind(id, conductorId, Number(avisoDePaso || !!acreditarLlegada))
+      .first<ViajeRecorrido>();
+    if (acreditarLlegada && (v?.estado !== 'asignado' || v.recorrido_marcas === MARCAS_RETIRADAS))
+      return guardado;
+    if (!v || v.recorrido_marcas === MARCAS_RETIRADAS || (soloHuella && v.estado === 'terminado'))
+      break;
+    id = v.operacion_id;
+    const fin = msDeBase(v.terminado_en);
+    const inicio = msDeBase(v.iniciado_en);
+    const admisibles =
+      v.estado === 'terminado'
+        ? buenos.filter((p) => {
+            const ms = ahora - edadLecturaMs(p);
+            return inicio != null && fin != null && dentroDelViaje(ms, inicio, fin);
+          })
+        : buenos;
+    const { ancla, origenCierre, avanceTardio, nuevas, registroCon } = lecturasNuevas(
+      id,
+      v.recorrido_marcas,
+      admisibles,
+    );
+    // Repetir el cuerpo de un aviso antiguo tampoco puede mover la ficha al punto de salida.
+    if (!nuevas.length && admisibles.length) return guardado;
+    if (!nuevas.length) break;
+    let metros = 0;
+    let aceptada: LecturaGps | undefined;
+    if (v.estado === 'terminado' && inicio != null && fin != null) {
+      // Los puntos que entregó la cola después de «terminar» solo pertenecen a ese viaje.
+      const desdeMs = msDeBase(ficha.ubicacion_en);
+      const camino = medirCamino(
+        ancla ??
+          origenCierre ??
+          (!avanceTardio && desdeMs != null && desdeMs <= fin ? desde : null),
+        nuevas,
+      );
+      metros = Math.round(camino.metros);
+      aceptada = camino.ultimaAceptada;
+    } else if (v.estado === 'en_curso') {
+      aceptada = posicion || guardado ? ultimo : undefined;
+    }
+    // Antes del inicio se recuerda la huella, sin sumar metros ni convertirla en origen.
+    if (v.estado === 'en_curso' && desde) {
+      const origen = ancla ?? desde;
+      // Se mantiene la distinción entre la curva y la recta aceptada de la última posición.
+      if (nuevas.length > 1) metros = recorridoDeMas(origen, nuevas);
+      if ((posicion || guardado) && ultimo && nuevas.at(-1) === ultimo)
+        metros += tramoRecorrido(origen, ultimo);
+    }
+    const reloj =
+      v.estado === 'en_curso' && referencia && referencia.reloj.viaje === id
+        ? referencia.reloj.registrar(referencia.id, inicio)
+        : undefined;
+    const registro = registroCon(aceptada, v.estado === 'terminado', acreditarLlegada, reloj);
+    if (!metros && registro === v.recorrido_marcas) break;
+    const sumar = db
+      .prepare(
+        `UPDATE viajes SET
+         distancia_m_real = CASE WHEN ?1 > 0 THEN COALESCE(distancia_m_real, 0) + ?1 ELSE distancia_m_real END,
+         recorrido_marcas = ?2
+       WHERE operacion_id = ?3 AND estado = ?4 AND recorrido_marcas IS ?5
+         AND iniciado_en IS ?6 AND terminado_en IS ?7
+         AND (estado != 'terminado' OR terminado_en > datetime('now', '-1 day'))
+         AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?3 AND conductor_id = ?8)
+         ${posicion ? 'AND changes() > 0' : ''}`,
+      )
+      .bind(
+        metros,
+        registro,
+        id,
+        v.estado,
+        v.recorrido_marcas,
+        v.iniciado_en,
+        v.terminado_en,
+        conductorId,
+      );
+    if (posicion) {
+      const lote = [posicion, sumar];
+      // C-LLEGUE-QUIETO. La precisión debe corresponder exactamente a la nueva ficha,
+      // incluso con una muestra nativa de hace menos de diez segundos. Solo si la
+      // escritura y la huella ganaron la carrera, en la misma transacción.
+      if (acreditarLlegada)
+        lote.push(
+          db
+            .prepare(
+              `INSERT INTO ubicaciones_recientes(usuario_id,lat,lng,precision_m,creado_en)
+            SELECT usuario_id,lat,lng,?1,ubicacion_en FROM repartidores
+            WHERE usuario_id=?2 AND changes()>0`,
+            )
+            .bind(ultimo?.precision ?? null, conductorId),
+          db
+            .prepare(
+              "DELETE FROM ubicaciones_recientes WHERE usuario_id=? AND creado_en < datetime('now','-2 minutes')",
+            )
+            .bind(conductorId),
+        );
+      const [escrita, sumada] = await db.batch(lote);
+      guardado = (escrita?.meta?.changes ?? 0) > 0;
+      if (acreditarLlegada && !guardado) return false;
+      posicion = null;
+      if (sumada?.meta?.changes) return guardado;
+    } else if ((await sumar.run()).meta.changes) return guardado;
+    // Nunca confirmar una suma que no pudimos contrastar. La cola puede volver a entregarla.
+    if (intento === 3) throw new Error('No se pudo conciliar el recorrido del viaje');
+  }
+  return posicion ? (await posicion.run()).meta.changes > 0 : guardado;
 }
 
 async function recibirUbicacion(
@@ -2666,12 +2859,216 @@ async function recibirUbicacion(
   uid: string,
   db: D1Database,
   ficha: Record<string, unknown>,
-  d: z.infer<typeof puntoConPrecision>,
+  viajeId: string | undefined,
+  puntos: LecturaGps[],
+  esLote: boolean,
+) {
+  const ultimo = puntos.at(-1)!;
+  // Un punto nativo lleva instanteGps. Las apps anteriores podían mandar leidaEn sin edad.
+  const avisoDePaso =
+    !esLote &&
+    !!viajeId &&
+    ultimo.instanteGps == null &&
+    ultimo.leidaEn != null &&
+    ultimo.enviadaEn != null &&
+    ultimo.edadMs != null &&
+    ultimo.edadMs >= 0 &&
+    ultimo.leidaEn === ultimo.enviadaEn - ultimo.edadMs;
+  let contabilizado = false;
+  const guardar = async (
+    posicion: D1PreparedStatement,
+    libre: boolean,
+    acreditarLlegada?: PruebaRecogida,
+    referencia?: ReferenciaMuestra,
+  ) => {
+    contabilizado = true;
+    // El GPS ya comprobó que no hay trabajo. Evitar otra lectura por cada latido libre.
+    if (libre && !viajeId) return (await posicion.run()).meta.changes > 0;
+    return guardarPosicionYRecorrido(
+      db,
+      uid,
+      ficha,
+      viajeId,
+      puntos,
+      posicion,
+      avisoDePaso,
+      acreditarLlegada,
+      referencia,
+    );
+  };
+  const trabajo = ultimo.simulada ? null : await trabajoDelConductor(db, uid, viajeId, ultimo);
+  const respuesta = await recibirPosicion(
+    c,
+    uid,
+    db,
+    ficha,
+    ultimo,
+    guardar,
+    viajeId,
+    esLote,
+    avisoDePaso,
+    trabajo,
+  );
+  // Una cola antigua puede aportar recorrido sin renovar la señal del conductor.
+  // El GPS de un botón puede coincidir con la ficha o haber vencido durante el envío.
+  // Recordar su huella sin acreditar presencia impide una vuelta falsa después del inicio.
+  const recordar = avisoDePaso && !('salto' in respuesta || 'simulada' in respuesta);
+  // Sin viaje ni trabajo confirmado, tampoco hay recorrido que buscar si el
+  // lote quieto no movió la ficha. Mantener la consulta si había trabajo o id.
+  if (!contabilizado && ((esLote && (viajeId || trabajo?.activo !== false)) || recordar))
+    await guardarPosicionYRecorrido(db, uid, ficha, viajeId, puntos, null, avisoDePaso);
+  return respuesta;
+}
+
+// Un envío repetido literalmente conserva la edad declarada. Durante la recogida protegida
+// también importa el tiempo en tránsito. No se cambia el reloj del resto de los servicios.
+async function edadParaLlegada(
+  db: D1Database,
+  uid: string,
+  d: LecturaGps,
+  viajeId: string | undefined,
+  esLote: boolean,
+  avisoDePaso: boolean,
+  enRecogida: boolean,
+  c: Ctx,
+) {
+  const edad = edadLecturaMs(d);
+  const ahora = Date.now();
+  // La identidad GPS nunca reemplaza ni reduce la edad medida por Android. Un reenvío
+  // literal conserva la edad inicial aunque lleve tiempo en tránsito.
+  if (
+    d.instanteGps != null &&
+    (d.edadMs == null ||
+      d.enviadaEn == null ||
+      d.edadMs < 0 ||
+      d.edadMs > LECTURA_VIEJA_MS ||
+      d.enviadaEn - d.instanteGps > LECTURA_VIEJA_MS ||
+      ahora - d.instanteGps > LECTURA_VIEJA_MS)
+  )
+    return null;
+  const estimada = d.enviadaEn != null && d.edadMs != null ? d.enviadaEn - d.edadMs : d.leidaEn;
+  const captura =
+    d.instanteGps != null && estimada != null ? Math.min(estimada, d.instanteGps) : estimada;
+  if (!enRecogida) return { edad };
+  const activa = await db
+    .prepare(
+      `SELECT o.id, v.estado, v.origen_lat, v.origen_lng, p.regla, v.recorrido_marcas, unixepoch(v.asignado_en) asignacion,
+       COALESCE(CASE WHEN l.lejos=1 AND l.en_punto_en IS NULL THEN l.actualizado_en END, v.llego_en) llegada
+       FROM operaciones o JOIN viajes v ON v.operacion_id=o.id
+       LEFT JOIN llegadas_viaje l ON l.operacion_id=o.id
+       LEFT JOIN proteccion_llegada p ON p.operacion_id=o.id AND p.conductor_id=o.conductor_id AND p.asignado_en=v.asignado_en
+       WHERE o.conductor_id=? AND o.estado_general='asignada' AND o.tipo_operacion='viaje_pasajero'
+         AND v.estado IN ('asignado','conductor_llego') LIMIT 1`,
+    )
+    .bind(uid)
+    .first<{
+      id: string;
+      estado: string;
+      origen_lat: number;
+      origen_lng: number;
+      regla: string | null;
+      recorrido_marcas: string | null;
+      asignacion: number;
+      llegada: string | null;
+    }>();
+  if (!activa) return { edad };
+  if (!activa.regla) return { edad };
+  const regla = esquemaLlegada.parse(JSON.parse(activa.regla));
+  if (!regla.activa) return { edad };
+  const sesion = sesionRecogida(c);
+  // El segundo truncado de viajes.llego_en no distingue un reenvío del
+  // mismo segundo. Mientras esté pendiente, usar el instante del gesto.
+  const llegada = msDeBase(activa.llegada);
+  // Un celular adelantado puede fechar su punto después del gesto aunque su
+  // propia edad demuestre que se tomó antes. Usar siempre el menor instante.
+  const comprobada = captura == null ? null : Math.min(captura, ahora - edad);
+  if (
+    captura == null ||
+    comprobada == null ||
+    viajeId !== activa.id ||
+    !sesion ||
+    (esLote && d.leidaEn != null && d.edadMs != null) ||
+    (activa.estado === 'conductor_llego' && llegada != null && comprobada < llegada) ||
+    comprobada < activa.asignacion * 1000 ||
+    captura > ahora + 5000 ||
+    (d.edadMs ?? 0) < 0 ||
+    ahora - comprobada > regla.edad * 1000
+  )
+    return null;
+  const efectiva = ahora - comprobada;
+  const instante = d.instanteGps ?? captura;
+  const marca: PruebaRecogida = {
+    firma: firmaRecogida(activa.id, uid, activa.asignacion, sesion),
+    instante,
+    efectiva: ahora - efectiva,
+  };
+  const marcas = activa.recorrido_marcas
+    ? (JSON.parse(activa.recorrido_marcas) as { recogida?: PruebaRecogida; antesDelGesto?: number })
+    : null;
+  if (
+    (marcas?.recogida && instante <= marcas.recogida.instante) ||
+    (marcas?.antesDelGesto != null &&
+      instante <= marcas.antesDelGesto &&
+      activa.estado === 'conductor_llego')
+  )
+    return { edad: efectiva, repetida: true };
+  // Un botón ya visto puede volver también en lote. Cortar antes de observar()
+  // impide que esa repetición confirme ahora una espera que quedó pendiente.
+  if (
+    activa.recorrido_marcas &&
+    (activa.recorrido_marcas === MARCAS_RETIRADAS ||
+      !lecturasNuevas(activa.id, activa.recorrido_marcas, [d]).nuevas.length)
+  )
+    return { edad: efectiva, repetida: true };
+  // Un aviso del botón, mientras el viaje aún está asignado, puede aportar
+  // la prueba que falta. Nunca se concede esta vía a un latido ni a un lote.
+  if (activa.estado !== 'asignado') return { edad: efectiva };
+  const contexto = {
+    id: activa.id,
+    asignacion: activa.asignacion,
+    registro: activa.recorrido_marcas,
+    vigencia: regla.edad,
+  };
+  if (!avisoDePaso || d.precision == null)
+    return {
+      edad: efectiva,
+      marca,
+      contexto,
+      adelanto: !avisoDePaso && captura >= ahora && instante > (marcas?.antesDelGesto ?? 0),
+    };
+  // Comparar la decisión completa, incluida la precisión. Si la ficha vigente ya
+  // da el mismo resultado no hay razón para adelantar el siguiente latido.
+  const previa = await gpsLlegada(db, uid, activa.id, sesion);
+  const origen = { lat: activa.origen_lat, lng: activa.origen_lng };
+  const antes =
+    previa != null &&
+    validaLlegada(regla, metrosEntre(previa, origen), previa.precision_m, previa.edad);
+  const ahoraCerca = validaLlegada(regla, metrosEntre(d, origen), d.precision, efectiva / 1000);
+  const prueba = antes !== ahoraCerca || (ahoraCerca && (previa?.edad ?? 0) >= regla.edad - 1);
+  return { edad: efectiva, prueba, marca, contexto };
+}
+
+async function recibirPosicion(
+  c: Ctx,
+  uid: string,
+  db: D1Database,
+  ficha: Record<string, unknown>,
+  d: LecturaGps,
+  guardar: (
+    posicion: D1PreparedStatement,
+    libre: boolean,
+    acreditarLlegada?: PruebaRecogida,
+    referencia?: ReferenciaMuestra,
+  ) => Promise<boolean>,
+  viajeId: string | undefined,
+  esLote: boolean,
+  avisoDePaso: boolean,
+  trabajo: Awaited<ReturnType<typeof trabajoDelConductor>> | null,
 ) {
   const u = { id: uid };
   // G2: una ubicación que el propio celular marca como simulada no se guarda ni cuenta; queda
   // anotada en el pedido activo para que soporte la vea.
-  if (d.simulada) {
+  if (d.simulada || !trabajo) {
     const activo = await db
       .prepare(
         "SELECT id FROM pedidos WHERE repartidor_id = ? AND estado IN ('aceptado','listo','en_camino') LIMIT 1",
@@ -2684,12 +3081,23 @@ async function recibirUbicacion(
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
-  const edad = edadLecturaMs(d);
+  const lectura = await edadParaLlegada(
+    db,
+    uid,
+    d,
+    viajeId,
+    esLote,
+    avisoDePaso,
+    trabajo.recogida,
+    c,
+  );
+  if (lectura == null || lectura.edad > LECTURA_VIEJA_MS)
+    return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
+  if (lectura.repetida) return { ok: true, guardado: false, ...decirConectado(ficha, null) };
+  const { edad, prueba, marca, contexto } = lectura;
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS)
-    return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
@@ -2699,7 +3107,23 @@ async function recibirUbicacion(
       ? { ok: true, guardado: false, ...decirConectado(ficha, null) }
       : { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
   }
-  const { muestras, salto, libre, ocupado } = await guardarMuestra(db, u.id, d, ficha);
+  // C-LLEGUE-QUIETO. Solo adelantar el refresco si la prueba del botón
+  // cambia la decisión de esta recogida. El resto conserva el piso habitual.
+  const ordinaria = hayQueReescribirPosicion(ficha, d, Date.now(), !trabajo.activo);
+  const renovar = prueba || ordinaria;
+  const sesion =
+    viajeId && d.instanteGps && trabajo.activo && !trabajo.recogida ? sesionRecogida(c) : undefined;
+  const relojSalto =
+    viajeId && sesion ? relojParaSalto(d, Date.now(), viajeId, uid, sesion) : undefined;
+  const { muestras, salto, libre, ocupado, referencia } = await guardarMuestra(
+    db,
+    u.id,
+    d,
+    ficha,
+    trabajo,
+    !!marca && renovar,
+    relojSalto,
+  );
   const conectado = decirConectado(ficha, ocupado);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
@@ -2713,35 +3137,63 @@ async function recibirUbicacion(
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
     return { ok: true, salto: true, guardado: false, ...conectado };
   }
+  // El lote aún puede contener tramos no vistos. Los procesa recibirUbicacion
+  // sin renovar la ficha, disparar hitos ni publicar otra vez el último punto.
+  if (trabajo.repetida) return { ok: true, guardado: false, ...conectado };
   // C-RASTREO-NATIVO: la respuesta dice si la posición quedó GUARDADA (un 200 no lo decía y el motor
   // de Driver lo suponía mal). Sale de lo que la ruta ya hace: el resultado de su propia escritura.
   const ahora = Date.now();
   let guardado = false;
-  if (hayQueReescribirPosicion(ficha, d, ahora, libre === true)) {
+  // Solo si el reloj del teléfono adelanta una lectura quieta más allá de
+  // la recepción. Aunque se repita literalmente con la misma edad, jamás
+  // puede reaparecer como posterior al gesto. Un único instante, sin posición.
+  if (!renovar && lectura.adelanto && marca && contexto)
+    await db
+      .prepare(
+        `UPDATE viajes SET recorrido_marcas=json_set(
+        COALESCE(recorrido_marcas,'{"hasta":null,"vistas":[]}'),'$.antesDelGesto',?1)
+      WHERE operacion_id=?2 AND estado='asignado' AND unixepoch(asignado_en)=?3
+        AND recorrido_marcas IS NOT ?4 AND COALESCE(json_extract(recorrido_marcas,'$.antesDelGesto'),0) < ?1
+        AND EXISTS (SELECT 1 FROM operaciones WHERE id=?2 AND conductor_id=?5 AND estado_general='asignada')`,
+      )
+      .bind(marca.instante, contexto.id, contexto.asignacion, MARCAS_RETIRADAS, u.id)
+      .run();
+  if (renovar) {
     const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
-    const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;
     const celda = geohash(d.lat, d.lng);
-    const [escrita] = await db.batch([
-      // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
-      // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
-      soloPosicion(ficha, zona, area, celda)
-        ? db
-            .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', ?4) WHERE usuario_id = ?3 AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now', ?4))",
-            )
-            .bind(d.lat, d.lng, u.id, desfase)
-        : db
-            .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now', ?7) WHERE usuario_id = ?6 AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now', ?7))",
-            )
-            .bind(d.lat, d.lng, zona, area, celda, u.id, desfase),
-      // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
-      // viaje en curso no escribe nada (cero filas).
-      ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
-    ]);
-    guardado = (escrita?.meta?.changes ?? 0) > 0;
+    // C-ESCRITURAS-GPS. Solo volver a escribir los índices al cambiar de zona, área o celda.
+    const ligera = soloPosicion(ficha, zona, area, celda);
+    const lugar = ligera
+      ? ''
+      : 'zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ';
+    const parametros = ligera ? [d.lat, d.lng, u.id] : [d.lat, d.lng, zona, area, celda, u.id];
+    const reloj = ligera ? '?4' : '?7';
+    // En recogida conservar la captura real al cruzar la frontera de un segundo,
+    // incluso en la escritura ordinaria. No rejuvenecer la posición al reintentar.
+    const hora = marca ? `datetime(${reloj},'unixepoch')` : `datetime('now', ${reloj})`;
+    // La misma asignación y las mismas marcas deben seguir vigentes al escribir.
+    const condicion = contexto
+      ? ` AND ubicacion_en IS ? AND unixepoch()-${reloj} BETWEEN 0 AND ?
+      AND EXISTS (SELECT 1 FROM operaciones o JOIN viajes v ON v.operacion_id=o.id
+        WHERE o.id=? AND o.conductor_id=repartidores.usuario_id AND o.estado_general='asignada'
+          AND v.estado='asignado' AND unixepoch(v.asignado_en)=? AND v.recorrido_marcas IS ?)`
+      : '';
+    const vinculo = contexto
+      ? [ficha.ubicacion_en, contexto.vigencia, contexto.id, contexto.asignacion, contexto.registro]
+      : [];
+    guardado = await guardar(
+      db
+        .prepare(
+          `UPDATE repartidores SET lat = ?, lng = ?, ${lugar}ubicacion_en = ${hora}
+      WHERE usuario_id = ${ligera ? '?3' : '?6'} AND (ubicacion_en IS NULL OR ubicacion_en <= ${hora})${condicion}`,
+        )
+        .bind(...parametros, marca ? Math.floor(marca.efectiva / 1000) : desfase, ...vinculo),
+      libre === true,
+      marca,
+      referencia,
+    );
     // C-DESPACHO-VISITANTE: si cruzó a una zona de otro estado (o volvió al suyo), la visita se pone al
     // día; la misma zona no escribe nada (memoria por instancia).
     if (zona && Number(ficha.conectado) === 1)
@@ -2750,6 +3202,10 @@ async function recibirUbicacion(
   await registrarHitos(c.env, db, u.id, d, muestras).catch((e: unknown) =>
     console.error('hitos', e),
   );
+  if (!libre)
+    await observar(db, u.id, d, Math.floor((ahora - edad) / 1000), viajeId).catch((e: unknown) =>
+      console.error('seguimiento de llegada', e),
+    );
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: marcó «Llegué» y va rodando sin iniciar el viaje.
   if (!libre)
     await vigilarViajeSinIniciar(c.env, db, u.id, d, muestras).catch((e: unknown) =>
@@ -5321,13 +5777,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'hora',
     // 200 evidencias + 200 tickets + hasta 200 filas viejas del registro de lo que vio el equipo, y
     // C-BORRADO-RECARGAS: hasta 50 carpetas de cuentas borradas que no se pudieron borrar.
-    escriturasEsperadas: 650,
+    // C-KILOMETROS-UNICOS: hasta 500 referencias vencidas, también cuando no hay almacén.
+    escriturasEsperadas: 1150,
     correr: async (env, db) => {
-      if (!env.BUCKET) return 0;
+      const retiradas = await depurarRecorridosCerrados(db);
+      if (!env.BUCKET) return retiradas;
       const reintento = await reintentarArchivosPorBorrar(db, env.BUCKET);
       if (reintento.revisadas && reintento.borradas < reintento.revisadas)
         console.error('reloj: quedan carpetas de cuentas borradas por borrar', reintento);
-      return depurarFotos(db, env.BUCKET);
+      return retiradas + (await depurarFotos(db, env.BUCKET));
     },
   },
   // C-TASA-BCV-AUTO (Venezuela): la tasa oficial del día, a las 14:00 UTC (y a las 20:00 si no
