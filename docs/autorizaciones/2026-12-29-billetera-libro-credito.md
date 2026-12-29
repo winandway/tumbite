@@ -25,7 +25,7 @@ Revertir el commit por el tren. No hay datos ni tablas que deshacer. La alarma v
 
 ## Respuesta del dueño
 
-Contesta: tesorero (dueño de billetera).
+Contesta: tesorero
 Qué gana: la alarma del libro deja de marcar error por el crédito permitido y vuelve a distinguir fallos reales.
 Qué puede romper: no mueve dinero. Puede callar un negativo de prepago que no venga de comisión, hasta el límite de la ciudad o el tope de flota. Puede volver a rojo si el límite baja después de tomada la deuda.
 ¿Puede esperar a la 1.0?: no. Con la alarma siempre en rojo no se ven los fallos de verdad.
