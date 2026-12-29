@@ -423,6 +423,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Esa propuesta no existe.', 'That proposal doesn’t exist.'],
   [
+    'Sin permiso para actualizar precios en esta zona.',
+    'You don’t have permission to update prices in this zone.',
+  ],
+  [
+    'Este sector requiere revisión antes de cambiar su precio.',
+    'This area needs to be reviewed before you can change its price.',
+  ],
+  ['La ruta cambió. Actualiza la lista.', 'The route changed. Refresh the list.'],
+  [
     'Solo puedes proponer precios de tu propia zona.',
     'You can only propose prices for your own zone.',
   ],
