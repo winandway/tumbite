@@ -1,0 +1,24 @@
+# Billetera · la alarma del libro reconoce el crédito permitido del conductor
+
+Módulo: billetera
+Tipo: normal
+Autor: sesión «Mantenimiento del historial de sesiones» (rama fase-libro-credito-29dic)
+Ordenó: Richard
+Cita: «Autorizo» a «¿Autorizas corregir la alarma del libro, que está en un módulo congelado?», el 29 de diciembre de 2026, después de leer qué cambia, qué se puede romper, qué no se toca y cómo se vuelve atrás.
+Commit: ver la firma
+
+## Qué se cambia
+
+La pieza «libro» de la salud deja de marcar error cuando el prepago negativo de un conductor está dentro del crédito que Divoox le permite. Cambian `internacional/libro.ts` (solo `saludLibro`) y `finanzas/reloj.ts` (solo el conteo `libroNegativos`). La regla vive en una pieza nueva, `deudaPermitida.ts`.
+
+## Por qué
+
+El canario de producción está en rojo desde el 28 de diciembre por un solo conductor que usó su crédito permitido. Mientras siga en rojo, tapa cualquier fallo de verdad.
+
+## Riesgo y consecuencias
+
+Si la regla quedara mal, la alarma podría callar un saldo negativo real. Lo cubren pruebas de los dos lados: en el límite está bien y un centavo más allá es error. No mueve dinero: no cambia saldos, cobros, comisiones, límites ni quién puede trabajar. No escribe nada nuevo en la base.
+
+## Cómo se vuelve atrás
+
+Revertir el commit por el tren. No hay datos ni tablas que deshacer. La alarma vuelve a contar todo negativo como error.

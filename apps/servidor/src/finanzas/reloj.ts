@@ -1,3 +1,4 @@
+import { sqlNegativoPermitido } from '../deudaPermitida';
 import { correosEquipo } from '../avisosEquipo';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
@@ -75,16 +76,18 @@ export async function conciliarFinanzas(env: Env, db: D1Database) {
   // cada llamada al canario.
   const negativos = await db
     .prepare(
-      `SELECT cuenta_id, bolsillo, SUM(monto) AS s FROM libro
-        WHERE bolsillo IN ('prepago', 'reservado', 'deuda_cliente', 'punto')
-        GROUP BY cuenta_id, bolsillo, pais, moneda HAVING s < 0`,
+      `SELECT neg.cuenta_id, neg.bolsillo, neg.s, ${sqlNegativoPermitido('neg')} AS permitido
+         FROM (SELECT cuenta_id, bolsillo, pais, moneda, SUM(monto) AS s FROM libro
+                WHERE bolsillo IN ('prepago', 'reservado', 'deuda_cliente', 'punto')
+                GROUP BY cuenta_id, bolsillo, pais, moneda HAVING s < 0) neg`,
     )
-    .all<{ cuenta_id: string; bolsillo: string; s: number }>();
+    .all<{ cuenta_id: string; bolsillo: string; s: number; permitido: number }>();
   for (const n of negativos.results)
     if (n.cuenta_id.startsWith('empresa:') && n.bolsillo !== 'punto')
       problemas.push({ tipo: 'saldo_negativo', detalle: `${n.cuenta_id} ${n.bolsillo} ${n.s}` });
-  const libroNegativos = negativos.results.filter((n) =>
-    ['prepago', 'punto', 'reservado'].includes(n.bolsillo),
+  // C-LIBRO-CREDITO-PERMITIDO: el crédito del conductor, dentro de su límite, no es un descuadre.
+  const libroNegativos = negativos.results.filter(
+    (n) => ['prepago', 'punto', 'reservado'].includes(n.bolsillo) && !Number(n.permitido),
   ).length;
   const sinAcreditar = await db
     .prepare(
