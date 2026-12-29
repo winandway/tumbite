@@ -755,7 +755,7 @@ function Dentro({
   // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
-  const vePrecios = !!op && yo.permisos?.['tabulador.zona'] === true;
+  const vePrecios = !!op && !!yo.alcanceEquipo && yo.permisos?.['tabulador.zona'] === true;
   const pestanaPrecios: readonly (readonly ['precios', string, typeof Tags])[] = vePrecios
     ? [['precios', idioma === 'en' ? 'Prices' : 'Precios', Tags]]
     : [];
@@ -1046,8 +1046,8 @@ function Dentro({
       ) : vista === 'operaciones' && !op && equipo.vista?.esGerente ? (
         <PestanaOperaciones idioma={idioma} />
       ) : vista === 'precios' ? (
-        vePrecios ? (
-          <PreciosZona idioma={idioma} />
+        vePrecios && yo.alcanceEquipo ? (
+          <PreciosZona idioma={idioma} cuenta={yo.alcanceEquipo} />
         ) : (
           <p role="alert">
             {idioma === 'en'

@@ -3,12 +3,23 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Agente } from './Agente';
 
-function abrir(permiso: boolean, conSesion = true, operador = true, revocado = false) {
+function abrir(
+  permiso: boolean,
+  conSesion = true,
+  operador = true,
+  revocado = false,
+  alcanceEquipo = 'equipo-1',
+  id = 'VE-001',
+  moto = 150,
+) {
   const llamadas: { ruta: string; cuerpo: unknown }[] = [];
   const zona = {
-    zona: { id: 'VE-001', nombre: 'Ciudad de prueba', moneda: 'USD' },
+    zona: { id, nombre: 'Ciudad de prueba', moneda: 'USD' },
     salida: { nombre: 'Centro' },
-    sectores: [{ lugar: 'Sector norte', moto: 150, carro: null }],
+    sectores: [
+      { lugar: 'Sector norte', moto: 150, carro: null },
+      { lugar: 'Sector sur', moto, carro: 300 },
+    ],
     propuestas: [],
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -35,7 +46,7 @@ function abrir(permiso: boolean, conSesion = true, operador = true, revocado = f
               nombre: 'Operaciones',
               moneda: 'USD',
               zona: zona.zona.id,
-              alcanceEquipo: 'equipo-1',
+              alcanceEquipo,
               operaciones: operador
                 ? { efectivoEnMano: 0, gerente: 'Zona', tuParte: { moneda: 'USD', monto: 0 } }
                 : null,
@@ -91,6 +102,59 @@ describe('Tabulador de operaciones', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar precio' }));
     expect(await screen.findByText('Acceso revocado')).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Sector' })).toBeNull();
+  });
+  it('aísla el borrador por sesión, zona, sector y servicio, y lo limpia tras guardar', async () => {
+    const precio = () => screen.getByLabelText(/Precio \(USD\)/);
+    async function sur() {
+      await userEvent.selectOptions(
+        await screen.findByRole('combobox', { name: 'Sector' }),
+        'Sector sur',
+      );
+    }
+    const intentos = abrir(true);
+    await sur();
+    await userEvent.type(precio(), '2,75');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Servicio' }), 'carro');
+    expect(precio()).toHaveValue('');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sector' }), 'Sector norte');
+    expect(precio()).toHaveValue('');
+    await sur();
+    expect(await screen.findByDisplayValue('2,75')).toBeVisible();
+    expect(intentos.some((l) => l.ruta.endsWith('/propuestas'))).toBe(false);
+    for (const [sesion, zona] of [
+      ['equipo-2', 'VE-001'],
+      ['equipo-1', 'VE-002'],
+    ] as const) {
+      cleanup();
+      abrir(true, true, true, false, sesion, zona);
+      await sur();
+      expect(precio()).toHaveValue('');
+    }
+    cleanup();
+    abrir(true);
+    await sur();
+    expect(await screen.findByDisplayValue('2,75')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar precio' }));
+    await screen.findByTestId('tabulador-aviso');
+    cleanup();
+    abrir(true);
+    await sur();
+    expect(precio()).toHaveValue('');
+  });
+  it('no recupera un borrador si cambia el precio vigente', async () => {
+    abrir(true);
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: 'Sector' }),
+      'Sector sur',
+    );
+    await userEvent.type(screen.getByLabelText(/Precio \(USD\)/), '2,75');
+    cleanup();
+    abrir(true, true, true, false, 'equipo-1', 'VE-001', 200);
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: 'Sector' }),
+      'Sector sur',
+    );
+    expect(screen.getByLabelText(/Precio \(USD\)/)).toHaveValue('');
   });
   it('vuelve a precios tras iniciar sesión y solo envía la zona del servidor', async () => {
     const llamadas = abrir(true, false);
