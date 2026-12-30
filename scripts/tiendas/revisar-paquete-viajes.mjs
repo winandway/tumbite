@@ -117,7 +117,9 @@ function nativoDe(carpeta, esApp) {
 }
 
 /** Las faltas de un paquete en disco: un .ipa, una carpeta .app o la salida de «expo export». */
-export function faltasDeEntrada(entrada) {
+export function faltasDeEntrada(ruta) {
+  // «Divoox.app/» es la misma app: con la barra se saltaba la parte nativa.
+  const entrada = ruta.replace(/\/+$/, '');
   let carpeta = entrada;
   if (statSync(entrada).isFile()) {
     carpeta = mkdtempSync(join(tmpdir(), 'paquete-viajes-'));

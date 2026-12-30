@@ -80,11 +80,20 @@ describe('C-PAQUETE-SIN-PIEZAS-AJENAS: la poda quita, no esconde', () => {
     );
   });
 
+  it('un `enum` cuenta como cualquier pieza: en uso se queda; borrado y nombrado, la compilación se para', () => {
+    const codigo = `export enum E { A } export const b = () => E.A;`;
+    expect(podado(codigo, ['→E', 'E', '→b', 'b'])).toMatch(/enum E/);
+    expect(podado(codigo, ['→E', 'E'])).not.toMatch(/const b/);
+    expect(() => podado(codigo, ['→b', 'b'])).toThrow(/todavía se usa: E/);
+  });
+
   it('ningún archivo del paquete queda nombrando una pieza borrada (Wallet reventaba, 30 dic 2026)', () => {
     // `podar` se para sola si pasa: aquí corre sobre todos los archivos que viajan de verdad.
     const { vivos } = poda.analizar('ios');
     expect(vivos.size).toBeGreaterThan(250);
     const rotos = [];
+    // Sin el control de `podar`, este recorrido saldría en verde con todo roto.
+    expect(() => podado(`const a = 1; export const b = () => a;`, ['→b', 'b'])).toThrow();
     for (const [archivo, nombres] of vivos)
       try {
         babel.traverse(poda.leer(readFileSync(archivo, 'utf8')), {
@@ -181,5 +190,6 @@ describe('C-PAQUETE-SIN-PIEZAS-AJENAS: el revisor va por lista permitida', () =>
     mkdirSync(app);
     writeFileSync(join(app, 'main.jsbundle'), 'portada-viajes');
     expect(() => faltasDeEntrada(app)).toThrow(/parte nativa/);
+    expect(() => faltasDeEntrada(`${app}/`)).toThrow(/parte nativa/);
   });
 });
