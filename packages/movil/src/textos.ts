@@ -22,7 +22,7 @@ const es = {
   seguirMirando: 'Seguir mirando sin cuenta',
   volver: 'Volver',
   olvide: '¿Olvidaste tu contraseña?',
-  soporteWhatsapp: 'Soporte por WhatsApp',
+  soporteWhatsapp: SOLO_VIAJES ? '' : 'Soporte por WhatsApp',
   guias: 'Guías de ayuda (Docs)',
   configuracion: 'Configuración',
   nombre: 'Nombre y apellido',
@@ -31,7 +31,7 @@ const es = {
   telefono: 'Celular',
   invitacion: 'Código de invitación (opcional)',
   invitacionAyuda: 'Si un amigo te invitó',
-  cumple: 'Fecha de cumpleaños (opcional)',
+  cumple: SOLO_VIAJES ? '' : 'Fecha de cumpleaños (opcional)',
   cumpleAyuda: SOLO_VIAJES ? '' : 'Para tu regalo de cumpleaños',
   verClave: 'Ver la contraseña',
   ocultarClave: 'Ocultar la contraseña',
@@ -53,10 +53,12 @@ const es = {
   terminosRestaurantes: SOLO_VIAJES ? '' : 'Términos para comercios',
   franjaPruebas: 'PRUEBAS',
   franjaPruebasDetalle: 'App de pruebas: no es la de la tienda',
-  pistaAppDePruebas:
-    'Esta es la app de PRUEBAS: aquí solo entran las cuentas de prueba. Tu cuenta de siempre entra en la app de la tienda.',
-  pistaAppReal:
-    'Las cuentas de prueba solo entran en la app que dice PRUEBAS. Esta es la app de la tienda.',
+  pistaAppDePruebas: SOLO_VIAJES
+    ? ''
+    : 'Esta es la app de PRUEBAS: aquí solo entran las cuentas de prueba. Tu cuenta de siempre entra en la app de la tienda.',
+  pistaAppReal: SOLO_VIAJES
+    ? ''
+    : 'Las cuentas de prueba solo entran en la app que dice PRUEBAS. Esta es la app de la tienda.',
 };
 
 type T = typeof es;
@@ -83,7 +85,7 @@ const en: T = {
   seguirMirando: 'Keep browsing without an account',
   volver: 'Back',
   olvide: 'Forgot your password?',
-  soporteWhatsapp: 'Support on WhatsApp',
+  soporteWhatsapp: SOLO_VIAJES ? '' : 'Support on WhatsApp',
   guias: 'Help guides (Docs)',
   configuracion: 'Settings',
   nombre: 'Full name',
@@ -92,7 +94,7 @@ const en: T = {
   telefono: 'Mobile phone',
   invitacion: 'Invitation code (optional)',
   invitacionAyuda: 'If a friend invited you',
-  cumple: 'Birthday (optional)',
+  cumple: SOLO_VIAJES ? '' : 'Birthday (optional)',
   cumpleAyuda: SOLO_VIAJES ? '' : 'For your birthday gift',
   verClave: 'Show password',
   ocultarClave: 'Hide password',
@@ -115,10 +117,12 @@ const en: T = {
   terminosRestaurantes: SOLO_VIAJES ? '' : 'Merchant Terms',
   franjaPruebas: 'TEST',
   franjaPruebasDetalle: 'Test app (PRUEBAS): not the store version',
-  pistaAppDePruebas:
-    'This is the TEST app (PRUEBAS): only test accounts can sign in here. Your regular account works in the store app.',
-  pistaAppReal:
-    'Test accounts only work in the test app, the one named PRUEBAS. This is the store app.',
+  pistaAppDePruebas: SOLO_VIAJES
+    ? ''
+    : 'This is the TEST app (PRUEBAS): only test accounts can sign in here. Your regular account works in the store app.',
+  pistaAppReal: SOLO_VIAJES
+    ? ''
+    : 'Test accounts only work in the test app, the one named PRUEBAS. This is the store app.',
 };
 
 export const TEXTOS_MOVIL: Record<Idioma, T> = { es, en };

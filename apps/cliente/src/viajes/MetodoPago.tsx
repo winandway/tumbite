@@ -64,9 +64,9 @@ export const TEXTOS_METODO_PAGO = {
     usarSaldo: 'Usar mi Saldo Divoox',
     tienes: (m: string) => `Tienes ${m}`,
     faltan: (m: string) => `Te faltan ${m} para pagar este viaje con tu saldo.`,
-    recargar: 'Recargar saldo',
+    recargar: SOLO_VIAJES ? '' : 'Recargar saldo',
     mensajeRecarga: (m: string) =>
-      `Hola, quiero recargar mi Saldo Divoox. Me faltan ${m} para mi viaje.`,
+      SOLO_VIAJES ? '' : `Hola, quiero recargar mi Saldo Divoox. Me faltan ${m} para mi viaje.`,
     bienvenida: (m: string) =>
       `Confirma tu celular y recibe tu ${SOLO_VIAJES ? 'crédito' : 'regalo'} de bienvenida de ${m}.`,
     confirmarCelular: 'Confirmar mi celular',
@@ -74,8 +74,9 @@ export const TEXTOS_METODO_PAGO = {
     comoPagarTitulo: '¿Cómo pagar tu viaje?',
     comoSaldo:
       'Saldo Divoox: se descuenta solo al pedir el viaje. Si no te alcanza, pagas el resto con otra forma.',
-    comoRecargar:
-      'Para recargar tu saldo, toca «Recargar saldo»: te escribimos por WhatsApp, te decimos a dónde enviar el pago y lo sumamos a tu saldo.',
+    comoRecargar: SOLO_VIAJES
+      ? ''
+      : 'Para recargar tu saldo, toca «Recargar saldo»: te escribimos por WhatsApp, te decimos a dónde enviar el pago y lo sumamos a tu saldo.',
     entendido: 'Entendido',
     saldoSoloAhora: 'El saldo se usa en los viajes de ahora, no en las reservas.',
     usas: (m: string) => `Usas ${m} de tu saldo`,
@@ -112,9 +113,9 @@ export const TEXTOS_METODO_PAGO = {
     usarSaldo: 'Use my Divoox Balance',
     tienes: (m: string) => `You have ${m}`,
     faltan: (m: string) => `You need ${m} more to pay this ride with your balance.`,
-    recargar: 'Add balance',
+    recargar: SOLO_VIAJES ? '' : 'Add balance',
     mensajeRecarga: (m: string) =>
-      `Hi, I’d like to add to my Divoox Balance. I need ${m} more for my ride.`,
+      SOLO_VIAJES ? '' : `Hi, I’d like to add to my Divoox Balance. I need ${m} more for my ride.`,
     bienvenida: (m: string) =>
       `Confirm your phone number and get your ${m} welcome ${SOLO_VIAJES ? 'credit' : 'gift'}.`,
     confirmarCelular: 'Confirm my phone',
@@ -122,8 +123,9 @@ export const TEXTOS_METODO_PAGO = {
     comoPagarTitulo: 'How to pay for your ride',
     comoSaldo:
       'Divoox Balance: taken off automatically when you request the ride. If it’s not enough, you pay the rest another way.',
-    comoRecargar:
-      'To add balance, tap «Add balance»: we’ll chat on WhatsApp, tell you where to send the payment, and add it to your balance.',
+    comoRecargar: SOLO_VIAJES
+      ? ''
+      : 'To add balance, tap «Add balance»: we’ll chat on WhatsApp, tell you where to send the payment, and add it to your balance.',
     entendido: 'Got it',
     saldoSoloAhora: 'Your balance works on rides now, not on scheduled rides.',
     usas: (m: string) => `You use ${m} of your balance`,
@@ -293,7 +295,9 @@ export function MetodoPago({
               {ayudaDe(m)}
             </Text>
           ))}
-          {saldo ? <Text style={{ color: C.secundario }}>{t.comoRecargar}</Text> : null}
+          {!SOLO_VIAJES && saldo ? (
+            <Text style={{ color: C.secundario }}>{t.comoRecargar}</Text>
+          ) : null}
           <BotonGrande
             texto={t.entendido}
             alTocar={() => setVista('pago')}
@@ -445,7 +449,7 @@ export function MetodoPago({
                   {t.faltan(dinero(es.faltan))}
                   {bsDe(es.faltan) ? ` · ${bsDe(es.faltan)}` : ''}
                 </Text>
-                {soporte.whatsapp ? (
+                {!SOLO_VIAJES && soporte.whatsapp ? (
                   <Pressable
                     onPress={recargar}
                     accessibilityRole="button"

@@ -446,6 +446,23 @@ describe('C-IPHONE-SOLO-VIAJES: la variante se elige al compilar, nunca por apar
     expect(hay('packages/movil/src/Acceso.tsx')).toBe(true);
     for (const f of ['VerVideo.tsx', 'CampoFecha.tsx'])
       expect(hay(`packages/movil/src/${f}`), f).toBe(false);
+    // Los textos de esas piezas tampoco viajan: ni la pista de la app de pruebas, ni los pedidos al
+    // borrar la cuenta, ni los botones de WhatsApp que salían si el servidor daba un número.
+    const ajenos = literales().ajenos as string[];
+    for (const x of ['Birthday (optional)', 'Support on WhatsApp', 'Contact support on WhatsApp'])
+      expect(ajenos, x).toContain(x);
+    for (const x of [
+      'tap «Add balance»',
+      'I’d like to add to my Divoox Balance',
+      'This is the TEST app',
+      'Test accounts only work',
+      'Amounts of past orders',
+    ])
+      expect(
+        ajenos.some((a) => a.includes(x)),
+        x,
+      ).toBe(true);
+    expect(ajenos.some((a) => a.includes('Amounts of past rides'))).toBe(false);
   });
 
   it('ningún permiso de la variante habla de otro servicio, en ningún complemento, y el dictado no va', () => {
