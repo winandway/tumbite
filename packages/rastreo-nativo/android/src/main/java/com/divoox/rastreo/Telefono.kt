@@ -88,6 +88,12 @@ object Telefono {
     }
   }
 
+  /** C-RESCATE-GPS: ¿Android comprobó que esta red llega a internet? null = no hay red que mirar. */
+  fun redValidada(ctx: Context): Boolean? = leer {
+    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+  }
+
   /** ¿Driver está al frente ahora mismo, según Android? Con duda, no. */
   fun appAlFrente(): Boolean = try {
     val estado = ActivityManager.RunningAppProcessInfo()

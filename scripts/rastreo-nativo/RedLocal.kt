@@ -47,7 +47,7 @@ object RedLocal {
             check(intentos.get() == i * 3 + 1)
           }
         }
-        check(fallo in 4500..7500) { "Petición congelada bloqueó el envío durante $fallo ms" }
+        check(fallo in 9000..12000) { "Petición congelada bloqueó el envío durante $fallo ms" }
         val recuperada = measureTimeMillis {
           check(red.post("$url/recuperada", "local", "{}").estado == 200)
         }

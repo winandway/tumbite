@@ -66,6 +66,30 @@ export const REPETIR_SIN_CONFIRMAR_MS = 30_000;
 export const HOLGURA_RESPUESTA_MS = 3_000;
 /** Servidor de antes: margen sobre el piso, que se cuenta desde la respuesta. */
 export const MARGEN_SUPUESTO_MS = 3_000;
+/**
+ * C-RESCATE-GPS (30 dic 2026). Google no da una posición fresca: se pide UNA al GPS del sistema, con
+ * tope. Si tampoco llega, el rescate siguiente espera dos minutos y el doble cada vez, hasta diez.
+ */
+export const RESCATE_GPS_TOPE_MS = 15_000;
+export const RESCATE_GPS_ESPERA_BASE_MS = 120_000;
+export const RESCATE_GPS_ESPERA_TOPE_MS = 600_000;
+/** La suscripción que dio una posición buena hace menos de esto está sana: no se toca. */
+export const FUENTE_SANA_MS = 120_000;
+/** La que no da posiciones buenas se cambia a los dos minutos de pedida y, si sigue igual, al doble. */
+export const FUENTE_REPONER_BASE_MS = 120_000;
+export const FUENTE_REPONER_TOPE_MS = 900_000;
+/** Con un viaje en curso el pasajero está mirando el mapa: nunca se espera más de dos minutos. */
+export const FUENTE_REPONER_TOPE_ACTIVO_MS = 120_000;
+/**
+ * El contacto: «hablo, pero mi posición es vieja». Pasa del piso del servidor (`PISO_CONTACTO_S`) y cabe
+ * dos veces en `MINUTOS_CONTACTO_VIVO`. Seis horas de edad como mucho, las del
+ * servidor (`MINUTOS_POSICION_CON_CONTACTO`). Con más de un día el servidor la tomaría por fresca (`EDAD_ABSURDA_MS`).
+ */
+export const CONTACTO_CADA_MS = 100_000;
+export const CONTACTO_EDAD_MAX_MS = 21_600_000;
+/** Envíos seguidos sin ninguna respuesta para decirle a Android que revise la red, y cada cuánto. */
+export const RED_AVISO_FALLOS = 3;
+export const RED_AVISO_CADA_MS = 300_000;
 
 /** Los números que Kotlin tiene que repetir igual, con el mismo nombre que en `Reglas.kt`. */
 export const CONSTANTES_RASTREO_NATIVO = {
@@ -99,6 +123,17 @@ export const CONSTANTES_RASTREO_NATIVO = {
   REPETIR_SIN_CONFIRMAR_MS,
   HOLGURA_RESPUESTA_MS,
   MARGEN_SUPUESTO_MS,
+  RESCATE_GPS_TOPE_MS,
+  RESCATE_GPS_ESPERA_BASE_MS,
+  RESCATE_GPS_ESPERA_TOPE_MS,
+  FUENTE_SANA_MS,
+  FUENTE_REPONER_BASE_MS,
+  FUENTE_REPONER_TOPE_MS,
+  FUENTE_REPONER_TOPE_ACTIVO_MS,
+  CONTACTO_CADA_MS,
+  CONTACTO_EDAD_MAX_MS,
+  RED_AVISO_FALLOS,
+  RED_AVISO_CADA_MS,
 } as const;
 
 /** Por qué se cortó, de lo que más manda a lo que menos (plano, sección 6). */
@@ -328,6 +363,50 @@ export function proximoQuieto(
   return guardadoSupuesto(modo, enviadoEn, primeraRespuestaEn)
     ? respondidoEn + cadaCuanto(modo, true) + MARGEN_SUPUESTO_MS
     : enviadoEn + REPETIR_SIN_CONFIRMAR_MS;
+}
+
+/**
+ * ¿Toca pedirle UNA posición al GPS del sistema? Google no dio una fresca. Si el rescate anterior
+ * sirvió, enseguida; si no, dos minutos y el doble cada vez, hasta diez.
+ */
+export function tocaRescate(fallos: number, desdeUltimoMs: number | null): boolean {
+  if (fallos <= 0 || desdeUltimoMs === null) return true;
+  const espera = RESCATE_GPS_ESPERA_BASE_MS * 2 ** (Math.min(fallos, 20) - 1);
+  return desdeUltimoMs >= Math.min(RESCATE_GPS_ESPERA_TOPE_MS, espera);
+}
+
+/**
+ * ¿Hay que quitar la suscripción y ponerla de nuevo? Quitarla en cada fallo no deja que el GPS llegue a
+ * fijar. Sin suscripción (`null`), sí. Si dio una posición buena hace poco, no. Si calla, a los dos
+ * minutos de pedida y el doble cada vez, hasta quince. Con un viaje en curso, nunca más de dos.
+ */
+export function tocaReponerFuente(
+  desdePedidaMs: number | null,
+  desdeBuenaMs: number | null,
+  intentos: number,
+  modo: ModoRastreo,
+): boolean {
+  if (desdePedidaMs === null) return true;
+  if (desdeBuenaMs !== null && desdeBuenaMs < FUENTE_SANA_MS) return false;
+  const espera = FUENTE_REPONER_BASE_MS * 2 ** Math.min(Math.max(intentos, 0), 20);
+  const tope = modo === 'activo' ? FUENTE_REPONER_TOPE_ACTIVO_MS : FUENTE_REPONER_TOPE_MS;
+  return desdePedidaMs >= Math.min(tope, espera);
+}
+
+/**
+ * ¿Toca mandar el contacto? El teléfono habla, pero su posición ya es vieja para el servidor. Con más
+ * de seis horas no sirve para ofrecer, y con más de un día el servidor la tomaría por FRESCA: nunca sale.
+ * `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
+ */
+export function tocaContacto(edadMs: number, desdeUltimoMs: number | null): boolean {
+  if (edadMs <= LECTURA_VIEJA_MS || edadMs > CONTACTO_EDAD_MAX_MS) return false;
+  return desdeUltimoMs === null || desdeUltimoMs < 0 || desdeUltimoMs >= CONTACTO_CADA_MS;
+}
+
+/** ¿Se le dice a Android que revise la red? Varios envíos seguidos sin ninguna respuesta. */
+export function tocaAvisarRed(seguidos: number, desdeUltimoMs: number | null): boolean {
+  if (seguidos < RED_AVISO_FALLOS) return false;
+  return desdeUltimoMs === null || desdeUltimoMs < 0 || desdeUltimoMs >= RED_AVISO_CADA_MS;
 }
 
 /**

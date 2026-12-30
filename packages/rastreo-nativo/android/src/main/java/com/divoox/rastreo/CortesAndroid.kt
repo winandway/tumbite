@@ -56,6 +56,8 @@ internal object CortesAndroid {
         telefono = {
           val servicio = Telefono.serviciosPropios(app)[ServicioRastreo::class.java.name]
           JSONObject(Telefono.estado(app)).put("servicio", servicio != null).put("primerPlano", servicio)
+            // `put` con null no escribe la clave: lo que no se sabe, falta.
+            .put("redValidada", Telefono.redValidada(app)).put("redBloqueada", ServicioRastreo.redBloqueada)
         },
         muerte = {
           Telefono.ultimaMuerte(app)?.let { datos ->

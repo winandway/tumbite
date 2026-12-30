@@ -31,7 +31,8 @@ interface Transporte {
  *  - Lo que decide con la respuesta es `Reglas.respuesta`: SOLO un 401 marcado por el servidor termina
  *    la sesión. Cualquier otro 401 o error no borra nada.
  *  - El latido («sigo vivo») lleva la última posición con su edad verdadera y la marca `latido`. No
- *    entra en la cola: si no sale, el siguiente toque manda otro.
+ *    entra en la cola: si no sale, el siguiente toque manda otro. Con la posición ya vieja sale igual,
+ *    espaciado, con su edad y solo con la ubicación encendida (C-RESCATE-GPS): el servidor anota que el teléfono vive y no la rejuvenece.
  *
  * Todos sus métodos se llaman desde UN solo hilo (el del envío).
  */
@@ -45,6 +46,12 @@ class Envio(
   private val alPerderViaje: (viajeId: String) -> Unit = {},
   private val alDesconectar: () -> Unit = {},
   private val sensor: SensorCortes? = null,
+  /** Varios envíos seguidos sin ninguna respuesta: que Android revise si esa red tiene salida. */
+  private val alCaerRed: () -> Unit = {},
+  /** El reloj de arranque del teléfono (`elapsedRealtime`): la hora de pared se puede mover. */
+  private val monotono: () -> Long,
+  /** ¿Encendida la ubicación del teléfono y con permiso? Sin eso no se dice «sigo vivo» con lo viejo. */
+  private val ubicacionLista: () -> Boolean,
 ) {
   // Una avería de telemetría nunca interrumpe un envío de ubicación.
   private inline fun medir(hacer: SensorCortes.() -> Unit) {
@@ -107,8 +114,23 @@ class Envio(
   var ultimaLecturaEn: Long? = null
     private set
 
-  /** Cuándo era verdad la posición más nueva que dio el GPS. Una repetida y vieja no la adelanta. */
+  /** El último contacto con posición vieja que contestó el servidor. */
+  private var ultimoContactoEn: Long? = null
+  /** El último intento de contacto por una lectura repetida, saliera o no: sin red no va uno por lectura. */
+  private var contactoIntentadoEn: Long? = null
+  /** Peticiones seguidas sin ninguna respuesta (un error del servidor sí es respuesta). */
+  private var sinRespuesta = 0
+  private var avisoRedEn: Long? = null
+
+  /**
+   * Cuándo era verdad la posición más nueva que dio el GPS, en el reloj de ARRANQUE: mover la hora del
+   * teléfono no la rejuvenece ni duerme el reloj de vida. Una repetida y vieja no la adelanta.
+   */
   private var posicionDe: Long? = null
+  /** Lo mismo, de `ultima`. */
+  private var ultimaDe = 0L
+  /** La última posición que llegó ya vieja: contra ella (y contra `ultima`) se sabe si es una repetida. */
+  private var atrasada: Lectura? = null
 
   @Volatile
   var enCola: Int = 0
@@ -130,11 +152,24 @@ class Envio(
       return Resultado.NO_ADMITIDO
     }
     medir { lectura(l.recibidaEn, datos.viajeId != null) }
-    ultima = l
     ultimaLecturaEn = l.recibidaEn
-    // Si el teléfono atrasó su hora, la anterior queda en el futuro: no sirve de referencia.
-    val previa = posicionDe?.takeIf { it <= l.recibidaEn } ?: Long.MIN_VALUE
-    posicionDe = maxOf(previa, l.recibidaEn - l.edadAlRecibirMs)
+    val previa = posicionDe ?: Long.MIN_VALUE
+    val esDe = (l.recibidaMono ?: monotono()) - l.edadAlRecibirMs
+    posicionDe = maxOf(previa, esDe)
+    // La MISMA posición vieja otra vez: no dice nada nuevo y el servidor no la guarda. Salía una petición
+    // por lectura, cada diez segundos. Ahora, un contacto cada tanto (C-RESCATE-GPS). La misma es el mismo
+    // lugar Y el mismo momento: los puntos distintos que Android entrega tarde y juntos salen todos.
+    if (l.edadAlRecibirMs > Reglas.LECTURA_VIEJA_MS) {
+      val repetida = (mismoLugar(l, ultima) || mismoLugar(l, atrasada)) &&
+        esDe <= previa + Reglas.RELOJ_TOLERANCIA_MS
+      atrasada = l
+      if (repetida && !manual) return if (enCola > 0) vaciar(forzado = false) else contacto()
+    }
+    // Una más vieja que la que ya hay (Google, después de un rescate) no la tapa.
+    if (ultima == null || esDe >= previa) {
+      ultima = l
+      ultimaDe = esDe
+    }
     val t = ahora()
     val u = ultimoEncolado
     // C-RELEVO-PUNTO-UNICO. Solo al arrancar libre y con un acuse real de esta sesión.
@@ -187,7 +222,7 @@ class Envio(
    * El reloj de vida: ¿hay que pedir una lectura fresca? Cuenta desde la EDAD de la posición, no desde
    * que llegó: un GPS que repite la misma posición vieja parecía vivo (C-ENVIO-NO-ESPERA).
    */
-  fun tocaVida(): Boolean = sesion() != null && Reglas.tocaPedirFresca(posicionDe, ahora())
+  fun tocaVida(): Boolean = sesion() != null && Reglas.tocaPedirFresca(posicionDe, monotono())
 
   /** Lo que contestó la fuente a «dame una fresca». Si no llegó (o no sirve), sale el latido. */
   fun alResponderFresca(l: Lectura?, manual: Boolean = false): Resultado {
@@ -203,6 +238,7 @@ class Envio(
     enCola = 0
     ultimoEncolado = null
     ultima = null
+    atrasada = null
     proximoQuietoEn = null
     primeraRespuestaEn = null
     supuestoDicho = false
@@ -210,6 +246,31 @@ class Envio(
     fallosSeguidos = 0
     proximoIntento = 0
     rechazados.clear()
+    ultimoContactoEn = null
+    contactoIntentadoEn = null
+    sinRespuesta = 0
+    avisoRedEn = null
+  }
+
+  /** El GPS del sistema rescató (o no) una posición que Google no dio: queda dicho y contado. */
+  fun alRescatar(sirvio: Boolean) {
+    anotar(RESCATE, if (sirvio) "el GPS del sistema la dio" else "el GPS del sistema tampoco")
+    medir { rescate(sirvio) }
+  }
+
+  /** Toda petición pasa por aquí: cuenta las que no tuvieron NINGUNA respuesta. */
+  private inline fun pedir(hacer: () -> RespuestaHttp): RespuestaHttp = try {
+    hacer().also { sinRespuesta = 0 }
+  } catch (e: IOException) {
+    medir { fallo(error = e) }
+    sinRespuesta += 1
+    val t = monotono()
+    if (Reglas.tocaAvisarRed(sinRespuesta, avisoRedEn?.let { t - it })) {
+      avisoRedEn = t
+      medir { avisoRed() }
+      alCaerRed()
+    }
+    throw e
   }
 
   /**
@@ -283,9 +344,8 @@ class Envio(
       anotar(ENVIO, "POST $ruta puntos=${grupo.size} modo=${datos.modo.texto} viaje=${viaje ?: "-"} cola=$enCola")
       if (vigente(datos) == null) return Resultado.SIN_SESION
       val r = try {
-        transporte.post(datos.servidor.trimEnd('/') + ruta, datos.token, cuerpo.toString())
+        pedir { transporte.post(datos.servidor.trimEnd('/') + ruta, datos.token, cuerpo.toString()) }
       } catch (e: IOException) {
-        medir { fallo(error = e) }
         anotar(ENVIO_FALLO, "${e.javaClass.simpleName}: ${e.message}")
         return fallar(datos.modo, t)
       }
@@ -352,6 +412,19 @@ class Envio(
     return resultado
   }
 
+  /** El teléfono habla y su posición es vieja: que el servidor lo sepa, espaciado y con la edad de verdad. */
+  private fun contacto(): Resultado {
+    if (ultima == null) return Resultado.OMITIDO
+    val t = monotono()
+    val edad = maxOf(0, t - ultimaDe)
+    if (!Reglas.tocaContacto(edad, ultimoContactoEn?.let { t - it })) return Resultado.OMITIDO
+    if (contactoIntentadoEn?.let { t - it in 0 until Reglas.RELOJ_VIDA_MS } == true) return Resultado.OMITIDO
+    contactoIntentadoEn = t
+    return latido()
+  }
+
+  private fun mismoLugar(a: Lectura, b: Lectura?) = b != null && a.lat == b.lat && a.lng == b.lng
+
   private fun latido(): Resultado {
     val datos = sesion() ?: return Resultado.SIN_SESION
     val u = ultima
@@ -360,21 +433,28 @@ class Envio(
       return Resultado.NADA
     }
     val t = ahora()
-    // Sin GPS la última posición envejece: pasado el tope del servidor ya no la guarda, y mandarla cada
-    // minuto no sirve de nada. Sale mientras sirve; después, nada hasta que vuelva una lectura.
-    val edad = Reglas.edadVerdadera(u.edadAlRecibirMs, u.recibidaEn, t)
-    if (!Reglas.latidoSirve(edad)) {
-      anotar(LATIDO, "posición de $edad ms, vieja para el servidor: no se manda")
+    // Sin GPS la última posición envejece. Mientras sirve, sale como siempre. Ya vieja, el servidor no la
+    // guarda pero anota que el teléfono vive: sale espaciada, y nunca con más edad de la que él entiende.
+    // La edad se mide con el reloj de arranque: la hora de pared la puede mover el teléfono.
+    val mono = monotono()
+    val edad = maxOf(0, mono - ultimaDe)
+    val vieja = !Reglas.latidoSirve(edad)
+    if (vieja && !Reglas.tocaContacto(edad, ultimoContactoEn?.let { mono - it })) {
+      anotar(LATIDO, "posición de $edad ms, vieja para el servidor: no toca")
+      return Resultado.NADA
+    }
+    // Apagó la ubicación o quitó el permiso: decir «sigo vivo» le quitaría el aviso y le ofrecería viajes.
+    if (vieja && !ubicacionLista()) {
+      anotar(LATIDO, "ubicación apagada o sin permiso: no se manda")
       return Resultado.NADA
     }
     val viaje = datos.viajeId?.takeIf { it !in rechazados }
-    val cuerpo = cuerpoDe(u, viaje, t).put("latido", true)
+    val cuerpo = cuerpoDe(u, viaje, t).put("edadMs", edad).put("latido", true)
     anotar(LATIDO, "POST $RUTA_PUNTO edad=${cuerpo.getLong("edadMs")} ms viaje=${viaje ?: "-"}")
     if (vigente(datos) == null) return Resultado.SIN_SESION
     val r = try {
-      transporte.post(datos.servidor.trimEnd('/') + RUTA_PUNTO, datos.token, cuerpo.toString())
+      pedir { transporte.post(datos.servidor.trimEnd('/') + RUTA_PUNTO, datos.token, cuerpo.toString()) }
     } catch (e: IOException) {
-      medir { fallo(error = e) }
       anotar(ENVIO_FALLO, "latido · ${e.javaClass.simpleName}: ${e.message}")
       return Resultado.REINTENTAR
     }
@@ -393,6 +473,12 @@ class Envio(
           Resultado.DESCONECTADO
         } else {
           ultimoLatidoEn = t
+          if (vieja) {
+            ultimoContactoEn = mono
+            // La primera posición buena sale enseguida, aunque esté quieto.
+            ultimoEncolado = null
+            medir { contacto() }
+          }
           Resultado.LATIDO
         }
       }
@@ -431,9 +517,8 @@ class Envio(
    */
   private fun sigueSiendoSuyo(datos: DatosSesion, viaje: String): Boolean? {
     val r = try {
-      transporte.get(datos.servidor.trimEnd('/') + RUTA_VIAJE_ACTUAL, datos.token)
+      pedir { transporte.get(datos.servidor.trimEnd('/') + RUTA_VIAJE_ACTUAL, datos.token) }
     } catch (e: IOException) {
-      medir { fallo(error = e) }
       anotar(ENVIO_FALLO, "pregunta del viaje · ${e.javaClass.simpleName}: ${e.message}")
       return null
     }
@@ -469,6 +554,7 @@ class Envio(
     const val LATIDO = "latido"
     const val COLA_RECORTADA = "cola_recortada"
     const val VIAJE_PERDIDO = "viaje_perdido"
+    const val RESCATE = "gps_rescate"
 
     /**
      * El cuerpo que recibe el servidor, igual al de JavaScript (`paraEnviarUbicacion`): posición,

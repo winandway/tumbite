@@ -46,6 +46,9 @@ object Bitacora {
   const val FRESCA_PEDIDA = "fresca_pedida"
   const val FRESCA_NO_LLEGO = "fresca_no_llego"
   const val RED_VOLVIO = "red_volvio"
+  const val RED_BLOQUEADA = "red_bloqueada"
+  const val RED_SIN_RESPUESTA = "red_sin_respuesta"
+  const val GPS_RESCATE = Envio.RESCATE
   const val FUENTE_PEDIDA = "fuente_pedida"
   const val FUENTE_REINTENTO = "fuente_reintento"
   const val FUENTE_REPUESTA = "fuente_repuesta"
