@@ -149,7 +149,8 @@ function menciona(nodo, a = new Set()) {
   return a;
 }
 
-const nombresDe = (n) => Object.keys(t.getBindingIdentifiers(n));
+/** Los nombres que declara (de una función, el suyo; no los de sus parámetros). */
+const nombresDe = (n) => Object.keys(t.getBindingIdentifiers(n, false, true));
 const deTipo = (n) =>
   n.importKind === 'type' || n.exportKind === 'type' || n.importKind === 'typeof';
 const esDeTipos = (n) =>
@@ -287,8 +288,12 @@ function analizar(plataforma = 'ios') {
   return r;
 }
 
-/** Borra de un archivo lo que nadie usa en la variante. */
+/**
+ * Borra de un archivo lo que nadie usa en la variante. Si algo de lo que queda nombra una pieza
+ * borrada, la compilación se para: ese archivo reventaría al abrirse en el teléfono.
+ */
 function podar(programa, vivos) {
+  const antes = new Set(programa.node.body.flatMap((n) => nombresDe(n.declaration ?? n)));
   const sobra = (k) => !vivos.has(k);
   const limpiar = (d) => {
     if (d.isVariableDeclaration()) {
@@ -313,9 +318,34 @@ function podar(programa, vivos) {
         );
         if (!n.node.specifiers.length) n.remove();
       }
+    } else if (n.isExportDefaultDeclaration()) {
+      if (vivos.has('→default')) continue;
+      // Nadie pide el de por defecto: si es una función con nombre que el archivo usa, queda ella sola.
+      const d = n.node.declaration;
+      if (d.id && vivos.has(d.id.name)) n.replaceWith(d);
+      else n.remove();
     } else if (/^(Variable|Function|Class)Declaration$|^TSEnumDeclaration$/.test(n.node.type))
       limpiar(n);
   }
+  programa.scope.crawl();
+  const rotos = new Set();
+  const revisar = (c) => {
+    const k = c.node.name;
+    if (antes.has(k) && c.isReferenced() && !c.scope.hasBinding(k, true)) rotos.add(k);
+  };
+  programa.traverse({
+    TSType: (c) => c.skip(),
+    TSTypeAnnotation: (c) => c.skip(),
+    TSTypeParameterInstantiation: (c) => c.skip(),
+    TSTypeAliasDeclaration: (c) => c.skip(),
+    TSInterfaceDeclaration: (c) => c.skip(),
+    Identifier: revisar,
+    JSXIdentifier: revisar,
+  });
+  if (rotos.size)
+    throw new Error(
+      `poda-variante (C-PAQUETE-SIN-PIEZAS-AJENAS): se borró algo que todavía se usa: ${[...rotos].join(', ')}`,
+    );
 }
 
 /** El complemento de Babel. Va ANTES de `importes-directos`. */

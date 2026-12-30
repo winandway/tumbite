@@ -2,11 +2,12 @@
 // suyo. Prueba la poda de verdad (transforma código), el revisor por lista permitida y que las demás
 // compilaciones (Android, la web, Driver, Merchant) no pasan por la poda.
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { literales } from './literalesAjenos.mjs';
-import { faltasNativas, piezasAjenas } from './revisar-paquete-viajes.mjs';
+import { faltasDeEntrada, faltasNativas, piezasAjenas } from './revisar-paquete-viajes.mjs';
 
 const requerir = createRequire(import.meta.url);
 const babel = requerir('@babel/core');
@@ -39,6 +40,61 @@ describe('C-PAQUETE-SIN-PIEZAS-AJENAS: la poda quita, no esconde', () => {
     expect(codigo).toContain("'viaje'");
     expect(codigo).toContain("'moto'");
     expect(codigo).not.toMatch(/comida|paquete|envios|regalo|SOLO_VIAJES/);
+  });
+
+  /** Poda un código inventado con los nombres que se quedan. */
+  const podado = (codigo, vivos) => {
+    const ast = poda.leer(codigo);
+    babel.traverse(ast, {
+      Program(p) {
+        poda.podar(p, new Set(vivos));
+        p.stop();
+      },
+    });
+    return requerir('@babel/generator').default(ast).code;
+  };
+
+  it('un «export default» que nadie pide se va con lo suyo; la función con nombre se queda si se usa', () => {
+    const wallet = `import { conCuenta } from './ConCuenta';
+      export function WalletPantalla() { return 1; }
+      function Wallet() { return WalletPantalla(); }
+      export default conCuenta(Wallet);`;
+    const solo = podado(wallet, ['→WalletPantalla', 'WalletPantalla']);
+    expect(solo).toContain('WalletPantalla');
+    expect(solo).not.toMatch(/conCuenta|default/);
+    const conNombre = podado(`export default function A() {} export const b = () => A();`, [
+      '→b',
+      'b',
+      'A',
+    ]);
+    expect(conNombre).toContain('function A()');
+    expect(conNombre).not.toContain('default');
+  });
+
+  it('si algo que queda nombra una pieza borrada, la compilación se para', () => {
+    expect(() => podado(`const a = 1; export const b = () => a;`, ['→b', 'b'])).toThrow(
+      /todavía se usa: a/,
+    );
+  });
+
+  it('ningún archivo del paquete queda nombrando una pieza borrada (Wallet reventaba, 30 dic 2026)', () => {
+    // `podar` se para sola si pasa: aquí corre sobre todos los archivos que viajan de verdad.
+    const { vivos } = poda.analizar('ios');
+    expect(vivos.size).toBeGreaterThan(250);
+    const rotos = [];
+    for (const [archivo, nombres] of vivos)
+      try {
+        babel.traverse(poda.leer(readFileSync(archivo, 'utf8')), {
+          Program(p) {
+            poda.plegar(p);
+            poda.podar(p, nombres);
+            p.stop();
+          },
+        });
+      } catch (e) {
+        rotos.push(`${archivo}: ${e.message}`);
+      }
+    expect(rotos).toEqual([]);
   });
 
   it('no toca lo que no depende de la bandera', () => {
@@ -99,15 +155,28 @@ describe('C-PAQUETE-SIN-PIEZAS-AJENAS: el revisor va por lista permitida', () =>
       NSMicrophoneUsageDescription: PERMISOS_VIAJES.microfono,
       NSCameraUsageDescription: PERMISOS_VIAJES.camara,
     };
-    expect(faltasNativas(info, 'ExpoImagePicker\0ExpoSpeechless')).toEqual([]);
+    expect(faltasNativas(info, 'ExpoLocation\0ExpoSpeechless')).toEqual([]);
+    expect(faltasNativas(info, 'sin nombres')).toEqual([
+      'no se leen los módulos nativos en el ejecutable',
+    ]);
     expect(
-      faltasNativas({ ...info, NSSpeechRecognitionUsageDescription: 'x' }, 'a\0ExpoCamera\0b'),
+      faltasNativas(
+        { ...info, NSSpeechRecognitionUsageDescription: 'x' },
+        'ExpoLocation\0ExpoCamera\0b',
+      ),
     ).toEqual([
       'pide el permiso NSSpeechRecognitionUsageDescription',
       'lleva el módulo nativo ExpoCamera',
     ]);
     expect(
-      faltasNativas({ ...info, NSCameraUsageDescription: 'scan a package label' }, ''),
+      faltasNativas({ ...info, NSCameraUsageDescription: 'scan a package label' }, 'ExpoLocation'),
     ).toEqual(['el permiso NSCameraUsageDescription habla de otro servicio']);
+  });
+
+  it('una .app sin su Info.plist no se da por buena', () => {
+    const app = join(mkdtempSync(join(tmpdir(), 'viajes-')), 'Divoox.app');
+    mkdirSync(app);
+    writeFileSync(join(app, 'main.jsbundle'), 'portada-viajes');
+    expect(() => faltasDeEntrada(app)).toThrow(/parte nativa/);
   });
 });

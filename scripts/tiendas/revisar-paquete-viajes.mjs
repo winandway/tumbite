@@ -82,14 +82,20 @@ export function faltasNativas(info, modulos) {
     faltas.push('el micrófono no dice que es solo para llamar al conductor');
   // Por palabra entera: «ExpoSpeech» no se confunde con otra que empiece igual.
   const palabras = new Set(modulos.match(/[A-Za-z]+/g) ?? []);
+  // El mapa va siempre: si su nombre no se ve, tampoco se verían los otros, y no se da por bueno.
+  if (![...palabras].some((x) => x.startsWith('ExpoLocation')))
+    faltas.push('no se leen los módulos nativos en el ejecutable');
   for (const m of NATIVOS_FUERA)
     if ([m, `${m}Module`, `${m}View`].some((x) => palabras.has(x)))
       faltas.push(`lleva el módulo nativo ${m}`);
   return faltas;
 }
 
-/** El Info.plist y el ejecutable de la .app que haya adentro (null: la salida de «expo export»). */
-function nativoDe(carpeta) {
+/**
+ * El Info.plist y el ejecutable de la .app que haya adentro. `null`: la salida de «expo export», que no
+ * trae parte nativa. Un .ipa o una .app sin su Info.plist no se da por bueno.
+ */
+function nativoDe(carpeta, esApp) {
   const dentro = join(carpeta, 'Payload');
   const base = existsSync(dentro) ? dentro : carpeta;
   const app = base.endsWith('.app')
@@ -97,7 +103,11 @@ function nativoDe(carpeta) {
     : readdirSync(base)
         .filter((n) => n.endsWith('.app'))
         .map((n) => join(base, n))[0];
-  if (!app || !existsSync(join(app, 'Info.plist'))) return null;
+  if (!app || !existsSync(join(app, 'Info.plist'))) {
+    if (esApp || app)
+      throw new Error('no pude mirar la parte nativa: falta la .app o su Info.plist');
+    return null;
+  }
   const info = JSON.parse(
     execFileSync('plutil', ['-convert', 'json', '-o', '-', join(app, 'Info.plist')], {
       encoding: 'utf8',
@@ -117,9 +127,10 @@ export function faltasDeEntrada(entrada) {
   if (!archivos.length) return { archivos: 0, faltas: ['no hay código empaquetado adentro'] };
   const contenidos = archivos.map((f) => readFileSync(f));
   const ajenas = piezasAjenas(contenidos);
-  const nativo = nativoDe(carpeta);
+  const nativo = nativoDe(carpeta, carpeta !== entrada || entrada.endsWith('.app'));
   return {
     archivos: archivos.length,
+    nativo: Boolean(nativo),
     faltas: [
       ...faltasDelPaqueteViajes(contenidos),
       ...ajenas.slice(0, 20).map((x) => `pieza ajena «${x.slice(0, 80)}»`),
@@ -190,7 +201,7 @@ if (esteGuion) {
     console.error('Falta el paquete: un .ipa, una carpeta .app o la salida de «expo export».');
     process.exit(2);
   }
-  const { archivos: cuantos, faltas } = faltasDeEntrada(entrada);
+  const { archivos: cuantos, faltas, nativo } = faltasDeEntrada(entrada);
   if (!cuantos) {
     console.error(`No encontré el código empaquetado dentro de ${entrada}.`);
     process.exit(2);
@@ -201,6 +212,6 @@ if (esteGuion) {
     process.exit(1);
   }
   console.log(
-    `C-IPHONE-SOLO-VIAJES: paquete correcto (${archivos.length} archivo de código): lleva la portada de viajes y ninguno de los ${literales().ajenos.length} textos de otros servicios y de las otras apps.`,
+    `C-IPHONE-SOLO-VIAJES: paquete correcto (${archivos.length} archivo de código): lleva la portada de viajes y ninguno de los ${literales().ajenos.length} textos de otros servicios y de las otras apps.${nativo ? ' Permisos y módulos nativos: correctos.' : ' OJO: esta carpeta no trae la parte nativa; permisos y módulos SIN revisar.'}`,
   );
 }
