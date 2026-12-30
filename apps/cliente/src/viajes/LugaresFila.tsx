@@ -283,6 +283,7 @@ function HojaLugar({
         <Text style={{ fontWeight: '700', color: C.secundario, marginBottom: 6 }}>{t.nombre}</Text>
         <TextInput
           value={v.nombre}
+          autoCorrect={false}
           onChangeText={(x) => cambiar('nombre', x)}
           placeholder={t.nombreEj}
           placeholderTextColor={COLOR.textoSuave}

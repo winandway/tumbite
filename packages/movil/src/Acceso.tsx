@@ -240,10 +240,18 @@ export function Acceso({
   const turnstileSitio = useTurnstileSitio(api);
   // C-TELEFONO-E164: el selector del país del celular arranca donde está la persona (si no lo eligió).
   const paisSugerido = usePaisSugerido();
+  // C-CELULAR-PAIS-DE-LA-CIUDAD: si está vacío (sin sugerencia, o tras «Empezar de nuevo»), se llena con
+  // el país de la ciudad que acaba de elegir. Lo que la persona ya eligió nunca se cambia.
+  // Si lo que hay lo puso la app (no la persona), la ciudad elegida manda sobre la sugerencia de la red.
+  const paisDelCelular = lugarDeBorrador(v.lugar)?.pais || paisSugerido;
+  const paisPuestoSolo = useRef('');
   useEffect(() => {
-    if (paisSugerido && !v.paisTelefono) b.cambiar('paisTelefono', paisSugerido);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega la sugerencia
-  }, [paisSugerido]);
+    if (!paisDelCelular || v.paisTelefono === paisDelCelular) return;
+    if (v.paisTelefono && v.paisTelefono !== paisPuestoSolo.current) return;
+    paisPuestoSolo.current = paisDelCelular;
+    b.cambiar('paisTelefono', paisDelCelular);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia el país o queda vacío
+  }, [paisDelCelular, v.paisTelefono]);
   const r = textosRevisar(idioma);
   const registro = modo === 'registro' && rolRegistro;
   // C-TELEFONO-AL-REGISTRARSE: el cliente y el conductor no terminan el registro sin celular; el
@@ -669,7 +677,10 @@ export function Acceso({
     <>
       <SelectorPaisTelefono
         pais={v.paisTelefono || null}
-        alCambiar={(x) => cambiar('paisTelefono', x)}
+        alCambiar={(x) => {
+          paisPuestoSolo.current = '';
+          cambiar('paisTelefono', x);
+        }}
         idioma={idioma}
       />
       <Campo

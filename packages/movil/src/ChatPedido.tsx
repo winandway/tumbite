@@ -117,7 +117,12 @@ export function ChatPedido({
   const marcaVisto = esViaje || esPaquete;
   const tipoMensaje = esPaquete ? 'mensaje_flex' : esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;
-  const [texto, setTexto] = useState('');
+  // C-CHAT-ENVIA-LO-ESCRITO: la casilla es dueña de su texto (sin `value`). Con `value`, la pantalla del
+  // viaje, que se repinta mucho, reponía un texto viejo y se perdía el final de la frase.
+  const casilla = useRef<TextInput>(null);
+  // Si el mensaje no salió, la casilla vuelve a nacer con lo que no salió.
+  const [devuelto, setDevuelto] = useState({ vez: 0, texto: '' });
+  const escrito = useRef('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const ultimo = useRef(0);
@@ -160,13 +165,21 @@ export function ChatPedido({
   useSondeo(cargar, 4000);
 
   async function enviar() {
-    const limpio = texto.trim();
+    const mandado = escrito.current;
+    const limpio = mandado.trim();
     if (!limpio || enviando) return;
     setEnviando(true);
     setError('');
+    // Se vacía al tocar «Enviar»: lo que se siga escribiendo ya es el mensaje siguiente.
+    escrito.current = '';
+    casilla.current?.clear();
     try {
-      await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio });
-      setTexto('');
+      await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio }).catch((x: unknown) => {
+        const vuelve = [mandado, escrito.current].filter(Boolean).join(' ');
+        escrito.current = vuelve;
+        setDevuelto((d) => ({ vez: d.vez + 1, texto: vuelve }));
+        throw x;
+      });
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -268,8 +281,12 @@ export function ChatPedido({
         <FilaConBoton style={{ marginTop: 8 }}>
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-            value={texto}
-            onChangeText={setTexto}
+            key={devuelto.vez}
+            ref={casilla}
+            defaultValue={devuelto.texto}
+            onChangeText={(x) => {
+              escrito.current = x;
+            }}
             placeholder={t.escribe}
             accessibilityLabel={t.escribe}
             style={[e.input, CASILLA_EN_FILA]}

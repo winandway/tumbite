@@ -142,6 +142,9 @@ export function FormularioViajeFijo({
   const [cargando, setCargando] = useState(id != null);
   const pinBase = useRef('');
   const envio = !SOLO_VIAJES && v.servicio === 'envios';
+  // C-MENORES-SIN-IPHONE: la app de viajes del iPhone no ofrece viajes para un menor. Uno que ya se
+  // creó en otra app de Divoox se sigue viendo y editando aquí con su nombre y su PIN.
+  const conMenor = !SOLO_VIAJES || (id != null && v.esMenor);
 
   useEffect(() => {
     let vivo = true;
@@ -229,7 +232,7 @@ export function FormularioViajeFijo({
 
   async function guardar() {
     setError('');
-    const r = cuerpoRutina(v, cotizacion?.moneda ?? 'USD');
+    const r = cuerpoRutina(conMenor ? v : { ...v, esMenor: false }, cotizacion?.moneda ?? 'USD');
     if (!r.ok) return setError(new Map(Object.entries(t.falta)).get(r.falta) ?? '');
     setGuardando(true);
     try {
@@ -547,7 +550,7 @@ export function FormularioViajeFijo({
             <Text style={[LETRA.secundario, { flex: 1, color: col.texto }]}>{t.sinProhibidos}</Text>
           </Pressable>
         </View>
-      ) : (
+      ) : conMenor ? (
         <View
           style={{
             gap: ESPACIO.m,
@@ -557,13 +560,15 @@ export function FormularioViajeFijo({
             padding: ESPACIO.l,
           }}
         >
-          <Interruptor
-            texto={t.esMenor}
-            ayuda={t.esMenorAyuda}
-            valor={v.esMenor}
-            cambiar={(x) => cambiar('esMenor', x)}
-            testID="fijo-es-menor"
-          />
+          {SOLO_VIAJES ? null : (
+            <Interruptor
+              texto={t.esMenor}
+              ayuda={t.esMenorAyuda}
+              valor={v.esMenor}
+              cambiar={(x) => cambiar('esMenor', x)}
+              testID="fijo-es-menor"
+            />
+          )}
           {v.esMenor ? (
             <>
               <Campo
@@ -603,7 +608,7 @@ export function FormularioViajeFijo({
             </>
           ) : null}
         </View>
-      )}
+      ) : null}
 
       <Aviso texto={error} />
       <Boton

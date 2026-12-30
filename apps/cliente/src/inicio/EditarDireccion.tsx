@@ -453,6 +453,7 @@ function Casilla({
           placeholderTextColor={COLOR.textoTenue}
           maxLength={maximo}
           multiline={varias}
+          autoCorrect={varias}
           accessibilityLabel={etiqueta}
           testID={testID}
           style={[

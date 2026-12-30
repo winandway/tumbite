@@ -139,6 +139,7 @@ export default function Buscar() {
           />
           <TextInput
             value={q}
+            autoCorrect={false}
             onChangeText={setQ}
             autoFocus
             placeholder={t.buscarPista}

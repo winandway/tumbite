@@ -71,6 +71,7 @@ export function ElegirReemplazo({
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
             value={q}
+            autoCorrect={false}
             onChangeText={setQ}
             placeholder={tt.buscarReemplazo}
             accessibilityLabel={tt.buscarReemplazo}

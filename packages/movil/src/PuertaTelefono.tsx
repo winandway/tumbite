@@ -58,6 +58,9 @@ const T = {
     porSms: 'Enviármelo por SMS',
     pasoASms: 'No llegó por WhatsApp: te lo mandamos por SMS.',
     porSmsEn: (s: number) => `Puedes pedirlo por SMS en ${s} s`,
+    terminaEn: 'Tu número termina en',
+    noSalio:
+      'No pudimos mandar el código a este número. Mira si está bien escrito y cámbialo si hace falta. También puedes seguir y confirmarlo después.',
     enviando: 'Mandando el código…',
     escribe: 'Escribe tu número de celular. Te mandamos un código por SMS para confirmarlo.',
     codigo: 'Código de 6 números',
@@ -97,6 +100,9 @@ const T = {
     porSms: 'Text it to me instead',
     pasoASms: 'It didn’t arrive on WhatsApp, so we texted it to you.',
     porSmsEn: (s: number) => `You can get it by text in ${s}s`,
+    terminaEn: 'Your number ends in',
+    noSalio:
+      'We couldn’t send the code to this number. Check that it’s right and change it if you need to. You can also continue and confirm it later.',
     enviando: 'Sending the code…',
     escribe: 'Enter your cell phone number. We’ll text you a code to confirm it.',
     codigo: '6-digit code',
@@ -339,6 +345,13 @@ export function PuertaTelefono({
         if (usuario) recordado.set(usuario.id, null);
         setEstado('listo');
       }}
+      alSinCanal={() => {
+        setAbiertaPorFranja(false);
+        setPuertaAplazada(false);
+        setPuerta(null);
+        if (usuario) recordado.set(usuario.id, null);
+        setEstado('dentro');
+      }}
     />
   );
   // Antes de mostrar la app por primera vez: la ruedita, la puerta o «listo», sin montar la app.
@@ -518,6 +531,7 @@ function ConfirmaTuCelular({
   waInicial,
   opcional,
   alConfirmar,
+  alSinCanal,
   alAhoraNo,
 }: {
   ultimosInicial: string | null;
@@ -529,6 +543,8 @@ function ConfirmaTuCelular({
   waInicial: boolean;
   opcional: boolean;
   alConfirmar: () => void;
+  /** C-PUERTA-SE-ABRE-SOLA: hoy no hay por dónde mandar el código; se entra sin decir «confirmado». */
+  alSinCanal: () => void;
   alAhoraNo: () => void;
 }) {
   const { api, idioma, salir, usuario } = useSesion();
@@ -541,6 +557,10 @@ function ConfirmaTuCelular({
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState<'' | 'enviar' | 'confirmar' | 'cambiar' | 'whatsapp'>('');
   const [enviado, setEnviado] = useState(vigente);
+  // Solo se dice «te mandamos» cuando el servidor contestó que salió (un 429 no cuenta).
+  const [salio, setSalio] = useState(vigente);
+  // C-PUERTA-SE-ABRE-SOLA: el código no salió y el servidor ya dejó pasar.
+  const [sinCanal, setSinCanal] = useState(false);
   const [espera, setEspera] = useState(Math.max(0, esperaInicial));
   // C-CODIGO-CANALES: WhatsApp primero; si no llega, «Enviármelo por SMS» cuando termina la espera.
   const [canal, setCanal] = useState(canalInicial);
@@ -623,9 +643,13 @@ function ConfirmaTuCelular({
     return () => clearTimeout(r);
   }, [espera]);
 
+  // C-PUERTA-SE-ABRE-SOLA (30 dic 2026): cuando el código no salió por ningún canal, el servidor ya abrió
+  // la puerta (C-TELEFONO-SIN-CANAL). Se le pregunta ahí mismo: antes la persona quedaba parada en esta
+  // pantalla hasta cerrar y volver a abrir la app.
   const enviar = useCallback(
     async (porSms = false) => {
       setError('');
+      setSinCanal(false);
       setOcupado('enviar');
       try {
         const r = await api.pedir<{
@@ -638,9 +662,23 @@ function ConfirmaTuCelular({
         setCanal(r.canal);
         setSmsDisponible(r.smsDisponible);
         setEnviado(true);
+        setSalio(true);
         setCodigo('');
         setEspera(Math.max(0, r.proximoEnSegundos));
       } catch (x) {
+        if (x instanceof ErrorApi && x.estado === 503) {
+          setSalio(false);
+          // La espera de WhatsApp también mira la puerta: abierta por falta de canal no es «confirmado».
+          setWaEsperando(false);
+          const abierta = await api
+            .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
+            .then((r) => r.puerta === null)
+            .catch(() => false);
+          if (abierta) {
+            setSinCanal(true);
+            return;
+          }
+        }
         setError(x instanceof ErrorApi ? x.message : String(x));
         // Si el servidor pide esperar, la cuenta atrás sale de su mensaje («Espera 60 segundos…»).
         const s = /(\d+)/.exec(x instanceof Error ? x.message : '');
@@ -688,10 +726,12 @@ function ConfirmaTuCelular({
       setCambiando(false);
       // En un país donde hoy no sale el SMS, ya no hay nada que confirmar: se entra.
       if (!r.puerta) {
-        alConfirmar();
+        alSinCanal();
         return;
       }
       setUltimos(r.puerta.ultimos);
+      // Número nuevo: todavía no le ha salido ningún código.
+      setSalio(false);
       setOcupado('');
       await enviar();
     } catch (x) {
@@ -726,26 +766,28 @@ function ConfirmaTuCelular({
           <Text style={{ fontSize: 16, color: '#666B73' }}>
             {ocupado === 'enviar' && !enviado
               ? t.enviando
-              : `${canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
+              : `${!salio ? t.terminaEn : canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
           </Text>
-          <TextInput
-            placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-            testID="codigo-celular"
-            value={codigo}
-            onChangeText={(x) => {
-              const limpio = x.replace(/\D/g, '').slice(0, 6);
-              setCodigo(limpio);
-              if (limpio.length === 6) void confirmar(limpio);
-            }}
-            placeholder="000000"
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            autoFocus
-            maxLength={6}
-            style={[e.input, { fontSize: 26, letterSpacing: 8, textAlign: 'center' }]}
-            accessibilityLabel={t.codigo}
-          />
+          {sinCanal ? null : (
+            <TextInput
+              placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+              testID="codigo-celular"
+              value={codigo}
+              onChangeText={(x) => {
+                const limpio = x.replace(/\D/g, '').slice(0, 6);
+                setCodigo(limpio);
+                if (limpio.length === 6) void confirmar(limpio);
+              }}
+              placeholder="000000"
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              autoFocus
+              maxLength={6}
+              style={[e.input, { fontSize: 26, letterSpacing: 8, textAlign: 'center' }]}
+              accessibilityLabel={t.codigo}
+            />
+          )}
         </>
       ) : (
         <Text style={{ fontSize: 16, color: '#666B73' }}>{t.escribe}</Text>
@@ -764,7 +806,19 @@ function ConfirmaTuCelular({
           {error}
         </Text>
       ) : null}
-      {!cambiando && ultimos ? (
+      {sinCanal && !cambiando ? (
+        <>
+          <Text
+            testID="codigo-no-salio"
+            style={{ fontSize: 16, color: C.secundario }}
+            accessibilityRole="alert"
+          >
+            {t.noSalio}
+          </Text>
+          <Boton testID="seguir-sin-codigo" texto={t.seguir} alTocar={alSinCanal} />
+          <Boton texto={t.cambiar} secundario alTocar={() => setCambiando(true)} />
+        </>
+      ) : !cambiando && ultimos ? (
         <>
           <Boton
             texto={t.confirmar}
@@ -882,19 +936,25 @@ export function ConfirmarCelularAhora({
 }) {
   const { api, usuario } = useSesion();
   const [puerta, setPuerta] = useState<Puerta | null | undefined>(undefined);
+  // Se pregunta UNA vez al abrir. Quien la usa puede pasar una función nueva en cada pintada, y volver a
+  // preguntar cerraba sola la explicación de «no pudimos mandar el código» (C-PUERTA-SE-ABRE-SOLA).
+  const alTerminarRef = useRef(alTerminar);
+  useEffect(() => {
+    alTerminarRef.current = alTerminar;
+  }, [alTerminar]);
   useEffect(() => {
     let vivo = true;
     api
       .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
       .then((r) => vivo && setPuerta(r.puerta))
-      .catch(() => vivo && alTerminar(false));
+      .catch(() => vivo && alTerminarRef.current(false));
     return () => {
       vivo = false;
     };
-  }, [api, alTerminar]);
+  }, [api]);
   useEffect(() => {
-    if (puerta === null) alTerminar(true);
-  }, [puerta, alTerminar]);
+    if (puerta === null) alTerminarRef.current(true);
+  }, [puerta]);
   if (!puerta)
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -916,6 +976,7 @@ export function ConfirmarCelularAhora({
         if (usuario) recordado.set(usuario.id, null);
         alTerminar(true);
       }}
+      alSinCanal={() => alTerminar(false)}
     />
   );
 }

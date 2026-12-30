@@ -341,6 +341,8 @@ export function PuntoExacto({
                 etiqueta={t.referencia}
                 value={referencia}
                 onChangeText={setReferencia}
+                autoCorrect
+                spellCheck
                 placeholder={t.referenciaEjemplo}
                 maxLength={160}
                 testID="punto-exacto-referencia"

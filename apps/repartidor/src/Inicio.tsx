@@ -3357,6 +3357,7 @@ export function Inicio() {
             <TextInput
               placeholderTextColor={COLOR_TEXTO_DE_FONDO}
               value={codigo}
+              autoCorrect={false}
               onChangeText={(x) => setCodigo(x.toUpperCase().slice(0, 4))}
               placeholder="A1B2"
               accessibilityLabel={t.escribirCodigo}
@@ -4326,6 +4327,7 @@ export function Inicio() {
                               <TextInput
                                 placeholderTextColor={COLOR_TEXTO_DE_FONDO}
                                 value={codigoRecarga}
+                                autoCorrect={false}
                                 onChangeText={setCodigoRecarga}
                                 placeholder={tg.prepago.codigo}
                                 accessibilityLabel={tg.prepago.codigo}
@@ -6110,6 +6112,7 @@ export function Inicio() {
                               {...tecladoDe('nombre')}
                               placeholderTextColor={COLOR_TEXTO_DE_FONDO}
                               value={nombreRecibe}
+                              autoCorrect={false}
                               onChangeText={(x) => setNombreRecibe(x.slice(0, 80))}
                               placeholder={tg.edad.nombre}
                               accessibilityLabel={tg.edad.nombre}

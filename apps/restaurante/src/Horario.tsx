@@ -195,6 +195,8 @@ export function Horario({ alVolver }: { alVolver: () => void }) {
         etiqueta={t.motivo}
         value={b.valores.motivo}
         onChangeText={(v) => b.cambiar('motivo', v)}
+        autoCorrect
+        spellCheck
         maxLength={80}
       />
       <BotonGrande

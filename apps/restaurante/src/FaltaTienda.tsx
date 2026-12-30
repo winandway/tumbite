@@ -86,6 +86,7 @@ export function FaltaTienda({
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
             value={busca}
+            autoCorrect={false}
             onChangeText={setBusca}
             placeholder={t.buscar}
             accessibilityLabel={t.buscar}

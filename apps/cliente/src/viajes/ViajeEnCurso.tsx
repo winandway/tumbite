@@ -1669,7 +1669,13 @@ export function ViajeEnCurso({
                 </Pressable>
               ))}
             </View>
-            <Campo etiqueta={t.comentario} value={comentario} onChangeText={setComentario} />
+            <Campo
+              etiqueta={t.comentario}
+              value={comentario}
+              onChangeText={setComentario}
+              autoCorrect
+              spellCheck
+            />
             {estrellas ? (
               <Boton texto={t.enviarCalificacion} alTocar={() => void calificar()} exito />
             ) : null}

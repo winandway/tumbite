@@ -206,6 +206,7 @@ export default function Tienda() {
           />
           <TextInput
             value={q}
+            autoCorrect={false}
             onChangeText={setQ}
             placeholder={t.buscarEnTienda}
             accessibilityLabel={t.buscarEnTienda}

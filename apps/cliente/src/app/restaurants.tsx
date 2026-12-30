@@ -171,6 +171,7 @@ export default function Restaurantes() {
           />
           <TextInput
             value={busqueda}
+            autoCorrect={false}
             onChangeText={setBusqueda}
             placeholder={t.buscar}
             accessibilityLabel={t.buscar}
