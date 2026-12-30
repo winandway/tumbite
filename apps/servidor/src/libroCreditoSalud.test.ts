@@ -95,6 +95,18 @@ describe('C-LIBRO-CREDITO-PERMITIDO · el crédito del conductor no es un fallo 
     }
   });
 
+  it('una ciudad en otra moneda, sin límite fijado, no presta: cualquier negativo es error', async () => {
+    const { e, id, mover, libro } = await escenario();
+    await e.m.DB.prepare(
+      "UPDATE zonas SET moneda = 'VES' WHERE id = (SELECT zona_id FROM repartidores WHERE usuario_id = ?)",
+    )
+      .bind(id)
+      .run();
+    await mover(100, { moneda: 'VES' });
+    await mover(-101, { moneda: 'VES' });
+    expect(await libro()).toBe('error');
+  });
+
   it('quien nunca tuvo saldo no tiene crédito', async () => {
     const { e, id, mover, libro } = await escenario();
     // Se le vacía el libro: queda como un conductor aprobado al que nunca le entró saldo.

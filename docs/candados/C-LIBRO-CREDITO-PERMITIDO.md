@@ -1,4 +1,4 @@
-# C-LIBRO-CREDITO-PERMITIDO (29 dic 2026) — todos los países · servidor
+## C-LIBRO-CREDITO-PERMITIDO (29 dic 2026) — todos los países · servidor
 
 - **Qué se rompió:** el canario de producción estuvo en rojo desde el 28 dic por la pieza «libro». Un conductor usó el crédito que Divoox le da para la comisión y su prepago quedó bajo cero, dentro de su límite.
 - **Causa real:** la pieza contaba como error CUALQUIER prepago negativo. El crédito (C-CREDITO-CONDUCTOR) deja el saldo bajo cero a propósito, y la alarma nunca se enteró. Con el canario siempre en rojo, un fallo de verdad no se distingue.
