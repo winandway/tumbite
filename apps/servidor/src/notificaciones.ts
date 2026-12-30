@@ -461,6 +461,12 @@ export type Aviso = {
    * (antes lo guardaban hasta un mes y llegaba una oferta que ya no existía).
    */
   vigenciaSegundos?: number;
+  /**
+   * C-PROMO-SIN-IPHONE (30 dic 2026): anuncia un regalo o que vence. Apple (4.5.4) no deja mandar
+   * promociones al celular sin un permiso propio y cómo apagarlas. Al iPhone de clientes no le suena;
+   * le queda en la campana de la app. A los demás aparatos les llega como siempre.
+   */
+  promocional?: boolean;
 };
 
 /**
@@ -547,9 +553,9 @@ async function notificarExpo(
   app: AppDeCelular | null = null,
 ) {
   // C-CUENTA-UNICA-AVISOS: con la app del papel, solo sus tokens (y los viejos, sin app guardada).
-  const { results } = await db
+  const { results: suyos } = await db
     .prepare(
-      `SELECT d.token, d.visto_en, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
+      `SELECT d.token, d.visto_en, d.idioma, d.capacidades, d.plataforma, d.app, u.idioma AS idioma_cuenta FROM dispositivos d
          LEFT JOIN usuarios u ON u.id = d.usuario_id WHERE d.usuario_id = ?1 AND d.activo = 1
           AND (?2 IS NULL OR d.app IS NULL OR d.app = ?2)`,
     )
@@ -559,8 +565,14 @@ async function notificarExpo(
       visto_en: string;
       idioma: string | null;
       capacidades: string | null;
+      plataforma: string;
+      app: string | null;
       idioma_cuenta: string | null;
     }>();
+  // C-PROMO-SIN-IPHONE: una promoción no suena en el iPhone de clientes.
+  const results = enIdioma('es').promocional
+    ? suyos.filter((d) => !(d.plataforma === 'ios' && (d.app ?? app) === 'cliente'))
+    : suyos;
   const nada = {
     enviados: 0,
     tickets: [] as { token: string; id: string; visto_en: string }[],

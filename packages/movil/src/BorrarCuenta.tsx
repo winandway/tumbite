@@ -2,7 +2,7 @@ import { abrirPagina, abrirPanel } from './PaginaEnApp';
 import { useState } from 'react';
 import { Text } from './diseno';
 import { Pressable, View } from 'react-native';
-import { enIdioma, enIdiomaDireccion, textoVersion } from '@tumbite/compartido';
+import { SOLO_VIAJES, enIdioma, enIdiomaDireccion, textoVersion } from '@tumbite/compartido';
 import { URL_SERVIDOR, useSesion } from './sesion';
 import { C } from './ui';
 import { useSoporte } from './soporte';
@@ -59,7 +59,7 @@ export function MenuCuenta({ soloAjustes = false }: { soloAjustes?: boolean }) {
           <Text style={{ fontWeight: '700' }}>{tm.guias}</Text>
         </Pressable>
       ) : null}
-      {abierto && whatsapp ? (
+      {!SOLO_VIAJES && abierto && whatsapp ? (
         <Pressable
           onPress={() => {
             setAbierto(false);

@@ -222,7 +222,8 @@ export function Configuracion({
       const r = await pedir<{ usuario: Usuario }>('PATCH', '/datos/cuentas/yo', {
         nombre: v.nombre,
         telefono: v.telefono,
-        fechaNacimiento: v.fecha || null,
+        // Sin la casilla a la vista, lo guardado manda: un borrador viejo no lo pisa.
+        fechaNacimiento: sinCumple ? (perfil?.fechaNacimiento ?? null) : v.fecha || null,
         idioma: v.idioma === 'en' ? 'en' : 'es',
       });
       // C-SMS-CONSENTIMIENTO: la casilla de SMS se guarda aparte (fecha, versión y canal).

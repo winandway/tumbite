@@ -589,6 +589,7 @@ export async function avisarVencimientos(env: Env | undefined, db: D1Database) {
                   : `${m} de tu regalo vencen el ${f}. Úsalos en tu próximo viaje.`,
             datos: { tipo: 'saldo_divoox' },
             canal: 'dinero',
+            promocional: true,
           };
         });
         avisos++;
