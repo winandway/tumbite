@@ -1299,7 +1299,8 @@ test.describe('C-CANDADO-VISUAL · Motos y carros cerca de ti (C-CERCA-ANTES-DE-
     await expect(page.getByTestId('mapa-cerca')).toBeVisible({ timeout: 30_000 });
     await quieta(page);
     await expect(bloque).toHaveScreenshot('cliente-cerca-portada.png', {
-      mask: [...taparCliente(page), page.getByTestId('mapa-cerca')],
+      // Solo el mapa: `taparCliente` tapa el contenedor entero de la portada y no se compararía nada.
+      mask: [...tapar(page), page.getByTestId('mapa-cerca')],
     });
   });
 
