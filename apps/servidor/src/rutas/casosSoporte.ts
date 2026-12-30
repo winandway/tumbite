@@ -347,6 +347,9 @@ async function anotar(c: Ctx, quien: string) {
       'corrige',
       409,
     );
+  // Lo que se escribe corrige la que salió sola: la que esté lista para otro mensaje no aprende de esto.
+  if (mala && preparada)
+    await decidirBorrador(c.env, base(c), caso, { id: preparada.id, accion: 'descartar', quien });
   const r = await anotarPaso(c.env, base(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
@@ -354,7 +357,7 @@ async function anotar(c: Ctx, quien: string) {
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.lleva ? { lleva: d.lleva } : {}),
   });
-  await cerrarBorrador(base(c), preparada, paso(d), quien);
+  if (!mala) await cerrarBorrador(base(c), preparada, paso(d), quien);
   if (mala) await corregirSola(base(c), caso.id, mala.id, enTexto(paso(d)), quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
 }

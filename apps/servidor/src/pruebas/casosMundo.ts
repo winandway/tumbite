@@ -78,7 +78,10 @@ export async function escenario({ solo = false }: { solo?: boolean } = {}) {
   /** El modelo de mentira: contesta por turno y guarda todo lo que se le mandó. */
   const vistos: string[] = [];
   /** Lo que contesta la segunda revisión, y lo que se le mostró. */
-  const revisor = { dice: '{"contesta":true,"respaldada":true}', vio: [] as string[] };
+  const revisor = {
+    dice: '{"delicado":false,"contesta":true,"respaldada":true}',
+    vio: [] as string[],
+  };
   const modelo = (...respuestas: Parte[][]) => {
     let i = 0;
     const f: LlamadaModelo = async (_e, p) => {

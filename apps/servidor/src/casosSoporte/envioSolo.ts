@@ -50,15 +50,15 @@ const plano = (t: string) =>
 const DELICADO: [string, RegExp][] = [
   [
     'dinero',
-    /\b(pag(o|os|ue|uen|a|an|ar|aron|amos|ado|ada|ados|adas|aste|aria)|pagomovil|recarg\w*|retir(o|os|e|ar|aron|ado|ada)|sald(o|os|ar)|comision\w*|reembols\w*|devol(ver|vieron|ucion\w*|uci\w*)|devuel\w*|acredit\w*|cobr\w*|dinero|plata|bolivar(es)?|bs|dolar(es)?|usd|soles|pesos|deud\w*|deb(e|en|ito|itaron) \d+|transfer\w*|comprobante\w*|deposit\w*|billetera|wallet|gananci\w*|bono|bonos|cupon(es)?|regalo\w*|premio\w*|fondo|fondos|factur\w*|banco|bancari\w*|tarjeta\w*|yape|plin|zelle|efectivo|paid|pay|pays|paying|payment\w*|payout\w*|refund\w*|money|cash|balance|top.?up|commission\w*|charge[ds]?|earnings|bonus|coupon\w*|bank|cards?|owes?|debt)\b|\$/,
+    /\b(pag(o|os|ue|uen|a|an|ar|aron|amos|ado|ada|ados|adas|aste|aria)|pagomovil|recarg\w*|retir(o|os|e|ar|aron|ado|ada)|sald(o|os|ar)|comision\w*|reembols\w*|devol(ver|vieron|ucion\w*|uci\w*)|devuel\w*|acredit\w*|cobr\w*|dinero|plata|bolivar(es)?|bs|dolar(es)?|usd|soles|pesos|deud\w*|deb(e|en|ito|itaron) \d+|transfer\w*|comprobante\w*|deposit\w*|billetera|wallet|gananci\w*|bono|bonos|cupon(es)?|regalo\w*|premio\w*|fondo|fondos|factur\w*|banco|bancari\w*|tarjeta\w*|yape|plin|zelle|efectivo|descont\w*|abon(o|os|ar|ado|ados|aron|an)|lucas|verdes|pm|consign\w*|daviplata|nequi|bancolombia|quincena|cuota\w*|prestamo\w*|monto\w*|vuelto|(me|le|les|nos) (quit|sac|rebaj|debe|descont)\w*|(lo|la) regres\w*|(no|ya) (me|le|les|nos) (ha |han )?(caido|cayo|cae)|lo de la semana|paid|pay|pays|paying|payment\w*|payout\w*|refund\w*|money|cash|balance|top.?up|commission\w*|charge[ds]?|earnings|bonus|coupon\w*|bank|cards?|owes?|owed|debt|billed|billing|overcharg\w*|salary|wage\w*)\b|\$/,
   ],
   [
     'identidad',
-    /\b(cedula\w*|identidad|identific\w*|licencia\w*|pasaporte\w*|documento\w*|papeles|verificaci\w*|selfie|antecedentes|contrasen\w*|clave|claves|suplant\w*|hacke\w*|rif|identity|license\w*|passport\w*|documents?|verification|password\w*|hacked)\b|\b(aprueb\w*|aprob\w*|rechaz\w*|approv\w*|reject\w*)\b/,
+    /\b(cedula\w*|identidad|identific\w*|licencia\w*|pasaporte\w*|documento\w*|papeles|verificaci\w*|selfie|antecedentes|contrasen\w*|clave|claves|suplant\w*|hacke\w*|rif|identity|license\w*|passport\w*|documents?|verification|password\w*|hacked|dni|id|declined|someone else|impersonat\w*|otra persona|huella|(cambi\w*|actualiz\w*|correg\w*|corrij\w*) (el|la|su|mi|los|de)? ?(telefono|celular|numero|correo|nombre|cuenta|datos)|(telefono|celular|numero|correo|nombre)( de \w+)? (esta |es |quedo )?(mal|equivocad\w*|viejo|incorrect\w*)|(usa|usan|usando|prest\w*|vend\w*) (la|su|mi|una) cuenta|(change|update|wrong) (the |his |her |my |their )?(phone|number|email|name))\b|\b(aprueb\w*|aprob\w*|rechaz\w*|approv\w*|reject\w*)\b/,
   ],
   [
     'sancion',
-    /\b(sancion\w*|suspend\w*|suspens\w*|bloque\w*|desbloque\w*|expuls\w*|vetar|vetad\w*|castig\w*|desactiv\w*|insult\w*|groser\w*|queja\w*|denunci\w*|acos\w*|fraude\w*|estaf\w*|tramp\w*|robo de cuenta|(sac|elimin|borr)\w* (a|al|del?|la cuenta|su cuenta)|ban|banned|block\w*|unblock\w*|harass\w*|complain\w*|scam\w*|delete (the|his|her|their) account)\b/,
+    /\b(sancion\w*|suspend\w*|suspens\w*|bloque\w*|desbloque\w*|expuls\w*|vetar|vetad\w*|castig\w*|desactiv\w*|insult\w*|groser\w*|queja\w*|denunci\w*|acos\w*|fraude\w*|estaf\w*|tramp\w*|robo de cuenta|(sac|elimin|borr)\w* (a|al|del?|la cuenta|su cuenta)|ban|banned|block\w*|unblock\w*|harass\w*|complain\w*|scam\w*|delete (the|his|her|their) account|cerr(aron|ada|ado|ar) (la|su|mi|le la)? ?cuenta|cuenta (cerrada|suspendida)|inhabilit\w*|deshabilit\w*|penaliz\w*|restring\w*|reclam\w*|maltrat\w*|irrespet\w*|deactivat\w*|disabled|kicked|terminated)\b/,
   ],
   [
     'precio',
@@ -66,25 +66,27 @@ const DELICADO: [string, RegExp][] = [
   ],
   [
     'seguridad',
-    /\b(accident\w*|choc(o|ar|aron|amos)|choque\w*|rob(o|os|ar|aron|ada|ado|ados)|asalt\w*|atrac\w*|arma|armas|armad\w*|amenaz\w*|polici\w*|herid\w*|golpe\w*|agred\w*|agresi\w*|violen\w*|viola\w*|secuestr\w*|panico|emergenc\w*|peligr\w*|muert\w*|murio|fallec\w*|hospital\w*|desaparec\w*|sangr\w*|crash\w*|robbed|robbery|stolen|assault\w*|weapons?|gun|threat\w*|police|injur\w*|hurt|kidnap\w*|emergency|danger\w*|dead|died)\b/,
+    /\b(accident\w*|choc(o|ar|aron|amos)|choque\w*|rob(o|os|ar|aron|ada|ado|ados)|asalt\w*|atrac\w*|arma|armas|armad\w*|amenaz\w*|polici\w*|herid\w*|golpe\w*|agred\w*|agresi\w*|violen\w*|viola\w*|secuestr\w*|panico|emergenc\w*|peligr\w*|muert\w*|murio|fallec\w*|hospital\w*|desaparec\w*|sangr\w*|crash\w*|robbed|robbery|stolen|assault\w*|weapons?|gun|threat\w*|police|injur\w*|hurt|kidnap\w*|emergency|danger\w*|dead|died|cuchill\w*|navaja\w*|machete\w*|pistol\w*|dispar\w*|balead\w*|tiros?|atropell\w*|retenid\w*|no aparece desde|indebid\w*|manose\w*|abus\w*|sexual\w*|ataca\w*|atac(o|aron)|ataque\w*|persig\w*|miedo|borrach\w*|ebri(o|a|os)|tomado|drog(a|as|ado|ada)|enferm\w*|desmay\w*|infart\w*|ambulanci\w*|mat(o|ar|aron)|suicid\w*|incendi\w*|se cayo de|volc(o|aron)|menor de edad|mugged|knife|stab\w*|shot|shoot\w*|attack\w*|drunk|missing|scared|unsafe|accidents?)\b/,
   ],
   [
     'legal',
-    /\b(abogad\w*|demand(a|ar|as|aron|o)|juici\w*|tribunal\w*|juez|fiscal\w*|contrato\w*|ley|leyes|legal\w*|impuest\w*|seniat|alcaldia|gobernacion|ministerio|permisos? (de|del|municipal\w*)(?! (la |las |los )?(ubicacion|app|aplicacion|avisos|notificaciones|camara|fotos|bateria|telefono)\b)|multa\w*|poliza\w*|aseguradora\w*|privacidad|datos personales|marca registrada|lawyer\w*|attorney\w*|lawsuit\w*|sue|sued|court|contracts?|tax|taxes|laws?|privacy|insurance|fine|fined)\b/,
+    /\b(abogad\w*|demand(a|ar|as|aron|o)|juici\w*|tribunal\w*|juez|fiscal\w*|contrato\w*|ley|leyes|legal\w*|impuest\w*|seniat|alcaldia|gobernacion|ministerio|permisos? (de|del|municipal\w*)(?! (la |las |los )?(ubicacion|app|aplicacion|avisos|notificaciones|camara|fotos|bateria|telefono)\b)|multa\w*|poliza\w*|aseguradora\w*|privacidad|datos personales|marca registrada|lawyer\w*|attorney\w*|lawsuit\w*|sue|sued|court|contracts?|tax|taxes|laws?|privacy|insurance|fine|fined|guardia|citacion\w*|citatorio\w*|transito|alcabala|reten|sindicat\w*|notari\w*|(borr|elimin)\w* (mis|sus|los|todos)( \w+)? ?datos|delete (my|his|her|their) data|subpoena\w*|gdpr)\b/,
   ],
 ];
 /* eslint-enable security/detect-unsafe-regex */
+const PIDE_LLAMADA =
+  /\b((que|necesito que) (alguien )?(me|nos|lo|la|le) llam\w+|llam(ame|enme|eme|enos)|hablar con (alguien|ustedes|una persona)|call (me|us|him|her)|speak (to|with))\b/;
 /** De qué cosas delicadas habla un texto. Se equivoca a propósito hacia el lado de esperar al equipo. */
 export function delicados(texto: string): string[] {
   const t = plano(texto);
   return [
     ...DELICADO.filter(([, r]) => r.test(t)).map(([m]) => m),
-    ...(preguntaSiEsHumana(texto) || pideHumano(texto) ? ['persona'] : []),
+    ...(preguntaSiEsHumana(texto) || pideHumano(texto) || PIDE_LLAMADA.test(t) ? ['persona'] : []),
   ];
 }
 
 const PROMESA =
-  /\b(vamos a|voy a|van a|(te|les|lo|la|los|las|se) (avis|llam|escrib|revis|arregl|activ|resolv|confirm|contact)(o|amos|imos|emos|aremos|iremos|eremos|ara|ira|eran|aran)|haremos|estaremos|quedara|estara|en (las proximas|unas|pocas|\d+) (horas|dias)|hoy mismo|manana|pronto|enseguida|en breve|we will|we ll|we are going to|will be|soon|tomorrow|shortly|within)\b/;
+  /\b(vamos a|voy a|van a|estamos (revisando|trabajando|viendo|resolviendo|mirando)|va a (escribir|llamar|avisar|quedar|contactar|responder|llegar)|el (lunes|martes|miercoles|jueves|viernes|sabado|domingo)|en la (tarde|noche|semana)|(te|les|lo|la|los|las|se) (avis|llam|escrib|revis|arregl|activ|resolv|confirm|contact)(o|amos|imos|emos|aremos|iremos|eremos|ara|ira|eran|aran)|haremos|estaremos|quedara|estara|en (las proximas|unas|pocas|\d+) (horas|dias)|hoy mismo|manana|pronto|enseguida|en breve|we will|we ll|we (are|re) going to|you (will|ll) (get|receive|have)|on (monday|tuesday|wednesday|thursday|friday)|will be|soon|tomorrow|shortly|within)\b/;
 /** ¿Promete algo que nadie ha hecho? */
 export const promete = (texto: string) =>
   // El nombre de un botón o de una tarjeta («Vamos a probar…») no es una promesa nuestra.
@@ -100,7 +102,7 @@ export const promete = (texto: string) =>
  * esté medido en producción.
  */
 const SIN_RESOLVER =
-  /\b(ubicacion\w*|gps|rastreo|senal|pantalla apagada|segundo plano|se (me |le |les )?desconect\w*|desconectad\w*|location|disconnect\w*|background)\b/;
+  /\b(ubicacion\w*|gps|rastreo|senal|pantalla apagada|segundo plano|se (me |le |les )?desconect\w*|desconectad\w*|location|disconnect\w*|background|offline|fuera de linea|sin conexion|(no|ni) (lo|la|me) sigue)\b/;
 /** «La tarjeta de arriba del inicio» es una parte de la pantalla, no una de pagar. */
 const sinTarjetasDePantalla = (t: string) =>
   t.replace(/\btarjeta(?= (de arriba|del inicio|«|que (dice|sale|aparece)))/gi, ' ');
@@ -208,8 +210,8 @@ export async function topesDeEnvio(db: D1Database, casoId: string): Promise<stri
   ];
 }
 
-/** Salió sola: queda marcada en la bitácora y el caso espera a la gerencia. */
-export async function marcarSola(db: D1Database, casoId: string, por: string) {
+/** Salió sola: queda marcada en la bitácora. El caso espera a la gerencia solo si el correo le llegó. */
+export async function marcarSola(db: D1Database, casoId: string, por: string, llega: boolean) {
   await db.batch([
     db
       .prepare(
@@ -217,12 +219,16 @@ export async function marcarSola(db: D1Database, casoId: string, por: string) {
          SELECT 'sola-' || n.id, n.caso_id, ?2, ?3 FROM casos_soporte_publico n
           WHERE n.caso_id = ?1 AND n.autor = 'equipo' ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1`,
       )
-      .bind(casoId, QUIEN_SOLA, `Esta respuesta salió sola. ${por}`),
+      .bind(
+        casoId,
+        QUIEN_SOLA,
+        `Esta respuesta salió sola${llega ? '' : ', pero el correo no le llegó'}. ${por}`,
+      ),
     db
       .prepare(
-        "UPDATE casos_soporte SET estado = 'esperando_gerente' WHERE id = ? AND estado = 'en_proceso'",
+        "UPDATE casos_soporte SET estado = ?2 WHERE id = ?1 AND estado IN ('en_proceso', 'esperando_gerente')",
       )
-      .bind(casoId),
+      .bind(casoId, llega ? 'esperando_gerente' : 'en_proceso'),
   ]);
 }
 
@@ -278,6 +284,8 @@ const EN_PALABRAS: Record<string, string> = {
   otra_direccion: 'escribió alguien desde otra dirección',
   seguidas: 'ya salieron varias seguidas en ese caso',
   tope_dia: 'se llegó al tope del día',
+  delicado: 'la segunda revisión vio un tema delicado',
+  sin_correo: 'quedó escrita en el caso, pero el correo no le llegó',
   dudosa: 'la segunda revisión no la dio por buena',
   sin_respuesta: 'la IA no logró prepararla',
   solo_personas: 'pidió que la atienda una persona',
@@ -304,7 +312,7 @@ export async function avisarDetenida(
     if (recien) return;
     const destinos = await correosEquipo(env, 'sistema');
     const porque = [...new Set(motivos.map(motivoEnPalabras))].join(', ');
-    await Promise.all(
+    const salidas = await Promise.all(
       destinos.map((para) =>
         enviarCorreo(env, {
           de: 'avisos',
@@ -322,6 +330,8 @@ export async function avisarDetenida(
         }),
       ),
     );
+    if (!salidas.some((s) => s?.ok))
+      console.error(`casos de soporte: ${numeroDeCaso(caso.numero)} detenida y ningún aviso salió`);
   } catch (e) {
     console.error('casos de soporte: el aviso de una respuesta detenida no salió', String(e));
   }

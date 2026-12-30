@@ -43,6 +43,7 @@ const T = {
       otra_direccion: 'escribió alguien desde otra dirección o sin el cargo vigente',
       sin_fuente: 'no se sabe de dónde salió la respuesta',
       sin_mirar: 'dice que se revisó algo que no se revisó',
+      delicado: 'la segunda revisión vio un tema delicado',
       dudosa: 'la segunda revisión no la dio por buena',
       numeros: 'trae números sin comprobar',
       cambio: 'dice que se hizo un cambio',
@@ -51,7 +52,7 @@ const T = {
     },
     salioSola: 'La última respuesta salió sola',
     salioSolaAyuda:
-      'La escribió la IA y le llegó a la gerencia sin que nadie la revisara. Si está mal, corrígela: le llega la correcta y la IA aprende de ella.',
+      'La escribió la IA y se le mandó a la gerencia sin que nadie la revisara. Si está mal, corrígela: le llega la correcta y la IA aprende de ella.',
     corregirSola: (n: string) => `Corregir la respuesta que le llegó a ${n}`,
     corrigiendoSola: 'Escribe la respuesta correcta en «Anotar un paso», abajo, y guárdala.',
     queda: {
@@ -115,6 +116,7 @@ const T = {
       otra_direccion: 'someone wrote from another address or no longer holds the role',
       sin_fuente: 'we don’t know where the answer came from',
       sin_mirar: 'it says something was checked that wasn’t',
+      delicado: 'the second check saw a sensitive topic',
       dudosa: 'the second check didn’t approve it',
       numeros: 'it has unverified numbers',
       cambio: 'it says a change was made',
@@ -123,7 +125,7 @@ const T = {
     },
     salioSola: 'The last reply was sent on its own',
     salioSolaAyuda:
-      'AI wrote it and it reached the person without anyone checking it. If it’s wrong, correct it: they get the right one and AI learns from it.',
+      'AI wrote it and it was sent to the person without anyone checking it. If it’s wrong, correct it: they get the right one and AI learns from it.',
     corregirSola: (n: string) => `Correct the reply that ${n} received`,
     corrigiendoSola: 'Write the right reply in “Add an update,” below, and save it.',
     queda: {
