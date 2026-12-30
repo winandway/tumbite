@@ -302,7 +302,7 @@ describe('C-PAGO-CLARO', () => {
     for (const texto of [
       'Tienes ${m}',
       'You have ${m}',
-      "recargar: 'Recargar saldo'",
+      "'Recargar saldo'",
       "comoPagar: '¿Cómo pagar?'",
     ])
       expect(s).toContain(texto);

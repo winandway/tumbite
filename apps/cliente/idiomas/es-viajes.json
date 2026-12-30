@@ -1,9 +1,9 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para fijar tu punto de recogida y mostrarte a tu conductor en el mapa.",
+    "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para fijar tu punto de recogida y mostrarte a tu conductor en el mapa. También se usa para confirmar los viajes pagados con crédito de viaje o saldo Divoox, y para avisar a nuestro equipo si usas el botón de emergencia.",
     "NSCameraUsageDescription": "Divoox usa la cámara para tomar una foto de tu punto de recogida, para que tu conductor te encuentre, y para adjuntar una imagen cuando escribes a soporte.",
     "NSPhotoLibraryUsageDescription": "Divoox usa tus fotos para adjuntar una imagen cuando escribes a soporte o agregar una foto de tu punto de recogida, para que tu conductor te encuentre.",
-    "NSMicrophoneUsageDescription": "Divoox usa el micrófono solo durante una llamada por la app con tu conductor, para que hablen sin compartir sus números.",
+    "NSMicrophoneUsageDescription": "Divoox usa el micrófono solo durante una llamada por la app con tu conductor.",
     "NSMotionUsageDescription": "Divoox puede usar los sensores de movimiento de tu teléfono para girar el mapa hacia donde miras."
   }
 }

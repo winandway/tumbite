@@ -151,12 +151,15 @@ export function Configuracion({
   alCambiar,
   alBorrar,
   alSalir,
+  sinCumple = false,
 }: {
   usuario: Usuario;
   idioma: Idioma;
   alCambiar: (u: Usuario) => void;
   alBorrar: () => Promise<void>;
   alSalir?: () => Promise<void>;
+  /** La vista de app (C-IPHONE-SOLO-VIAJES) no pide la fecha: su regalo no existe en esa app. */
+  sinCumple?: boolean;
 }) {
   const t = enIdioma(T, idioma);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
@@ -219,7 +222,8 @@ export function Configuracion({
       const r = await pedir<{ usuario: Usuario }>('PATCH', '/datos/cuentas/yo', {
         nombre: v.nombre,
         telefono: v.telefono,
-        fechaNacimiento: v.fecha || null,
+        // Sin la casilla a la vista, lo guardado manda: un borrador viejo no lo pisa.
+        fechaNacimiento: sinCumple ? (perfil?.fechaNacimiento ?? null) : v.fecha || null,
         idioma: v.idioma === 'en' ? 'en' : 'es',
       });
       // C-SMS-CONSENTIMIENTO: la casilla de SMS se guarda aparte (fecha, versión y canal).
@@ -423,13 +427,15 @@ export function Configuracion({
           />
         )}
         <CasillaSms idioma={idioma} marcada={Boolean(v.sms)} cambiar={(x) => b.cambiar('sms', x)} />
-        <Campo
-          etiqueta={t.fecha}
-          tipo="date"
-          valor={v.fecha}
-          cambiar={(x) => b.cambiar('fecha', x)}
-          error={errorDe('fechaNacimiento')}
-        />
+        {sinCumple ? null : (
+          <Campo
+            etiqueta={t.fecha}
+            tipo="date"
+            valor={v.fecha}
+            cambiar={(x) => b.cambiar('fecha', x)}
+            error={errorDe('fechaNacimiento')}
+          />
+        )}
         <label className="campo">
           <span>{t.idioma}</span>
           <select value={v.idioma} onChange={(e) => b.cambiar('idioma', e.target.value)}>

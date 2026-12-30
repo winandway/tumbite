@@ -70,7 +70,7 @@ const T = {
     cancelar: 'Cancelar',
     noLlega:
       '¿No te llega? Revisa que tengas señal, que el número esté bien y tu WhatsApp. Si sigue sin llegar, escríbenos.',
-    whatsapp: 'Escribir a soporte por WhatsApp',
+    whatsapp: SOLO_VIAJES ? '' : 'Escribir a soporte por WhatsApp',
     correo: 'Escribir a soporte por correo',
     salir: 'Cerrar sesión',
     listo: 'Tu celular quedó confirmado',
@@ -109,7 +109,7 @@ const T = {
     cancelar: 'Cancel',
     noLlega:
       'Not getting it? Check your signal, your number and your WhatsApp. If it still doesn’t arrive, contact us.',
-    whatsapp: 'Contact support on WhatsApp',
+    whatsapp: SOLO_VIAJES ? '' : 'Contact support on WhatsApp',
     correo: 'Email support',
     salir: 'Sign out',
     listo: 'Your cell phone is confirmed',
@@ -845,7 +845,7 @@ function ConfirmaTuCelular({
         </View>
       )}
       <Text style={{ fontSize: 14, color: '#666B73', marginTop: 8 }}>{t.noLlega}</Text>
-      {soporte.whatsapp ? (
+      {!SOLO_VIAJES && soporte.whatsapp ? (
         <Boton
           texto={t.whatsapp}
           secundario
