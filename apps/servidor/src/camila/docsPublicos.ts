@@ -255,6 +255,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/rides-near-you",
+  "titulo": "Motos y carros cerca de ti, antes de pedir",
+  "resumen": "La app te muestra cuántas motos y carros libres hay cerca y en unos cuántos minutos llega el más cercano. Así decides antes de pedir.",
+  "preguntas": [
+   "¿Cómo sé cuántas motos hay cerca antes de pedir?",
+   "¿En cuántos minutos llega el conductor?",
+   "¿Qué hago si no hay motos libres cerca?"
+  ],
+  "pasos": [
+   "Abre la app: mira los minutos de Moto y de Carro.",
+   "Toca «¿A dónde vas?» y elige tu destino.",
+   "Compara la moto y el carro, y toca el que prefieras.",
+   "Toca «Pedir» y confirma tu forma de pago."
+  ],
+  "cuerpo": "Al abrir la app, en «Muévete ahora» ves en unos cuántos minutos llega una moto y en cuántos un carro, un mapa con los que están libres y cuántos hay. Los minutos son un cálculo aproximado por la distancia. Cuando un conductor acepta tu viaje, ves su llegada de verdad en la pantalla del viaje. Con tu destino puesto, «Elige cómo ir» te compara la moto y el carro: en cuántos minutos te recoge, a qué hora llegas y cuánto cuesta cada uno. Si no hay ninguna moto libre cerca, la app te lo dice y te deja elegido el carro. Puedes tocar «Avísame cuando haya una moto» y te avisamos por la app durante las próximas dos horas. Para cuidar a los conductores, el mapa muestra un lugar aproximado, nunca su nombre ni su punto exacto."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-code",
   "titulo": "Cómo iniciar tu viaje sin código",
   "resumen": "Cuando pides un viaje para ti, el conductor lo inicia sin código una vez que estás a bordo.",
@@ -4178,6 +4196,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Check the \"Your ride\" card and tap \"Confirm ride\"."
   ],
   "cuerpo": "On the Moto or Car screen you will see the black \"Divoox One\" card, right below the vehicle photo. Tap it and Camila takes care of you: she greets you by name and offers shortcuts like \"Take me home\" or \"Take me to work\". Tap one, or say where you are going, for example: \"a motorcycle from here to home\". You can also type it. The first time, we explain how it works: you record a note of up to 15 seconds, your voice is turned into text by your phone’s speech recognition, and Divoox does not save the audio. Before you send it, you see the text and can fix it. If you would rather not use the microphone, tap \"I’d rather type\". Divoox One understands \"here\", \"my home\", \"my work\", your saved places and the well-known places in your city. If two places are alike, it shows buttons so you pick yours. If you have not saved your home yet, it tells you and takes you to save it. Camila sends you the route and your vehicle with the price, and below it the \"Your ride\" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there. Nothing is requested until you tap \"Confirm ride\". If something is off, tap \"Change something\" and say it again. Requesting by hand stays on the same screen: tap \"Request by hand\" whenever you want. Divoox One is turned on city by city. If you do not see the card in your city, request your ride as usual: we will let you know as soon as it is available there."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/rides-near-you",
+  "titulo": "Motos and cars near you, before you request",
+  "resumen": "The app shows how many motos and cars are available nearby and about how many minutes away the closest one is, so you can decide before you request.",
+  "preguntas": [
+   "How do I see how many motos are nearby before I request?",
+   "How many minutes until the driver arrives?",
+   "What if no motos are available nearby?"
+  ],
+  "pasos": [
+   "Open the app and check the minutes for Moto and Car.",
+   "Tap “Where to?” and choose your destination.",
+   "Compare the moto and the car, and tap the one you prefer.",
+   "Tap “Request” and confirm how you’ll pay."
+  ],
+  "cuerpo": "When you open the app, “Get moving” shows about how many minutes away a moto and a car are, a map with the available ones, and how many there are. The minutes are an estimate based on distance. Once a driver accepts your ride, your ride screen shows their live arrival time. After you set your destination, “Choose your ride” compares the moto and the car: how soon it picks you up, when you arrive and what each one costs. If no moto is available nearby, the app tells you and selects the car. You can tap “Tell me when a moto is available” and we’ll notify you in the app over the next two hours. To protect drivers, the map shows an approximate spot, never their name or exact location."
  },
  {
   "idioma": "en",
