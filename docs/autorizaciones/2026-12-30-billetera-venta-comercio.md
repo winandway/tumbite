@@ -29,3 +29,8 @@ Contesta: tesorero
 Qué gana: donde la ciudad paga en bolívares, la venta a un comercio baja el saldo prepago del Gerente, no le deja deuda y no vende más de lo que tiene; queda igual que la venta a un conductor.
 Qué puede romper: solo la venta del Gerente a un comercio (un rechazo por falta de saldo, o una venta equivocada que gasta saldo real y no tiene botón de anular).
 ¿Puede esperar a la 1.0?: no. Es un error de dinero y conviene arreglarlo antes de la primera venta real a un comercio, para no tener que corregir libros después.
+
+## Firma
+
+Firma: Richard, el 30 de diciembre de 2026, en el chat de la sesión principal de Gerencia.
+Cita: «Sí, arregla ese bug de dinero», en la tarjeta que explicaba el fallo, el módulo congelado y el riesgo.
