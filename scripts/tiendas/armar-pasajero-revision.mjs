@@ -103,6 +103,25 @@ if (!enPruebas && c.nueva) {
   chmodSync(ARCHIVO, 0o600);
 }
 
+/** Novi, del MISMO catálogo que usa la app: un lugar sin su id se descarta y la cuenta nace sin ciudad. */
+async function lugarDeNovi() {
+  const r = await fetch(`${SITIO}/lugares/US/MI.json`);
+  exigir(r.ok, `catálogo de Michigan: ${r.status}`);
+  const a = await r.json();
+  const f = a.f.find((x) => x[1] === 'Novi');
+  exigir(f, 'Novi no está en el catálogo');
+  return {
+    pais: 'US',
+    estado: 'MI',
+    municipio: a.m[f[2]] || null,
+    ciudad: f[1],
+    lugarId: `gn:${f[0]}`,
+    lat: f[3] / 1000,
+    lng: f[4] / 1000,
+  };
+}
+const lugar = await lugarDeNovi();
+
 let ent = await api('POST', '/datos/cuentas/entrar', { correo: c.correo, clave: c.clave });
 if (ent.estado !== 200) {
   const reg = await api('POST', '/datos/cuentas/registro', {
@@ -111,21 +130,27 @@ if (ent.estado !== 200) {
     clave: c.clave,
     rol: 'cliente',
     idioma: 'en',
-    lugar: {
-      pais: 'US',
-      estado: 'MI',
-      municipio: null,
-      ciudad: 'Novi',
-      lugarId: null,
-      lat: 42.4806,
-      lng: -83.4755,
-    },
+    ...(process.env.PROBAR_SIN_LUGAR && enPruebas ? {} : { lugar }),
   });
   exigir([200, 201].includes(reg.estado), `registro: ${reg.estado} ${reg.d.error ?? ''}`);
   ent = await api('POST', '/datos/cuentas/entrar', { correo: c.correo, clave: c.clave });
 }
 exigir(ent.estado === 200, `entrar: ${ent.estado} ${ent.d.error ?? ''}`);
 exigir(ent.d.usuario?.rol === 'cliente', `el papel no es cliente: ${ent.d.usuario?.rol}`);
+
+const token = ent.d.token;
+
+// Sin ciudad, la app abre una ventana que no se cierra hasta elegirla. Se elige por la misma vía que la
+// app (PUT /datos/cuentas/lugar), nunca con la base a mano.
+let suLugar = await api('GET', '/datos/cuentas/lugar', undefined, token);
+if (suLugar.d.falta) suLugar = await api('PUT', '/datos/cuentas/lugar', { lugar }, token);
+exigir(
+  suLugar.estado === 200 && !suLugar.d.falta && suLugar.d.lugar?.ciudad === 'Novi',
+  `ciudad: ${suLugar.estado} ${JSON.stringify(suLugar.d).slice(0, 200)}`,
+);
+console.log(
+  `ciudad: ${suLugar.d.lugarEscrito} · zona: ${suLugar.d.zona?.id ?? 'ninguna'} · en espera: ${suLugar.d.enEspera}`,
+);
 
 if (!enPruebas) {
   const sql = conBase();
@@ -144,7 +169,6 @@ if (!enPruebas) {
   console.log('en la base:', JSON.stringify(results[0]));
 }
 
-const token = ent.d.token;
 const tel = await api('GET', '/datos/cuentas/telefono', undefined, token);
 const saldo = await api('GET', '/datos/cliente/saldo-divoox', undefined, token);
 exigir(tel.estado === 200 && saldo.estado === 200, `lecturas: ${tel.estado} ${saldo.estado}`);
