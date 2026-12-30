@@ -132,7 +132,9 @@ class Envio(
     medir { lectura(l.recibidaEn, datos.viajeId != null) }
     ultima = l
     ultimaLecturaEn = l.recibidaEn
-    posicionDe = maxOf(posicionDe ?: Long.MIN_VALUE, l.recibidaEn - l.edadAlRecibirMs)
+    // Si el teléfono atrasó su hora, la anterior queda en el futuro: no sirve de referencia.
+    val previa = posicionDe?.takeIf { it <= l.recibidaEn } ?: Long.MIN_VALUE
+    posicionDe = maxOf(previa, l.recibidaEn - l.edadAlRecibirMs)
     val t = ahora()
     val u = ultimoEncolado
     // C-RELEVO-PUNTO-UNICO. Solo al arrancar libre y con un acuse real de esta sesión.
@@ -190,7 +192,8 @@ class Envio(
   /** Lo que contestó la fuente a «dame una fresca». Si no llegó (o no sirve), sale el latido. */
   fun alResponderFresca(l: Lectura?, manual: Boolean = false): Resultado {
     val r = l?.let { alLeer(it, forzada = true, manual = manual) }
-    if (manual) return r ?: vaciar(forzado = true)
+    if (manual && r != null) return r
+    if (manual) vaciar(forzado = true).let { if (it != Resultado.NADA) return it }
     return if (r == null || r == Resultado.NO_ADMITIDO) latido() else r
   }
 

@@ -449,6 +449,7 @@ object EnvioCasos {
       val n = m.red.pedidos.size
       igual(m.envio.alResponderFresca(null, manual = true), Envio.Resultado.RECIBIDO, "sale aunque el GPS no conteste")
       igual(m.red.pedidos.size, n + 1, "una sola petición")
+      igual(m.envio.alResponderFresca(null, manual = true), Envio.Resultado.LATIDO, "sin nada guardado, sale el latido")
     }
 
     caso("C-ENVIO-NO-ESPERA · el GPS que repite una posición vieja no engaña al reloj de vida") {
@@ -459,6 +460,10 @@ object EnvioCasos {
       igual(m.envio.tocaVida(), true, "la lectura llegó, pero la posición es de hace dos minutos")
       m.envio.alResponderFresca(m.lectura())
       igual(m.envio.tocaVida(), false, "ya hay una fresca")
+      m.reloj -= 600_000
+      m.envio.alLeer(m.lectura())
+      m.reloj += 61_000
+      igual(m.envio.tocaVida(), true, "atrasar la hora del teléfono no duerme el reloj de vida")
     }
 
     caso("A+B · el reloj de pared adelantado no inventa cortes y el reinicio conserva el intervalo") {

@@ -1644,6 +1644,9 @@ async function detenerTareaDeSiempre(motivo: string): Promise<void> {
  * Solo con «Permitir todo el tiempo»: sin él Android 14 no deja y no se toca nada.
  */
 export const TAREA_DESPERTAR = 'divoox-despertar-rastreo';
+/** Con un envío confirmado hace menos de esto, un aviso no pide otro (C-ENVIO-NO-ESPERA). */
+const ENVIO_RECIENTE_MS = 60_000;
+
 /** Lo más imprecisa (metros) que puede ser la posición que sale al despertar, sin lectura nueva. */
 const PRECISION_DESPERTAR_M = 100;
 
@@ -1675,7 +1678,10 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     if (motorNativoVivo() === true) {
       // C-ENVIO-NO-ESPERA: el servicio vive pero lleva minutos sin lograr enviar. Mientras dura el
       // permiso que Android da al llegar un aviso, sale una posición fresca sin esperar al reintento.
-      await solicitarUbicacionNativaAhora();
+      // Si el servidor acaba de confirmar una, no hace falta otra.
+      const ultimo = ultimoEnvioNativoEn();
+      if (ultimo === null || Date.now() - ultimo >= ENVIO_RECIENTE_MS)
+        await solicitarUbicacionNativaAhora();
       return true;
     }
     if (await iniciarConMotorNativo('aviso')) return true;

@@ -1030,6 +1030,12 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     tel.pasos.length = 0;
     await aviso({ data: { data: { tipo: 'sigues_conectado' } } });
     expect(tel.pasos).toEqual(['nativo:lectura']);
+    // Con un envío recién confirmado no hace falta otro: muchos avisos seguidos no son una ráfaga.
+    tel.pasos.length = 0;
+    tel.nativo.ultimoEnvioEn = Date.now() - 20_000;
+    await aviso(OFERTA);
+    expect(tel.pasos).toEqual(['SUENA LA OFERTA']);
+    tel.nativo.ultimoEnvioEn = Date.now() - 120_000;
     // Con Driver delante la pantalla ya se ocupa; con el servidor habiéndolo desconectado, nada.
     tel.pasos.length = 0;
     tel.app = 'active';
