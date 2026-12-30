@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-30T18:30:18Z",
+  "actualizado": "2026-12-30T18:57:56Z",
   "version": "3e6bf90",
-  "ahora": "Dos cosas a la vez. Una: las recargas con el Gerente en Guacara, con el mismo pago móvil de Valencia; el arreglo está en su última verificación y Guacara todavía no está encendida. Dos: la versión siguiente de Driver, contra los cortes de ubicación; pasó las pruebas en un teléfono simulado y no se ha enviado a Google.",
-  "proximo": "Publicar el arreglo de recargas y encender Guacara. Después, terminar la verificación de la versión nueva de Driver, pedir el visto bueno del auditor de tiendas y enviarla a Google.",
+  "ahora": "Las recargas con el Gerente ya están encendidas en Guacara; falta ver entrar la primera. La versión siguiente de Driver, contra los cortes de ubicación, ya está compilada y en manos del auditor de tiendas; no se ha enviado a Google.",
+  "proximo": "Con el visto bueno del auditor, enviar Driver a Google. Después, medir con todos los conductores si bajan los cortes.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -752,8 +752,8 @@
     },
     {
       "fecha": "2026-12-30",
-      "titulo": "Un Gerente con varias ciudades puede recibir recargas en todas",
-      "texto": "Venezuela. La recarga de un conductor de otra ciudad del mismo Gerente ahora usa las reglas y el pago móvil de su caja. Aprobado en la revisión del dinero; en su última verificación, todavía sin publicar."
+      "titulo": "Recargas con el Gerente encendidas en Guacara",
+      "texto": "Venezuela. Un Gerente con varias ciudades ya puede recibir recargas en todas las que se enciendan, con su mismo pago móvil. Guacara quedó encendida con las reglas de Valencia. Comprobado en la configuración; todavía no ha entrado una recarga real."
     },
     {
       "fecha": "2026-12-30",
