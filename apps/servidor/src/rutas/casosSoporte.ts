@@ -37,9 +37,11 @@ import {
   borradorVivo,
   cerrarBorrador,
   decidirBorrador,
+  enTexto,
   encenderBorradores,
   medidaDeBorradores,
 } from '../casosSoporte/borrador';
+import { corregirSola, ponerEnvioSolo, solaPorCorregir } from '../casosSoporte/envioSolo';
 import { cerrarConTodo } from '../casosSoporte/cierre';
 import {
   type PersonaSoporte,
@@ -120,6 +122,8 @@ const pasoCuerpoZ = z.object({
   estado: z.enum(ESTADOS_CASO).optional(),
   /** Solo en un caso que nació sin ciudad: el código que tiene quien lo pidió en la ciudad correcta. */
   ciudadDe: texto(40).optional(),
+  /** Corrige la última respuesta, que salió sola: lo que se manda ahora es lo que la IA aprende. */
+  corrige: z.boolean().optional(),
   ...pasoZ,
 });
 const cierreZ = z.object({
@@ -268,11 +272,12 @@ async function ciudadesPosibles(db: D1Database, caso: CasoPublico) {
 async function verCaso(c: Ctx) {
   const caso = await casoParaLeer(c);
   const db = base(c);
-  const [notas, interno, archivos, borrador] = await Promise.all([
+  const [notas, interno, archivos, borrador, sola] = await Promise.all([
     notasPublicas(db, caso.id),
     bitacoraInterna(db, caso.id),
     adjuntosDeCaso(db, caso.id),
     borradorVivo(db, caso.id),
+    solaPorCorregir(db, caso.id),
   ]);
   const ciudades = (await ciudadesPosibles(db, caso)).map((o) => ({
     codigo: o.persona.codigo,
@@ -288,6 +293,8 @@ async function verCaso(c: Ctx) {
     interno,
     adjuntos,
     borrador,
+    /** La última respuesta salió sola: el equipo la puede corregir. */
+    salioSola: Boolean(sola),
     ciudades,
   });
 }
@@ -333,6 +340,13 @@ async function anotar(c: Ctx, quien: string) {
     noContestarLoDeLaApp(marca?.enLaApp);
   }
   const preparada = Object.keys(paso(d)).length ? await borradorVivo(base(c), caso.id) : null;
+  const mala = d.corrige ? await solaPorCorregir(base(c), caso.id) : null;
+  if (d.corrige && (!mala || !Object.keys(paso(d)).length))
+    throw new ErrorDatos(
+      'En ese caso no hay una respuesta que haya salido sola y falte corregir.',
+      'corrige',
+      409,
+    );
   const r = await anotarPaso(c.env, base(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
@@ -341,6 +355,7 @@ async function anotar(c: Ctx, quien: string) {
     ...(d.lleva ? { lleva: d.lleva } : {}),
   });
   await cerrarBorrador(base(c), preparada, paso(d), quien);
+  if (mala) await corregirSola(base(c), caso.id, mala.id, enTexto(paso(d)), quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
@@ -596,12 +611,18 @@ casosSoporte.post('/admin/casos-soporte/soluciones/:id', (c) => {
   exigirAlcanceTotal(c);
   return tocarSolucion(c, quien);
 });
-/** El interruptor de las respuestas preparadas: es de toda la empresa. */
+/** Los dos interruptores, preparar respuestas y que salgan solas: son de toda la empresa. */
 casosSoporte.put('/admin/casos-soporte/borradores', async (c) => {
   delEquipo(c);
   exigirAlcanceTotal(c);
-  const { encendida } = await leerCuerpo(c, z.object({ encendida: z.boolean() }));
-  await encenderBorradores(base(c), encendida);
+  const d = await leerCuerpo(
+    c,
+    z
+      .object({ encendida: z.boolean().optional(), sola: z.boolean().optional() })
+      .refine((x) => x.encendida !== undefined || x.sola !== undefined),
+  );
+  if (d.encendida !== undefined) await encenderBorradores(base(c), d.encendida);
+  if (d.sola !== undefined) await ponerEnvioSolo(base(c), d.sola);
   return c.json({ ok: true, ia: await medidaDeBorradores(base(c)) });
 });
 casosSoporte.post('/admin/casos-soporte', (c) => abrir(c, delEquipo(c)));

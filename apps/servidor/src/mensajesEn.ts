@@ -1532,6 +1532,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Ese caso no existe.', 'That case doesn’t exist.'],
   ['Esa acción no está permitida en este caso.', 'That action isn’t allowed for this case.'],
+  [
+    'En ese caso no hay una respuesta que haya salido sola y falte corregir.',
+    'That case has no automatic reply left to correct.',
+  ],
   ['Ese caso ya está resuelto.', 'That case is already resolved.'],
   ['Ese caso no puede pasar a esa ciudad.', 'That case can’t be moved to that city.'],
   [

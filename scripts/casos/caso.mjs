@@ -100,7 +100,10 @@ export function armarLlamada({ sueltos, banderas: b }) {
       return {
         metodo: 'POST',
         ruta: `/casos/${ref()}/paso`,
-        cuerpo: solo(b, ['estado', 'ciudadDe', ...PASO]),
+        cuerpo: {
+          ...solo(b, ['estado', 'ciudadDe', ...PASO]),
+          ...(b.corrige === 'si' ? { corrige: true } : {}),
+        },
       };
     case 'cerrar': {
       const dados = Object.keys(solo(b, ['hicimos', 'problema', 'causa', 'solucion', 'tema']));
@@ -190,6 +193,12 @@ function pintar(orden, d) {
             nota({ ...d.borrador, autor: 'borrador', estado: '' }),
             `    Análisis: ${d.borrador.analisis}`,
             d.borrador.avisos && `    OJO: ${d.borrador.avisos}`,
+          ]
+        : []),
+      ...(d.salioSola
+        ? [
+            '',
+            'LA ÚLTIMA RESPUESTA SALIÓ SOLA. Si está mal: anotar --corrige si --hicimos "lo correcto".',
           ]
         : []),
       ...(d.ciudades?.length

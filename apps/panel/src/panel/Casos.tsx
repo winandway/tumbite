@@ -17,7 +17,12 @@ import {
 } from './armazon/Piezas';
 import { AbrirCaso, AnotarPaso, CerrarCaso, errorEnPalabras } from './CasosFormularios';
 import { DatosSolucion, LoAprendido } from './CasosAprendido';
-import { type CiudadPosible, ElegirCiudad, RespuestaPreparada } from './CasosBorrador';
+import {
+  type CiudadPosible,
+  ElegirCiudad,
+  RespuestaPreparada,
+  RespuestaQueSalioSola,
+} from './CasosBorrador';
 import { NotasDelCaso } from './CasosNotas';
 import { avisarCambioDeCasos } from './casosPendientes';
 import { fechaSuper } from './horario';
@@ -99,6 +104,7 @@ const T = {
     tu: 'tú',
     equipo: 'una persona del equipo',
     sistema: 'el sistema',
+    sola: 'La IA, sola',
     sesion: (n: string) => `sesión ${n}`,
     ver: (n: string) => `Ver y anotar el caso de ${n}`,
     soloVer: (n: string) => `Ver el caso de ${n}`,
@@ -174,6 +180,7 @@ const T = {
     tu: 'you',
     equipo: 'someone on the team',
     sistema: 'the system',
+    sola: 'AI, on its own',
     sesion: (n: string) => `session ${n}`,
     ver: (n: string) => `View and update ${n}’s case`,
     soloVer: (n: string) => `View ${n}’s case`,
@@ -213,6 +220,7 @@ const correoEnPalabras = (t: Textos, correo: string) =>
 function quienEnPalabras(quien: string | undefined, t: Textos, miId: string | undefined) {
   if (!quien) return t.nadie;
   if (quien === 'sistema') return t.sistema;
+  if (quien === 'camila:sola') return t.sola;
   if (quien.startsWith('sesion:')) return t.sesion(quien.slice('sesion:'.length));
   if (quien.startsWith('equipo:')) return miId && quien === `equipo:${miId}` ? t.tu : t.equipo;
   return quien;
@@ -645,6 +653,8 @@ type Detalle = {
   interno: NotaInterna[];
   adjuntos?: AdjuntoCaso[];
   borrador?: BorradorCaso | null;
+  /** La última respuesta salió sola y nadie la ha corregido. */
+  salioSola?: boolean;
   /** Solo si el caso nació sin decir de cuál de sus ciudades es. */
   ciudades?: CiudadPosible[];
 };
@@ -673,6 +683,7 @@ function DetalleCaso({
   /** La respuesta preparada que se pasó al formulario para corregirla. */
   const [porCorregir, setPorCorregir] = useState<BorradorCaso | null>(null);
   const [corrigiendo, setCorrigiendo] = useState(false);
+  const [corrigeSola, setCorrigeSola] = useState(false);
   const leer = useCallback(() => {
     pedir<Detalle>('GET', `/datos/admin/casos-soporte/${encodeURIComponent(id)}`)
       .then((r) => {
@@ -710,6 +721,7 @@ function DetalleCaso({
     setCerrando(false);
     setPorCorregir(null);
     setCorrigiendo(false);
+    setCorrigeSola(false);
     leer();
     avisarCambioDeCasos();
     window.scrollTo(0, 0);
@@ -795,6 +807,14 @@ function DetalleCaso({
           }
         />
       ) : null}
+      {d.salioSola && c.estado !== 'resuelto' && puedeResponder && !cerrando ? (
+        <RespuestaQueSalioSola
+          nombre={quien}
+          idioma={idioma}
+          corrigiendo={corrigeSola}
+          alCorregir={() => setCorrigeSola(true)}
+        />
+      ) : null}
       <div className="casos-capas">
         <div className="casos-panel" data-testid="caso-publico">
           <h2>{t.publico}</h2>
@@ -861,6 +881,7 @@ function DetalleCaso({
           <AnotarPaso
             caso={c}
             propuesta={porCorregir}
+            corrige={corrigeSola}
             alTomar={(tomada) => {
               setPorCorregir(null);
               setCorrigiendo(tomada);

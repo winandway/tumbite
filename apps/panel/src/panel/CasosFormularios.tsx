@@ -358,6 +358,7 @@ export type RespuestaPaso = { caso: Caso; correo: string };
 export function AnotarPaso({
   caso,
   propuesta,
+  corrige = false,
   alTomar,
   nombre,
   idioma,
@@ -366,6 +367,8 @@ export function AnotarPaso({
   caso: CasoDeEquipo;
   /** La respuesta que preparó la IA, para corregirla aquí antes de enviarla. */
   propuesta?: BorradorCaso | null;
+  /** Lo que se guarde corrige la última respuesta, que salió sola. */
+  corrige?: boolean;
   /** Se usa una sola vez: `false` si la persona prefirió quedarse con lo que ya tenía escrito. */
   alTomar?: (tomada: boolean) => void;
   nombre: string;
@@ -393,7 +396,7 @@ export function AnotarPaso({
       const r = await pedir<RespuestaPaso>(
         'POST',
         `/datos/admin/casos-soporte/${numeroCaso(caso.numero)}/paso`,
-        conTexto(v),
+        { ...conTexto(v), ...(corrige ? { corrige: true } : {}) },
       );
       await b.limpiar();
       alGuardar(r);

@@ -110,3 +110,56 @@ export async function archivoDeCaptura(
   const archivo = a && env.BUCKET ? await env.BUCKET.get(a.clave) : null;
   return a && archivo ? { cuerpo: archivo.body, tipo: a.tipo } : null;
 }
+
+/** Lo que la IA mira de cada mensaje: como mucho estas capturas, y ninguna más pesada que esto. */
+export const CAPTURAS_PARA_LEER = 3;
+const PESO_PARA_LEER = 4 * 1024 * 1024;
+const SE_LEEN = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function enBase64(bytes: Uint8Array) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/**
+ * C-CASOS-SOPORTE-SOLO: las capturas de esos mensajes, para que la IA las mire. `sinLeer` si alguna no se
+ * pudo (otro formato, muy pesada, un archivo que no quedó guardado): entonces la respuesta no sale sola.
+ */
+export async function capturasParaLeer(
+  env: Pick<Env, 'BUCKET'>,
+  db: D1Database,
+  casoId: string,
+  notas: { id: string; texto: string }[],
+) {
+  const imagenes: { inlineData: { mimeType: string; data: string } }[] = [];
+  if (!notas.length) return { imagenes, sinLeer: false };
+  const { results } = await db
+    .prepare(
+      `SELECT clave, tipo FROM casos_soporte_adjuntos
+        WHERE caso_id = ? AND nota_id IN (SELECT value FROM json_each(?)) ORDER BY creado_en DESC, rowid DESC LIMIT 12`,
+    )
+    .bind(casoId, JSON.stringify(notas.map((n) => n.id)))
+    .all<{ clave: string; tipo: string }>();
+  // El correo dice cuántos archivos traía: si quedaron menos, falta uno.
+  const traia = notas.reduce((n, x) => {
+    const m = /\(Traía (un|\d+) archivos? adjuntos?\.\)\s*$/.exec(x.texto);
+    return n + (m ? (m[1] === 'un' ? 1 : Number(m[1])) : 0);
+  }, 0);
+  let sinLeer = results.length < traia;
+  for (const a of results) {
+    const archivo =
+      SE_LEEN.has(a.tipo) && imagenes.length < CAPTURAS_PARA_LEER && env.BUCKET
+        ? await env.BUCKET.get(a.clave)
+        : null;
+    if (!archivo || archivo.size > PESO_PARA_LEER) {
+      sinLeer = true;
+      continue;
+    }
+    imagenes.unshift({
+      inlineData: { mimeType: a.tipo, data: enBase64(new Uint8Array(await archivo.arrayBuffer())) },
+    });
+  }
+  return { imagenes, sinLeer };
+}

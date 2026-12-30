@@ -279,6 +279,47 @@ describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
     });
   });
 
+  it('dice por qué no salió sola, sin confundirlo con lo que hay que comprobar', async () => {
+    respuestas = (url) =>
+      url.endsWith('/C-214')
+        ? {
+            cuerpo: {
+              ...DETALLE,
+              borrador: { ...PREPARADA, avisos: 'retenida:dinero,falta,algo_nuevo' },
+            },
+          }
+        : null;
+    detalle();
+    const p = await screen.findByTestId('caso-preparada');
+    expect(p).toHaveTextContent(
+      'No salió sola porque: habla de dinero, queda algo de nuestro lado, el tema lo decide el equipo.',
+    );
+    expect(p).not.toHaveTextContent('Revisa esto antes de enviar');
+  });
+
+  it('la que salió sola se corrige y viaja como corrección', async () => {
+    respuestas = (url, metodo) =>
+      metodo === 'POST'
+        ? { cuerpo: { ok: true, caso: caso(214), correo: 'enviado' } }
+        : url.endsWith('/C-214')
+          ? { cuerpo: { ...DETALLE, salioSola: true } }
+          : null;
+    detalle();
+    await screen.findByTestId('caso-salio-sola');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Corregir la respuesta que le llegó a Gerente Prueba' }),
+    );
+    const f = within(screen.getByTestId('caso-anotar'));
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Lo correcto' } });
+    fireEvent.click(f.getByRole('button', { name: /^Guardar el paso/ }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        hicimos: 'Lo correcto',
+        corrige: true,
+      }),
+    );
+  });
+
   it('corregirla la pasa al formulario, sin lo del equipo, y no manda nada todavía', async () => {
     con();
     const p = await screen.findByTestId('caso-preparada');

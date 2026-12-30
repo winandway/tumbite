@@ -45,6 +45,12 @@ export type BorradorCaso = {
 };
 export type MedidaIa = {
   encendida: boolean;
+  /** Lo informativo sale solo (C-CASOS-SOPORTE-SOLO). */
+  sola: boolean;
+  solas: number;
+  solasCorregidas: number;
+  /** Las que esperan o esperaron al equipo porque no podían salir solas. */
+  detenidas: number;
   gastoHoyCentavos: number;
   topeCentavos: number;
   usadas: number;
