@@ -6,3 +6,4 @@
 - **Donde se paga en dólares no cambia nada:** la venta deja deuda como siempre.
 - **Pruebas:** `apps/servidor/src/saldoPrepagoGerente.test.ts` (en ROJO con la venta de antes) y `apps/panel/src/panel/comisionSaldoCiudad.test.tsx` (en ROJO sin el selector).
 - **No tocar:** nunca cambiar los disparadores `ventas_saldo_agente_acredita` ni `cobros_efectivo_paga` (se compensan en código); nunca sumar la comisión dos veces (la referencia `comision-saldo:<liquidación>` es única).
+- **30 dic 2026, la venta a comercios también es prepago:** la venta a un comercio (C-VENTA-COMERCIO) subía la deuda y no bajaba el saldo para vender donde se paga en bolívares. Ahora exige que le alcance y baja el saldo en la misma tanda (`filasVentaPrepagada` con `aComercio`). Se encontró leyendo el código, antes de la primera venta real a un comercio. Prueba en rojo en `ventaComercio.test.ts`. **No tocar:** una venta nueva de cualquier tipo pregunta por `reglasSaldoDe` antes de anotar.

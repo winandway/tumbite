@@ -154,4 +154,39 @@ describe('C-VENTA-COMERCIO', () => {
       .first<{ n: number }>();
     expect(Number(conductores?.n)).toBe(0);
   });
+
+  it('C-SALDO-PREPAGO-GERENTE: donde su saldo es prepago, la venta a un comercio lo baja y no deja deuda', async () => {
+    const { w, ag, villa, saldoDe, deudaDe, vender } = await conComercio();
+    await w.DB.prepare(
+      "INSERT INTO tasas_cambio (pais, fecha, fuente, tasa) VALUES ('VE', date('now', '-4 hours'), 'bcv', 1000)",
+    ).run();
+    expect((await w.ciudad({ pagaEn: 'VES', minimo: 100 })).estado).toBe(200);
+    expect((await w.fondo(ag.id, 3_000, 'ZELLE-0001')).estado).toBe(200);
+    const fondoDe = async () =>
+      Number(
+        (
+          await w.DB.prepare(
+            "SELECT COALESCE(SUM(monto), 0) AS s FROM agente_libro WHERE agente_id = ? AND cuenta = 'fondo'",
+          )
+            .bind(ag.id)
+            .first<{ s: number }>()
+        )?.s,
+      );
+    const una = { usuarioId: villa.id, monto: 1_000, idem: 'prepago-comercio-1' };
+    // Dos toques con la misma llave: baja una sola vez.
+    for (let i = 0; i < 2; i++) {
+      const r = await vender(una);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    }
+    expect(await saldoDe(villa.rid)).toBe(1_000);
+    expect(await fondoDe()).toBe(2_000);
+    expect(await deudaDe(ag.id)).toBe(0);
+    // Más de lo que tiene: no vende, lo dice claro y no queda nada escrito.
+    const sin = await vender({ usuarioId: villa.id, monto: 2_500, idem: 'prepago-comercio-2' });
+    expect(sin.estado).toBe(409);
+    expect(JSON.stringify(sin.datos)).toMatch(/saldo para vender es de|balance to sell is/);
+    expect(await saldoDe(villa.rid)).toBe(1_000);
+    expect(await fondoDe()).toBe(2_000);
+    expect(await deudaDe(ag.id)).toBe(0);
+  });
 });
