@@ -1411,7 +1411,7 @@ async function iniciarInterno(
     // arranca, se sigue abajo con el de siempre: el conductor nunca queda sin rastreo.
     if (mandaElNativo()) {
       if (await iniciarConMotorNativo('conectar', seleccion, recuperacion)) return true;
-      if (recuperacion && mandaElNativo()) return false;
+      if (mandaElNativo()) return false;
     }
     if (!vigente()) return false;
     const yaRegistrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
@@ -1520,6 +1520,10 @@ let nativoNoArranco = false;
 /** ¿Manda el motor nativo ahora mismo? */
 const mandaElNativo = () => !nativoNoArranco && motorNativoEncendido();
 
+/** ¿El motor de siempre sigue registrado? Si no se puede saber, no: nunca se suelta el nativo a ciegas. */
+const tareaDeSiempreRegistrada = () =>
+  Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION).catch(() => false);
+
 async function esperarNativoVivo(): Promise<boolean> {
   const hasta = Date.now() + ESPERA_NATIVO_VIVO_MS;
   for (;;) {
@@ -1577,6 +1581,14 @@ async function iniciarConMotorNativo(
   const vivo = respuesta === 'pedido' && (await esperarNativoVivo());
   if (turno !== generacion || (recuperacion && !recuperacion.vigente())) return false;
   if (!vivo) {
+    // C-MOTOR-UNICO: con la app detrás, Android no deja armar el de siempre. Si no está ya registrado, soltar
+    // el nativo dejaría al conductor sin ninguno: se queda elegido, con su sesión y su aviso, y el pulso, el
+    // próximo aviso o abrir Driver lo levantan.
+    if (AppState.currentState !== 'active' && !(await tareaDeSiempreRegistrada())) {
+      console.warn('motor nativo: no arrancó con la app detrás, se vuelve a intentar', respuesta);
+      return false;
+    }
+    if (turno !== generacion) return false;
     nativoNoArranco = true;
     // C-BITACORA-CORTES: desde aquí los cortes son del motor de siempre, que es el que corre.
     void bitacoraMotorCaido(true);
@@ -1658,10 +1670,11 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
   if (iniciando) await iniciando;
   if (turno !== generacion) return false;
   if (motorNativoDesconectadoPorServidor()) return false;
-  // C-RASTREO-NATIVO (solo la copia de pruebas): el aviso levanta el servicio nativo; el de siempre no.
+  // C-MOTOR-UNICO: el aviso levanta el servicio nativo; el de siempre no.
   if (mandaElNativo()) {
     if (motorNativoVivo() === true || (await iniciarConMotorNativo('aviso'))) return true;
-    // No arrancó: sigue abajo el motor de siempre.
+    // No arrancó: si el de siempre sigue registrado, le toca a él; si no, el nativo sigue elegido.
+    if (mandaElNativo()) return false;
   }
   let textos = { titulo: 'Divoox Driver', cuerpo: '' };
   try {

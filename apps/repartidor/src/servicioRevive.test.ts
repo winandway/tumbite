@@ -202,7 +202,8 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
     },
     detener: (motivo: string) => {
       tel.pasos.push(`nativo:detener:${motivo}`);
-      tel.nativo = { ...tel.nativo, vivo: false, sesion: null };
+      // Como el de verdad: detenerlo también lo suelta (Puente.detener).
+      tel.nativo = { ...tel.nativo, vivo: false, sesion: null, marca: false };
       return true;
     },
   },
@@ -936,6 +937,36 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.servicio.vivo).toBe(true);
   });
 
+  it('C-MOTOR-UNICO · si un aviso no logra levantar el nativo con la app detrás, no lo suelta: nunca sin ningún motor', async () => {
+    tel.nativo.marca = true;
+    tel.nativo.noArranca = true;
+    tel.app = 'background';
+    tel.registrada = false;
+    await abrir();
+    await tel.tareas['divoox-despertar-rastreo']!(DESPERTAR);
+    await asentar();
+    expect(tel.pasos).toContain('nativo:iniciar:aviso');
+    expect(tel.pasos).not.toContain('nativo:detener:no_arranco');
+    expect(tel.pasos).not.toContain('armar');
+    expect(tel.nativo.marca).toBe(true);
+    // El aviso siguiente lo vuelve a intentar, y esta vez Android deja.
+    tel.nativo.noArranca = false;
+    await tel.tareas['divoox-despertar-rastreo']!(DESPERTAR);
+    expect(tel.nativo.vivo).toBe(true);
+  });
+
+  it('C-MOTOR-UNICO · con la app detrás y el de siempre todavía registrado, le toca a él', async () => {
+    tel.nativo.marca = true;
+    tel.nativo.noArranca = true;
+    tel.app = 'background';
+    tel.registrada = true;
+    await abrir();
+    await tel.tareas['divoox-despertar-rastreo']!(DESPERTAR);
+    expect(tel.pasos).toContain('nativo:detener:no_arranco');
+    expect(tel.nativo.marca).toBe(false);
+    expect(tel.pasos).not.toContain('DETENER');
+  });
+
   it('C-MOTOR-UNICO · al conectarse toma el nativo sin preguntarle a nadie; con un viaje en curso no cambia', async () => {
     const CON_EXPLICACION = {
       ...TEXTOS,
@@ -971,7 +1002,7 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     tel.pasos.length = 0;
     await fondo.detenerUbicacionFondo();
     expect(tel.pasos).toEqual(['nativo:detener:desconectado']);
-    expect(tel.nativo).toMatchObject({ marca: true, vivo: false, sesion: null, oyentes: [] });
+    expect(tel.nativo).toMatchObject({ marca: false, vivo: false, sesion: null, oyentes: [] });
   });
 
   it('con la marca: el aviso del servidor levanta el nativo muerto y no toca uno vivo', async () => {
