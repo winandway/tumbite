@@ -1,3 +1,4 @@
+2026-12-30 · desarrollador · Ubicación de Driver Android para la siguiente versión, en `fase-driver-246-ubicacion` (C-RESCATE-GPS): posición de rescate con el GPS del teléfono, suscripción sana que no se quita, contacto con posición vieja sin rejuvenecerla, red sin salida o bloqueada y bitácora de cortes; en rojo y verde en la Mac · a medias, falta la nube, revisor, y probar en emulador y teléfonos · 8e4d58d28db
 2026-12-30 · revisor · fase-apple-sin-ocultos-30dic, rango 901e6bdb9d9..57de9565590 (enum y parte nativa) · APROBADO · ok · 57de9565590
 2026-12-30 · revisor · fase-apple-sin-ocultos-30dic, rango c05c0ffc329..901e6bdb9d9 (poda del iPhone) · APROBADO, tres menores · ok · 901e6bdb9d9
 2026-12-30 · revisor · Driver motor único · APROBADO · ok · 99d60f1501c
