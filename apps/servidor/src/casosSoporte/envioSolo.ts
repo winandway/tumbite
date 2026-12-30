@@ -1,8 +1,8 @@
 import { correosEquipo } from '../avisosEquipo';
 import { pideHumano, preguntaSiEsHumana } from '../camila/identidad';
 import { enviarCorreo } from '../correo';
-import { nuevoId } from '../cripto';
 import type { Env } from '../env';
+import { ES_SOLA, LO_ABRIO, notaDeSola, notaInterna } from './casos';
 import { type CasoPublico, numeroDeCaso } from './publico';
 
 /**
@@ -21,8 +21,6 @@ export const SOLAS_POR_DIA = 60;
 /** Quién firma en la bitácora lo que salió solo. */
 export const QUIEN_SOLA = 'camila:sola';
 const CLAVE_INTERRUPTOR = 'casos_envio_solo';
-/** La marca de una nota pública que salió sola: una nota interna con el id de esa nota. */
-const MARCA_SOLA = (nota: string) => `'sola-' || ${nota}`;
 
 /** Lo único que puede salir solo. Lo demás que diga el modelo, o nada, espera al equipo. */
 const TEMAS_LIBRES = new Set(['informativo', 'como_se_hace', 'sin_aclarar']);
@@ -185,9 +183,6 @@ export async function ponerEnvioSolo(db: D1Database, encendido: boolean) {
     .run();
 }
 
-const ES_SOLA = (n: string) =>
-  `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = ${MARCA_SOLA(`${n}.id`)})`;
-
 /** Los topes: seguidas en ese caso (una respuesta del equipo las pone en cero) y de todo el día. */
 export async function topesDeEnvio(db: D1Database, casoId: string): Promise<string[]> {
   const f = await db
@@ -213,17 +208,12 @@ export async function topesDeEnvio(db: D1Database, casoId: string): Promise<stri
 /** Salió sola: queda marcada en la bitácora. El caso espera a la gerencia solo si el correo le llegó. */
 export async function marcarSola(db: D1Database, casoId: string, por: string, llega: boolean) {
   await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto)
-         SELECT 'sola-' || n.id, n.caso_id, ?2, ?3 FROM casos_soporte_publico n
-          WHERE n.caso_id = ?1 AND n.autor = 'equipo' ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1`,
-      )
-      .bind(
-        casoId,
-        QUIEN_SOLA,
-        `Esta respuesta salió sola${llega ? '' : ', pero el correo no le llegó'}. ${por}`,
-      ),
+    notaDeSola(
+      db,
+      casoId,
+      QUIEN_SOLA,
+      `Esta respuesta salió sola${llega ? '' : ', pero el correo no le llegó'}. ${por}`,
+    ),
     db
       .prepare(
         `UPDATE casos_soporte SET estado = ?2 WHERE id = ?1 AND estado IN ('en_proceso', 'esperando_gerente')
@@ -262,9 +252,7 @@ export async function corregirSola(
         "UPDATE casos_soporte_borradores SET estado = 'corregido', final = ? WHERE id = ? AND estado = 'usado'",
       )
       .bind(final.slice(0, 4000), borradorId),
-    db
-      .prepare('INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, ?, ?)')
-      .bind(nuevoId(), casoId, quien, 'Corrigió la respuesta que salió sola.'),
+    notaInterna(db, casoId, quien, 'Corrigió la respuesta que salió sola.'),
   ]);
 }
 
@@ -308,7 +296,7 @@ export async function avisarDetenida(
     const recien = await db
       .prepare(
         `SELECT 1 AS si FROM casos_soporte c WHERE c.id = ?1 AND c.creado_en > datetime('now', '-10 minutes')
-            AND EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'abrio-' || ?1)
+            AND ${LO_ABRIO}
             AND (SELECT COUNT(*) FROM casos_soporte_publico n WHERE n.caso_id = ?1 AND n.autor = 'gerente') <= 1`,
       )
       .bind(caso.id)

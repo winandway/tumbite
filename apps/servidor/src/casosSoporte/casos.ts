@@ -115,14 +115,30 @@ async function escribirPublica(
   return id;
 }
 
+/** Una nota interna suelta, sin mover el caso: para juntarla con otros cambios. */
+export const notaInterna = (db: D1Database, casoId: string, quien: string, texto: string) =>
+  db
+    .prepare('INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, ?, ?)')
+    .bind(nuevoId(), casoId, quien, texto);
+
+/** C-CASOS-SOPORTE-SOLO: marca la última respuesta del equipo como salida sola. `ES_SOLA` lee esa marca. */
+export const notaDeSola = (db: D1Database, casoId: string, quien: string, texto: string) =>
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto)
+       SELECT 'sola-' || n.id, n.caso_id, ?2, ?3 FROM casos_soporte_publico n
+        WHERE n.caso_id = ?1 AND n.autor = 'equipo' ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1`,
+    )
+    .bind(casoId, quien, texto);
+export const ES_SOLA = (n: string) =>
+  `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'sola-' || ${n}.id)`;
+
 /** La nota técnica del equipo. Nunca sale del equipo. */
 export async function anotarInterno(db: D1Database, casoId: string, quien: string, texto: string) {
   const limpio = recortar(texto, 4000);
   if (!limpio) return;
   await db.batch([
-    db
-      .prepare('INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, ?, ?)')
-      .bind(nuevoId(), casoId, quien, limpio),
+    notaInterna(db, casoId, quien, limpio),
     db
       .prepare(
         "UPDATE casos_soporte SET movido_en = datetime('now'), alarma_en = NULL WHERE id = ?",
@@ -566,7 +582,7 @@ export const HORAS_ALARMA = 24;
 export type GrupoCaso = 'sin_responder' | 'nuestro' | 'esperando' | 'cerrado';
 export const MINUTOS_SIN_RESPONDER = { urgente: 15, normal: 120 } as const;
 /** Lo abrió la gerencia (por correo o con Camila), no el equipo. No depende de quién lo lleve después. */
-const LO_ABRIO = `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'abrio-' || c.id)`;
+export const LO_ABRIO = `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'abrio-' || c.id)`;
 export const GRUPO = `CASE c.estado WHEN 'resuelto' THEN 'cerrado' WHEN 'esperando_gerente' THEN 'esperando'
   ELSE CASE WHEN (SELECT n.autor FROM casos_soporte_publico n
                    WHERE n.caso_id = c.id AND n.autor <> 'camila' AND n.desde_otra = ''
