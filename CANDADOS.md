@@ -309,6 +309,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CELULAR-REINTENTO](docs/candados/C-CELULAR-REINTENTO.md) · C-CELULAR-REINTENTO · confirmar el celular dos veces (respuesta perdida) es un sí, no «venció» (3 dic 2026, corrida 47049581484) — todos los países · servidor
 - [C-CELULAR-VERIFICADO](docs/candados/C-CELULAR-VERIFICADO.md) · C-CELULAR-VERIFICADO · chulito verde o «Sin verificar» junto al celular y el correo de cada persona en el panel (1 dic 2026, orden de Richard) — todos los países
 - [C-CENTRO-MARCA](docs/candados/C-CENTRO-MARCA.md) · C-CENTRO-MARCA — el centro de marca en /brand y /es/brand (30 nov 2026, orden de Richard por Gerencia, roadmap 0.49) — todos los países
+- [C-CERCA-ANTES-DE-PEDIR](docs/candados/C-CERCA-ANTES-DE-PEDIR.md) · C-CERCA-ANTES-DE-PEDIR · antes de pedir se ve cuántas motos y carros libres hay cerca y en unos cuántos minutos llegan (30 dic 2026, diseño aprobado por Richard) — todos los países · servidor, app del cliente (Android, web y la variante de iPhone), panel y Docs
 - [C-CHAT-FOTOS](docs/candados/C-CHAT-FOTOS.md) · C-CHAT-FOTOS (30 oct 2026) — todos los países
 - [C-CHAT-SIN-DOBLES](docs/candados/C-CHAT-SIN-DOBLES.md) · C-CHAT-SIN-DOBLES — un mensaje del chat nunca se ve dos veces (1 nov 2026, todos los países)
 - [C-CHAT-VIAJE-LLEGA](docs/candados/C-CHAT-VIAJE-LLEGA.md) · C-CHAT-VIAJE-LLEGA · Los mensajes del viaje se ven sin abrir nada (prueba real, Gerencia, 24 nov 2026) — todos los países · servidor (sale al publicar) y apps de clientes y Driver (necesitan app nueva)

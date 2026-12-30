@@ -114,7 +114,8 @@ try {
     const yo = { lat, lng };
     const en = p.idioma === 'en';
     if (pais === 'VE') await sql(SQL_TASA_EJEMPLO);
-    const cliente = `cap-cerca-cliente-${p.idioma}`;
+    // Cuenta nueva en cada corrida: la anterior queda con su viaje pedido.
+    const cliente = `cap-cerca-cliente-${p.idioma}-${Date.now().toString(36)}`;
     await sql(
       `INSERT OR IGNORE INTO usuarios (id, nombre, correo, rol, clave_hash) VALUES ('${cliente}', 'Jamie L.', '${cliente}@recorrido.test', 'cliente', 'x')`,
     );
@@ -230,6 +231,26 @@ try {
     await expect(pag.getByTestId('pedir-boton')).toContainText(en ? 'Request moto' : 'Pedir moto', {
       timeout: 45_000,
     });
+    // De punta a punta: el botón pide de verdad, con el pago de siempre.
+    const boton = pag.getByTestId('pedir-boton');
+    await boton.click();
+    const solicitar = pag.getByTestId('pago-solicitar');
+    const pin = pag.getByTestId('punto-exacto-confirmar');
+    await expect(solicitar.or(pin).first()).toBeVisible({ timeout: 30_000 });
+    if (await pin.isVisible()) await pin.click();
+    await expect(solicitar).toBeVisible({ timeout: 30_000 });
+    await solicitar.click();
+    let pedido;
+    for (let i = 0; i < 20 && !pedido; i++) {
+      await espera(1_000);
+      pedido = (
+        await sql(
+          `SELECT o.servicio_id AS servicio FROM operaciones o WHERE o.cliente_id = '${cliente}' ORDER BY o.creado_en DESC LIMIT 1`,
+        )
+      ).results?.[0];
+    }
+    if (pedido?.servicio !== 'moto') throw new Error(`no se pidió la moto: ${pedido?.servicio}`);
+    console.log(`pedido real de ${pedido.servicio} creado (${p.idioma})`);
     await restaurar();
     await ctx.close();
   }

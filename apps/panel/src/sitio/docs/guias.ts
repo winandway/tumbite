@@ -832,6 +832,53 @@ const es: SeccionDocs[] = [
         nota: 'El precio es el mismo que pidiendo a mano. Si no quieres usar Divoox One, toca «Pedir a mano».',
       },
       {
+        id: 'rides-near-you',
+        titulo: 'Motos y carros cerca de ti, antes de pedir',
+        resumen:
+          'La app te muestra cuántas motos y carros libres hay cerca y en unos cuántos minutos llega el más cercano. Así decides antes de pedir.',
+        explicacion: [
+          'Al abrir la app, en «Muévete ahora» ves en unos cuántos minutos llega una moto y en cuántos un carro, un mapa con los que están libres y cuántos hay.',
+          'Los minutos son un cálculo aproximado por la distancia. Cuando un conductor acepta tu viaje, ves su llegada de verdad en la pantalla del viaje.',
+          'Con tu destino puesto, «Elige cómo ir» te compara la moto y el carro: en cuántos minutos te recoge, a qué hora llegas y cuánto cuesta cada uno.',
+          'Si no hay ninguna moto libre cerca, la app te lo dice y te deja elegido el carro. Puedes tocar «Avísame cuando haya una moto» y te avisamos por la app durante las próximas dos horas.',
+          'Para cuidar a los conductores, el mapa muestra un lugar aproximado, nunca su nombre ni su punto exacto.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-motos-cerca-1-portada-es.webp',
+            alt: 'Inicio de la app de Divoox con «Muévete ahora»: Moto a unos 2 min, Carro a unos 6 min, un mapa con los vehículos libres y el botón «¿A dónde vas?».',
+            pie: 'Al abrir la app ves cuántos hay libres y en cuánto llegan.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-2-moto-es.webp',
+            alt: 'Pantalla Moto con el mapa, la nota «La más cercana llega en unos 2 min», el selector Moto y Carro, la recogida y el destino.',
+            pie: 'Toca Moto y elige a dónde vas.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-3-elige-es.webp',
+            alt: 'Pantalla «Elige cómo ir» con la fila de Moto y la de Carro: minutos, hora de llegada y precio de cada uno.',
+            pie: 'Compara los minutos, la hora de llegada y el precio.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-4-sin-motos-es.webp',
+            alt: 'Pantalla «Elige cómo ir» sin motos libres cerca: el carro queda elegido y sale el botón «Avísame cuando haya una moto».',
+            pie: 'Si no hay motos cerca, elige el carro o pide que te avisemos.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo sé cuántas motos hay cerca antes de pedir?',
+          '¿En cuántos minutos llega el conductor?',
+          '¿Qué hago si no hay motos libres cerca?',
+        ],
+        pasos: [
+          'Abre la app: mira los minutos de Moto y de Carro.',
+          'Toca «¿A dónde vas?» y elige tu destino.',
+          'Compara la moto y el carro, y toca el que prefieras.',
+          'Toca «Pedir» y confirma tu forma de pago.',
+        ],
+        nota: 'Si no ves esta parte, revisa que la app tenga permiso para usar tu ubicación. Igual puedes pedir escribiendo tu punto de recogida.',
+      },
+      {
         id: 'ride-code',
         titulo: 'Cómo iniciar tu viaje sin código',
         resumen:
@@ -7898,6 +7945,53 @@ const en: SeccionDocs[] = [
           'Check the "Your ride" card and tap "Confirm ride".',
         ],
         nota: 'The price is the same as requesting by hand. If you do not want to use Divoox One, tap "Request by hand".',
+      },
+      {
+        id: 'rides-near-you',
+        titulo: 'Motos and cars near you, before you request',
+        resumen:
+          'The app shows how many motos and cars are available nearby and about how many minutes away the closest one is, so you can decide before you request.',
+        explicacion: [
+          'When you open the app, “Get moving” shows about how many minutes away a moto and a car are, a map with the available ones, and how many there are.',
+          'The minutes are an estimate based on distance. Once a driver accepts your ride, your ride screen shows their live arrival time.',
+          'After you set your destination, “Choose your ride” compares the moto and the car: how soon it picks you up, when you arrive and what each one costs.',
+          'If no moto is available nearby, the app tells you and selects the car. You can tap “Tell me when a moto is available” and we’ll notify you in the app over the next two hours.',
+          'To protect drivers, the map shows an approximate spot, never their name or exact location.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-motos-cerca-1-portada-en.webp',
+            alt: 'Divoox app home with “Get moving”: Moto about 2 min away, Car about 5 min away, a map with available vehicles and the “Where to?” button.',
+            pie: 'Open the app to see how many are available and how soon they can arrive.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-2-moto-en.webp',
+            alt: 'Moto screen with the map, the note “The closest one is about 2 min away”, the Moto and Car selector, the pickup and the destination.',
+            pie: 'Tap Moto and choose where you’re going.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-3-elige-en.webp',
+            alt: '“Choose your ride” screen with a Moto row and a Car row: minutes, arrival time and price for each.',
+            pie: 'Compare the minutes, the arrival time and the price.',
+          },
+          {
+            src: '/docs/recorrido-motos-cerca-4-sin-motos-en.webp',
+            alt: '“Choose your ride” screen with no motos available nearby: the car is selected and the “Tell me when a moto is available” button is shown.',
+            pie: 'No motos nearby? Take the car or ask us to notify you.',
+          },
+        ],
+        preguntas: [
+          'How do I see how many motos are nearby before I request?',
+          'How many minutes until the driver arrives?',
+          'What if no motos are available nearby?',
+        ],
+        pasos: [
+          'Open the app and check the minutes for Moto and Car.',
+          'Tap “Where to?” and choose your destination.',
+          'Compare the moto and the car, and tap the one you prefer.',
+          'Tap “Request” and confirm how you’ll pay.',
+        ],
+        nota: 'If you don’t see this section, make sure the app is allowed to use your location. You can still request a ride by entering your pickup spot.',
       },
       {
         id: 'ride-code',

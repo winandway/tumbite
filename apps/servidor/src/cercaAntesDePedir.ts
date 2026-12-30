@@ -15,6 +15,7 @@ import { recordarPorBase } from './recordarPorBase';
 import { KM_MAXIMO_OFERTA, MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { SQL_ZONA_INTERNA_DE_PRUEBA } from './pruebaSinReales';
 import { leerRadioOferta } from './radioOferta';
+import { esCuentaPrueba } from './rutas/cuentaPrueba';
 import { sqlUbicacionSirve } from './telefonoVivo';
 
 /**
@@ -124,23 +125,13 @@ const SQL_ABIERTOS = `
                                WHERE sx.zona_id = ?1 AND sx.servicio_id = s.id AND sx.estado = 'suspendido')))`;
 
 /**
- * Quien mira: si es cuenta de prueba (el despacho le ofrece conductores de prueba) y si además ve los
- * servicios abiertos solo para pruebas (las cuentas de revisión de las tiendas no, C-CUENTA-PRUEBA).
- * Se recuerda un minuto: es una lectura por su llave.
+ * Si quien mira es una cuenta de prueba (`esCuentaPrueba`: las de revisión de las tiendas no cuentan):
+ * ve los servicios abiertos solo para pruebas y a los conductores de prueba, como en el despacho. Se
+ * recuerda un minuto: es una lectura por su llave.
  */
-async function cuentaQueMira(db: D1Database, usuarioId: string | null) {
-  if (!usuarioId) return { dePrueba: false, veDePrueba: false };
-  return recordarPorBase(db, `cerca-cuenta|${usuarioId}`, async () => {
-    const f = await db
-      .prepare(
-        `SELECT u.es_prueba, EXISTS (SELECT 1 FROM revisores rv WHERE lower(rv.correo) = lower(u.correo)) AS revisor
-           FROM usuarios u WHERE u.id = ?`,
-      )
-      .bind(usuarioId)
-      .first<{ es_prueba: number | null; revisor: number }>();
-    const dePrueba = Number(f?.es_prueba) === 1;
-    return { dePrueba, veDePrueba: dePrueba && Number(f?.revisor) !== 1 };
-  });
+async function miraDePrueba(db: D1Database, usuarioId: string | null): Promise<boolean> {
+  if (!usuarioId) return false;
+  return recordarPorBase(db, `cerca-cuenta|${usuarioId}`, () => esCuentaPrueba(db, usuarioId));
 }
 
 async function leerCuadro(
@@ -150,7 +141,6 @@ async function leerCuadro(
     centro: { lat: number; lng: number };
     km: number;
     dePrueba: boolean;
-    veDePrueba: boolean;
   },
 ): Promise<Cuadro> {
   const dLat = p.km / 111;
@@ -171,7 +161,7 @@ async function leerCuadro(
         p.centro.lng,
         p.centro.lng,
       ),
-    db.prepare(SQL_ABIERTOS).bind(p.zonaId, p.veDePrueba ? 1 : 0),
+    db.prepare(SQL_ABIERTOS).bind(p.zonaId, p.dePrueba ? 1 : 0),
   ]);
   return {
     libres: (
@@ -239,12 +229,12 @@ export async function cercaAntesDePedir(
     lat: (celda(p.lat) + 0.5) * LADO_MEMORIA,
     lng: (celda(p.lng) + 0.5) * LADO_MEMORIA,
   };
-  const { dePrueba, veDePrueba } = await cuentaQueMira(db, p.usuarioId ?? null);
+  const dePrueba = await miraDePrueba(db, p.usuarioId ?? null);
   const km = Math.max(kmMoto, kmCarro) + MARGEN_MEMORIA_KM;
   const cuadro = await recordarPorBase(
     db,
-    `cerca|${p.zona.id}|${celda(p.lat)}|${celda(p.lng)}|${dePrueba ? 1 : 0}${veDePrueba ? 1 : 0}`,
-    () => leerCuadro(db, { zonaId: p.zona.id, centro, km, dePrueba, veDePrueba }),
+    `cerca|${p.zona.id}|${celda(p.lat)}|${celda(p.lng)}|${dePrueba ? 1 : 0}`,
+    () => leerCuadro(db, { zonaId: p.zona.id, centro, km, dePrueba }),
     Date.now(),
     MS_CUADRO_CERCA,
   );
