@@ -16,6 +16,8 @@ class SensorCortes(
   private val monotono: () -> Long = reloj,
   private val avisar: (String) -> Unit = {},
   private val pendiente: (SensorCortes) -> Unit = {},
+  /** El reloj que se PARA cuando el procesador duerme (`uptimeMillis`). null = no se mide. */
+  private val despierto: () -> Long? = { null },
 ) {
   private val estado = try {
     leer()?.takeIf { it.isNotBlank() }?.let { JSONObject(it) } ?: JSONObject()
@@ -29,6 +31,12 @@ class SensorCortes(
   private var enCurso: Long? = null
   private var vistaEn = 0L
   private var antes: JSONObject? = estado.optJSONObject("antes")
+
+  // C-ENTREGA-EN-BLOQUE: dónde se quedó Driver callado. Solo en memoria: otro proceso empieza de cero.
+  private var vivoEn: Long? = null
+  private var silencio = 0L
+  private var atraso = 0L
+  private var sueno: Long? = null
 
   private fun cero() = JSONObject().put("lecturas", 0).put("enviosBuenos", 0).put("sinRed", 0)
     .put("tiempoAgotado", 0).put("error5xx", 0).put("error429", 0).put("descartado4xx", 0)
@@ -44,13 +52,28 @@ class SensorCortes(
     d.put(clave, (d.optInt(clave) + 1).coerceAtMost(1_000_000))
   }
 
+  /** Driver está ejecutando ahora mismo: el hueco más largo entre dos de estas es lo que estuvo callado. */
+  private fun latir() {
+    val t = monotono()
+    vivoEn?.let { silencio = maxOf(silencio, t - it) }
+    vivoEn = t
+  }
+
+  /** El reloj de envío tocó. Con el proceso congelado o el procesador dormido, no toca. */
+  @Synchronized
+  fun pulso() = latir()
+
+  private fun suenoTotal(): Long? = despierto()?.let { monotono() - it }
+
   private fun persistir() {
     guardar(estado.put("tramo", tramo).put("cortes", cola).put("antes", antes).toString())
   }
 
   /** Una lectura cierra el intervalo solo si se acepta su envío. Un reintento sin lectura también puede cerrarlo. */
   @Synchronized
-  fun lectura(en: Long, viaje: Boolean) {
+  fun lectura(en: Long, viaje: Boolean, edadMs: Long = 0) {
+    latir()
+    atraso = maxOf(atraso, edadMs)
     enCurso = en
     estado.put("previa", estado.opt("ultima")).put("ultima", en)
     if (viaje) estado.put("viaje", true)
@@ -115,6 +138,8 @@ class SensorCortes(
 
   @Synchronized
   fun recibido(viaje: Boolean, lectura: Long?) {
+    latir()
+    val dormidoHasta = suenoTotal()
     val ahora = reloj()
     val t = monotono()
     val inicio = estado.optLong("inicio")
@@ -140,6 +165,13 @@ class SensorCortes(
           tramo.optInt("error5xx") + tramo.optInt("error429") + tramo.optInt("descartado4xx") > 0 -> "envio_fallo"
         else -> "sin_lecturas"
       }
+      // Los tres juntos dicen quién calló: silencio sin sueño = proceso congelado; con sueño = teléfono
+      // dormido; sin silencio y con atraso = Google entregó tarde.
+      if (dormidoHasta != null) {
+        val d = estado.optJSONObject("durante") ?: JSONObject().also { estado.put("durante", it) }
+        d.put("silencioS", silencio / 1000).put("atrasoS", atraso / 1000)
+        sueno?.let { d.put("dormidoS", maxOf(0, dormidoHasta - it) / 1000) }
+      }
       val previo = estado.optJSONObject("durante")?.let { d ->
         JSONObject(antes?.toString() ?: "{}").put("durante", d)
       } ?: antes
@@ -159,6 +191,9 @@ class SensorCortes(
     antes = actual
     enCurso = null
     arranque = false
+    silencio = 0
+    atraso = 0
+    sueno = dormidoHasta
     tramo = cero()
     estado.remove("sinInternet")
     estado.remove("durante")

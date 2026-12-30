@@ -48,6 +48,7 @@ internal object CortesAndroid {
         },
         reloj = { System.currentTimeMillis() },
         monotono = { SystemClock.elapsedRealtime() },
+        despierto = { SystemClock.uptimeMillis() },
         ficha = {
           @Suppress("DEPRECATION")
           val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()

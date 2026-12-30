@@ -196,6 +196,10 @@ describe('C-BITACORA-CORTES · una fila por corte, con su causa', () => {
       avisosRed: 1,
       sinSalida: 3,
       bloqueada: 4,
+      // C-ENTREGA-EN-BLOQUE: cuánto calló Driver, cuánto durmió el procesador y cuánto se atrasó un punto.
+      silencioS: 240,
+      dormidoS: 0,
+      atrasoS: 230,
     };
     const antes = { red: 'wifi', redValidada: false, redBloqueada: true, durante };
     const r = await mandar({

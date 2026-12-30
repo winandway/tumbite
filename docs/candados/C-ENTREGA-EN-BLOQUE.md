@@ -1,0 +1,22 @@
+## C-ENTREGA-EN-BLOQUE · Muchas «posiciones viejas» son un teléfono que calló minutos y soltó todo junto; la bitácora dice quién lo calló (30 dic 2026, emergencia declarada por Richard) — todos los países · Driver Android (servidor: solo la bitácora)
+
+- **Qué se rompe (sigue abierto, aquí solo se mide):** cortes con muchas lecturas, muchos `vieja` y ningún fallo de red. Parecía un teléfono hablando sin parar con una posición vieja. No lo es.
+- **Qué pasa de verdad:**
+  - [MEDIDO, muestreo de la ficha en producción durante cortes en curso] ni `ubicacion_en` ni `contacto_en` avanzan mientras dura el corte. Si el teléfono hablara con una posición vieja, `contacto_en` avanzaría cada noventa segundos (C-TELEFONO-VIVO). Está mudo.
+  - [MEDIDO, bitácora] casi todos esos cortes llegan sin `durante`: el reloj de vida toca cada minuto y tendría que haber dejado un rescate o un contacto. Tampoco corrió.
+  - [MEDIDO] la hora en que terminan se agrupa en los primeros segundos del minuto, cuando salen los avisos del reloj del servidor (C-DESPERTAR-NO-APAGA). Los cortes sin `vieja` no se agrupan. En HONOR es muy marcado; en TECNO, no.
+  - [INFERIDO] Google siguió tomando un punto cada diez segundos y Android los guardó sin entregarlos. Al volver llegan juntos: los de más de noventa segundos salen uno por uno y el servidor contesta `lecturaVieja`; el primero reciente cierra el corte. Por eso `vieja` es alta y la «lectura cada pocos segundos» es solo un promedio.
+  - [SIN PROBAR] quién lo calla: el fabricante congelando el proceso, o el procesador dormido. La pantalla encendida en la mayoría de los que despierta el aviso apunta a lo primero, pero no lo demuestra. La excepción de batería no lo evita: muchos la tienen.
+- **Descartado:** que sea sobre todo un error de cuenta (en el corte el servidor de verdad no tiene posición nueva) y que el rescate esté mal calibrado (no llega a tocar: Driver no ejecuta nada).
+- **Qué se hizo:** cada corte trae dentro de `antes.durante` tres medidas en segundos. Sin columna, sin causa nueva y sin tocar ningún envío:
+  - `silencioS`: lo más que Driver estuvo sin ejecutar nada (reloj de envío, lecturas y acuses).
+  - `dormidoS`: lo que durmió el procesador en el corte (`elapsedRealtime` menos `uptimeMillis`). Falta si el proceso empezó dentro del corte.
+  - `atrasoS`: la edad de la lectura más atrasada al llegar. Hasta noventa es normal.
+- **Cómo se lee:**
+  - silencio largo y casi sin sueño: proceso congelado. Nada dentro de Driver lo arregla; sirve lo que despierta desde fuera.
+  - silencio largo y sueño parecido: teléfono dormido. Ahí sí se estudia una alarma o un candado de energía.
+  - silencio corto y atraso largo: Driver corría y Google entregó tarde. Ahí sí se mira la fuente y el rescate.
+- **Cómo comprobar (vistas en ROJO sin la medida):** `bash scripts/rastreo-nativo/casos-kotlin.sh --todo` y `npx vitest run --coverage=false apps/servidor/src/bitacoraCortes.test.ts`.
+- **Orden:** el servidor se publica antes o junto con Driver. Un servidor viejo ignora las tres medidas sin tumbar el corte.
+- **Qué NO tocar:** no arreglar esto a ciegas en la fuente, el rescate o el latido antes de leer las tres medidas; no contar como «guardada» una posición vieja; no medir el silencio con la hora de pared; no adelantar el aviso que despierta sin mirar C-DESPERTAR-NO-APAGA y el riesgo de que Google baje la prioridad de los avisos (los mismos que traen las ofertas).
+- **Sin medir:** ningún teléfono real lo ha corrido todavía. Necesita Driver nueva.

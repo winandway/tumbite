@@ -45,6 +45,8 @@ object EnvioCasos {
     val red = Doble()
     val cola = ColaEnMemoria()
     var reloj = 1_000_000_000_000L
+    /** Lo que el procesador durmió: `uptimeMillis` no lo cuenta. null = como en un sensor sin esa medida. */
+    var dormido: Long? = null
     /** Lo que la hora de pared se movió sola: el reloj de arranque no se entera. */
     var movida = 0L
     var ubicacionLista = true
@@ -61,6 +63,7 @@ object EnvioCasos {
       leer = { disco }, guardar = { disco = it }, reloj = { reloj },
       ficha = { JSONObject().put("marca", "prueba").put("modelo","local").put("android","35").put("version","0") },
       telefono = { telefono },
+      despierto = { dormido?.let { reloj - movida - it } },
     )
     val envio = Envio(
       red,
@@ -1570,6 +1573,63 @@ object EnvioCasos {
       m.reloj += 200_000
       m.envio.alLeer(m.lectura(), true)
       igual(m.sensor.lote().getJSONObject(1).getJSONObject("antes").has("durante"), false, "sin arrastre")
+    }
+
+    /**
+     * Los tres cortes que llegaban iguales a la bitácora (lecturas, `vieja` alta, ningún fallo de red).
+     * Cuatro minutos sin entregar nada y, de golpe, 24 puntos tomados cada diez segundos.
+     */
+    fun corteEnBloque(durmio: Boolean, conReloj: Boolean): JSONObject {
+      val m = Mesa(Modo.LIBRE, null)
+      m.reloj = 1_800_000_000_000L
+      m.dormido = 0
+      m.envio.alLeer(m.lectura())
+      m.red.contesta = {
+        val vieja = m.red.pedidos.last().third.getLong("edadMs") > Reglas.LECTURA_VIEJA_MS
+        RespuestaHttp(200, null, JSONObject().put("ok", true).put("guardado", !vieja).put("lecturaVieja", vieja).toString())
+      }
+      repeat(8) {
+        m.reloj += 30_000
+        if (conReloj) m.envio.tocaEnvio()
+      }
+      if (durmio) m.dormido = 238_000
+      for (n in 23 downTo 0) m.envio.alLeer(m.lectura(lat = 10.0 + n * 0.00001, edad = n * 10_000L + 400))
+      val c = m.sensor.lote().getJSONObject(0)
+      igual(c.getJSONObject("tramo").getInt("vieja"), 15, "las que el servidor llama viejas")
+      igual(c.getJSONObject("tramo").getInt("sinRed"), 0, "sin fallos de red")
+      return c.getJSONObject("antes").getJSONObject("durante")
+    }
+
+    caso("C-ENTREGA-EN-BLOQUE · la bitácora distingue el proceso congelado, el teléfono dormido y Google que entrega tarde") {
+      val congelado = corteEnBloque(durmio = false, conReloj = false)
+      igual(congelado.getInt("silencioS"), 240, "congelado: Driver no ejecutó nada")
+      igual(congelado.getInt("dormidoS"), 0, "congelado: el procesador estaba despierto")
+      igual(congelado.getInt("atrasoS"), 230, "edad de la más atrasada al llegar")
+      val dormido = corteEnBloque(durmio = true, conReloj = false)
+      igual(dormido.getInt("silencioS"), 240, "dormido: Driver tampoco ejecutó")
+      igual(dormido.getInt("dormidoS"), 238, "dormido: el procesador también")
+      val tarde = corteEnBloque(durmio = false, conReloj = true)
+      igual(tarde.getInt("silencioS"), 30, "Google tarde: el reloj de Driver siguió tocando")
+      igual(tarde.getInt("atrasoS"), 230, "Google tarde: atraso")
+    }
+
+    caso("C-ENTREGA-EN-BLOQUE · cada corte mide lo suyo, sin arrastrar lo del anterior") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.reloj = 1_800_000_000_000L
+      m.dormido = 0
+      m.envio.alLeer(m.lectura())
+      m.reloj += 300_000
+      m.dormido = 290_000
+      m.envio.alLeer(m.lectura(), true)
+      repeat(7) {
+        m.reloj += 30_000
+        m.envio.tocaEnvio()
+      }
+      m.envio.alLeer(m.lectura(), true)
+      val d = m.sensor.lote().getJSONObject(1).getJSONObject("antes").getJSONObject("durante")
+      igual(d.getInt("dormidoS"), 0, "sin arrastre del sueño anterior")
+      igual(d.getInt("silencioS"), 30, "sin arrastre del silencio anterior")
+      igual(d.getInt("atrasoS"), 0, "sin arrastre del atraso anterior")
     }
 
     caso("una fresca que no sirve (precisión imposible) cuenta como que no llegó: latido") {

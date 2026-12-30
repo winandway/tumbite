@@ -596,6 +596,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENTRAR-APP-EQUIVOCADA](docs/candados/C-ENTRAR-APP-EQUIVOCADA.md) · C-ENTRAR-APP-EQUIVOCADA · Una cuenta en la app que no es la suya no abre ni cierra sesiones (conductor real, 23 nov 2026) — todos los países
 - [C-ENTRAR-CON-VIAJE](docs/candados/C-ENTRAR-CON-VIAJE.md) · C-ENTRAR-CON-VIAJE: entrar con un viaje en curso lleva al viaje, no a una pantalla en blanco (27 dic 2026) — todos los países · app Divoox
 - [C-ENTREGA-CON-REPARTIDOR](docs/candados/C-ENTREGA-CON-REPARTIDOR.md) · C-ENTREGA-CON-REPARTIDOR · A domicilio solo con un repartidor disponible, en las zonas con operación comercial (30 nov 2026, tarea del experto en Apple; alcance decidido por Gerencia por orden de Richard) — Venezuela · servidor
+- [C-ENTREGA-EN-BLOQUE](docs/candados/C-ENTREGA-EN-BLOQUE.md) · C-ENTREGA-EN-BLOQUE · Muchas «posiciones viejas» son un teléfono que calló minutos y soltó todo junto; la bitácora dice quién lo calló (30 dic 2026, emergencia declarada por Richard) — todos los países · Driver Android (servidor: solo la bitácora)
 - [C-ENTREGA-PRACTICA](docs/candados/C-ENTREGA-PRACTICA.md) · C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple). Todos los países.
 - [C-ENTREGA-REAL](docs/candados/C-ENTREGA-REAL.md) · C-ENTREGA-REAL (29 oct 2026) — todos los países
 - [C-ENTREGA-REINTENTO](docs/candados/C-ENTREGA-REINTENTO.md) · C-ENTREGA-REINTENTO · Reintentar «entregado» no da error ni paga dos veces (28 oct 2026)

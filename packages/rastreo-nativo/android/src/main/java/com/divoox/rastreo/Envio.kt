@@ -151,7 +151,7 @@ class Envio(
       anotar(ENVIO_OMITIDO, "punto no admitido")
       return Resultado.NO_ADMITIDO
     }
-    medir { lectura(l.recibidaEn, datos.viajeId != null) }
+    medir { lectura(l.recibidaEn, datos.viajeId != null, l.edadAlRecibirMs) }
     ultimaLecturaEn = l.recibidaEn
     val previa = posicionDe ?: Long.MIN_VALUE
     val esDe = (l.recibidaMono ?: monotono()) - l.edadAlRecibirMs
@@ -213,7 +213,10 @@ class Envio(
   }
 
   /** El reloj de envío: manda lo pendiente sin esperar a que llegue un punto. */
-  fun tocaEnvio(): Resultado = vaciar(forzado = false)
+  fun tocaEnvio(): Resultado {
+    medir { pulso() }
+    return vaciar(forzado = false)
+  }
 
   /** Volvió la red: no se espera al reintento, sale ya. */
   fun alVolverLaRed(): Resultado = vaciar(forzado = true)

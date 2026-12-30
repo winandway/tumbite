@@ -121,6 +121,11 @@ const durante = z.object({
   avisosRed: veces,
   sinSalida: veces,
   bloqueada: veces,
+  // C-ENTREGA-EN-BLOQUE, en segundos: lo más que Driver estuvo sin ejecutar nada, lo que durmió el
+  // procesador y la edad de la lectura más atrasada al llegar. Dicen QUIÉN calló al teléfono.
+  silencioS: veces,
+  dormidoS: veces,
+  atrasoS: veces,
 });
 /** Lo que no se pudo leer, falta. Una clave que no conocemos se ignora. */
 const telefono = z
