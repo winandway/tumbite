@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CUADRO_GRADOS,
+  CUADRO_GRUESO_GRADOS,
   type CercaRespuesta,
   PUNTOS_MAXIMOS_CERCA,
   leerCerca,
@@ -11,6 +12,7 @@ import {
 } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
+import { vueltaAvisame } from './sinConductoresCerca';
 import { SQL_LIBRES_CERCA, ajustesCercaDeValor } from './cercaAntesDePedir';
 import { olvidarPorBase } from './recordarPorBase';
 
@@ -46,19 +48,53 @@ async function escenario() {
     expect(r.estado).toBe(200);
     return r.datos as CercaRespuesta;
   };
-  /** Lo mismo, exigiendo que haya datos. */
-  const ver = async (ruta?: string, token?: string) => {
+  const persona = await m.cuenta('cliente', 'Vera Visitante');
+  /** Lo mismo con una cuenta (con sesión llegan los puntos), exigiendo que haya datos. */
+  const ver = async (ruta?: string, token = persona.token) => {
     const c = leerCerca(await mirar(ruta, token));
     expect(c).not.toBeNull();
     return c!;
   };
-  return { m, admin, mirar, ver };
+  return { m, admin, persona, mirar, ver };
 }
 const moto = (m: M, km: number) => conductorDeMoto(m, alNorte(km), 'US-FL-MIAMI', 'moto');
 const carro = (m: M, km: number) => conductorDeMoto(m, alNorte(km), 'US-FL-MIAMI', 'carro');
 
+/** Donde rige el prepago: Divoox cobra el 10 % y el viaje más barato cuesta 8 dólares. */
+async function conPrepago() {
+  const e = await escenario();
+  const { m, admin } = e;
+  await m.llamar(
+    'POST',
+    '/datos/admin/viajes/tarifas',
+    {
+      servicio: 'moto',
+      zona: 'US-FL-MIAMI',
+      tarifa: { base: 300, porKm: 120, porMinuto: 25, minimo: 800 },
+      motivo: 'Tarifa de prueba',
+    },
+    admin.token,
+  );
+  await m.DB.prepare(
+    `INSERT INTO politicas_financieras (id, servicio, tipo_cuenta, pais, modalidad, moneda, regla_json, vigente_desde, revision_legal_aprobada)
+     VALUES ('pol-cerca', 'ride', 'conductor', 'US', 'prepago', 'USD', '{"tipo":"porcentaje","pb":1000}', datetime('now', '-1 day'), 1)`,
+  ).run();
+  let n = 0;
+  const recargar = (id: string, monto: number) =>
+    m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES (?1, ?2, 'prepago', 'US', 'USD', ?3, 'recarga', ?1)",
+    )
+      .bind(`cerca-rec-${++n}`, id, monto)
+      .run();
+  // Sin crédito en esta ciudad: aquí se mira el saldo.
+  await m.DB.prepare(
+    "INSERT INTO credito_conductor_ciudad (zona_id, limite) VALUES ('US-FL-MIAMI', 0)",
+  ).run();
+  return { ...e, recargar };
+}
+
 describe('C-CERCA-ANTES-DE-PEDIR: cuántos hay y en cuánto llegan', () => {
-  it('sin cuenta: cuántas motos y carros libres hay y en cuántos minutos llega el más cercano', async () => {
+  it('cuántas motos y carros libres hay y en cuántos minutos llega el más cercano', async () => {
     const { m, ver } = await escenario();
     await moto(m, 0.5);
     await moto(m, 2);
@@ -163,14 +199,109 @@ describe('C-CERCA-ANTES-DE-PEDIR: cuántos hay y en cuánto llegan', () => {
   });
 });
 
+describe('C-CERCA-ANTES-DE-PEDIR: «libre» es a quien el despacho le ofrecería el viaje', () => {
+  const vehiculo = (m: M, id: string, campos: string) =>
+    m.DB.prepare(`UPDATE vehiculos SET ${campos} WHERE id = ?`).bind(id).run();
+
+  it('una pick-up no cuenta como carro ni una motocarga como moto', async () => {
+    const { m, ver } = await escenario();
+    await moto(m, 1);
+    await carro(m, 1);
+    const carga = await moto(m, 0.5);
+    const pickup = await carro(m, 0.5);
+    await vehiculo(m, carga.vehiculo, "carroceria = 'motocarga'");
+    await vehiculo(m, pickup.vehiculo, "carroceria = 'pickup'");
+    const c = await ver();
+    expect(c.moto.cuantos).toBe(1);
+    expect(c.carro.cuantos).toBe(1);
+  });
+
+  it('un Comfort o Premium que apagó los viajes estándar no cuenta; encendido, sí', async () => {
+    const { m, ver } = await escenario();
+    const premium = await carro(m, 0.5);
+    await vehiculo(m, premium.vehiculo, "categoria = 'premium', acepta_menores = 0");
+    expect((await ver()).carro.cuantos).toBe(0);
+    await vehiculo(m, premium.vehiculo, 'acepta_menores = 1');
+    expect((await ver()).carro.cuantos).toBe(1);
+  });
+
+  it('sin saldo ni crédito para la comisión del viaje más barato no cuenta (igual no recibiría la oferta)', async () => {
+    const { m, ver, recargar } = await conPrepago();
+    const pobre = await moto(m, 0.5);
+    const justo = await moto(m, 1);
+    await recargar(pobre.id, 79);
+    await recargar(justo.id, 80);
+    expect((await ver()).moto.cuantos).toBe(1);
+    // Con el crédito de su ciudad le alcanza (la misma regla del despacho).
+    await m.DB.prepare('UPDATE credito_conductor_ciudad SET limite = 500').run();
+    expect((await ver()).moto.cuantos).toBe(2);
+  });
+
+  it('con cotización, la comisión es la de ESE viaje; la cotización de otra persona no vale', async () => {
+    const { m, persona, ver, recargar } = await conPrepago();
+    const justo = await moto(m, 1);
+    await recargar(justo.id, 100);
+    const cot = await m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      {
+        servicio: 'moto',
+        origen: { ...AQUI, direccion: 'Punto de recogida' },
+        destino: { lat: 25.9, lng: -80.13, direccion: 'Destino del viaje' },
+      },
+      persona.token,
+    );
+    expect(cot.datos.cotizacion.total).toBeGreaterThan(1500);
+    const con = `${RUTA}&cotizaciones=${cot.datos.cotizacion.id}`;
+    expect((await ver()).moto.cuantos).toBe(1);
+    expect((await ver(con)).moto.cuantos).toBe(0);
+    const otra = await m.cuenta('cliente', 'Olga Otra');
+    expect((await ver(con, otra.token)).moto.cuantos).toBe(1);
+  });
+
+  it('«Avísame» espera a que haya uno LIBRE de verdad: ni ocupado, ni sin saldo, ni con la pantalla apagada se calla', async () => {
+    const { m, admin, persona, recargar } = await conPrepago();
+    const c = await moto(m, 1);
+    await m.llamar(
+      'POST',
+      '/datos/viajes/avisame',
+      { servicio: 'moto', origen: AQUI },
+      persona.token,
+    );
+    const vuelta = () => {
+      olvidarPorBase(m.DB);
+      return vueltaAvisame({} as never, m.DB);
+    };
+    expect(await vuelta()).toBe(0);
+    await recargar(c.id, 5000);
+    await m.DB.prepare(
+      "INSERT INTO conductor_ocupacion (conductor_id, tipo, pedidos) VALUES (?, 'comida', 1)",
+    )
+      .bind(c.id)
+      .run();
+    expect(await vuelta()).toBe(0);
+    await m.DB.prepare('DELETE FROM conductor_ocupacion').run();
+    // El interruptor apaga la pantalla, no la promesa que ya se le hizo a la persona.
+    await m.llamar(
+      'PUT',
+      '/datos/admin/cerca-antes-de-pedir',
+      { encendido: false, zonasApagadas: [] },
+      admin.token,
+    );
+    expect(await vuelta()).toBe(1);
+    expect(await vuelta()).toBe(0);
+  });
+});
+
 describe('C-CERCA-ANTES-DE-PEDIR: nada que permita saber quién es ni dónde está', () => {
   it('la respuesta solo lleva números y puntos: ni identificador, ni nombre, ni placa, ni celular', async () => {
-    const { m } = await escenario();
+    const { m, persona } = await escenario();
     const c = await moto(m, 1);
+    await moto(m, 2);
     await m.DB.prepare('UPDATE usuarios SET telefono = ? WHERE id = ?')
       .bind('+13055550144', c.id)
       .run();
-    const r = await m.crudo(RUTA, {});
+    const r = await m.crudo(RUTA, { headers: { authorization: `Bearer ${persona.token}` } });
     const texto = await r.text();
     const placa = await m.DB.prepare('SELECT placa FROM vehiculos WHERE id = ?')
       .bind(c.vehiculo)
@@ -180,6 +311,7 @@ describe('C-CERCA-ANTES-DE-PEDIR: nada que permita saber quién es ni dónde est
     const d = JSON.parse(texto) as Record<string, Record<string, unknown>>;
     expect(Object.keys(d).sort()).toEqual(['activo', 'carro', 'moto']);
     expect(Object.keys(d.moto!).sort()).toEqual(['abierto', 'cuantos', 'minutos', 'puntos']);
+    expect(d.moto!.puntos).toHaveLength(2);
     for (const p of d.moto!.puntos as object[])
       expect(Object.keys(p).sort()).toEqual(['lat', 'lng']);
   });
@@ -188,7 +320,8 @@ describe('C-CERCA-ANTES-DE-PEDIR: nada que permita saber quién es ni dónde est
     const { m, ver } = await escenario();
     const exacto = { lat: 25.768123, lng: -80.193456 };
     await conductorDeMoto(m, exacto, 'US-FL-MIAMI', 'moto');
-    const p = (await ver()).moto.puntos[0]!;
+    await moto(m, 3);
+    const p = (await ver()).moto.puntos.find((x) => x.lng !== redondearPuntoCerca(AQUI).lng)!;
     expect(p).toEqual(redondearPuntoCerca(exacto));
     expect(p).not.toEqual(exacto);
     // Dos posiciones distintas del mismo cuadro dan el mismo punto: moverse una cuadra no se nota.
@@ -198,15 +331,66 @@ describe('C-CERCA-ANTES-DE-PEDIR: nada que permita saber quién es ni dónde est
     expect(metros).toBeLessThanOrEqual(200);
   });
 
-  it('los minutos salen del punto redondeado: moverse dentro del cuadro no cambia nada', async () => {
+  it('sin sesión: cuántos y en cuántos minutos, ningún punto', async () => {
     const { m, mirar } = await escenario();
+    await moto(m, 0.5);
+    await moto(m, 2);
+    const c = leerCerca(await mirar())!;
+    expect(c.moto.cuantos).toBe(2);
+    expect(c.moto.minutos).toBeGreaterThanOrEqual(1);
+    expect(c.moto.puntos).toEqual([]);
+    expect(c.carro.puntos).toEqual([]);
+  });
+
+  it('un solo conductor en el área: su punto es el centro de un cuadro de unos 500 metros', async () => {
+    const { m, ver } = await escenario();
+    const donde = alNorte(1.2);
+    await conductorDeMoto(m, donde, 'US-FL-MIAMI', 'moto');
+    const grueso = redondearPuntoCerca(donde, CUADRO_GRUESO_GRADOS);
+    const c = await ver();
+    expect(c.moto.puntos).toEqual([grueso]);
+    // Los minutos salen del mismo punto grueso: no dicen más que el dibujo.
+    expect(c.moto.minutos).toBe(minutosCerca(grueso, AQUI));
+    expect(CUADRO_GRUESO_GRADOS * 111_000).toBeGreaterThanOrEqual(480);
+    await moto(m, 2);
+    expect((await ver()).moto.puntos).toContainEqual(redondearPuntoCerca(donde));
+  });
+
+  it('el límite por minuto es de la cuenta: entrar otra vez no da otras treinta', async () => {
+    const { m } = await escenario();
+    const correo = 'limite-cerca@ejemplo.com';
+    const alta = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Lía Límite',
+      correo,
+      clave: 'clave-segura-1',
+      rol: 'cliente',
+    });
+    const otra = await m.llamar('POST', '/datos/cuentas/entrar', {
+      correo,
+      clave: 'clave-segura-1',
+    });
+    expect(otra.datos.token).toBeTruthy();
+    expect(otra.datos.token).not.toBe(alta.datos.token);
+    const estados: number[] = [];
+    for (let i = 0; i < 31; i++)
+      estados.push(
+        (await m.llamar('GET', RUTA, undefined, i % 2 ? alta.datos.token : otra.datos.token))
+          .estado,
+      );
+    expect(estados.slice(0, 30).every((e) => e === 200)).toBe(true);
+    expect(estados[30]).toBe(429);
+  });
+
+  it('los minutos salen del punto redondeado: moverse dentro del cuadro no cambia nada', async () => {
+    const { m, persona, mirar } = await escenario();
     const centro = redondearPuntoCerca(alNorte(1.2));
     const c = await conductorDeMoto(m, centro, 'US-FL-MIAMI', 'moto');
-    const antes = await mirar();
+    await moto(m, 3);
+    const antes = await mirar(RUTA, persona.token);
     await m.DB.prepare('UPDATE repartidores SET lat = ?, lng = ? WHERE usuario_id = ?')
       .bind(centro.lat + 0.0007, centro.lng + 0.0007, c.id)
       .run();
-    expect(await mirar()).toEqual(antes);
+    expect(await mirar(RUTA, persona.token)).toEqual(antes);
   });
 
   it('como mucho diez puntos, sin repetir y en orden de lugar (no de conductor)', async () => {
@@ -251,14 +435,32 @@ describe('C-CERCA-ANTES-DE-PEDIR: barato y sin estorbar', () => {
     expect(escrituras).toEqual([]);
   });
 
+  it('el saldo de un conductor se lee una vez por minuto, aunque lo miren desde varios sitios', async () => {
+    const { m, ver, recargar } = await conPrepago();
+    const c = await moto(m, 1);
+    await recargar(c.id, 5000);
+    await ver();
+    olvidarPorBase(m.DB);
+    const sueltas = vi.spyOn(m.DB, 'prepare');
+    const desde = (lat: number) => m.crudo(`/datos/viajes/cerca?lat=${lat}&lng=${AQUI.lng}`, {});
+    await desde(25.7617);
+    await desde(25.7117);
+    const leyo = (que: string) =>
+      sueltas.mock.calls.filter(([s]) => String(s).includes(que)).length;
+    expect(leyo('conductores_elegibles')).toBe(2);
+    expect(leyo('FROM json_each(?1) pg')).toBe(1);
+  });
+
   it('la lectura entra por un índice de los conductores, no recorre la tabla', async () => {
     const { m } = await escenario();
     const { results } = await m.DB.prepare(`EXPLAIN QUERY PLAN ${SQL_LIBRES_CERCA}`)
-      .bind('US-FL-MIAMI', '-3 minutes', 25, 26, -81, -80, 0, 25.7, 25.7, -80.1, -80.1)
+      .bind('US-FL-MIAMI', '-3 minutes', 25, 26, -81, -80, 6, 0, 25.7, 25.7, -80.1, -80.1)
       .all<{ detail: string }>();
     const plan = results.map((r) => r.detail);
     expect(plan.some((d) => /SEARCH d USING (COVERING )?INDEX repartidores_/.test(d))).toBe(true);
-    expect(plan.filter((d) => /SCAN (d|u|v|h|p|tv|c|o|f)\b/.test(d))).toEqual([]);
+    expect(plan.filter((d) => /SCAN (d|u|v|h|tv|c|o|f)\b/.test(d))).toEqual([]);
+    // `p` es el renglón constante de la categoría pedida en `reglasDeVehiculo`, no una tabla.
+    expect(plan.filter((d) => /SCAN p\b/.test(d)).length).toBeLessThanOrEqual(1);
   });
 
   it('el equipo lo apaga al momento, del todo o en una ciudad, y queda anotado', async () => {
@@ -298,7 +500,7 @@ describe('C-CERCA-ANTES-DE-PEDIR: barato y sin estorbar', () => {
 
   it('lleva límite de consultas por cuenta y por red, y lee en la base del lugar que se mira', () => {
     const app = readFileSync(join(import.meta.dirname, 'app.ts'), 'utf8');
-    expect(app).toMatch(/app\.use\('\/datos\/viajes\/cerca', limiteIntentosPorCuenta\(/);
+    expect(app).toMatch(/app\.use\('\/datos\/viajes\/cerca', limiteIntentos\(/);
     expect(app.indexOf("app.route('/datos', cercaRutas)")).toBeLessThan(
       app.indexOf("app.route('/datos', viajesPasajero)"),
     );

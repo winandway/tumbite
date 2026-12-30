@@ -357,7 +357,7 @@ const CATEGORIA_DEL_VIAJE = '(SELECT x.categoria FROM viajes x WHERE x.operacion
  * la consulta corre en SU base, donde el viaje no está, y la categoría llega como dato. Lleva un `?`
  * para PLAZAS_XL entre la primera y la segunda categoría.
  */
-function reglasDeVehiculo(cat: string): string {
+export function reglasDeVehiculo(cat: string): string {
   return `-- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
           AND (COALESCE(${cat}, 'estandar') <> 'xl'
                OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
@@ -881,7 +881,21 @@ export async function sinSaldoPara(
   moneda: string,
   comision: number,
 ): Promise<Set<string>> {
-  if (!ids.length) return new Set();
+  const poder = await poderDelDespacho(db, ids, pais, moneda);
+  return new Set(ids.filter((id) => (poder.get(id) ?? 0) < comision));
+}
+
+/**
+ * Hasta qué comisión puede pagar cada conductor, para el despacho y para lo que se muestra antes de
+ * pedir (C-CERCA-ANTES-DE-PEDIR): una sola regla. Infinito = en sus días sin cobro.
+ */
+export async function poderDelDespacho(
+  db: D1Database,
+  ids: string[],
+  pais: string,
+  moneda: string,
+): Promise<Map<string, number>> {
+  if (!ids.length) return new Map();
   const poder = await poderParaComision(db, ids, pais, moneda);
   // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) Divoox no le cobra nada: recibe viajes
   // aunque su prepago esté en cero (no tiene que recargar).
@@ -893,7 +907,7 @@ export async function sinSaldoPara(
     .bind(...ids)
     .all<{ conductor_id: string }>();
   const sinCobro = new Set(libres.map((r) => r.conductor_id));
-  return new Set(ids.filter((id) => !sinCobro.has(id) && (poder.get(id) ?? 0) < comision));
+  return new Map(ids.map((id) => [id, sinCobro.has(id) ? Infinity : (poder.get(id) ?? 0)]));
 }
 
 /** De estos conductores, los que tienen una cuenta de pago móvil activa en ese país. */

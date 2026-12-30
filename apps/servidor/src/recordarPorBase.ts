@@ -35,6 +35,32 @@ export async function recordarPorBase<T>(
   return valor;
 }
 
+/**
+ * Lo mismo para muchas llaves de una vez: pide a `leer` solo las que faltan o vencieron, juntas. Sirve
+ * para no repetir la lectura de un conductor en cada cuadro del mapa donde aparece.
+ */
+export async function recordarVariosPorBase<T>(
+  db: D1Database,
+  prefijo: string,
+  ids: readonly string[],
+  leer: (faltan: string[]) => Promise<Map<string, T>>,
+  ahora: number = Date.now(),
+): Promise<Map<string, T>> {
+  const salida = new Map<string, T>();
+  const faltan: string[] = [];
+  for (const id of new Set(ids)) {
+    const g = recordados.get(baseReal(db))?.get(`${prefijo}|${id}`);
+    if (g && g.hasta > ahora) salida.set(id, g.valor as T);
+    else faltan.push(id);
+  }
+  if (!faltan.length) return salida;
+  for (const [id, valor] of await leer(faltan)) {
+    salida.set(id, valor);
+    await recordarPorBase(db, `${prefijo}|${id}`, async () => valor, ahora);
+  }
+  return salida;
+}
+
 /** Olvida lo recordado de esta base (al cambiar algo a mano, o en las pruebas «pasado el minuto»). */
 export function olvidarPorBase(db: D1Database) {
   recordados.delete(baseReal(db));

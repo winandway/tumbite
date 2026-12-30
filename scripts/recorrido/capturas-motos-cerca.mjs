@@ -72,6 +72,10 @@ async function conductor(id, servicio, zona, punto) {
     `INSERT OR IGNORE INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES ('${id}', '${servicio}', 1)`,
   ])
     await sql(q);
+  // Con saldo para la comisión: sin él, el despacho no le ofrece nada y aquí tampoco cuenta.
+  await sql(
+    `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('rec-${id}', '${id}', 'prepago', '${zona.slice(0, 2)}', 'USD', 5000, 'recarga', 'rec-${id}')`,
+  );
 }
 
 const navegador = mapaSinRotulos(await chromium.launch());
@@ -199,24 +203,15 @@ try {
     await expect(pag.getByTestId('como-ir-carro-precio')).toContainText('$', { timeout: 45_000 });
     await foto('3-elige');
 
-    // 4. Sin motos libres: la fila lo dice, queda elegido el carro y se ofrece «Avísame».
-    await pag.goto('/app/');
+    // 4. Con «Elige cómo ir» abierto, las motos se ocupan: se queda en Moto (nunca cambia solo), la fila
+    // lo dice, se ofrece «Avísame» y, aparte, «Ver carro» con su precio.
     await sql(
       `UPDATE repartidores SET conectado = 0 WHERE vehiculo_activo_id IN (SELECT id FROM vehiculos WHERE tipo = 'moto')`,
     );
-    await espera(21_000); // la lectura del cuadro se guarda veinte segundos
-    await pag.goto('/app/ride?servicio=moto');
-    // La app recuerda el destino que ya estaba puesto; si no, se vuelve a elegir «Casa».
-    await expect(pag.getByTestId('cerca-cabecera')).toBeVisible({ timeout: 30_000 });
-    await espera(2_500);
-    if (!(await pag.getByTestId('elegir-como-ir').isVisible()))
-      await pag.getByTestId('lugar-casa').click();
-    await expect(pag.getByTestId('cerca-avisame')).toBeVisible({ timeout: 45_000 });
-    await expect(pag.getByTestId('como-ir-carro')).toHaveAttribute('aria-checked', 'true', {
-      timeout: 45_000,
-    });
-    await expect(pag.getByTestId('como-ir-carro-precio')).toContainText('$', { timeout: 45_000 });
-    await expect(pag.getByTestId('pedir-boton')).toContainText('$', { timeout: 45_000 });
+    await expect(pag.getByTestId('cerca-avisame')).toBeVisible({ timeout: 60_000 });
+    await expect(pag.getByTestId('como-ir-moto')).toHaveAttribute('aria-checked', 'true');
+    await expect(pag.getByTestId('cerca-ver-otro')).toContainText('$', { timeout: 45_000 });
+    await expect(pag.getByTestId('pedir-boton')).toContainText(en ? 'Request moto' : 'Pedir moto');
     await foto('4-sin-motos');
     await pag.getByTestId('cerca-avisame').click();
     await expect(pag.getByTestId('cerca-avisado')).toBeVisible({ timeout: 20_000 });
@@ -225,6 +220,10 @@ try {
     );
     if (!Number(guardado.results?.[0]?.n)) throw new Error('el aviso no quedó guardado');
     await foto('5-avisado');
+    // Solo un toque suyo cambia de servicio; y con otro toque vuelve.
+    await pag.getByTestId('cerca-ver-otro').click();
+    await expect(pag.getByTestId('como-ir-carro')).toHaveAttribute('aria-checked', 'true');
+    await expect(pag.getByTestId('como-ir-carro-precio')).toContainText('$', { timeout: 45_000 });
     // La fila apagada se puede tocar igual: pedir nunca se bloquea.
     await pag.getByTestId('como-ir-moto').click();
     await expect(pag.getByTestId('como-ir-moto')).toHaveAttribute('aria-checked', 'true');

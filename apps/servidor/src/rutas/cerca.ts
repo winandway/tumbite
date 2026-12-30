@@ -1,7 +1,8 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
+import { limiteIntentos, redDeLaPeticion } from '../seguridad';
 import { leerCuerpo } from '../validar';
 import {
   CLAVE_CERCA,
@@ -14,7 +15,8 @@ import { zonaParaCuenta } from './zonas';
 
 /**
  * C-CERCA-ANTES-DE-PEDIR (30 dic 2026) — todos los países. `GET /datos/viajes/cerca?lat&lng`: las motos
- * y los carros libres cerca de un punto, también sin sesión (quien abre la app sin cuenta lo ve igual).
+ * y los carros libres cerca de un punto. Sin sesión, solo cuántos y en cuántos minutos; los puntos del
+ * mapa, solo con sesión. `cotizaciones`: las que la app tiene en pantalla (la comisión de ese viaje).
  * Solo lee. Sin punto, sin cobertura o apagado responde `{ activo: false }` y la app queda como siempre:
  * nunca un error que estorbe a quien va a pedir.
  */
@@ -25,6 +27,19 @@ const esquemaPunto = z.object({
   lng: z.coerce.number().min(-180).max(180),
 });
 
+/**
+ * El tope por minuto es de la CUENTA (no de la sesión: entrar otra vez no da otro tanto). Sin sesión, de
+ * la red, más holgado: muchos celulares de Venezuela comparten la dirección de su operador.
+ */
+type Quien = Context<{ Variables: Variables }>;
+const porCuenta = limiteIntentos(30, 60_000, (c) => `cuenta-${(c as Quien).get('usuario')?.id}`);
+const porRedSinSesion = limiteIntentos(120, 60_000, (c) => `sin-sesion-${redDeLaPeticion(c)}`);
+cercaRutas.use('/viajes/cerca', (c, next) =>
+  (c.get('usuario') ? porCuenta : porRedSinSesion)(c, next),
+);
+
+const ID_COTIZACION = /^[\w-]{8,64}$/;
+
 cercaRutas.get('/viajes/cerca', async (c) => {
   c.header('cache-control', 'no-store');
   const { lat, lng } = c.req.query();
@@ -34,7 +49,11 @@ cercaRutas.get('/viajes/cerca', async (c) => {
   const usuarioId = c.get('usuario')?.id ?? null;
   const zona = await zonaParaCuenta(db, usuarioId, q.data.lat, q.data.lng);
   if (!zona) return c.json({ activo: false });
-  return c.json(await cercaAntesDePedir(db, { zona, ...q.data, usuarioId }));
+  const cotizaciones = (c.req.query('cotizaciones') ?? '')
+    .split(',')
+    .filter((x) => ID_COTIZACION.test(x))
+    .slice(0, 2);
+  return c.json(await cercaAntesDePedir(db, { zona, ...q.data, usuarioId, cotizaciones }));
 });
 
 // ---------------------------------------------------------------- interruptor (equipo)

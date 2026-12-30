@@ -7,10 +7,29 @@
  */
 const VIGENCIA_MS = 15_000;
 const marcas = new Map<string, number>();
+const conVuelta = new Set<string>();
 
-export function marcarRelleno(servicio: string, ahora = Date.now()): void {
+/** `idaVuelta`: el trayecto venía cotizado de ida y vuelta (C-CERCA-ANTES-DE-PEDIR). */
+export function marcarRelleno(servicio: string, ahora = Date.now(), idaVuelta = false): void {
   marcas.set(servicio, ahora);
+  if (idaVuelta) conVuelta.add(servicio);
+  else conVuelta.delete(servicio);
 }
+
+/** ¿Lo que llegó escrito era de ida y vuelta? */
+export const rellenoConVuelta = (servicio: string, ahora = Date.now()): boolean =>
+  tomarRelleno(servicio, ahora) && conVuelta.has(servicio);
+
+/**
+ * C-CERCA-ANTES-DE-PEDIR: lo que se lleva a otro servicio es TODO lo escrito (una casilla nueva entra
+ * sola). Solo vuelven a su valor de siempre la categoría y el conductor de confianza, que son de cada
+ * servicio.
+ */
+export const escritoParaOtro = <T extends object>(v: T) => ({
+  ...v,
+  categoria: 'estandar',
+  confianza: '',
+});
 
 export function tomarRelleno(servicio: string, ahora = Date.now()): boolean {
   const cuando = marcas.get(servicio);

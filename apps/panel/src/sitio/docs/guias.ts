@@ -840,7 +840,7 @@ const es: SeccionDocs[] = [
           'Al abrir la app, en «Muévete ahora» ves en unos cuántos minutos llega una moto y en cuántos un carro, un mapa con los que están libres y cuántos hay.',
           'Los minutos son un cálculo aproximado por la distancia. Cuando un conductor acepta tu viaje, ves su llegada de verdad en la pantalla del viaje.',
           'Con tu destino puesto, «Elige cómo ir» te compara la moto y el carro: en cuántos minutos te recoge, a qué hora llegas y cuánto cuesta cada uno.',
-          'Si no hay ninguna moto libre cerca, la app te lo dice y te deja elegido el carro. Puedes tocar «Avísame cuando haya una moto» y te avisamos por la app durante las próximas dos horas.',
+          'Si no hay ninguna moto libre cerca, la app te lo dice y sigues en Moto. Puedes tocar «Avísame cuando haya una moto» y te avisamos por la app durante las próximas dos horas, o tocar «Ver carro» si prefieres irte en carro.',
           'Para cuidar a los conductores, el mapa muestra un lugar aproximado, nunca su nombre ni su punto exacto.',
         ],
         capturas: [
@@ -861,8 +861,8 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-motos-cerca-4-sin-motos-es.webp',
-            alt: 'Pantalla «Elige cómo ir» sin motos libres cerca: el carro queda elegido y sale el botón «Avísame cuando haya una moto».',
-            pie: 'Si no hay motos cerca, elige el carro o pide que te avisemos.',
+            alt: 'Pantalla «Elige cómo ir» sin motos libres cerca: Moto sigue elegida y salen los botones «Ver carro», con su precio, y «Avísame cuando haya una moto».',
+            pie: 'Si no hay motos cerca, mira el carro o pide que te avisemos.',
           },
         ],
         preguntas: [
@@ -7955,13 +7955,13 @@ const en: SeccionDocs[] = [
           'When you open the app, “Get moving” shows about how many minutes away a moto and a car are, a map with the available ones, and how many there are.',
           'The minutes are an estimate based on distance. Once a driver accepts your ride, your ride screen shows their live arrival time.',
           'After you set your destination, “Choose your ride” compares the moto and the car: how soon it picks you up, when you arrive and what each one costs.',
-          'If no moto is available nearby, the app tells you and selects the car. You can tap “Tell me when a moto is available” and we’ll notify you in the app over the next two hours.',
+          'If no moto is available nearby, the app tells you and keeps Moto selected. You can tap “Tell me when a moto is available” and we’ll notify you in the app over the next two hours, or tap “See car” if you’d rather go by car.',
           'To protect drivers, the map shows an approximate spot, never their name or exact location.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-motos-cerca-1-portada-en.webp',
-            alt: 'Divoox app home with “Get moving”: Moto about 2 min away, Car about 5 min away, a map with available vehicles and the “Where to?” button.',
+            alt: 'Divoox app home with “Get moving”: Moto about 2 min away, Car about 4 min away, a map with available vehicles and the “Where to?” button.',
             pie: 'Open the app to see how many are available and how soon they can arrive.',
           },
           {
@@ -7976,8 +7976,8 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-motos-cerca-4-sin-motos-en.webp',
-            alt: '“Choose your ride” screen with no motos available nearby: the car is selected and the “Tell me when a moto is available” button is shown.',
-            pie: 'No motos nearby? Take the car or ask us to notify you.',
+            alt: '“Choose your ride” screen with no motos available nearby: Moto stays selected, with the “See car” button and its price, and the “Tell me when a moto is available” button.',
+            pie: 'No motos nearby? See the car or ask us to notify you.',
           },
         ],
         preguntas: [

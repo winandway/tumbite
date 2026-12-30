@@ -1,6 +1,7 @@
 import { distanciaKm, radioDeLaOferta } from '@tumbite/compartido';
 import { sqlUbicacionSirve } from './telefonoVivo';
 import { sqlAptos } from './aprobadosNoElegibles';
+import { type Cuadro, hayLibreCerca } from './cercaAntesDePedir';
 import { avisarPorWhatsapp } from './avisosWhatsapp';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import { zonaRealSql } from './cuentaPais';
@@ -218,7 +219,7 @@ export function textoAvisame(idioma: 'es' | 'en', servicio: string) {
 
 /**
  * Tarea del reloj (con el despacho): avisa UNA vez a cada pasajero que pidió «Avísame» cuando aparece
- * un conductor de ese servicio cerca. Solo lee las peticiones vigentes (índice parcial); sin ninguna,
+ * un conductor LIBRE de ese servicio cerca. Solo lee las peticiones vigentes (índice parcial); sin ninguna,
  * una lectura vacía.
  */
 export async function vueltaAvisame(env: Env | undefined, db: D1Database): Promise<number> {
@@ -236,25 +237,21 @@ export async function vueltaAvisame(env: Env | undefined, db: D1Database): Promi
       lng: number;
     }>();
   let avisados = 0;
-  const cfg = results.length ? await leerRadioOferta(db) : null;
+  const frescos = new Map<string, Cuadro>();
   for (const a of results) {
-    const hay = await hayConductorCerca(db, {
-      servicioId: a.servicio_id,
-      zonaId: a.zona_id,
-      lat: Number(a.lat),
-      lng: Number(a.lng),
-      clienteId: a.cliente_id,
-      // C-RADIO-OFERTA-PRECIO: sin viaje todavía, el techo de su servicio en su país (lo más lejos que
-      // llegaría una oferta). El país es el prefijo de la zona («VE-…», «US-…»).
-      kmTope: cfg
-        ? radioDeLaOferta(cfg, {
-            servicio: a.servicio_id,
-            pais: a.zona_id.slice(0, 2),
-            kmViaje: null,
-            minutosBuscando: 0,
-          }).topeKm
-        : undefined,
-    });
+    // C-CERCA-ANTES-DE-PEDIR: la misma definición de «libre» que vio al pedir el aviso (ni ocupado, ni
+    // con una oferta sonando, ni sin saldo para la comisión). El país es el prefijo de la zona.
+    const hay = await hayLibreCerca(
+      db,
+      {
+        servicio: a.servicio_id === 'carro' ? 'carro' : 'moto',
+        zona: { id: a.zona_id, pais: a.zona_id.slice(0, 2) },
+        lat: Number(a.lat),
+        lng: Number(a.lng),
+        usuarioId: a.cliente_id,
+      },
+      frescos,
+    );
     if (!hay) continue;
     // Marcar ANTES de avisar: dos vueltas a la vez no avisan dos veces.
     const r = await db

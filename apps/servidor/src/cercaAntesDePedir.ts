@@ -3,44 +3,62 @@ import {
   type Cerca,
   type CercaDeServicio,
   type CercaRespuesta,
+  CUADRO_GRUESO_GRADOS,
+  PLAZAS_XL,
   PUNTOS_MAXIMOS_CERCA,
   type ServicioCerca,
+  cotizarViaje,
   distanciaKm,
   minutosCerca,
   radioDeLaOferta,
   redondearPuntoCerca,
 } from '@tumbite/compartido';
 import { baseReal } from './agrupador';
-import { recordarPorBase } from './recordarPorBase';
-import { KM_MAXIMO_OFERTA, MINUTOS_UBICACION_VIGENTE } from './operaciones';
+import { comisionConductor, servicioFinancieroViaje } from './finanzas/conductor';
+import { recordarPorBase, recordarVariosPorBase } from './recordarPorBase';
+import {
+  KM_MAXIMO_OFERTA,
+  MINUTOS_UBICACION_VIGENTE,
+  poderDelDespacho,
+  reglasDeVehiculo,
+} from './operaciones';
 import { SQL_ZONA_INTERNA_DE_PRUEBA } from './pruebaSinReales';
 import { leerRadioOferta } from './radioOferta';
 import { esCuentaPrueba } from './rutas/cuentaPrueba';
+import { filaATarifa, tarifaActiva } from './rutas/viajesPasajero';
 import { sqlUbicacionSirve } from './telefonoVivo';
 
 /**
  * C-CERCA-ANTES-DE-PEDIR (30 dic 2026, diseño aprobado por Richard) — todos los países. Las motos y los
  * carros LIBRES cerca de un punto, antes de pedir. No hay una regla nueva: es la misma vista
  * (`conductores_elegibles`), la misma frescura de ubicación, la misma exclusión de ocupados y de quien
- * tiene una oferta sonando, y el mismo tope de distancia que usa el despacho (`candidatosParaOperacion`).
+ * tiene una oferta sonando, las mismas reglas de vehículo (`reglasDeVehiculo`, con la categoría de
+ * siempre), el mismo saldo para la comisión (`poderDelDespacho`) y el mismo tope de distancia que usa
+ * el despacho (`candidatosParaOperacion`). El «Avísame» pregunta aquí también (`hayLibreCerca`).
  *
  * - Cuesta poco: UN viaje a la base para los dos servicios, por el índice de los conectados, guardado
- *   unos segundos por cuadro de cerca de un kilómetro (todos los que abren la app en ese cuadro
- *   comparten la lectura). Mirar no escribe nada ni llama a Google.
- * - Privado: el identificador del conductor solo se usa aquí dentro (para no contarse a uno mismo) y
- *   nunca sale. Lo que sale es el centro de un cuadro de unos 170 m, y los minutos salen de ahí.
- * - Límite conocido: no se mira si el conductor tiene saldo para la comisión, porque depende del precio
- *   de un viaje que todavía no existe; el despacho sí lo mira.
+ *   unos segundos por cuadro de unos 5,5 km (todos los que abren la app en ese cuadro comparten la
+ *   lectura). Mirar no escribe nada ni llama a Google.
+ * - Privado: el identificador del conductor solo se usa aquí dentro (para no contarse a uno mismo y
+ *   para su saldo) y nunca sale. Con sesión sale el centro de un cuadro de unos 170 m (500 si hay uno
+ *   solo); sin sesión, ningún punto. Los minutos salen siempre de ese mismo punto redondeado.
+ * - El saldo: antes de saber el destino, la comisión del viaje más barato de la ciudad; con cotización,
+ *   la de ese viaje. Lo que puede pagar cada conductor se recuerda un minuto, y solo se lee donde
+ *   Divoox cobra comisión.
  */
 
 /** Cuánto se guarda la lectura de un cuadro. */
 export const MS_CUADRO_CERCA = 20_000;
-/** El cuadro de la memoria: 0,01 grados, cerca de un kilómetro. */
-const LADO_MEMORIA = 0.01;
-/** Lo que se suma al recuadro para cubrir a cualquiera que esté dentro del cuadro, en km. */
-const MARGEN_MEMORIA_KM = 0.8;
+/**
+ * El cuadro de la memoria: 0,05 grados, unos 5,5 km. El tope de un viaje es de hasta 15 km, así que dos
+ * vecinos leen casi los mismos conductores: con cuadros de un kilómetro, una ciudad pagaba la misma
+ * lectura decenas de veces (medición en el candado C-CERCA-ANTES-DE-PEDIR).
+ */
+const LADO_MEMORIA = 0.05;
+/** Del centro del cuadro a su esquina, en km: lo que se suma al recuadro para cubrir a cualquiera de adentro. */
+const MARGEN_MEMORIA_KM = 4;
 /** Tope de filas de una lectura (los más cercanos al centro del cuadro). */
-const FILAS_MAXIMAS = 300;
+const FILAS_MAXIMAS = 1000;
 
 // ---------------------------------------------------------------- interruptor
 
@@ -90,7 +108,7 @@ export function olvidarAjustesCerca(db: D1Database) {
 // ---------------------------------------------------------------- la lectura
 
 type Libre = { id: string; servicio: ServicioCerca; punto: { lat: number; lng: number } };
-type Cuadro = { libres: Libre[]; abiertos: string[] };
+export type Cuadro = { libres: Libre[]; abiertos: string[] };
 
 /** La lectura de los libres de un recuadro: exportada para que la prueba mire su plan. */
 export const SQL_LIBRES_CERCA = `
@@ -99,6 +117,7 @@ export const SQL_LIBRES_CERCA = `
    WHERE e.servicio_id IN ('moto', 'carro') AND e.zona_id = ? AND e.lat IS NOT NULL
      AND ${sqlUbicacionSirve('e', 'e.conductor_id')}
      AND e.lat BETWEEN ? AND ? AND e.lng BETWEEN ? AND ?
+     ${reglasDeVehiculo("'estandar'")}
      -- Libre de verdad, como en el despacho: sin viaje, pedido ni ruta, y sin una oferta sonando.
      AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
      AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
@@ -155,6 +174,7 @@ async function leerCuadro(
         p.centro.lat + dLat,
         p.centro.lng - dLng,
         p.centro.lng + dLng,
+        PLAZAS_XL,
         p.dePrueba ? 1 : 0,
         p.centro.lat,
         p.centro.lat,
@@ -176,72 +196,229 @@ async function leerCuadro(
   };
 }
 
-function resumir(
-  c: Cuadro,
+// ---------------------------------------------------------------- el saldo para la comisión
+
+type Comision = { monto: number; moneda: string };
+type Zona = { id: string; pais: string };
+
+/** Como en el despacho: si la política no se puede leer, no se frena a nadie, y queda dicho. */
+async function comisionDe(
+  db: D1Database,
+  zona: Zona,
   servicio: ServicioCerca,
-  desde: { lat: number; lng: number },
-  km: number,
-  yo: string | null,
-): CercaDeServicio {
-  const abierto = c.abiertos.includes(servicio);
-  const dentro = c.libres
-    .filter((l) => abierto && l.servicio === servicio && l.id !== yo)
-    .map((l) => ({ punto: l.punto, km: distanciaKm(l.punto, desde) }))
-    .filter((l) => l.km <= km)
-    .sort((a, b) => a.km - b.km);
-  const vistos = new Map(dentro.map((l) => [`${l.punto.lat},${l.punto.lng}`, l.punto]));
-  return {
-    abierto,
-    cuantos: dentro.length,
-    minutos: dentro[0] ? minutosCerca(dentro[0].punto, desde) : null,
-    // En orden de lugar, no de conductor ni de cercanía: la posición en la lista no dice quién es quién.
-    puntos: [...vistos.values()]
-      .slice(0, PUNTOS_MAXIMOS_CERCA)
-      .sort((a, b) => a.lat - b.lat || a.lng - b.lng),
-  };
+  moneda: string,
+  valor: number,
+): Promise<Comision> {
+  const c = await comisionConductor(db, {
+    servicio: servicioFinancieroViaje(servicio),
+    pais: zona.pais,
+    ciudad: zona.id,
+    moneda,
+    valor,
+  }).catch((e: unknown) => {
+    console.error('cerca: comisión', e);
+    return null;
+  });
+  return { monto: c?.monto ?? 0, moneda };
 }
 
-/** Las motos y los carros libres alrededor de un punto de una ciudad. */
-export async function cercaAntesDePedir(
+/** La comisión más baja que se cobra en la ciudad: la del viaje más corto con la tarifa vigente. */
+function comisionMinima(db: D1Database, zona: Zona, servicio: ServicioCerca) {
+  return recordarPorBase(db, `cerca-comision|${zona.id}|${servicio}`, async () => {
+    const f = await tarifaActiva(db, servicio, zona.id);
+    if (!f) return null;
+    const { total } = cotizarViaje(filaATarifa(f), { distanciaM: 0, duracionS: 0 });
+    return comisionDe(db, zona, servicio, f.moneda, total);
+  });
+}
+
+/** Las comisiones de las cotizaciones que mandó la app (solo las suyas y de esta ciudad). */
+async function comisionesCotizadas(
   db: D1Database,
-  p: {
-    zona: { id: string; pais: string };
-    lat: number;
-    lng: number;
-    /** Quien mira: si también conduce, no se cuenta a sí mismo (C-REPARTO-SIN-QUIEN-PIDE). */
-    usuarioId?: string | null;
-  },
-): Promise<CercaRespuesta> {
-  const ajustes = await leerAjustesCerca(db);
-  if (!ajustes.encendido || ajustes.zonasApagadas.includes(p.zona.id)) return { activo: false };
+  zona: Zona,
+  usuarioId: string | null | undefined,
+  ids: readonly string[] | undefined,
+): Promise<Map<string, Comision>> {
+  if (!usuarioId || !ids?.length) return new Map();
+  const pares = await recordarPorBase(
+    db,
+    `cerca-cotizaciones|${usuarioId}|${zona.id}|${[...ids].sort().join(',')}`,
+    async () => {
+      const { results } = await db
+        .prepare(
+          `SELECT servicio_id, total, moneda, desglose_json FROM cotizaciones_viaje
+            WHERE id IN (SELECT value FROM json_each(?)) AND cliente_id = ? AND zona_id = ?`,
+        )
+        .bind(JSON.stringify(ids), usuarioId, zona.id)
+        .all<{ servicio_id: string; total: number; moneda: string; desglose_json: string }>();
+      return Promise.all(
+        results
+          .filter((f) => f.servicio_id === 'moto' || f.servicio_id === 'carro')
+          .map(async (f): Promise<[string, Comision]> => {
+            const d = JSON.parse(f.desglose_json) as {
+              tarifaServicio?: number;
+              puntosEspera?: { monto?: number };
+            };
+            const servicio = f.servicio_id === 'carro' ? 'carro' : 'moto';
+            // La cuenta del despacho: sobre el precio sin la tarifa de servicio, menos lo que pagan los puntos.
+            const c = await comisionDe(
+              db,
+              zona,
+              servicio,
+              f.moneda,
+              f.total - (d.tarifaServicio ?? 0),
+            );
+            return [servicio, { ...c, monto: Math.max(0, c.monto - (d.puntosEspera?.monto ?? 0)) }];
+          }),
+      );
+    },
+  );
+  return new Map(pares);
+}
+
+/** La base admite cien datos por consulta: el saldo se pide por tandas. */
+const TANDA_SALDO = 90;
+
+async function conSaldoPara(
+  db: D1Database,
+  zona: Zona,
+  libres: Libre[],
+  c: Comision | null,
+): Promise<Libre[]> {
+  if (!c || c.monto <= 0 || !libres.length) return libres;
+  const poder = await recordarVariosPorBase(
+    db,
+    `cerca-poder|${zona.pais}|${c.moneda}`,
+    libres.map((l) => l.id),
+    async (faltan) => {
+      const todos = new Map<string, number>();
+      for (let i = 0; i < faltan.length; i += TANDA_SALDO)
+        for (const [id, p] of await poderDelDespacho(
+          db,
+          faltan.slice(i, i + TANDA_SALDO),
+          zona.pais,
+          c.moneda,
+        ))
+          todos.set(id, p);
+      return todos;
+    },
+  );
+  return libres.filter((l) => (poder.get(l.id) ?? 0) >= c.monto);
+}
+
+// ---------------------------------------------------------------- lo que sale
+
+type Consulta = {
+  zona: Zona;
+  lat: number;
+  lng: number;
+  /** Quien mira: si también conduce, no se cuenta a sí mismo (C-REPARTO-SIN-QUIEN-PIDE). */
+  usuarioId?: string | null;
+  /** Las cotizaciones que ya tiene en pantalla: con ellas la comisión es la de ese viaje. */
+  cotizaciones?: readonly string[];
+};
+type Lectura = { abierto: boolean; libres: Libre[]; km: number };
+
+/** Los libres de cada servicio a los que el despacho llegaría. `frescos`: sin la memoria de 20 s. */
+async function libresAlrededor(
+  db: D1Database,
+  p: Consulta,
+  servicios: readonly ServicioCerca[],
+  frescos?: Map<string, Cuadro>,
+): Promise<Map<ServicioCerca, Lectura>> {
   const cfg = await leerRadioOferta(db);
-  // Sin destino no hay largo de viaje: el tope es el techo del servicio, como el «Avísame».
+  // Sin destino no hay largo de viaje: el tope es el techo del servicio.
   const tope = (servicio: ServicioCerca) =>
     Math.min(
       KM_MAXIMO_OFERTA,
       radioDeLaOferta(cfg, { servicio, pais: p.zona.pais, kmViaje: null, minutosBuscando: 0 })
         .topeKm,
     );
-  const kmMoto = tope('moto');
-  const kmCarro = tope('carro');
   const celda = (n: number) => Math.floor(n / LADO_MEMORIA);
   const centro = {
     lat: (celda(p.lat) + 0.5) * LADO_MEMORIA,
     lng: (celda(p.lng) + 0.5) * LADO_MEMORIA,
   };
   const dePrueba = await miraDePrueba(db, p.usuarioId ?? null);
-  const km = Math.max(kmMoto, kmCarro) + MARGEN_MEMORIA_KM;
-  const cuadro = await recordarPorBase(
-    db,
-    `cerca|${p.zona.id}|${celda(p.lat)}|${celda(p.lng)}|${dePrueba ? 1 : 0}`,
-    () => leerCuadro(db, { zonaId: p.zona.id, centro, km, dePrueba }),
-    Date.now(),
-    MS_CUADRO_CERCA,
-  );
-  const yo = p.usuarioId ?? null;
-  const r: Cerca = {
-    moto: resumir(cuadro, 'moto', p, kmMoto, yo),
-    carro: resumir(cuadro, 'carro', p, kmCarro, yo),
+  const km = Math.max(tope('moto'), tope('carro')) + MARGEN_MEMORIA_KM;
+  const llave = `cerca|${p.zona.id}|${celda(p.lat)}|${celda(p.lng)}|${dePrueba ? 1 : 0}`;
+  const leer = () => leerCuadro(db, { zonaId: p.zona.id, centro, km, dePrueba });
+  let cuadro = frescos?.get(llave);
+  if (!cuadro) {
+    cuadro = frescos
+      ? await leer()
+      : await recordarPorBase(db, llave, leer, Date.now(), MS_CUADRO_CERCA);
+    frescos?.set(llave, cuadro);
+  }
+  const cotizadas = await comisionesCotizadas(db, p.zona, p.usuarioId, p.cotizaciones);
+  const salida = new Map<ServicioCerca, Lectura>();
+  for (const s of servicios) {
+    const abierto = cuadro.abiertos.includes(s);
+    const cerca = abierto
+      ? cuadro.libres.filter(
+          (l) =>
+            l.servicio === s &&
+            l.id !== (p.usuarioId ?? null) &&
+            distanciaKm(l.punto, p) <= tope(s),
+        )
+      : [];
+    const comision = cerca.length
+      ? (cotizadas.get(s) ?? (await comisionMinima(db, p.zona, s)))
+      : null;
+    salida.set(s, {
+      abierto,
+      km: tope(s),
+      libres: await conSaldoPara(db, p.zona, cerca, comision),
+    });
+  }
+  return salida;
+}
+
+function resumir(
+  l: Lectura,
+  desde: { lat: number; lng: number },
+  conSesion: boolean,
+): CercaDeServicio {
+  // Uno solo se podría seguir: su punto se agranda. Sin sesión se cuenta igual de grueso.
+  const grueso = !conSesion || l.libres.length === 1;
+  const dentro = l.libres
+    .map(({ punto }) => (grueso ? redondearPuntoCerca(punto, CUADRO_GRUESO_GRADOS) : punto))
+    .map((punto) => ({ punto, km: distanciaKm(punto, desde) }))
+    .sort((a, b) => a.km - b.km);
+  const vistos = new Map(dentro.map((d) => [`${d.punto.lat},${d.punto.lng}`, d.punto]));
+  return {
+    abierto: l.abierto,
+    cuantos: dentro.length,
+    minutos: dentro[0] ? minutosCerca(dentro[0].punto, desde) : null,
+    // En orden de lugar, no de conductor ni de cercanía: la posición en la lista no dice quién es quién.
+    puntos: conSesion
+      ? [...vistos.values()]
+          .slice(0, PUNTOS_MAXIMOS_CERCA)
+          .sort((a, b) => a.lat - b.lat || a.lng - b.lng)
+      : [],
   };
+}
+
+/** Las motos y los carros libres alrededor de un punto de una ciudad. */
+export async function cercaAntesDePedir(db: D1Database, p: Consulta): Promise<CercaRespuesta> {
+  const ajustes = await leerAjustesCerca(db);
+  if (!ajustes.encendido || ajustes.zonasApagadas.includes(p.zona.id)) return { activo: false };
+  const l = await libresAlrededor(db, p, ['moto', 'carro']);
+  const uno = (s: ServicioCerca) => resumir(l.get(s)!, p, Boolean(p.usuarioId));
+  const r: Cerca = { moto: uno('moto'), carro: uno('carro') };
   return { activo: true, ...r };
+}
+
+/**
+ * ¿Hay uno libre de ese servicio, con la MISMA definición que ve la persona? Para el «Avísame»: no
+ * depende del interruptor de la pantalla y lee la base en el momento (`frescos` junta las lecturas de
+ * una misma vuelta del reloj).
+ */
+export async function hayLibreCerca(
+  db: D1Database,
+  p: Consulta & { servicio: ServicioCerca },
+  frescos: Map<string, Cuadro>,
+): Promise<boolean> {
+  const l = await libresAlrededor(db, p, [p.servicio], frescos);
+  return (l.get(p.servicio)?.libres.length ?? 0) > 0;
 }

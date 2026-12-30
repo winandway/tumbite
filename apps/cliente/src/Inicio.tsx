@@ -33,6 +33,7 @@ import {
   serviciosAbiertos,
   serviciosDelInicio,
   servicioDeComercio,
+  MS_CERCA_PORTADA,
 } from '@tumbite/compartido';
 import {
   AvisoActivarAvisos,
@@ -213,7 +214,7 @@ export function Inicio() {
   const punto = catalogo.punto;
   const servicios = useServicios(api, punto);
   const zona = servicios?.zona?.id ?? null;
-  const libres = useCerca(punto);
+  const libres = useCerca(punto, { cadaMs: MS_CERCA_PORTADA });
   const campana = useAvisos(api, punto, Boolean(usuario));
   const avisos = campana.datos;
   // C-CAMPANA-SE-VACIA: al volver al inicio (por ejemplo, después de abrir la campana) se vuelve a

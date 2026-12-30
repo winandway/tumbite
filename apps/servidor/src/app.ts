@@ -63,7 +63,6 @@ import {
   frenoLlaveVencida,
   limiteFotosComercio,
   limiteIntentos,
-  limiteIntentosPorCuenta,
   limiteIntentosPersistente,
   RUTAS_CON_ENLACE_SECRETO,
   PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
@@ -617,9 +616,9 @@ app.use('/datos/repartidor/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/equipo-interno/invitacion/*', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/mi-restaurante/fotos', limiteFotosComercio);
 app.use('/datos/viajes/cotizar', limiteIntentos(30, 60_000));
-// C-CERCA-ANTES-DE-PEDIR: la app pregunta cada 25 s; de sobra para una persona y corto para quien
-// quiera barrer una ciudad. En memoria: el límite no escribe en la base.
-app.use('/datos/viajes/cerca', limiteIntentosPorCuenta(30, 300, 60_000));
+// C-CERCA-ANTES-DE-PEDIR: el techo de toda la red, antes de leer la sesión; el tope por cuenta está en
+// `rutas/cerca.ts`, donde ya se sabe quién es. En memoria: el límite no escribe en la base.
+app.use('/datos/viajes/cerca', limiteIntentos(600, 60_000));
 // C-VIAJE-PARADAS: mirar o cambiar las paradas pide una ruta cada vez (como cotizar).
 app.use('/datos/viajes/:id/paradas', limiteIntentos(30, 60_000));
 // C-CAMBIAR-DESTINO: mirar o cambiar el destino también pide una ruta cada vez.

@@ -86,6 +86,11 @@ describe('C-CERCA-ANTES-DE-PEDIR: los textos', () => {
     expect(es.masCercana(5, 'carro').join('')).toBe('El más cercano llega en unos 5 min');
     expect(es.ninguna('moto')).toBe('Ninguna libre cerca ahora');
     expect(es.avisame('carro')).toBe('Avísame cuando haya un carro');
+    // Los minutos son siempre aproximados.
+    expect(es.teRecoge(2)).toBe('Te recoge en ~2 min');
+    expect(textosCerca('en').teRecoge(2)).toBe('~2 min away');
+    expect(es.ver('carro', '$2.80')).toBe('Ver carro · $2.80');
+    expect(es.ver('carro', '')).toBe('Ver carro');
     expect(es.llegas('1:05 p. m.')).toBe('Llegas a la 1:05 p. m.');
     expect(es.llegas('3:24 p. m.')).toBe('Llegas a las 3:24 p. m.');
     expect(en.libres(1, 2).join(' ')).toBe('1 moto and 2 cars available near you');

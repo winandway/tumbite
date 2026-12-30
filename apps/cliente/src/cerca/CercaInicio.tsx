@@ -11,6 +11,7 @@ import type { EstadoCerca } from './useCerca';
 import { servicioParaIr } from './logicaCerca';
 
 const ALTO_MAPA = 150;
+const ALTO_LUGAR = 420;
 /** El mapa del teléfono se monta un momento después: primero la portada, que tiene que responder. */
 const MS_ANTES_DEL_MAPA = 700;
 
@@ -29,7 +30,7 @@ export function CercaInicio({
   punto: Punto | null;
   conTarjetas?: boolean;
 }) {
-  const { idioma } = useSesion();
+  const { idioma, usuario } = useSesion();
   const t = textosCerca(idioma);
   const [conMapa, setConMapa] = useState(false);
   useEffect(() => {
@@ -38,6 +39,9 @@ export function CercaInicio({
   }, []);
   const datos = cerca.datos;
   if (!punto || cerca.estado === 'no') return null;
+  // Falta la primera respuesta: el lugar, vacío (si lo apagaron, no se vio aparecer y desaparecer).
+  if (cerca.estado === 'cargando')
+    return <View testID="cerca-lugar" style={{ height: conTarjetas ? ALTO_LUGAR : 290 }} />;
   const abiertos = (['moto', 'carro'] as const).filter((s) => !datos || cercaDe(datos, s).abierto);
   if (!abiertos.length) return null;
   const puntos = (s: ServicioCerca) =>
@@ -101,7 +105,8 @@ export function CercaInicio({
           })}
         </View>
       ) : null}
-      {conMapa ? (
+      {/* Sin sesión el servidor no da posiciones: van los minutos y cuántos hay, sin un mapa vacío. */}
+      {!usuario ? null : conMapa ? (
         <MapaCerca
           yo={punto}
           motos={puntos('moto')}

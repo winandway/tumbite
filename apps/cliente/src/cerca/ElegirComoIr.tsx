@@ -15,7 +15,7 @@ import {
 import { C, COLOR, Icono, Text, useSesion } from '@tumbite/movil';
 import type { Punto } from '../ubicacion';
 import { IMG_VIAJE } from '../viajes/recursosViaje';
-import { aPagar, formaDePagoVigente } from './logicaCerca';
+import { aPagar, formaDePagoVigente, otroQueSiHay } from './logicaCerca';
 
 /**
  * C-CERCA-ANTES-DE-PEDIR, pantallas 3 y 4: «Elige cómo ir». Una fila por servicio abierto con lo que
@@ -47,6 +47,13 @@ export function ElegirComoIr({
     (s) => s === servicio || (cercaDe(datos, s).abierto && precioDe(s) !== 'no'),
   );
   const mia = precioDe(servicio);
+  // Su servicio se quedó sin nadie libre: no se cambia solo, se ofrece el otro aparte.
+  const otro = otroQueSiHay({
+    servicio,
+    datos,
+    precio: precioDe(servicio === 'moto' ? 'carro' : 'moto'),
+  });
+  const suPrecio = otro ? precioDe(otro) : null;
   return (
     <View style={{ gap: 10 }} testID="elegir-como-ir">
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
@@ -135,6 +142,30 @@ export function ElegirComoIr({
           );
         })}
       </View>
+      {otro ? (
+        <Pressable
+          onPress={() => alElegir(otro)}
+          accessibilityRole="button"
+          testID="cerca-ver-otro"
+          style={({ pressed }) => ({
+            minHeight: 48,
+            borderRadius: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 12,
+            backgroundColor: pressed ? '#333333' : C.secundario,
+          })}
+        >
+          <Text style={{ color: '#FFFFFF', fontWeight: '700', textAlign: 'center' }}>
+            {t.ver(
+              otro,
+              suPrecio && suPrecio !== 'no'
+                ? formatearMonto(aPagar(suPrecio, metodo), suPrecio.moneda, idioma)
+                : '',
+            )}
+          </Text>
+        </Pressable>
+      ) : null}
       {mia && mia !== 'no' ? (
         <Pressable
           onPress={alCambiarPago}

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { cercaDe, textosCerca } from '@tumbite/compartido';
+import { MS_CERCA_PORTADA, cercaDe, textosCerca } from '@tumbite/compartido';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -62,7 +62,7 @@ export function InicioViajes() {
   const { punto, listo } = usePuntoConocido();
   const catalogo = useServicios(api, punto);
   // C-CERCA-ANTES-DE-PEDIR: en unos cuántos minutos llega una moto o un carro, antes de pedir.
-  const libres = useCerca(punto);
+  const libres = useCerca(punto, { cadaMs: MS_CERCA_PORTADA });
   const minutosDe = (id: string) => {
     const c = libres.datos ? cercaDe(libres.datos, id === 'carro' ? 'carro' : 'moto') : null;
     return c?.abierto ? c.minutos : null;

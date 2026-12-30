@@ -9,7 +9,8 @@ import type { Idioma } from './idiomas';
  * de cada vehículo, los minutos y los textos.
  *
  * Privacidad: la respuesta nunca lleva identificador, nombre, placa ni celular, y el punto es el centro
- * de un cuadro de unos 170 metros, no donde está el conductor. Los minutos se calculan desde ese MISMO
+ * de un cuadro de unos 170 metros (500 si hay uno solo), no donde está el conductor. Sin sesión no
+ * salen puntos: solo cuántos hay y en cuántos minutos. Los minutos se calculan desde ese MISMO
  * punto redondeado: así ni preguntando desde muchos sitios se puede acercar a la posición real.
  */
 export type ServicioCerca = 'moto' | 'carro';
@@ -29,18 +30,22 @@ export type Cerca = Record<ServicioCerca, CercaDeServicio>;
 
 /** Lado del cuadro al que se redondea cada punto: 0,0015 grados, unos 167 metros. */
 export const CUADRO_GRADOS = 0.0015;
+/** Lado del cuadro grueso, unos 500 metros: cuando solo hay un conductor o quien mira no entró. */
+export const CUADRO_GRUESO_GRADOS = CUADRO_GRADOS * 3;
 /** Cuántos vehículos se dibujan como mucho por servicio. */
 export const PUNTOS_MAXIMOS_CERCA = 10;
-/** Cada cuánto pregunta la app, solo con la pantalla a la vista. */
-export const MS_ENTRE_CONSULTAS_CERCA = 25_000;
+/** Cada cuánto pregunta la app, solo con la pantalla a la vista: la portada, una vez por minuto. */
+export const MS_CERCA_PORTADA = 60_000;
+/** En «Elige cómo ir», donde se decide, cada 20 segundos. */
+export const MS_CERCA_ELIGIENDO = 20_000;
 
 const seis = (n: number) => Math.round(n * 1e6) / 1e6;
 const alCuadro = (n: number, lado: number) => seis((Math.floor(n / lado) + 0.5) * lado);
 
-/** El centro del cuadro de unos 170 m donde cae el punto (el cuadro se ensancha con la latitud). */
-export function redondearPuntoCerca(p: PuntoCerca): PuntoCerca {
-  const lat = alCuadro(p.lat, CUADRO_GRADOS);
-  const ancho = CUADRO_GRADOS / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+/** El centro del cuadro (de unos 170 m, o el que se pida) donde cae el punto; se ensancha con la latitud. */
+export function redondearPuntoCerca(p: PuntoCerca, lado: number = CUADRO_GRADOS): PuntoCerca {
+  const lat = alCuadro(p.lat, lado);
+  const ancho = lado / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
   return { lat, lng: alCuadro(p.lng, ancho) };
 }
 
@@ -137,10 +142,10 @@ export function textosCerca(idioma: Idioma) {
         ? ['The closest one is about ', `${n} min away`]
         : [`${s === 'carro' ? 'El más cercano' : 'La más cercana'} llega en unos `, `${n} min`],
     segmento: (s: ServicioCerca, minutos: number | null) =>
-      minutos == null ? nombre(s) : `${nombre(s)} · ${minutos} min`,
+      minutos == null ? nombre(s) : `${nombre(s)} · ~${minutos} min`,
     eligeComoIr: en ? 'Choose your ride' : 'Elige cómo ir',
-    /** En la fila no cabe «unos» a 360 de ancho; la píldora del mapa y la portada sí lo dicen. */
-    teRecoge: (n: number) => (en ? `Pickup in ${n} min` : `Te recoge en ${n} min`),
+    /** Siempre como aproximado: «~2 min» (cabe a 360 de ancho; «unos 2 min», no). */
+    teRecoge: (n: number) => (en ? `~${n} min away` : `Te recoge en ~${n} min`),
     llegas: (hora: string) =>
       en ? `Arrive around ${hora}` : `Llegas ${hora.startsWith('1:') ? 'a la' : 'a las'} ${hora}`,
     ninguna: (s: ServicioCerca) =>
@@ -159,6 +164,9 @@ export function textosCerca(idioma: Idioma) {
     /** El botón rojo: «Pedir moto · $1.50». */
     pedir: (s: ServicioCerca, precio: string) =>
       `${en ? `Request ${s === 'carro' ? 'car' : 'moto'}` : `Pedir ${s === 'carro' ? 'carro' : 'moto'}`} · ${precio}`,
+    /** Sin nadie libre de lo suyo: el otro, aparte. «Ver carro · $2.80». */
+    ver: (s: ServicioCerca, precio: string) =>
+      `${en ? `See ${s === 'carro' ? 'car' : 'moto'}` : `Ver ${s === 'carro' ? 'carro' : 'moto'}`}${precio ? ` · ${precio}` : ''}`,
     cambiar: en ? 'Change' : 'Cambiar',
     calculando: en ? 'Getting the price…' : 'Calculando el precio…',
     mapa: en ? 'Map of vehicles available near you' : 'Mapa de los vehículos libres cerca de ti',

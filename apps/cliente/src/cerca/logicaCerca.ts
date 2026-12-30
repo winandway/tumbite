@@ -21,21 +21,41 @@ export function servicioParaIr(
 }
 
 /**
- * Pantalla 4: del servicio elegido no hay nadie libre y del otro sí (y se sabe su precio). Se deja
- * elegido el otro UNA vez, a la vista; tocar la fila apagada lo vuelve a poner y ahí se queda. Nunca si
- * la persona ya eligió a mano (`elegido`) o si pide a un conductor en particular (`conConductor`).
+ * Pantalla 4: de lo elegido no hay nadie libre y del otro sí. El servicio NO cambia solo (quien pidió moto
+ * sigue en moto): se ofrece aparte, con su precio. `precio` en «no»: el otro no hace
+ * este trayecto.
  */
-export function pasarAlOtro(p: {
+export function otroQueSiHay(p: {
   servicio: ServicioCerca;
   datos: Cerca | null;
-  precioDelOtro: boolean;
-  elegido: boolean;
-  conConductor: boolean;
+  precio: CotizacionViaje | 'no' | null;
 }): ServicioCerca | null {
-  if (!p.datos || !p.precioDelOtro || p.elegido || p.conConductor) return null;
+  if (!p.datos || p.precio === 'no') return null;
   const otro = otroServicioCerca(p.servicio);
   const hay = cercaDe(p.datos, otro);
   return cercaDe(p.datos, p.servicio).cuantos === 0 && hay.abierto && hay.cuantos > 0 ? otro : null;
+}
+
+/** El trayecto con que se guarda un precio: de ida y vuelta es otro precio. */
+export const claveTrayecto = (p: {
+  recogida: string;
+  destino: string;
+  paradas: string;
+  idaVuelta: boolean;
+}): string =>
+  `${p.recogida}>${p.destino}|${p.paradas}|${p.idaVuelta ? 'ida y vuelta' : 'solo ida'}`;
+
+/**
+ * Qué se enseña mientras llega la respuesta. Con el interruptor apagado nada parpadea: el mapa solo se
+ * queda puesto («moviendo») si el servidor ya respondió encendido en esta sesión; si solo se sabe que
+ * la última vez lo estaba, se guarda el lugar vacío («cargando»); si no, la pantalla de siempre.
+ */
+export function mientrasLlega(p: {
+  antes: 'encendido' | 'apagado' | null;
+  encendidoLaUltimaVez: boolean;
+}): 'moviendo' | 'cargando' | 'no' {
+  if (p.antes === 'encendido') return 'moviendo';
+  return p.antes == null && p.encendidoLaUltimaVez ? 'cargando' : 'no';
 }
 
 /** Lo que paga por esa cotización: con el regalo ya restado si se paga en mano (como en el precio). */

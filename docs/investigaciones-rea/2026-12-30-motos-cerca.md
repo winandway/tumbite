@@ -16,14 +16,15 @@
 ## 2. Cómo funciona
 
 ```
-App (pantalla a la vista, cada 25 s)
+App (pantalla a la vista: portada cada 60 s, «Elige cómo ir» cada 20 s)
   -> GET /datos/viajes/cerca (punto a tres decimales)
      -> interruptor y ciudad
-     -> cuadro de 1 km guardado 20 s
+     -> cuadro de unos 5,5 km guardado 20 s
         -> si no está: UNA lectura (Moto y Carro) sobre conductores_elegibles
-           menos: ocupados, con oferta sonando, ubicación vieja
+           menos: ocupados, con oferta sonando, ubicación vieja, vehículo que no sirve para ese servicio
+     -> menos quien no tiene saldo ni crédito para la comisión (guardado 60 s por conductor)
      -> redondeo a un cuadro de unos 170 m, sin identificador
-  <- por servicio: abierto, cuántos, minutos, hasta diez puntos
+  <- por servicio: abierto, cuántos, minutos y, solo con sesión, hasta diez puntos
 ```
 
 ## 3. Comparación y decisión
@@ -31,12 +32,12 @@ App (pantalla a la vista, cada 25 s)
 | Punto                  | Los grandes                             | Divoox antes      | Divoox ahora                                                                   |
 | ---------------------- | --------------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
 | Espera antes de pedir  | Minutos por producto [DOC]              | No se decía       | Minutos de Moto y de Carro en la portada, al pedir y al elegir                 |
-| Sin nadie cerca        | La estimación viene vacía [DOC]         | Se decía al final | Se dice antes; se ofrece el otro servicio o «Avísame»                          |
+| Sin nadie cerca        | La estimación viene vacía [DOC]         | Se decía al final | Se dice antes; se ofrece «Ver carro» o «Avísame»                               |
 | Lugar de los vehículos | Aproximado en algunas situaciones [DOC] | No se mostraba    | Siempre aproximado, en todas partes                                            |
 | Que el mapa sea verdad | Quejas de carros fantasma [DOC]         | —                 | Solo libres de verdad, con la misma regla del despacho; si falla, no sale nada |
 
 - **Minutos:** la fórmula que ya usaba el servidor para la llegada sin tráfico (recta por 1,3 de calle, a 25 kilómetros por hora), hacia arriba y nunca menos de uno. No se llama a Google por mirar.
-- **Texto:** «a unos 2 min» en la portada y «llega en unos 2 min» en el mapa. En las filas de «Elige cómo ir» no cabe a 360 de ancho y dice «Te recoge en 2 min», como en el diseño aprobado.
+- **Texto:** «a unos 2 min» en la portada y «llega en unos 2 min» en el mapa. En las filas de «Elige cómo ir» no cabe a 360 de ancho y dice «Te recoge en ~2 min» («~2 min away»), con la marca de aproximado.
 
 ## 4. Pruebas de aceptación
 
