@@ -1,9 +1,8 @@
-/* global module, require, process */
 /**
- * La configuración del empaquetador y de Babel de las tres apps (C-PAQUETE-SIN-PIEZAS-AJENAS y
- * C-IPHONE-SOLO-VIAJES). Es la de Expo; solo cambia la memoria del empaquetador, que se separa por
- * variante y por lo que hacen los dos complementos: una compilación nunca reutiliza código armado para
- * otra variante.
+ * La configuración del empaquetador y de Babel de la app de clientes (C-PAQUETE-SIN-PIEZAS-AJENAS y
+ * C-IPHONE-SOLO-VIAJES). Sin la variante «viajes» es la de Expo, sin un solo cambio: Android y la web
+ * se arman igual que siempre. Con la variante entran los dos complementos y la memoria del
+ * empaquetador se separa: una compilación nunca reutiliza código armado para la otra.
  */
 const { mapaDeIndices } = require('./importes-directos.cjs');
 
@@ -12,17 +11,16 @@ const esViajes = () => process.env.EXPO_PUBLIC_DIVOOX_VARIANTE === 'viajes';
 function metroDivoox(carpeta) {
   const { getDefaultConfig } = require('expo/metro-config');
   const config = getDefaultConfig(carpeta);
-  const variante = esViajes()
-    ? `viajes:${require('./poda-variante.cjs').analizar().huella}`
-    : 'completa';
-  config.cacheVersion = `${config.cacheVersion ?? ''}:${variante}:${mapaDeIndices().huella}`;
+  if (!esViajes()) return config;
+  const { huella } = require('./poda-variante.cjs').analizar();
+  config.cacheVersion = `${config.cacheVersion ?? ''}:viajes:${huella}:${mapaDeIndices().huella}`;
   return config;
 }
 
-/** Los complementos de Babel de una app: la poda, solo en la variante «viajes». */
-const complementos = () => [
-  ...(esViajes() ? [require.resolve('./poda-variante.cjs')] : []),
-  require.resolve('./importes-directos.cjs'),
-];
+/** Los complementos de Babel: la poda y las importaciones directas, solo en la variante «viajes». */
+const complementos = () =>
+  esViajes()
+    ? [require.resolve('./poda-variante.cjs'), require.resolve('./importes-directos.cjs')]
+    : [];
 
 module.exports = { metroDivoox, complementos };

@@ -56,7 +56,7 @@ describe('C-CARRO-VIAJE-PASAJERO: el pasajero ve lo de su servicio', () => {
     expect(s).toMatch(/t\.pedirCarro\b/);
     // C-AVISO-CARRO-SIN-CAMIONETA: la Camioneta se recomienda solo si la ciudad la ofrece.
     expect(s).toMatch(
-      /servicio === 'carro'\s*\?\s*avisoCarro\(t, cotizacion\?\.opciones\)\s*:\s*comoCarga\s*\?\s*tc\.aviso\s*:\s*servicio === 'envios'\s*\?\s*t\.avisoEnvio\s*:\s*t\.casco/,
+      /servicio === 'carro'\s*\?\s*avisoCarro\(t, cotizacion\?\.opciones\)\s*:\s*comoCarga\s*\?\s*tc\.aviso\s*:\s*esEnvios\s*\?\s*t\.avisoEnvio\s*:\s*t\.casco/,
     );
   });
 

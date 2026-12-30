@@ -1,6 +1,5 @@
-/* global module, require, process, __dirname */
 /**
- * C-PAQUETE-SIN-PIEZAS-AJENAS (30 dic 2026) — las tres apps, todos los países. El índice de
+ * C-PAQUETE-SIN-PIEZAS-AJENAS (30 dic 2026) — la app de clientes de iPhone, todos los países. El índice de
  * `@tumbite/movil` y el de `@tumbite/compartido` reexportan TODAS sus piezas: con importar una sola,
  * el empaquetador metía las demás en las tres apps (la hoja de oferta del conductor y el camión de
  * mudanza dentro de la app del pasajero). Para Apple, código que la app no usa es una función

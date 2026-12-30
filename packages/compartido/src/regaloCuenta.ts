@@ -153,9 +153,17 @@ export function textosRegalo(
         : en
           ? 'Gift card'
           : 'Tarjeta regalo',
-    saldo: en ? 'Gift balance' : 'Saldo de regalo',
+    saldo: SOLO_VIAJES
+      ? en
+        ? 'Ride credit balance'
+        : 'Saldo de crédito de viaje'
+      : en
+        ? 'Gift balance'
+        : 'Saldo de regalo',
     valor,
-    titulo: en ? `You have ${valor} as a gift` : `Tienes ${valor} de regalo`,
+    titulo: en
+      ? `You have ${valor} ${SOLO_VIAJES ? 'in ride credit' : 'as a gift'}`
+      : `Tienes ${valor} de ${SOLO_VIAJES ? 'crédito de viaje' : 'regalo'}`,
     uso,
     estado,
   };

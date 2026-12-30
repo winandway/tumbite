@@ -8,6 +8,7 @@ import {
   rangoParteDividida,
   zonaDelNavegador,
 } from '@tumbite/compartido';
+import { SOLO_VIAJES } from '../variante';
 
 /**
  * C-METODO-PAGO-PANTALLA y C-SALDO-CLIENTE (25 nov 2026): la decisión de la pantalla «Método de
@@ -71,8 +72,8 @@ export function lineaRegaloPorVencer(
     estilo: 'fecha',
   });
   return i === 'en'
-    ? `Includes ${m} gift that expires on ${f}`
-    : `Incluye ${m} de regalo que vence el ${f}`;
+    ? `Includes ${m} ${SOLO_VIAJES ? 'ride credit' : 'gift'} that expires on ${f}`
+    : `Incluye ${m} de ${SOLO_VIAJES ? 'crédito de viaje' : 'regalo'} que vence el ${f}`;
 }
 
 /** De qué está hecho el saldo, solo si hay regalo Y prepago: «Regalo 3,00 $ · Prepagado 2,00 $». */
@@ -84,8 +85,8 @@ export function lineaOrigenSaldo(
   const i = idioma === 'en' ? 'en' : 'es';
   const m = (c: number) => formatearMonto(c, saldo.moneda, i);
   return i === 'en'
-    ? `Gift ${m(saldo.regalo)} · Prepaid ${m(saldo.prepago)}`
-    : `Regalo ${m(saldo.regalo)} · Prepagado ${m(saldo.prepago)}`;
+    ? `${SOLO_VIAJES ? 'Ride credit' : 'Gift'} ${m(saldo.regalo)} · Prepaid ${m(saldo.prepago)}`
+    : `${SOLO_VIAJES ? 'Crédito de viaje' : 'Regalo'} ${m(saldo.regalo)} · Prepagado ${m(saldo.prepago)}`;
 }
 
 /**

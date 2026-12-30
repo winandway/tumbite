@@ -10,6 +10,7 @@ import {
   puedeIrAApple,
   revisarIpaAntesDeEnviar,
 } from '../../../../scripts/tiendas/revisar-paquete-viajes.mjs';
+import { literales } from '../../../../scripts/tiendas/literalesAjenos.mjs';
 import { textosRegalo } from '@tumbite/compartido';
 
 /**
@@ -28,9 +29,13 @@ const viajes = createRequire(import.meta.url)('../../variante-viajes.cjs') as {
   MARCA_OBLIGATORIA: string;
   PERMISOS_VIAJES: Record<string, string>;
   RAIZ_RUTAS_VIAJES: string;
+  COMPLEMENTOS_FUERA: string[];
   aplicarVarianteViajes: (c: Record<string, unknown>, env: Record<string, string>) => any;
   exigirVarianteDeIphone: (env: Record<string, string>, argv?: string[]) => void;
   armaParaIphone: (env: Record<string, string>, argv: string[]) => boolean;
+};
+const poda = createRequire(import.meta.url)('../../../../plugins/poda-variante.cjs') as {
+  analizar: (plataforma: string) => { vivos: Map<string, Set<string>> };
 };
 const leer = (f: string) => readFileSync(f, 'utf8');
 /** El código sin comentarios: un comentario no viaja en el paquete. */
@@ -68,6 +73,8 @@ function resolver(desde: string, spec: string): string | null {
  * la marca «carga-y-mudanzas»), así que sus dependencias no se siguen.
  */
 const CARGA_CONDICIONAL = new Set(['viajes/cargaOpcional.ts', 'viajes/motocarroOpcional.ts']);
+/** Divoox One lo importa la pantalla de pedir detrás de `SOLO_VIAJES`: la poda lo quita. */
+const LO_QUITA_LA_PODA = /^one\//;
 
 /** Todo lo que la variante «viajes» arrastra desde sus rutas. */
 function cierreDeViajes(): string[] {
@@ -82,7 +89,7 @@ function cierreDeViajes(): string[] {
       /(?:from\s+|import\s+|import\s*\(\s*|require\(\s*)['"]([^'"]+)['"]/g,
     )) {
       const r = resolver(f, m[1] ?? '');
-      if (r) cola.push(r);
+      if (r && !LO_QUITA_LA_PODA.test(rel(r))) cola.push(r);
     }
   }
   return [...visto].sort();
@@ -132,7 +139,6 @@ describe('C-IPHONE-SOLO-VIAJES: lo que viaja en el paquete', () => {
         'fixed-rides.tsx',
         'index.tsx',
         'notifications.tsx',
-        'one.tsx',
         'pagina.tsx',
         'ride.tsx',
         'rides.tsx',
@@ -144,24 +150,21 @@ describe('C-IPHONE-SOLO-VIAJES: lo que viaja en el paquete', () => {
     expect(viajes.RAIZ_RUTAS_VIAJES).toBe('src/app-viajes');
   });
 
-  it('exige una revisión nueva y conserva separado el registro anterior a One', () => {
-    expect(LISTA_REVISADAS.endsWith('/ios-cliente-solo-viajes-v2')).toBe(true);
+  it('exige una revisión nueva: las compilaciones que llevaban Divoox One no valen', () => {
+    expect(LISTA_REVISADAS.endsWith('/ios-cliente-solo-viajes-v3')).toBe(true);
   });
 
-  it('rechaza el paquete de iPhone si incluye el botón de One sin la pantalla', () => {
-    const entrada = Buffer.from('portada-viajes one-entrada');
-    expect(faltasDelPaqueteViajes([entrada])).toEqual([
-      'One incluye la entrada pero falta su pantalla',
-    ]);
-    expect(faltasDelPaqueteViajes([entrada, Buffer.from('one-pantalla')])).toEqual([]);
-  });
-
-  it('conecta la entrada interna de One con su pantalla de Moto y Carro sin abrir enlaces externos', () => {
-    expect(CIERRE_REL).toContain('one/EntradaOne.tsx');
-    expect(codigo(join(SRC, 'one/EntradaOne.tsx'))).toContain("pathname: '/one'");
-    expect(CIERRE_REL).toContain('one/PantallaOne.tsx');
-    expect(codigo(join(SRC, 'app-viajes/one.tsx'))).toBe(codigo(join(SRC, 'app/one.tsx')));
+  it('Divoox One no viaja en el iPhone: ni su pantalla, ni su botón, ni el dictado (30 dic 2026)', () => {
+    // Manda lo que la persona escribe a una IA externa; Android y la web lo conservan.
+    expect(existsSync(join(SRC, 'app-viajes', 'one.tsx'))).toBe(false);
+    expect(existsSync(join(SRC, 'app', 'one.tsx'))).toBe(true);
+    const viajan = [...poda.analizar('ios').vivos.keys()].map((f) => relative(REPO, f));
+    expect(viajan.filter((f) => f.includes('/one/') || f.endsWith('/divooxOne.ts'))).toEqual([]);
     expect(rutaDeViajes('/one?servicio=carro')).toBe('/');
+    for (const m of ['one-entrada', 'one-pantalla'])
+      expect(faltasDelPaqueteViajes([Buffer.from(`portada-viajes ${m}`)])).toEqual([
+        `viaja «${m}»`,
+      ]);
   });
 
   it('desde esas rutas no se carga ningún módulo de comida, tiendas, Plus, regalos, referidos ni envíos', () => {
@@ -250,8 +253,12 @@ describe('C-IPHONE-SOLO-VIAJES: ningún enlace, aviso ni página abre comida', (
     const formulario = leer(join(SRC, 'viajes', 'PedirMoto.tsx'));
     for (const m of formulario.matchAll(/router\.push\('\/(business|packages)'\)/g)) {
       const antes = formulario.slice(Math.max(0, (m.index ?? 0) - 900), m.index);
-      expect(antes).toContain("servicio === 'envios'");
+      expect(antes).toMatch(/esEnvios/);
     }
+    // `esEnvios` no se puede dar en la variante: la poda borra esos botones del paquete.
+    expect(formulario).toContain("const esEnvios = !SOLO_VIAJES && servicio === 'envios';");
+    for (const ruta of ['/business', '/packages', '/gift-cards'])
+      expect(literales().propios.has(ruta), ruta).toBe(false);
   });
 
   it('una dirección que la variante no tiene lleva al inicio', () => {
@@ -393,6 +400,66 @@ describe('C-IPHONE-SOLO-VIAJES: la variante se elige al compilar, nunca por apar
         /restaurant|courier|order|package|deliver|pedido|entreg|paquete|repartidor/i,
       );
     expect(textos.join(' ')).toMatch(/pickup/);
+  });
+
+  it('la declaración de privacidad dice todo lo que la app guarda: también el chat, las reseñas y los fallos', () => {
+    const { ios } = JSON.parse(leer(join(CLIENTE, 'app.json'))).expo;
+    const tipos = ios.privacyManifests.NSPrivacyCollectedDataTypes.map(
+      (d: Record<string, string>) =>
+        String(d.NSPrivacyCollectedDataType).replace('NSPrivacyCollectedDataType', ''),
+    );
+    expect(ios.privacyManifests.NSPrivacyTracking).toBe(false);
+    expect(tipos.sort()).toEqual([
+      'CrashData',
+      'CustomerSupport',
+      'DeviceID',
+      'EmailAddress',
+      'EmailsOrTextMessages',
+      'Name',
+      'OtherUserContent',
+      'PhoneNumber',
+      'PhotosorVideos',
+      'PhysicalAddress',
+      'PreciseLocation',
+      'PurchaseHistory',
+      'UserID',
+    ]);
+  });
+
+  it('ningún permiso de la variante habla de otro servicio, en ningún complemento, y el dictado no va', () => {
+    const base = JSON.parse(leer(join(CLIENTE, 'app.json'))).expo as Record<string, unknown>;
+    const c = viajes.aplicarVarianteViajes(base, { EXPO_PUBLIC_DIVOOX_VARIANTE: 'viajes' });
+    const nombres = c.plugins.map((p: unknown) => (Array.isArray(p) ? p[0] : p));
+    for (const fuera of viajes.COMPLEMENTOS_FUERA) expect(nombres).not.toContain(fuera);
+    const permisos = c.plugins
+      .filter((p: unknown) => Array.isArray(p))
+      .flatMap((p: [string, Record<string, unknown>]) =>
+        Object.entries(p[1] ?? {}).filter(([k, v]) => /Permission$/.test(k) && v),
+      )
+      .map(([, v]: [string, unknown]) => String(v));
+    expect(permisos.length).toBeGreaterThan(6);
+    for (const p of permisos)
+      expect(p).not.toMatch(
+        /restaurant|courier|package|order|deliver|voice note|Divoox One|speech/i,
+      );
+    // Las librerías tampoco: el iPhone se arma sin ellas y Android las conserva.
+    const { autolinking } = JSON.parse(leer(join(CLIENTE, 'package.json'))).expo;
+    expect(autolinking.ios.exclude).toEqual([
+      'expo-camera',
+      'expo-document-picker',
+      'expo-speech',
+      'expo-speech-recognition',
+      'expo-video',
+    ]);
+    expect(autolinking.android.exclude).toBeUndefined();
+    const es = JSON.parse(leer(join(CLIENTE, 'idiomas', 'es-viajes.json'))).ios;
+    expect(Object.keys(es).sort()).toEqual([
+      'NSCameraUsageDescription',
+      'NSLocationWhenInUseUsageDescription',
+      'NSMicrophoneUsageDescription',
+      'NSMotionUsageDescription',
+      'NSPhotoLibraryUsageDescription',
+    ]);
   });
 });
 
@@ -549,10 +616,37 @@ describe('C-IPHONE-SOLO-VIAJES: el regalo y el código hablan solo de viajes', (
     }
   });
 
-  it('en la variante el código es promocional, no «de regalo»', () => {
-    const c = codigo(join(SRC, 'RegaloDivoox.tsx'));
-    expect(c).toMatch(/const PROMO = SOLO_VIAJES\s*\?[\s\S]*'Have a promo code\?'/);
-    expect(c).toMatch(/\.\.\.PROMO\.es,[\s\S]*\.\.\.PROMO\.en,/);
+  it('en la variante el saldo que da Divoox es crédito de viaje y su código es promocional', async () => {
+    const { vi } = await import('vitest');
+    const saldo = {
+      habilitado: true,
+      moneda: 'USD',
+      disponible: 500,
+      regalo: 300,
+      prepago: 200,
+      proximoVence: { monto: 300, venceEn: '2027-01-10T12:00:00Z' },
+      movimientos: [{ id: 'a', monto: 300, concepto: 'regalo', creadoEn: '2026-12-20T12:00:00Z' }],
+    } as never;
+    const con = async (variante: string) => {
+      vi.resetModules();
+      vi.stubEnv('EXPO_PUBLIC_DIVOOX_VARIANTE', variante);
+      const { resumenWallet } = await import('../wallet/resumenWallet');
+      return JSON.stringify([resumenWallet(saldo, 'es'), resumenWallet(saldo, 'en')]);
+    };
+    const deViajes = await con('viajes');
+    expect(deViajes).toMatch(/crédito de viaje/);
+    expect(deViajes).toMatch(/ride credit/);
+    expect(deViajes).not.toMatch(/regalo|gift/i);
+    const completa = await con('');
+    expect(completa).toMatch(/de regalo/);
+    expect(completa).not.toMatch(/crédito de viaje|ride credit/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    const { propios } = literales();
+    expect(
+      [...propios].filter((x) => /c[oó]digo de regalo|gift code|tarjeta regalo|gift card/i.test(x)),
+    ).toEqual([]);
+    expect(propios.has('Have a promo code?')).toBe(true);
   });
 });
 

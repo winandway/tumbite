@@ -1,4 +1,5 @@
 import type { Idioma } from './idiomas';
+import { SOLO_VIAJES } from './variante';
 
 /**
  * C-FOTO-PUERTA (15 nov 2026) — todos los países. La «foto de la puerta»: cada dirección guardada
@@ -125,7 +126,9 @@ const COMUNES = {
   es: {
     // C-EDITAR-ES-EDITAR: la hoja sirve también para viajes; no habla solo del repartidor.
     titulo: 'Que te encuentren a la primera',
-    subtitulo: 'Fotos de la entrada para quien llega a entregarte o a buscarte.',
+    subtitulo: SOLO_VIAJES
+      ? 'Fotos de la entrada para quien llega a buscarte.'
+      : 'Fotos de la entrada para quien llega a entregarte o a buscarte.',
     pregunta: '¿Es una casa o un edificio?',
     casa: 'Casa',
     edificio: 'Edificio o conjunto',
@@ -161,7 +164,9 @@ const COMUNES = {
   },
   en: {
     titulo: 'Help them find you fast',
-    subtitulo: 'Entrance photos for whoever comes to deliver to you or pick you up.',
+    subtitulo: SOLO_VIAJES
+      ? 'Entrance photos for whoever comes to pick you up.'
+      : 'Entrance photos for whoever comes to deliver to you or pick you up.',
     pregunta: 'Is it a house or a building?',
     casa: 'House',
     edificio: 'Building or complex',

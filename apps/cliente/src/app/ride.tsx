@@ -283,8 +283,11 @@ function PantallaMoto() {
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
           // C-DIVOOX-ONE: pedir hablando o escribiendo, solo Moto y Carro y donde esté encendido.
+          // La variante de viajes no la lleva (C-IPHONE-SOLO-VIAJES).
           arriba={
-            servicio === 'moto' || servicio === 'carro' ? <EntradaOne servicio={servicio} /> : null
+            !SOLO_VIAJES && (servicio === 'moto' || servicio === 'carro') ? (
+              <EntradaOne servicio={servicio} />
+            ) : null
           }
           extras={
             SOLO_VIAJES ||

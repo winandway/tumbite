@@ -24,6 +24,7 @@ import {
   useSoporte,
 } from '@tumbite/movil';
 import { IMG_COMIDA } from '../comida/recursos';
+import { SOLO_VIAJES } from '../variante';
 import { BotonGrande } from './BotonGrande';
 import {
   decisionDePago,
@@ -66,7 +67,8 @@ export const TEXTOS_METODO_PAGO = {
     recargar: 'Recargar saldo',
     mensajeRecarga: (m: string) =>
       `Hola, quiero recargar mi Saldo Divoox. Me faltan ${m} para mi viaje.`,
-    bienvenida: (m: string) => `Confirma tu celular y recibe tu regalo de bienvenida de ${m}.`,
+    bienvenida: (m: string) =>
+      `Confirma tu celular y recibe tu ${SOLO_VIAJES ? 'crédito' : 'regalo'} de bienvenida de ${m}.`,
     confirmarCelular: 'Confirmar mi celular',
     comoPagar: '¿Cómo pagar?',
     comoPagarTitulo: '¿Cómo pagar tu viaje?',
@@ -113,7 +115,8 @@ export const TEXTOS_METODO_PAGO = {
     recargar: 'Add balance',
     mensajeRecarga: (m: string) =>
       `Hi, I’d like to add to my Divoox Balance. I need ${m} more for my ride.`,
-    bienvenida: (m: string) => `Confirm your phone number and get your ${m} welcome gift.`,
+    bienvenida: (m: string) =>
+      `Confirm your phone number and get your ${m} welcome ${SOLO_VIAJES ? 'credit' : 'gift'}.`,
     confirmarCelular: 'Confirm my phone',
     comoPagar: 'How to pay?',
     comoPagarTitulo: 'How to pay for your ride',

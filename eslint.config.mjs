@@ -79,6 +79,17 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
+    // C-PAQUETE-SIN-PIEZAS-AJENAS: la poda y las importaciones directas corren al compilar las apps;
+    // leen el código del propio repositorio (rutas armadas desde su raíz, no del usuario).
+    files: ['plugins/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'security/detect-non-literal-fs-filename': 'off',
+      'security/detect-object-injection': 'off',
+    },
+  },
+  {
     // C-RASTREO-NO-SE-APAGA: el parche propio de expo-location (postinstall y plugin de Driver) y el
     // plugin que escribe los archivos Kotlin: rutas armadas desde la raíz del repositorio.
     // C-RED-NO-SE-CUELGA: el plugin que escribe el cliente de red de Android (Kotlin), igual.

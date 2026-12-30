@@ -1,4 +1,3 @@
-/* global module, require, __dirname, __filename */
 /**
  * C-PAQUETE-SIN-PIEZAS-AJENAS (30 dic 2026) — la app de clientes de iPhone, todos los países. La
  * variante «viajes» comparte archivos con la completa (pedir, ver el viaje, los textos). Lo que en esos

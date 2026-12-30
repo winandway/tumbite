@@ -18,6 +18,20 @@ const PERMISOS_VIAJES = {
     'Divoox uses your photos so you can attach a picture when you contact support, or add a photo of your pickup spot so your driver can find you.',
   camara:
     'Divoox uses the camera to take a photo of your pickup spot so your driver can find you, and to attach a picture when you contact support.',
+  microfono:
+    'Divoox uses the microphone only during an in-app call with your driver, so you can talk without sharing phone numbers.',
+};
+
+// Complementos nativos que la variante NO lleva: el dictado de Divoox One, el escáner de etiquetas de
+// paquetes y el video de los tutoriales. Sin ellos tampoco va su permiso. Sus librerías se sacan del
+// iPhone en `package.json` (`expo.autolinking.ios.exclude`): el iPhone solo se arma en esta variante.
+const COMPLEMENTOS_FUERA = ['expo-speech-recognition', 'expo-camera', 'expo-video'];
+/** Los textos de permisos de un complemento, con las palabras de la variante. */
+const PERMISO_DE = {
+  photosPermission: PERMISOS_VIAJES.fotos,
+  cameraPermission: PERMISOS_VIAJES.camara,
+  microphonePermission: PERMISOS_VIAJES.microfono,
+  locationWhenInUsePermission: PERMISOS_VIAJES.ubicacion,
 };
 
 // Marcas que solo existen en pantallas que la variante «viajes» NO lleva. `revisar-paquete-viajes.mjs`
@@ -41,6 +55,9 @@ const MARCAS_PROHIBIDAS = [
   'ir-invitar-amigo',
   'ir-mis-paquetes',
   'chip-comida',
+  // C-DIVOOX-ONE: el asistente que manda texto a una IA externa no viaja en el iPhone.
+  'one-entrada',
+  'one-pantalla',
 ];
 // Marca que solo existe en la portada de la variante «viajes»: tiene que estar en el paquete.
 const MARCA_OBLIGATORIA = 'portada-viajes';
@@ -84,22 +101,19 @@ function exigirVarianteDeIphone(env = process.env, argv = process.argv) {
 /** La configuración de Expo con lo que cambia en la variante «viajes». No toca la completa. */
 function aplicarVarianteViajes(config, env = process.env) {
   if (!esViajes(env)) return config;
-  const plugins = (config.plugins ?? []).map((p) => {
-    if (!Array.isArray(p)) return p;
-    const [nombre, opciones] = p;
-    if (nombre === 'expo-location')
-      return [nombre, { ...opciones, locationWhenInUsePermission: PERMISOS_VIAJES.ubicacion }];
-    if (nombre === 'expo-image-picker')
-      return [
-        nombre,
-        {
-          ...opciones,
-          photosPermission: PERMISOS_VIAJES.fotos,
-          cameraPermission: PERMISOS_VIAJES.camara,
-        },
-      ];
-    return p;
-  });
+  const textos = new Map(Object.entries(PERMISO_DE));
+  const nombreDe = (p) => (Array.isArray(p) ? p[0] : p);
+  const plugins = (config.plugins ?? [])
+    .filter((p) => !COMPLEMENTOS_FUERA.includes(nombreDe(p)))
+    .map((p) => {
+      if (!Array.isArray(p)) return p;
+      // Un permiso apagado (`false`) se queda apagado.
+      const opciones = Object.entries(p[1] ?? {}).map(([k, v]) => [
+        k,
+        typeof v === 'string' ? (textos.get(k) ?? v) : v,
+      ]);
+      return [p[0], Object.fromEntries(opciones)];
+    });
   return {
     ...config,
     plugins,
@@ -124,6 +138,7 @@ module.exports = {
   VARIANTE_VIAJES,
   RAIZ_RUTAS_VIAJES,
   PERMISOS_VIAJES,
+  COMPLEMENTOS_FUERA,
   MARCAS_PROHIBIDAS,
   MARCA_OBLIGATORIA,
   esViajes,

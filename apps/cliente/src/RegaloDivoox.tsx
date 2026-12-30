@@ -18,43 +18,46 @@ import { SOLO_VIAJES } from './variante';
  * la pantalla del precio: el precio de siempre tachado, el regalo en verde y lo que se paga en mano.
  * «¿Tienes un código de regalo?» lo agrega a la cuenta y se aplica solo cuando cumple.
  */
-// C-IPHONE-SOLO-VIAJES: en la app que solo pinta viajes es un código promocional (un descuento de un
-// viaje), para que nadie lo lea como una tarjeta de regalo que se compra.
-const PROMO = SOLO_VIAJES
-  ? {
-      es: { tienesCodigo: '¿Tienes un código promocional?', codigo: 'Código promocional' },
-      en: { tienesCodigo: 'Have a promo code?', codigo: 'Promo code' },
-    }
-  : { es: {}, en: {} };
-
+// C-IPHONE-SOLO-VIAJES: en la app que solo pinta viajes es un crédito de viaje y su código es
+// promocional (un descuento de un viaje), para que nadie lo lea como una tarjeta de regalo.
 export const TEXTOS_REGALO = {
   es: {
-    regalo: 'Regalo de Divoox',
+    regalo: SOLO_VIAJES ? 'Crédito de viaje' : 'Regalo de Divoox',
     pagasEnMano: 'Pagas en mano',
     gratis: 'Gratis',
-    soloEnMano: 'El regalo de Divoox se usa pagando en mano (efectivo o pago móvil).',
-    tienesCodigo: '¿Tienes un código de regalo?',
-    codigo: 'Código de regalo',
-    ...PROMO.es,
+    soloEnMano: SOLO_VIAJES
+      ? 'El crédito de viaje se usa pagando en mano (efectivo o pago móvil).'
+      : 'El regalo de Divoox se usa pagando en mano (efectivo o pago móvil).',
+    tienesCodigo: SOLO_VIAJES ? '¿Tienes un código promocional?' : '¿Tienes un código de regalo?',
+    codigo: SOLO_VIAJES ? 'Código promocional' : 'Código de regalo',
     agregar: 'Agregar',
-    agregado: 'Listo: tu regalo quedó en tu cuenta y se aplica solo cuando cumple.',
+    agregado: SOLO_VIAJES
+      ? 'Listo: tu crédito de viaje quedó en tu cuenta y se aplica solo cuando cumple.'
+      : 'Listo: tu regalo quedó en tu cuenta y se aplica solo cuando cumple.',
     ocultar: 'Ahora no',
-    devuelto: 'El viaje no se hizo: tu regalo volvió a tu cuenta para tu próximo viaje.',
-    devueltoCorto: 'Regalo devuelto',
+    devuelto: SOLO_VIAJES
+      ? 'El viaje no se hizo: tu crédito volvió a tu cuenta para tu próximo viaje.'
+      : 'El viaje no se hizo: tu regalo volvió a tu cuenta para tu próximo viaje.',
+    devueltoCorto: SOLO_VIAJES ? 'Crédito devuelto' : 'Regalo devuelto',
   },
   en: {
-    regalo: 'Divoox gift',
+    regalo: SOLO_VIAJES ? 'Ride credit' : 'Divoox gift',
     pagasEnMano: 'You pay in person',
     gratis: 'Free',
-    soloEnMano: 'The Divoox gift is used when you pay in person (cash or mobile payment).',
-    tienesCodigo: 'Have a gift code?',
-    codigo: 'Gift code',
-    ...PROMO.en,
+    soloEnMano: SOLO_VIAJES
+      ? 'Ride credit is used when you pay in person (cash or mobile payment).'
+      : 'The Divoox gift is used when you pay in person (cash or mobile payment).',
+    tienesCodigo: SOLO_VIAJES ? 'Have a promo code?' : 'Have a gift code?',
+    codigo: SOLO_VIAJES ? 'Promo code' : 'Gift code',
     agregar: 'Add',
-    agregado: 'Done: your gift is saved to your account and applies on its own when it qualifies.',
+    agregado: SOLO_VIAJES
+      ? 'Done: your ride credit is saved to your account and applies on its own when it qualifies.'
+      : 'Done: your gift is saved to your account and applies on its own when it qualifies.',
     ocultar: 'Not now',
-    devuelto: 'The ride didn’t happen: your gift went back to your account for your next ride.',
-    devueltoCorto: 'Gift returned',
+    devuelto: SOLO_VIAJES
+      ? 'The ride didn’t happen: your credit went back to your account for your next ride.'
+      : 'The ride didn’t happen: your gift went back to your account for your next ride.',
+    devueltoCorto: SOLO_VIAJES ? 'Credit returned' : 'Gift returned',
   },
 } satisfies Record<Idioma, Record<string, string>>;
 

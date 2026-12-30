@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * C-PROMO-CONDUCTOR-FUNDADOR — el NOMBRE comercial de la promoción vive SOLO aquí (Richard escogió
  * «El Aguinaldo Divoox» el 11 dic 2026). Cambiarlo aquí lo cambia en el servidor, el panel, Driver y
@@ -36,7 +38,7 @@ export const TEXTOS_PROMO_FUNDADOR = {
     nombre: NOMBRE_PROMO_FUNDADOR.en,
     tarjeta: (monto: number) =>
       `${NOMBRE_PROMO_FUNDADOR.en} · your first ride, up to ${montoPromoFundador(monto, 'en')}`,
-    deDiciembre: 'A December gift from Divoox.' as string | null,
+    deDiciembre: (SOLO_VIAJES ? null : 'A December gift from Divoox.') as string | null,
     uso: 'Request your first Moto or Car ride and pay in cash or mobile payment: up to that amount you pay nothing. If it costs more, you only pay the difference.',
     espera:
       'Your treated first ride is waiting for you. There’s no Founding Driver free nearby right now: you can request it later or ride as usual now. You won’t lose it.',

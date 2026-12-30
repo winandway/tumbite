@@ -1,4 +1,9 @@
 import { formatearMonto } from '@tumbite/compartido';
+import { SOLO_VIAJES } from '../variante';
+
+/** C-IPHONE-SOLO-VIAJES: en la app de solo viajes el saldo que da Divoox se llama crédito de viaje. */
+const REGALO_ES = SOLO_VIAJES ? 'crédito de viaje' : 'regalo';
+const REGALO_EN = SOLO_VIAJES ? 'ride credit' : 'gift';
 
 /**
  * C-WALLET-SALDO (30 nov 2026, prueba real de los 5 $ de bienvenida): la pestaña Wallet del cliente
@@ -27,7 +32,7 @@ type Idioma = 'es' | 'en';
 const CONCEPTO: Record<Idioma, Map<string, string>> = {
   es: new Map(
     Object.entries({
-      regalo: 'Regalo de Divoox',
+      regalo: SOLO_VIAJES ? 'Crédito de viaje' : 'Regalo de Divoox',
       recarga: 'Recarga de saldo',
       uso_viaje: 'Pago de un viaje',
       devolucion: 'Devolución',
@@ -38,7 +43,7 @@ const CONCEPTO: Record<Idioma, Map<string, string>> = {
   ),
   en: new Map(
     Object.entries({
-      regalo: 'Gift from Divoox',
+      regalo: SOLO_VIAJES ? 'Ride credit' : 'Gift from Divoox',
       recarga: 'Balance top-up',
       uso_viaje: 'Ride payment',
       devolucion: 'Refund',
@@ -87,17 +92,19 @@ export function resumenWallet(s: SaldoWallet | null, idioma: Idioma): ResumenWal
   if (regalo > 0 && prepago > 0)
     detalle =
       idioma === 'en'
-        ? `${dinero(regalo)} gift + ${dinero(prepago)} prepaid`
-        : `${dinero(regalo)} de regalo + ${dinero(prepago)} prepagado`;
+        ? `${dinero(regalo)} ${REGALO_EN} + ${dinero(prepago)} prepaid`
+        : `${dinero(regalo)} de ${REGALO_ES} + ${dinero(prepago)} prepagado`;
   else if (regalo > 0)
     detalle =
-      idioma === 'en' ? `Includes ${dinero(regalo)} gift` : `Incluye ${dinero(regalo)} de regalo`;
+      idioma === 'en'
+        ? `Includes ${dinero(regalo)} ${REGALO_EN}`
+        : `Incluye ${dinero(regalo)} de ${REGALO_ES}`;
   const pv = s.proximoVence;
   const vence =
     pv && pv.monto > 0
       ? idioma === 'en'
-        ? `Your ${dinero(pv.monto)} gift expires on ${fechaCorta(pv.venceEn, idioma)}`
-        : `Tu regalo de ${dinero(pv.monto)} vence el ${fechaCorta(pv.venceEn, idioma)}`
+        ? `Your ${dinero(pv.monto)} ${REGALO_EN} expires on ${fechaCorta(pv.venceEn, idioma)}`
+        : `Tu ${REGALO_ES} de ${dinero(pv.monto)} vence el ${fechaCorta(pv.venceEn, idioma)}`
       : null;
   const conceptos = idioma === 'en' ? CONCEPTO.en : CONCEPTO.es;
   return {

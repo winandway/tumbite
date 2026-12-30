@@ -69,7 +69,10 @@ describe('C-RESTAURANTE-DESDE-EL-TELEFONO y C-AYUDA-A-LA-VISTA', () => {
     expect(textos).not.toMatch(
       /solo entras|accounts are created at|se crean en divoox\.com\/panel/i,
     );
-    expect(textos).toContain("crearCuentaRestaurante: 'Crear cuenta de comercio'");
+    // Vacío solo en el iPhone de clientes, que no crea cuentas de comercio (C-PAQUETE-SIN-PIEZAS-AJENAS).
+    expect(textos).toContain(
+      "crearCuentaRestaurante: SOLO_VIAJES ? '' : 'Crear cuenta de comercio'",
+    );
     const inicio = leer('apps/restaurante/src/Inicio.tsx');
     expect(sinComentarios(inicio)).not.toMatch(/en divoox\.com\/panel para empezar/);
     // C-ALTA-NATIVA (14 dic 2026): el alta del negocio se completa en la misma app, sin el panel web.

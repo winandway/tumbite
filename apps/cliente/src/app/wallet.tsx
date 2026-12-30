@@ -21,7 +21,9 @@ const T = {
     usarlo: 'Se aplica automáticamente al pagar tus viajes.',
     movimientos: 'Movimientos',
     tarjetas: SOLO_VIAJES ? '' : 'Tarjetas de regalo',
-    vacio: 'Aquí verás tu saldo y los regalos de Divoox.',
+    vacio: SOLO_VIAJES
+      ? 'Aquí verás tu saldo y tus créditos de viaje.'
+      : 'Aquí verás tu saldo y los regalos de Divoox.',
     reintentar: 'Intentar otra vez',
   },
   en: {
@@ -30,7 +32,9 @@ const T = {
     usarlo: 'It’s applied automatically when you pay for your rides.',
     movimientos: 'Activity',
     tarjetas: SOLO_VIAJES ? '' : 'Gift cards',
-    vacio: 'Your balance and Divoox gifts will show up here.',
+    vacio: SOLO_VIAJES
+      ? 'Your balance and ride credits will show up here.'
+      : 'Your balance and Divoox gifts will show up here.',
     reintentar: 'Try again',
   },
 };

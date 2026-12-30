@@ -73,6 +73,15 @@
         "buildFromSource": [
           "expo-notifications"
         ]
+      },
+      "ios": {
+        "exclude": [
+          "expo-camera",
+          "expo-document-picker",
+          "expo-speech",
+          "expo-speech-recognition",
+          "expo-video"
+        ]
       }
     }
   }

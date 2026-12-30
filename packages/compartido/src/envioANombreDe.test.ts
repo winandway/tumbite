@@ -12,7 +12,7 @@ const leer = (...p: string[]) => readFileSync(join(RAIZ, ...p), 'utf8');
 
 describe('C-ENVIO-A-NOMBRE-DE: del formulario al conductor', () => {
   const pedir = leer('apps', 'cliente', 'src', 'viajes', 'PedirMoto.tsx');
-  const textos = leer('apps', 'cliente', 'src', 'viajes', 'textos.ts');
+  const textos = leer('apps', 'cliente', 'src', 'viajes', 'textosEnvio.ts');
   const driver = leer('apps', 'repartidor', 'src', 'viajes', 'ViajeActivo.tsx');
   const textosDriver = leer('apps', 'repartidor', 'src', 'viajes', 'textos.ts');
 

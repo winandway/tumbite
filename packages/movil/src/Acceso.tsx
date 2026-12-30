@@ -906,7 +906,7 @@ export function Acceso({
         </Text>
       ) : null}
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
-      {registro && invitacionLider ? (
+      {!SOLO_VIAJES && registro && invitacionLider ? (
         <Text testID="invitacion-lider" style={{ fontSize: 15, marginBottom: 12 }}>
           {idioma === 'en'
             ? `You’re invited to lead the “${invitacionLider.linea}” line in ${invitacionLider.ciudad}. Create your account${invitacionLider.correo ? ' with this email' : ''} and the line is yours automatically.`
