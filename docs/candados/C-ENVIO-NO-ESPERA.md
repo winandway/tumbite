@@ -14,3 +14,4 @@
 - **Qué NO tocar:** no volver a subir el tope del reintento; no esperar al GPS para mandar lo guardado cuando llega un aviso; no meter nada antes de que suene la oferta; no quitar las cuentas de fallos.
 - **Medido en el emulador (sitio de pruebas, red cortada 165 s solo a Driver):** la 0.1.239 tardó 201 s en volver después de recuperar la red, con el GPS leyendo todo el tiempo; con el arreglo, entre 7 y 25 s, y 6 s con un aviso de datos. Se repite con `cmd connectivity set-chain3-enabled true` y `set-package-networking-enabled false <paquete>`.
 - **Sin medir al escribirlo:** teléfonos reales. Se mide comparando cortes por hora conectada contra la versión anterior.
+- **Sigue en C-RESCATE-GPS (30 dic):** qué pasa cuando la posición es vieja de verdad, la suscripción que ya no se quita en cada fallo y la red sin salida o bloqueada. `RedLocal.kt` seguía pidiendo el corte de seis segundos y daba rojo; ahora comprueba los diez de aquí.

@@ -17,10 +17,114 @@ interface FuenteUbicacion {
 
   fun detener()
 
+  /** Lo más que puede tardar `unaFresca` en contestar, contando el rescate si lo tiene. */
+  val topeTotalMs: Long get() = Reglas.TOPE_LECTURA_FRESCA_MS
+
   companion object {
     /** Cada cuánto se le pide una lectura a Android, y el mínimo entre dos. */
     const val CADA_MS = 10_000L
     const val MINIMO_ENTRE_LECTURAS_MS = 5_000L
+  }
+}
+
+/**
+ * C-RESCATE-GPS (30 dic 2026). La fuente de Google repite a veces una posición vieja: el servicio vive y
+ * hay red, pero el servidor no puede guardar nada. Pedirle «una fresca» a la misma fuente no lo arregla.
+ * Aquí, si Google contesta sin posición, con una vieja o no contesta, se le pide UNA al GPS del sistema.
+ *
+ *  - La suscripción sigue siendo una sola, la de Google. El rescate es un pedido suelto con su tope.
+ *  - Sigue el ritmo del reloj de vida (una vez por minuto, y solo sin posición reciente). Si el GPS
+ *    tampoco da, el rescate siguiente se espacia (`Reglas.tocaRescate`).
+ *  - Contesta una sola vez: la del GPS si sirve; si no, la más nueva de las dos, con su edad verdadera.
+ */
+internal class FuenteConRescate(
+  private val principal: FuenteUbicacion,
+  /** Pide una al GPS del sistema y devuelve cómo soltarla. El tope lo cumple quien la pide. */
+  private val gps: (Long, (Lectura?) -> Unit) -> (() -> Unit),
+  private val monotono: () -> Long,
+  private val programar: (Long, () -> Unit) -> Unit,
+  private val alRescatar: (Boolean) -> Unit = {},
+) : FuenteUbicacion by principal {
+  /** Deja pasar solo al primero que llega: Google, el GPS, el tope o el que detiene la fuente. */
+  private class Turno {
+    private var libre = true
+
+    @Synchronized
+    fun tomar(): Boolean = libre.also { libre = false }
+  }
+
+  private var fallos = 0
+  private var ultimoEn: Long? = null
+  /** Cómo cortar el pedido en curso y liberar a quien espera. */
+  private var enCurso: (() -> Unit)? = null
+
+  override val topeTotalMs: Long get() = Reglas.TOPE_LECTURA_FRESCA_MS + Reglas.RESCATE_GPS_TOPE_MS + HOLGURA_MS
+
+  private fun sirve(l: Lectura?) =
+    l != null && l.edadAlRecibirMs <= Reglas.LECTURA_VIEJA_MS && Reglas.seAdmite(l.lat, l.lng, l.precisionM)
+
+  override fun unaFresca(topeMs: Long, alTerminar: (Lectura?) -> Unit) {
+    val turno = Turno()
+    val alGoogle = { l: Lectura? ->
+      if (turno.tomar()) {
+        if (sirve(l) || !apartar()) alTerminar(l) else rescatar(l, alTerminar)
+      }
+    }
+    // Si se detiene mientras tanto (se desconectó), nada de encender el GPS después.
+    synchronized(this) { enCurso = { if (turno.tomar()) alTerminar(null) } }
+    // Los servicios de Google pueden no contestar nunca: el rescate no los espera.
+    programar(topeMs) { alGoogle(null) }
+    try {
+      principal.unaFresca(topeMs, alGoogle)
+    } catch (e: RuntimeException) {
+      turno.tomar()
+      throw e
+    }
+  }
+
+  @Synchronized
+  private fun apartar(): Boolean {
+    val ahora = monotono()
+    if (!Reglas.tocaRescate(fallos, ultimoEn?.let { ahora - it })) return false
+    ultimoEn = ahora
+    return true
+  }
+
+  private fun rescatar(deGoogle: Lectura?, alTerminar: (Lectura?) -> Unit) {
+    val turno = Turno()
+    var soltar: (() -> Unit)? = null
+    val sigue = synchronized(this) {
+      // `detener` lo deja en null: si pasó justo ahora, no se enciende nada.
+      (enCurso != null).also { si ->
+        if (si) enCurso = {
+          if (turno.tomar()) {
+            soltar?.invoke()
+            alTerminar(deGoogle)
+          }
+        }
+      }
+    }
+    if (!sigue) return alTerminar(null)
+    soltar = gps(Reglas.RESCATE_GPS_TOPE_MS) { l ->
+      if (turno.tomar()) {
+        val sirvio = sirve(l)
+        synchronized(this) {
+          enCurso = null
+          fallos = if (sirvio) 0 else fallos + 1
+        }
+        alRescatar(sirvio)
+        alTerminar(if (sirvio) l else listOfNotNull(l, deGoogle).minByOrNull { it.edadAlRecibirMs })
+      }
+    }
+  }
+
+  override fun detener() {
+    synchronized(this) { enCurso.also { enCurso = null } }?.invoke()
+    principal.detener()
+  }
+
+  private companion object {
+    const val HOLGURA_MS = 1_000L
   }
 }
 
@@ -63,7 +167,7 @@ internal class SolicitudFresca(
     }
     return try {
       iniciar()
-      programarTope(Reglas.TOPE_LECTURA_FRESCA_MS) { resolver(null) }
+      programarTope(fuente.topeTotalMs) { resolver(null) }
       if (!vigente()) {
         resolver(null)
         return false

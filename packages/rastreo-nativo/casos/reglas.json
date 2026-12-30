@@ -1700,5 +1700,202 @@
       "texto": "Abre Driver para volver a entrar",
       "espera": true
     }
+  ],
+  "tocaRescate": [
+    {
+      "nombre": "el primero: enseguida",
+      "fallos": 0,
+      "desdeUltimoMs": null,
+      "espera": true
+    },
+    {
+      "nombre": "el anterior sirvió: el reloj de vida ya espacia, no se espera más",
+      "fallos": 0,
+      "desdeUltimoMs": 60000,
+      "espera": true
+    },
+    {
+      "nombre": "falló uno: a los 119 s todavía no",
+      "fallos": 1,
+      "desdeUltimoMs": 119999,
+      "espera": false
+    },
+    {
+      "nombre": "falló uno: a los dos minutos",
+      "fallos": 1,
+      "desdeUltimoMs": 120000,
+      "espera": true
+    },
+    {
+      "nombre": "fallaron dos: a los tres minutos no",
+      "fallos": 2,
+      "desdeUltimoMs": 180000,
+      "espera": false
+    },
+    {
+      "nombre": "fallaron dos: a los cuatro",
+      "fallos": 2,
+      "desdeUltimoMs": 240000,
+      "espera": true
+    },
+    {
+      "nombre": "fallaron cuarenta: el tope es diez minutos",
+      "fallos": 40,
+      "desdeUltimoMs": 600000,
+      "espera": true
+    },
+    {
+      "nombre": "fallaron cuarenta: antes de diez minutos no",
+      "fallos": 40,
+      "desdeUltimoMs": 599999,
+      "espera": false
+    }
+  ],
+  "tocaReponerFuente": [
+    {
+      "nombre": "no hay suscripción (Android la rechazó): se pide",
+      "desdePedidaMs": null,
+      "desdeBuenaMs": 1000,
+      "intentos": 0,
+      "espera": true
+    },
+    {
+      "nombre": "dio una buena hace un momento: sana, no se toca",
+      "desdePedidaMs": 9000000,
+      "desdeBuenaMs": 10000,
+      "intentos": 0,
+      "espera": false
+    },
+    {
+      "nombre": "la fresca no llegó, pero la suscripción dio una buena hace minuto y medio: se conserva",
+      "desdePedidaMs": 9000000,
+      "desdeBuenaMs": 90000,
+      "intentos": 0,
+      "espera": false
+    },
+    {
+      "nombre": "recién pedida y todavía sin nada: se le da tiempo al GPS de fijar",
+      "desdePedidaMs": 60000,
+      "desdeBuenaMs": null,
+      "intentos": 0,
+      "espera": false
+    },
+    {
+      "nombre": "dos minutos pedida sin una sola buena: se cambia",
+      "desdePedidaMs": 120000,
+      "desdeBuenaMs": null,
+      "intentos": 0,
+      "espera": true
+    },
+    {
+      "nombre": "ya se cambió una vez: a los tres minutos se conserva",
+      "desdePedidaMs": 180000,
+      "desdeBuenaMs": 400000,
+      "intentos": 1,
+      "espera": false
+    },
+    {
+      "nombre": "ya se cambió una vez: a los cuatro",
+      "desdePedidaMs": 240000,
+      "desdeBuenaMs": 400000,
+      "intentos": 1,
+      "espera": true
+    },
+    {
+      "nombre": "muchos intentos: nunca más de quince minutos",
+      "desdePedidaMs": 900000,
+      "desdeBuenaMs": null,
+      "intentos": 30,
+      "espera": true
+    },
+    {
+      "nombre": "muchos intentos: antes de quince, no",
+      "desdePedidaMs": 899999,
+      "desdeBuenaMs": null,
+      "intentos": 30,
+      "espera": false
+    }
+  ],
+  "tocaContacto": [
+    {
+      "nombre": "la posición todavía sirve: va el latido, no el contacto",
+      "edadMs": 90000,
+      "desdeUltimoMs": null,
+      "espera": false
+    },
+    {
+      "nombre": "ya vieja y sin contacto antes: sale",
+      "edadMs": 90001,
+      "desdeUltimoMs": null,
+      "espera": true
+    },
+    {
+      "nombre": "quince minutos, contacto hace 99 s: todavía no",
+      "edadMs": 900000,
+      "desdeUltimoMs": 99999,
+      "espera": false
+    },
+    {
+      "nombre": "quince minutos, contacto hace 100 s: sale",
+      "edadMs": 900000,
+      "desdeUltimoMs": 100000,
+      "espera": true
+    },
+    {
+      "nombre": "seis horas justas: sale",
+      "edadMs": 21600000,
+      "desdeUltimoMs": null,
+      "espera": true
+    },
+    {
+      "nombre": "más de seis horas: ya no sirve para ofrecer",
+      "edadMs": 21600001,
+      "desdeUltimoMs": null,
+      "espera": false
+    },
+    {
+      "nombre": "más de un día: el servidor la tomaría por nueva, NUNCA sale",
+      "edadMs": 86400001,
+      "desdeUltimoMs": null,
+      "espera": false
+    },
+    {
+      "nombre": "el reloj del teléfono se atrasó: no se queda callado",
+      "edadMs": 900000,
+      "desdeUltimoMs": -5000,
+      "espera": true
+    }
+  ],
+  "tocaAvisarRed": [
+    {
+      "nombre": "un fallo suelto no dice nada",
+      "seguidos": 1,
+      "desdeUltimoMs": null,
+      "espera": false
+    },
+    {
+      "nombre": "dos, tampoco",
+      "seguidos": 2,
+      "desdeUltimoMs": null,
+      "espera": false
+    },
+    {
+      "nombre": "tres seguidos sin respuesta: Android revisa la red",
+      "seguidos": 3,
+      "desdeUltimoMs": null,
+      "espera": true
+    },
+    {
+      "nombre": "ya se le dijo hace menos de cinco minutos",
+      "seguidos": 9,
+      "desdeUltimoMs": 299999,
+      "espera": false
+    },
+    {
+      "nombre": "cinco minutos después y sigue igual: otra vez",
+      "seguidos": 9,
+      "desdeUltimoMs": 300000,
+      "espera": true
+    }
   ]
 }

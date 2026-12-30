@@ -6,10 +6,12 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -32,7 +34,8 @@ import java.util.concurrent.RejectedExecutionException
  *
  * SUPERVIVENCIA: cada ciclo de lectura y envío va dentro de un candado de energía corto y con tope
  * (`Candado`); las lecturas se vuelven a pedir, quitando siempre la suscripción anterior, cuando la
- * fuente falla, calla o vuelve la red, con espera creciente (`Reglas.esperaFuente`).
+ * fuente falla, calla o vuelve la red, con espera creciente (`Reglas.esperaFuente`). La que está sana no
+ * se toca (`Reglas.tocaReponerFuente`, C-RESCATE-GPS): quitarla en cada fallo no deja fijar al GPS.
  * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
  */
 class ServicioRastreo : Service() {
@@ -52,6 +55,16 @@ class ServicioRastreo : Service() {
 
   @Volatile
   private var intentosFuente = 0
+
+  /** C-RESCATE-GPS: cuándo se pidió la suscripción que está puesta (null = no hay ninguna que sirva). */
+  private var suscritaEn: Long? = null
+
+  /** Cuándo entregó ESA suscripción su última posición buena. La fresca y el rescate no cuentan aquí. */
+  @Volatile
+  private var suscripcionBuenaEn: Long? = null
+
+  /** Lo que Android dice de la red de Driver: con salida o sin ella, abierta o bloqueada para la app. */
+  private val estadoRed = EstadoRed()
 
   /**
    * Hay DOS caminos para llegar aquí, y la regla de Android es distinta en cada uno:
@@ -177,12 +190,13 @@ class ServicioRastreo : Service() {
           if (actual?.modo == Modo.LIBRE && actual.viajeId == null) alDesconectarElServidor()
         }
       },
+      alCaerRed = { if (vigente() != null) avisarRedSinRespuesta() },
     )
-    val nueva = Fuentes.para(this)
+    val nueva = Fuentes.para(this) { sirvio -> enFila("rescate") { nuevoEnvio.alRescatar(sirvio) } }
     alLeer = leer@{ lectura ->
       if (vigente() == null) return@leer
       ultimaLecturaEn = lectura.recibidaEn
-      alLlegarLectura()
+      if (esBuena(lectura)) alLlegarLectura()
       Bitacora.anotar(Bitacora.LECTURA, describir(lectura))
       Puente.avisarPunto(lectura)
       enFila("lectura") { nuevoEnvio.alLeer(lectura) }
@@ -191,17 +205,18 @@ class ServicioRastreo : Service() {
       fuente = nueva,
       vigente = { vigente() != null },
       iniciar = {
-        Bitacora.anotar(Bitacora.FRESCA_PEDIDA, "tope ${Reglas.TOPE_LECTURA_FRESCA_MS} ms")
+        Bitacora.anotar(Bitacora.FRESCA_PEDIDA, "tope ${nueva.topeTotalMs} ms")
         Candado.tomar(this, "fresca")
       },
       programarTope = { tope, resolver -> manejador.postDelayed({ resolver() }, tope) },
       responder = { lectura, manual ->
+        // Si hubo que pedir una, la suscripción calló. Se cambia solo si no está sana, llegara o no esta.
+        manejador.post { programarReintento("callada") }
         if (lectura == null) {
           Bitacora.anotar(Bitacora.FRESCA_NO_LLEGO)
-          manejador.post { programarReintento("callada") }
         } else {
           ultimaLecturaEn = lectura.recibidaEn
-          alLlegarLectura()
+          if (intentosFuente > 0 && esBuena(lectura)) Avisos.quitarAbreDriver(this)
           Bitacora.anotar(Bitacora.LECTURA, describir(lectura) + " FRESCA")
           Puente.avisarPunto(lectura)
         }
@@ -250,24 +265,42 @@ class ServicioRastreo : Service() {
     fuente = null
     alLeer = null
     intentosFuente = 0
+    suscritaEn = null
+    suscripcionBuenaEn = null
+    estadoRed.otraRed()
     hiloEnvio?.shutdown()
     hiloEnvio = null
     envio = null
     Candado.soltarTodo("servicio_parado")
   }
 
+  /** ¿Hay que cambiar la suscripción? Con el reloj que no se atrasa ni se adelanta. */
+  @Synchronized
+  private fun tocaReponerFuente(): Boolean {
+    val ahora = SystemClock.elapsedRealtime()
+    return Reglas.tocaReponerFuente(
+      suscritaEn?.let { ahora - it },
+      suscripcionBuenaEn?.let { ahora - it },
+      intentosFuente,
+    )
+  }
+
   /**
    * Pide las lecturas a Android quitando SIEMPRE la suscripción anterior: nunca quedan dos. Se llama al
-   * armar el núcleo, al volver la red y en cada reintento. Si no arrancan (sin permiso, GPS apagado,
-   * servicios de Google rotos), queda dicho, el conductor ve el aviso y se reintenta con espera creciente.
+   * armar el núcleo, al volver la red (si la que hay no está sana) y en cada reintento. Si no arrancan (sin
+   * permiso, GPS apagado, servicios de Google rotos), queda dicho, el conductor ve el aviso y se reintenta
+   * con espera creciente.
    */
   @Synchronized
   private fun pedirLecturas(causa: String) {
     val f = fuente ?: return
     val entregar = alLeer ?: return
+    if (causa == "red" && !tocaReponerFuente()) return
     cancelarReintento()
     f.detener()
     val arranco = f.iniciar(entregar) { motivo -> manejador.post { programarReintento(motivo) } }
+    suscritaEn = if (arranco) SystemClock.elapsedRealtime() else null
+    suscripcionBuenaEn = null
     Bitacora.anotar(Bitacora.FUENTE_PEDIDA, "$causa · ${if (arranco) "pedidas" else "no arrancaron"}")
     if (!arranco) {
       if (intentosFuente == 0) Avisos.abreDriver(this)
@@ -279,6 +312,12 @@ class ServicioRastreo : Service() {
   @Synchronized
   private fun programarReintento(causa: String) {
     if (fuente == null || reintento != null) return
+    if (causa == "callada") {
+      if (!tocaReponerFuente()) return
+    } else {
+      // Android la rechazó o no arrancó: no hay suscripción que conservar.
+      suscritaEn = null
+    }
     intentosFuente += 1
     val espera = Reglas.esperaFuente(intentosFuente)
     Bitacora.anotar(Bitacora.FUENTE_REINTENTO, "$causa · intento $intentosFuente en $espera ms")
@@ -296,8 +335,12 @@ class ServicioRastreo : Service() {
     reintento = null
   }
 
-  /** La primera lectura buena después de un fallo pone la espera en cero y quita el aviso. */
+  /** Una posición que el servidor puede guardar. La vieja que repite Google no demuestra que la fuente sirva. */
+  private fun esBuena(l: Lectura) = l.edadAlRecibirMs <= Reglas.LECTURA_VIEJA_MS
+
+  /** La primera lectura buena de la suscripción después de un fallo pone la espera en cero y quita el aviso. */
   private fun alLlegarLectura() {
+    suscripcionBuenaEn = SystemClock.elapsedRealtime()
     if (intentosFuente == 0) return
     synchronized(this) {
       intentosFuente = 0
@@ -308,7 +351,9 @@ class ServicioRastreo : Service() {
   }
 
   /**
-   * Al volver la red: lo pendiente sale ya, sin esperar al reintento, y se vuelven a pedir las lecturas.
+   * Al volver la red: lo pendiente sale ya, sin esperar al reintento, y se vuelven a pedir las lecturas si
+   * la suscripción no está sana. Cuenta también como «volvió» que la misma red recupere la salida a internet
+   * o que Android deje de bloquearla para Driver (C-RESCATE-GPS): en esos dos casos no llega «hay red nueva».
    * Solo ignorar la primera red si ya estaba conectada al registrar el oyente.
    */
   private fun escucharRed(alVolver: () -> Unit) {
@@ -321,9 +366,24 @@ class ServicioRastreo : Service() {
 
         override fun onLost(network: Network) {
           primero = false
+          estadoRed.otraRed()
+        }
+
+        override fun onCapabilitiesChanged(network: Network, capacidades: NetworkCapabilities) {
+          if (!estadoRed.alValidar(capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))) return
+          Bitacora.anotar(Bitacora.RED_VOLVIO, "recuperó la salida")
+          alVolver()
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+          if (blocked) Bitacora.anotar(Bitacora.RED_BLOQUEADA)
+          if (!estadoRed.alBloquear(blocked)) return
+          Bitacora.anotar(Bitacora.RED_VOLVIO, "Android dejó de bloquearla")
+          alVolver()
         }
 
         override fun onAvailable(network: Network) {
+          estadoRed.otraRed()
           if (primero && network == inicial) {
             primero = false
             return
@@ -337,6 +397,22 @@ class ServicioRastreo : Service() {
       oyenteRed = oyente
     } catch (e: RuntimeException) {
       // Sin este aviso el reloj de envío igual reintenta cada 30 segundos.
+    }
+  }
+
+  /**
+   * Varios envíos seguidos sin ninguna respuesta: se le dice a Android que esta red no contesta. Él la vuelve
+   * a probar y, si de verdad no tiene salida, puede pasar a otra (de un wifi muerto a los datos). Si está
+   * bien, no pasa nada. Sin permiso nuevo y como mucho cada cinco minutos (`Reglas.tocaAvisarRed`).
+   */
+  private fun avisarRedSinRespuesta() {
+    try {
+      val gestor = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val red = gestor.activeNetwork
+      Bitacora.anotar(Bitacora.RED_SIN_RESPUESTA, if (red == null) "Android no da ninguna red" else "se le pide revisarla")
+      if (red != null) gestor.reportNetworkConnectivity(red, false)
+    } catch (e: RuntimeException) {
+      Bitacora.anotar(Bitacora.RED_SIN_RESPUESTA, e.javaClass.simpleName)
     }
   }
 
@@ -444,6 +520,9 @@ class ServicioRastreo : Service() {
     @Volatile
     var ultimaLecturaEn: Long? = null
       private set
+
+    /** ¿Android tiene la red bloqueada para Driver? null = no lo ha dicho (o es anterior a Android 10). */
+    val redBloqueada: Boolean? get() = instancia?.estadoRed?.bloqueada
 
     val ultimoEnvioEn: Long? get() = instancia?.envio?.ultimoRecibidoEn
     val ultimoLatidoEn: Long? get() = instancia?.envio?.ultimoLatidoEn

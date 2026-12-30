@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object CasosReglas {
   /** Los grupos de la lista. Uno nuevo en el JSON que no esté aquí es un fallo. */
-  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardadoSupuesto", "proximoQuieto", "puedeArrancar", "latidoSirve", "desconectoElServidor", "paraAlElegir", "publicaAviso")
+  val GRUPOS = listOf("tocaMandar", "seAdmite", "corte", "recorteCola", "reintento", "respuesta", "vida", "edad", "esperaFuente", "cadaCuanto", "guardadoSupuesto", "proximoQuieto", "puedeArrancar", "latidoSirve", "desconectoElServidor", "paraAlElegir", "publicaAviso", "tocaRescate", "tocaReponerFuente", "tocaContacto", "tocaAvisarRed")
 
   private fun JSONObject.largoONulo(k: String): Long? = if (isNull(k)) null else getLong(k)
   private fun JSONObject.textoONulo(k: String): String? = if (isNull(k)) null else getString(k)
@@ -147,6 +147,22 @@ object CasosReglas {
     for (c in doc.getJSONArray("publicaAviso").objetos()) {
       val dio = Reglas.publicaAviso(c.textoONulo("puesto"), c.getString("texto"))
       comparar("publicaAviso", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("tocaRescate").objetos()) {
+      val dio = Reglas.tocaRescate(c.getInt("fallos"), c.largoONulo("desdeUltimoMs"))
+      comparar("tocaRescate", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("tocaReponerFuente").objetos()) {
+      val dio = Reglas.tocaReponerFuente(c.largoONulo("desdePedidaMs"), c.largoONulo("desdeBuenaMs"), c.getInt("intentos"))
+      comparar("tocaReponerFuente", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("tocaContacto").objetos()) {
+      val dio = Reglas.tocaContacto(c.getLong("edadMs"), c.largoONulo("desdeUltimoMs"))
+      comparar("tocaContacto", c, dio, c.getBoolean("espera"))
+    }
+    for (c in doc.getJSONArray("tocaAvisarRed").objetos()) {
+      val dio = Reglas.tocaAvisarRed(c.getInt("seguidos"), c.largoONulo("desdeUltimoMs"))
+      comparar("tocaAvisarRed", c, dio, c.getBoolean("espera"))
     }
     return fallos to corridos
   }

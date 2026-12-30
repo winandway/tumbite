@@ -38,6 +38,12 @@ class SensorCortes(
     tramo.put(clave, (tramo.optInt(clave) + 1).coerceAtMost(1_000_000))
   }
 
+  /** Lo que pasó DENTRO del corte y no cabe en las cuentas de siempre. Va dentro de «antes», sin columna. */
+  private fun durante(clave: String) {
+    val d = estado.optJSONObject("durante") ?: JSONObject().also { estado.put("durante", it) }
+    d.put(clave, (d.optInt(clave) + 1).coerceAtMost(1_000_000))
+  }
+
   private fun persistir() {
     guardar(estado.put("tramo", tramo).put("cortes", cola).put("antes", antes).toString())
   }
@@ -52,9 +58,33 @@ class SensorCortes(
     if (estado.has("inicio") && reloj() - estado.getLong("inicio") >= 150_000) persistir()
   }
 
+  /** C-RESCATE-GPS: el servidor contestó a un teléfono que habla con una posición vieja. No la guardó. */
+  @Synchronized
+  fun contacto() {
+    durante("contactos")
+    sinGuardar(vieja = true)
+  }
+
+  /** C-RESCATE-GPS: Google no dio posición y se le pidió una al GPS del sistema. */
+  @Synchronized
+  fun rescate(sirvio: Boolean) {
+    durante(if (sirvio) "rescates" else "rescatesFallidos")
+    persistir()
+  }
+
+  /** Se le dijo a Android que esta red no contesta. */
+  @Synchronized
+  fun avisoRed() {
+    durante("avisosRed")
+    persistir()
+  }
+
   @Synchronized
   fun fallo(codigo: Int? = null, error: Exception? = null) {
     enCurso = null
+    val ahora = if (error != null) telefono() else null
+    if (ahora?.opt("redValidada") == false) durante("sinSalida")
+    if (ahora?.opt("redBloqueada") == true) durante("bloqueada")
     when {
       error is InterruptedIOException -> sumar("tiempoAgotado")
       error is java.net.NoRouteToHostException -> {
@@ -65,7 +95,7 @@ class SensorCortes(
       error != null -> {
         // Se CUENTA igual (C-ENVIO-NO-ESPERA): sin la cuenta, el corte llegaba sin ninguna pista.
         sumar("sinRed")
-        if (telefono()?.optString("red") == "ninguna") estado.put("sinInternet", true)
+        if (ahora?.optString("red") == "ninguna") estado.put("sinInternet", true)
       }
       codigo == 429 -> sumar("error429")
       codigo != null && codigo in 500..599 -> sumar("error5xx")
@@ -110,12 +140,15 @@ class SensorCortes(
           tramo.optInt("error5xx") + tramo.optInt("error429") + tramo.optInt("descartado4xx") > 0 -> "envio_fallo"
         else -> "sin_lecturas"
       }
+      val previo = estado.optJSONObject("durante")?.let { d ->
+        JSONObject(antes?.toString() ?: "{}").put("durante", d)
+      } ?: antes
       val fila = ficha().put("motor", "nuevo").put("id", UUID.randomUUID().toString())
         .put("sesionId", JSONObject.NULL).put("inicio", inicio).put("fin", ahora)
         .put("s", (ahora - inicio) / 1000).put("origen", if (arranque) "arranque" else "tarea")
         .put("causa", causa).put("conViaje", viaje || estado.optBoolean("viaje"))
         .put("tramo", tramo).put("ultimaLecturaEn", ultima ?: JSONObject.NULL)
-        .put("alVolver", actual ?: JSONObject.NULL).put("antes", antes ?: JSONObject.NULL)
+        .put("alVolver", actual ?: JSONObject.NULL).put("antes", previo ?: JSONObject.NULL)
         .put("muerte", salida ?: JSONObject.NULL)
       if (cola.length() >= 150) {
         cola.remove(0)
@@ -128,6 +161,7 @@ class SensorCortes(
     arranque = false
     tramo = cero()
     estado.remove("sinInternet")
+    estado.remove("durante")
     estado.put("inicio", ahora).put("reloj", t).put("viaje", viaje)
     persistir()
     if (cola.length() > 0) pendiente(this)

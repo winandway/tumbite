@@ -7,6 +7,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.HandlerThread
@@ -24,14 +25,23 @@ import com.google.android.gms.location.Priority
 
 /** Qué fuente toca en este teléfono: la de Google si están sus servicios; si no, la del sistema. */
 internal object Fuentes {
-  fun para(ctx: Context): FuenteUbicacion {
+  /** `alRescatar`: Google no dio posición y se le pidió una al GPS del sistema; ¿sirvió? */
+  fun para(ctx: Context, alRescatar: (Boolean) -> Unit = {}): FuenteUbicacion {
     val app = ctx.applicationContext
     val conGoogle = try {
       GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(app) == ConnectionResult.SUCCESS
     } catch (e: RuntimeException) {
       false
     }
-    return if (conGoogle) FuenteFused(app) else FuenteSistema(app)
+    if (!conGoogle) return FuenteSistema(app)
+    val gps = GpsUnaVez(app)
+    return FuenteConRescate(
+      principal = FuenteFused(app),
+      gps = gps::pedir,
+      monotono = { SystemClock.elapsedRealtime() },
+      programar = { ms, tarea -> gps.manejador.postDelayed({ tarea() }, ms) },
+      alRescatar = alRescatar,
+    )
   }
 
   fun conPermiso(ctx: Context) =
@@ -142,6 +152,73 @@ internal class FuenteFused(private val ctx: Context) : FuenteUbicacion {
   }
 }
 
+/** Un oyente entero: antes de Android 11 los avisos del proveedor no traen cuerpo y sin él la app se cae. */
+private class Oyente(private val alLeer: (Location) -> Unit) : LocationListener {
+  override fun onLocationChanged(location: Location) = alLeer(location)
+  override fun onProviderEnabled(provider: String) = Unit
+  override fun onProviderDisabled(provider: String) = Unit
+
+  @Deprecated("Android 9 y anteriores todavía lo llaman")
+  override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+}
+
+/**
+ * C-RESCATE-GPS: UNA posición del GPS del teléfono, sin pasar por Google. No deja ninguna suscripción:
+ * contesta una vez y se suelta al llegar, al vencer su tope o al cancelarla. Sin el permiso de ubicación
+ * exacta o con el GPS apagado contesta null enseguida. Nunca lanza.
+ */
+internal class GpsUnaVez(private val ctx: Context) {
+  /** Un solo hilo para toda la vida del proceso: esperar no gasta. */
+  val manejador: Handler get() = COMPARTIDO
+
+  fun pedir(topeMs: Long, alTerminar: (Lectura?) -> Unit): () -> Unit {
+    val gestor = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val corte = CancellationSignal()
+    var oyente: LocationListener? = null
+    var contestada = false
+    val soltar = {
+      corte.cancel()
+      synchronized(corte) { oyente.also { oyente = null } }?.let {
+        try {
+          gestor.removeUpdates(it)
+        } catch (e: RuntimeException) {
+          // ya no estaba puesto
+        }
+      }
+      Unit
+    }
+    val responder = { l: Location? ->
+      if (synchronized(corte) { !contestada.also { contestada = true } }) {
+        soltar()
+        alTerminar(l?.let { Fuentes.aLectura(it) })
+      }
+    }
+    try {
+      val exacta = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+      if (!exacta || !gestor.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+        responder(null)
+        return soltar
+      }
+      manejador.postDelayed({ responder(null) }, topeMs)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        gestor.getCurrentLocation(LocationManager.GPS_PROVIDER, corte, { manejador.post(it) }) { responder(it) }
+      } else {
+        val propio = Oyente { responder(it) }
+        synchronized(corte) { oyente = propio }
+        gestor.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f, propio, manejador.looper)
+      }
+    } catch (e: RuntimeException) {
+      responder(null)
+    }
+    return soltar
+  }
+
+  private companion object {
+    val COMPARTIDO by lazy { Handler(HandlerThread("divoox-rastreo-gps").apply { start() }.looper) }
+  }
+}
+
 /**
  * Sin los servicios de Google (algunos teléfonos): la fuente del propio Android, por GPS y por red, con el
  * mismo callback en hilo propio.
@@ -149,6 +226,7 @@ internal class FuenteFused(private val ctx: Context) : FuenteUbicacion {
 internal class FuenteSistema(private val ctx: Context) : FuenteUbicacion {
   private var hilo: HandlerThread? = null
   private var oyente: LocationListener? = null
+  private var soltarFresca: (() -> Unit)? = null
   private val gestor get() = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
   @Synchronized
@@ -160,7 +238,7 @@ internal class FuenteSistema(private val ctx: Context) : FuenteUbicacion {
     }
     return try {
       val propio = HandlerThread("divoox-rastreo-fuente").apply { start() }
-      val nuevo = LocationListener { l -> alLeer(Fuentes.aLectura(l)) }
+      val nuevo = Oyente { l -> alLeer(Fuentes.aLectura(l)) }
       val proveedores = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         .filter { gestor.allProviders.contains(it) }
       for (p in proveedores) {
@@ -182,29 +260,13 @@ internal class FuenteSistema(private val ctx: Context) : FuenteUbicacion {
   }
 
   override fun unaFresca(topeMs: Long, alTerminar: (Lectura?) -> Unit) {
-    val h = hilo
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || h == null || !Fuentes.conPermiso(ctx)) {
-      return alTerminar(null)
-    }
-    try {
-      val corte = CancellationSignal()
-      var contestada = false
-      val responder = { l: Lectura? ->
-        val primera = synchronized(corte) { !contestada.also { contestada = true } }
-        if (primera) alTerminar(l)
-      }
-      val manejador = Handler(h.looper)
-      manejador.postDelayed({ corte.cancel(); responder(null) }, topeMs)
-      gestor.getCurrentLocation(LocationManager.GPS_PROVIDER, corte, { manejador.post(it) }) { l ->
-        responder(l?.let { Fuentes.aLectura(it) })
-      }
-    } catch (e: RuntimeException) {
-      alTerminar(null)
-    }
+    soltarFresca = GpsUnaVez(ctx).pedir(topeMs, alTerminar)
   }
 
   @Synchronized
   override fun detener() {
+    soltarFresca?.invoke()
+    soltarFresca = null
     oyente?.let {
       try {
         gestor.removeUpdates(it)

@@ -72,6 +72,18 @@ describe('C-TELEFONO-VIVO', () => {
     expect((await ficha()).edad).toBe(40);
   });
 
+  it('C-RESCATE-GPS · el contacto del motor nativo (latido con posición vieja) anota que vive y no rejuvenece nada', async () => {
+    const { vieja, ficha, m, c } = await escena('-40 minutes');
+    const r = await vieja(40 * MIN, { latido: true });
+    expect(r.datos).toMatchObject({ ok: true, lecturaVieja: true, guardado: false });
+    const f = await ficha();
+    expect(f.contacto_en).not.toBeNull();
+    expect(f.edad).toBe(40);
+    expect(
+      await conductoresConectadosCerca(m.DB, { servicioId: 'moto', zonaId: ZONA, ...AQUI }),
+    ).toEqual([c.id]);
+  });
+
   it('va siempre después de quien tiene la posición fresca, aunque esté más cerca', async () => {
     const { m, c, vieja, candidatos } = await escena('-40 minutes');
     const otro = await conductorDeMoto(m, { lat: AQUI.lat + 0.01, lng: AQUI.lng }, ZONA);

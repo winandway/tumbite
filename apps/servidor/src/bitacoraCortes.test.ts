@@ -187,6 +187,31 @@ describe('C-BITACORA-CORTES · una fila por corte, con su causa', () => {
     ]);
   });
 
+  it('C-RESCATE-GPS · guarda lo que pasó durante el corte y el estado real de la red; algo raro no tumba el corte', async () => {
+    const { mandar, filas } = await conductor();
+    const durante = {
+      rescates: 2,
+      rescatesFallidos: 1,
+      contactos: 7,
+      avisosRed: 1,
+      sinSalida: 3,
+      bloqueada: 4,
+    };
+    const antes = { red: 'wifi', redValidada: false, redBloqueada: true, durante };
+    const r = await mandar({
+      cortes: [
+        corte(1, { antes }),
+        corte(2, { antes: { red: 'wifi', durante: { rescates: 'muchos', lat: 25.7 } } }),
+      ],
+    });
+    expect(r.estado).toBe(200);
+    const guardados = await filas('ubicacion_cortes');
+    expect(guardados.map((x) => JSON.parse(String(x.antes)))).toEqual([
+      antes,
+      { red: 'wifi', durante: {} },
+    ]);
+  });
+
   it('anota lo que antes se perdía en silencio: lectura vieja, acuse inválido y sesión ilegible', async () => {
     const { mandar, filas } = await conductor();
     const mudos = { vieja: 7, acuse: 2, sesion: 3 };

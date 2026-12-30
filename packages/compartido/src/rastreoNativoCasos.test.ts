@@ -14,6 +14,15 @@ import {
   desconectoElServidor,
   paraAlElegir,
   publicaAviso,
+  tocaRescate,
+  tocaReponerFuente,
+  tocaContacto,
+  tocaAvisarRed,
+  CONTACTO_CADA_MS,
+  CONTACTO_EDAD_MAX_MS,
+  RESCATE_GPS_TOPE_MS,
+  TOPE_LECTURA_FRESCA_MS,
+  CANDADO_TOPE_MS,
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   esperaReintento,
@@ -82,6 +91,21 @@ type Casos = {
     espera: string;
   }[];
   latidoSirve: { nombre: string; edadMs: number; espera: boolean }[];
+  tocaRescate: { nombre: string; fallos: number; desdeUltimoMs: number | null; espera: boolean }[];
+  tocaReponerFuente: {
+    nombre: string;
+    desdePedidaMs: number | null;
+    desdeBuenaMs: number | null;
+    intentos: number;
+    espera: boolean;
+  }[];
+  tocaContacto: { nombre: string; edadMs: number; desdeUltimoMs: number | null; espera: boolean }[];
+  tocaAvisarRed: {
+    nombre: string;
+    seguidos: number;
+    desdeUltimoMs: number | null;
+    espera: boolean;
+  }[];
   publicaAviso: { nombre: string; puesto: string | null; texto: string; espera: boolean }[];
   paraAlElegir: { nombre: string; antes: boolean; despues: boolean; espera: boolean }[];
   desconectoElServidor: {
@@ -142,6 +166,10 @@ const GRUPOS = [
   'desconectoElServidor',
   'paraAlElegir',
   'publicaAviso',
+  'tocaRescate',
+  'tocaReponerFuente',
+  'tocaContacto',
+  'tocaAvisarRed',
 ] as const;
 
 describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
@@ -222,6 +250,38 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
 
   it.each(casos.publicaAviso)('¿se publica el aviso? $nombre', (c) => {
     expect(publicaAviso(c.puesto, c.texto)).toBe(c.espera);
+  });
+
+  it.each(casos.tocaRescate)(
+    'C-RESCATE-GPS · ¿toca pedirle una al GPS del sistema? $nombre',
+    (c) => {
+      expect(tocaRescate(c.fallos, c.desdeUltimoMs)).toBe(c.espera);
+    },
+  );
+
+  it.each(casos.tocaReponerFuente)('C-RESCATE-GPS · ¿se cambia la suscripción? $nombre', (c) => {
+    expect(tocaReponerFuente(c.desdePedidaMs, c.desdeBuenaMs, c.intentos)).toBe(c.espera);
+  });
+
+  it.each(casos.tocaContacto)('C-RESCATE-GPS · ¿toca el contacto? $nombre', (c) => {
+    expect(tocaContacto(c.edadMs, c.desdeUltimoMs)).toBe(c.espera);
+  });
+
+  it.each(casos.tocaAvisarRed)(
+    'C-RESCATE-GPS · ¿se le dice a Android que revise la red? $nombre',
+    (c) => {
+      expect(tocaAvisarRed(c.seguidos, c.desdeUltimoMs)).toBe(c.espera);
+    },
+  );
+
+  it('C-RESCATE-GPS · el contacto cabe en las reglas del servidor, y Google más el GPS, en el candado de energía', () => {
+    const vivo = readFileSync(join(raiz, 'apps/servidor/src/telefonoVivo.ts'), 'utf8');
+    const n = (k: string) => Number(vivo.split(`const ${k} = `)[1]!.split(';')[0]);
+    expect(CONTACTO_CADA_MS).toBeGreaterThan(n('PISO_CONTACTO_S') * 1000);
+    // Aunque se pierda uno, el siguiente llega antes de contar como apagado.
+    expect(CONTACTO_CADA_MS * 2).toBeLessThan(n('MINUTOS_CONTACTO_VIVO') * 60_000);
+    expect(CONTACTO_EDAD_MAX_MS).toBe(n('MINUTOS_POSICION_CON_CONTACTO') * 60_000);
+    expect(TOPE_LECTURA_FRESCA_MS + RESCATE_GPS_TOPE_MS).toBeLessThan(CANDADO_TOPE_MS);
   });
 
   it('el piso del motor es el del servidor: si el servidor lo cambia, esto cae', () => {

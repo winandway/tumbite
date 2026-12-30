@@ -108,6 +108,20 @@ const ficha = {
   version: corto(20),
   motor: z.enum(MOTORES_RASTREO),
 };
+/**
+ * C-RESCATE-GPS: lo que pasó DENTRO del corte (rescates del GPS del sistema, contactos con posición vieja,
+ * fallos con la red sin salida o bloqueada para Driver). Va dentro de `antes`, sin columna nueva. Lo que
+ * no se entiende se ignora: nunca tumba el corte.
+ */
+const veces = cuenta.optional().catch(undefined);
+const durante = z.object({
+  rescates: veces,
+  rescatesFallidos: veces,
+  contactos: veces,
+  avisosRed: veces,
+  sinSalida: veces,
+  bloqueada: veces,
+});
 /** Lo que no se pudo leer, falta. Una clave que no conocemos se ignora. */
 const telefono = z
   .object({
@@ -124,6 +138,9 @@ const telefono = z
     restringida: z.boolean().optional(),
     servicio: z.boolean().optional(),
     primerPlano: z.boolean().optional(),
+    redValidada: z.boolean().optional().catch(undefined),
+    redBloqueada: z.boolean().optional().catch(undefined),
+    durante: durante.optional().catch(undefined),
   })
   .nullable();
 const corte = z.object({

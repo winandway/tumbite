@@ -47,6 +47,16 @@ object Reglas {
   const val REPETIR_SIN_CONFIRMAR_MS = 30_000L
   const val HOLGURA_RESPUESTA_MS = 3_000L
   const val MARGEN_SUPUESTO_MS = 3_000L
+  const val RESCATE_GPS_TOPE_MS = 15_000L
+  const val RESCATE_GPS_ESPERA_BASE_MS = 120_000L
+  const val RESCATE_GPS_ESPERA_TOPE_MS = 600_000L
+  const val FUENTE_SANA_MS = 120_000L
+  const val FUENTE_REPONER_BASE_MS = 120_000L
+  const val FUENTE_REPONER_TOPE_MS = 900_000L
+  const val CONTACTO_CADA_MS = 100_000L
+  const val CONTACTO_EDAD_MAX_MS = 21_600_000L
+  const val RED_AVISO_FALLOS = 3L
+  const val RED_AVISO_CADA_MS = 300_000L
 
   /** Las causas de un corte, de la que más manda a la que menos (CAUSAS_CORTE_NATIVO). */
   val CAUSAS_CORTE = listOf(
@@ -301,6 +311,39 @@ object Reglas {
    * vuelve y la alarma que dispara diez segundos después piden el mismo aviso, y sale UNA vez.
    */
   fun publicaAviso(puesto: String?, texto: String): Boolean = puesto != texto
+
+  /**
+   * ¿Toca pedirle UNA posición al GPS del sistema? (`tocaRescate`, C-RESCATE-GPS). Google no dio una
+   * fresca. Si el rescate anterior sirvió, enseguida; si no, dos minutos y el doble cada vez, hasta diez.
+   */
+  fun tocaRescate(fallos: Int, desdeUltimoMs: Long?): Boolean =
+    fallos <= 0 || desdeUltimoMs == null ||
+      desdeUltimoMs >= min(RESCATE_GPS_ESPERA_TOPE_MS, RESCATE_GPS_ESPERA_BASE_MS shl (min(fallos, 20) - 1))
+
+  /**
+   * ¿Hay que quitar la suscripción y ponerla de nuevo? (`tocaReponerFuente`, C-RESCATE-GPS). Quitarla en
+   * cada fallo no deja que el GPS llegue a fijar. Sin suscripción (`desdePedidaMs` null), sí. Si dio una
+   * posición buena hace poco, no. Si calla, a los dos minutos de pedida y el doble cada vez, hasta quince.
+   */
+  fun tocaReponerFuente(desdePedidaMs: Long?, desdeBuenaMs: Long?, intentos: Int): Boolean = when {
+    desdePedidaMs == null -> true
+    desdeBuenaMs != null && desdeBuenaMs < FUENTE_SANA_MS -> false
+    else -> desdePedidaMs >= min(FUENTE_REPONER_TOPE_MS, FUENTE_REPONER_BASE_MS shl intentos.coerceIn(0, 20))
+  }
+
+  /**
+   * ¿Toca mandar el contacto? (`tocaContacto`, C-RESCATE-GPS): el teléfono habla, pero su posición ya es
+   * vieja para el servidor. Con más de seis horas no sirve, y con más de un día el servidor la tomaría
+   * por FRESCA: nunca sale. `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
+   */
+  fun tocaContacto(edadMs: Long, desdeUltimoMs: Long?): Boolean =
+    edadMs > LECTURA_VIEJA_MS && edadMs <= CONTACTO_EDAD_MAX_MS &&
+      (desdeUltimoMs == null || desdeUltimoMs < 0 || desdeUltimoMs >= CONTACTO_CADA_MS)
+
+  /** ¿Se le dice a Android que revise la red? (`tocaAvisarRed`): varios envíos seguidos sin respuesta. */
+  fun tocaAvisarRed(seguidos: Int, desdeUltimoMs: Long?): Boolean =
+    seguidos >= RED_AVISO_FALLOS &&
+      (desdeUltimoMs == null || desdeUltimoMs < 0 || desdeUltimoMs >= RED_AVISO_CADA_MS)
 
   /** Cuánto se espera antes de volver a pedir las lecturas a Android (`esperaFuente`). */
   fun esperaFuente(intentos: Int): Long {

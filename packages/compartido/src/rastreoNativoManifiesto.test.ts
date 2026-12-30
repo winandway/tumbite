@@ -443,6 +443,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Telefono',
       'RevivirReceiver',
       'Bateria',
+      'EstadoRed',
     ]) {
       expect(kotlin[pieza], pieza).toContain('package com.divoox.rastreo');
     }
@@ -537,7 +538,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
 
 describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => {
   it('lo que decide (reglas, cola, envío, relojes) no usa nada de Android: se ejecuta en la Mac', () => {
-    for (const pieza of ['Reglas', 'Tipos', 'Cola', 'Envio', 'Latido', 'Fuente']) {
+    for (const pieza of ['Reglas', 'Tipos', 'Cola', 'Envio', 'Latido', 'Fuente', 'EstadoRed']) {
       expect(kotlin[pieza], pieza).not.toMatch(
         /^import (android|androidx|com\.google|okhttp3|expo)\./m,
       );
@@ -1167,5 +1168,59 @@ describe('C-RASTREO-NATIVO: el motor va en el paquete y es para todos', () => {
     const tipo = leer(`${MODULO}/index.ts`);
     const muerte = tipo.slice(tipo.indexOf('export type MuerteNativa = {'));
     expect(muerte.slice(0, muerte.indexOf('};'))).not.toMatch(/detalle|senal/);
+  });
+});
+
+describe('C-RESCATE-GPS: cuando Google repite una posición vieja o la red no contesta', () => {
+  const servicio = sinComentarios(kotlin.ServicioRastreo!);
+  const fuentes = sinComentarios(kotlin.FuenteUbicacion!);
+
+  it('con los servicios de Google, la fuente lleva su rescate; el GPS se pide una vez y siempre se suelta', () => {
+    expect(fuentes).toMatch(/return FuenteConRescate\(\s*principal = FuenteFused\(app\)/);
+    const gps = fuentes.slice(
+      fuentes.indexOf('class GpsUnaVez('),
+      fuentes.indexOf('class FuenteSistema('),
+    );
+    expect(gps).toContain('postDelayed({ responder(null) }, topeMs)');
+    expect(gps).toContain('gestor.removeUpdates(it)');
+    expect(gps).toContain('ACCESS_FINE_LOCATION');
+    expect(gps).toContain('isProviderEnabled(LocationManager.GPS_PROVIDER)');
+    // Soltar va ANTES de contestar: nunca queda un oyente vivo detrás de la respuesta.
+    expect(gps.indexOf('soltar()')).toBeLessThan(gps.indexOf('alTerminar('));
+  });
+
+  it('ningún oyente del sistema es una función suelta: en Android 10 o anterior tumbaría la app al apagar el GPS', () => {
+    expect(fuentes).not.toMatch(/(?<!: )LocationListener \{/);
+    for (const m of ['onProviderEnabled', 'onProviderDisabled', 'onStatusChanged'])
+      expect(fuentes).toContain(`override fun ${m}(`);
+  });
+
+  it('la suscripción sana no se quita: ni porque una fresca no llegue ni porque vuelva la red', () => {
+    expect(servicio).toContain('if (causa == "red" && !tocaReponerFuente()) return');
+    expect(servicio).toMatch(/if \(causa == "callada"\) \{\s*if \(!tocaReponerFuente\(\)\) return/);
+    // Una posición vieja repetida no demuestra que la suscripción sirva.
+    expect(servicio).toContain('if (esBuena(lectura)) alLlegarLectura()');
+  });
+
+  it('la misma red que recupera la salida o deja de estar bloqueada cuenta como que volvió', () => {
+    expect(servicio).toMatch(
+      /onCapabilitiesChanged[\s\S]*?estadoRed\.alValidar\([\s\S]*?alVolver\(\)/,
+    );
+    expect(servicio).toMatch(
+      /onBlockedStatusChanged[\s\S]*?estadoRed\.alBloquear\([\s\S]*?alVolver\(\)/,
+    );
+  });
+
+  it('tras cada fallo de red el envío suelta las conexiones viejas, y tras varios le avisa a Android', () => {
+    const http = sinComentarios(kotlin.TransporteOkHttp!);
+    expect(http).toMatch(/catch \(e: IOException\) \{[\s\S]*?renovarRed\(\)[\s\S]*?throw e/);
+    expect(servicio).toContain('reportNetworkConnectivity(red, false)');
+    // Sin permisos nuevos: ni pedir otra red ni candados de wifi.
+    for (const texto of Object.values(kotlin))
+      expect(sinComentarios(texto)).not.toMatch(/requestNetwork\(|WifiLock|bindProcessToNetwork/);
+  });
+
+  it('lo del envío se llama desde su único hilo, también el aviso del rescate', () => {
+    expect(servicio).toContain('enFila("rescate") { nuevoEnvio.alRescatar(sirvio) }');
   });
 });
