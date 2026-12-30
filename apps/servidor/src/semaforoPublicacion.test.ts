@@ -178,6 +178,15 @@ describe('C-SEMAFORO-INSISTE: el guion corriendo de verdad', () => {
     expect(r.salida).toContain('publicacion_atascada');
   }, 30_000);
 
+  it('C-SEMAFORO-VENCE-REGALOS: vence los regalos de prueba antes de exigir la salud, solo con el secreto', async () => {
+    const ruta = 'POST /datos/interno/diagnostico/vencer-regalos';
+    const con = await correr(0, 1, { secreto: 'secreto con espacio 12345678' });
+    expect(con.codigo).toBe(0);
+    expect(con.pedidas).toContain(ruta);
+    expect(con.pedidas.indexOf(ruta)).toBeLessThan(con.pedidas.indexOf('GET /datos/salud'));
+    expect((await correr(0, 1)).pedidas).not.toContain(ruta);
+  }, 30_000);
+
   it('C-SALUD-CAUSA-CON-SECRETO: con el secreto del reloj imprime la causa; sin él, solo la pieza', async () => {
     const con = await correr(0, 1, { saludEnRojo: true, secreto: 'secreto con espacio 12345678' });
     expect(con.codigo).toBe(1);

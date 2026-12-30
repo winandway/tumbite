@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { app } from '../app';
 import { mundo } from '../pruebas/ayuda';
 import { esperasDiagnostico } from './diagnostico';
+import { saludSaldoClientes } from '../saldoCliente';
 
 /**
  * Diagnóstico del sitio de pruebas (Fase 0): doble cerrojo (dominio de pruebas + secreto del
@@ -67,6 +68,24 @@ describe('diagnóstico del sitio de pruebas', () => {
       "SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'zz_%' UNION ALL SELECT COUNT(*) FROM usuarios WHERE id LIKE 'zz-%'",
     ).all<{ n: number }>();
     expect(restos.results.map((x) => x.n)).toEqual([0, 0]);
+  });
+
+  it('C-SEMAFORO-VENCE-REGALOS: un regalo de prueba vencido ya no deja la salud en rojo', async () => {
+    const { m, pedir } = preparar();
+    for (const sql of [
+      "INSERT INTO usuarios (id, correo, clave_hash, nombre, rol) VALUES ('cli-vence', 'cli-vence@ejemplo.com', 'x', 'Cliente', 'cliente')",
+      `INSERT INTO saldo_cliente_movimientos (id, cliente_id, monto, moneda, concepto, referencia, motivo, creado_en)
+       VALUES ('mov-vence', 'cli-vence', 500, 'USD', 'regalo', 'regalo:vence', 'Regalo', datetime('now', '-30 days'))`,
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, monto_inicial, restante, movimiento_ref, vence_en)
+       VALUES ('lote-vence', 'cli-vence', 'USD', 'regalo', 'regalo_manual', 500, 500, 'regalo:vence', datetime('now', '-3 hours'))`,
+    ])
+      await m.DB.prepare(sql).run();
+    expect(await saludSaldoClientes(m.DB)).toBe('error');
+    expect((await pedir('vencer-regalos', undefined, 'https://divoox.com')).estado).toBe(404);
+    expect((await pedir('vencer-regalos')).datos).toEqual({ ok: true, vencidos: 1 });
+    expect(await saludSaldoClientes(m.DB)).toBe('ok');
+    // Repetirlo no mueve nada más.
+    expect((await pedir('vencer-regalos')).datos).toEqual({ ok: true, vencidos: 0 });
   });
 
   it('S5 no acepta nombres de tabla arbitrarios', async () => {

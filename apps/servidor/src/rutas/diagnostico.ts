@@ -29,6 +29,7 @@ import { aplicarLote } from './interno';
 import { TAREAS_RELOJ, correrRelojUnaVez, tomarPedidoComida } from './operacion';
 import { aceptarOperacion, liberarViaje } from '../operaciones';
 import { type TareaReloj, claveMarca, relojEnPausa, vueltasMarcadas } from '../reloj';
+import { vencerLotes } from '../saldoLotes';
 import { vigilarPedidos } from '../manager';
 import { DISPARADORES_SERVICIOS, saludServicios } from './servicios';
 import { cuentaVuelta } from '../vueltaPruebas';
@@ -1467,6 +1468,15 @@ diagnostico.post('/interno/diagnostico/rescatar-cobros', async (c) => {
     viajes: await cobrarViajesTerminados(c.env, db),
   });
 });
+
+/**
+ * C-SEMAFORO-VENCE-REGALOS (30 dic 2026): con el reloj de pruebas en pausa nadie vence los regalos, y a
+ * las dos horas la salud se pone en rojo y frena TODA publicación. El semáforo lo llama antes de exigir
+ * la salud: la misma pasada del reloj (`vencerLotes`, repetible), nada de saltarse la revisión.
+ */
+diagnostico.post('/interno/diagnostico/vencer-regalos', async (c) =>
+  c.json({ ok: true, vencidos: await vencerLotes(base(c)) }),
+);
 
 diagnostico.post('/interno/diagnostico/conciliacion', async (c) => {
   const llave = c.env.STRIPE_SECRET_KEY ?? '';

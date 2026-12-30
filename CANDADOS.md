@@ -1498,6 +1498,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SEMAFORO-RELOJ](docs/candados/C-SEMAFORO-RELOJ.md) · C-SEMAFORO-RELOJ y C-SEMAFORO-DICE-LA-PIEZA (26 nov 2026) — todos los países
 - [C-SEMAFORO-REPUBLICA](docs/candados/C-SEMAFORO-REPUBLICA.md) · C-SEMAFORO-REPUBLICA y C-RECORRIDO-SUELTO (20 nov 2026) — todos los países
 - [C-SEMAFORO-TAREA-NUEVA](docs/candados/C-SEMAFORO-TAREA-NUEVA.md) · C-SEMAFORO-TAREA-NUEVA · una tarea nueva del reloj, sin su primera marca, no tumba la publicación (17 dic 2026, Gerencia) — todos los países · servidor
+- [C-SEMAFORO-VENCE-REGALOS](docs/candados/C-SEMAFORO-VENCE-REGALOS.md) · C-SEMAFORO-VENCE-REGALOS · Un regalo de prueba vencido no frena las publicaciones (30 dic 2026, tren de la tarde) — todos los países · solo el sitio de pruebas
 - [C-SENAL-NO-DESCONECTA](docs/candados/C-SENAL-NO-DESCONECTA.md) · C-SENAL-NO-DESCONECTA y C-APP-NO-APAGA-EL-RASTREO · perder la señal un rato o pasar a otra app ya no desconecta al conductor (12 dic 2026, emergencia de Venezuela por orden de Richard) — todos los países · servidor, panel, Driver (app y web)
 - [C-SEO-COBERTURA](docs/candados/C-SEO-COBERTURA.md) · C-SEO-COBERTURA · Direcciones históricas y resúmenes públicos
 - [C-SERVICIO-NO-TUMBA](docs/candados/C-SERVICIO-NO-TUMBA.md) · C-SERVICIO-NO-TUMBA · Una negativa de Android o una carrera en Expo no cierran Driver (28 dic 2026) — todos los países · Android, Driver
