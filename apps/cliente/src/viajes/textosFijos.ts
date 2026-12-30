@@ -175,7 +175,7 @@ export const TEXTOS_FIJOS = {
     menorNombreAyuda: 'Nombre de pila',
     pin: 'PIN de 4 números',
     pinAyuda:
-      'Enséñaselo al menor. El conductor se lo pide al recogerlo y no puede empezar el viaje sin él. Te avisamos cuando lo recojan y cuando lo dejen.',
+      'Enséñaselo al menor. El conductor se lo pide al recogerlo para empezar el viaje. Te avisamos cuando lo recojan y cuando lo dejen.',
     pinPlaceholder: '4 números',
     menorSoloConfianza:
       'Solo lo llevan conductores que aceptan menores. Te recomendamos elegir a tu conductor de confianza.',
@@ -325,7 +325,7 @@ export const TEXTOS_FIJOS = {
     menorNombreAyuda: 'First name',
     pin: '4-digit PIN',
     pinAyuda:
-      'Teach it to the minor. The driver asks for it at pickup and can’t start the ride without it. We let you know when they’re picked up and dropped off.',
+      'Teach it to the minor. The driver asks for it at pickup to start the ride. We let you know when they’re picked up and dropped off.',
     pinPlaceholder: '4 digits',
     menorSoloConfianza:
       'Only drivers who accept minors can take it. We recommend choosing your trusted driver.',

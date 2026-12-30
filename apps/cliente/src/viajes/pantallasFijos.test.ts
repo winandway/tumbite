@@ -25,6 +25,12 @@ describe('formulario del viaje fijo', () => {
     expect(f).toContain('<AvisoBorrador');
     expect(f).toContain('b.limpiar()');
   });
+  it('C-MENORES-SIN-IPHONE: la app de viajes no ofrece viajes para un menor ni lo borra al editar', () => {
+    expect(f).toContain('const conMenor = !SOLO_VIAJES || (id != null && v.esMenor);');
+    expect(f).toMatch(/\) : conMenor \? \(/);
+    expect(f).toMatch(/\{SOLO_VIAJES \? null : \(\s*<Interruptor\s+texto=\{t\.esMenor\}/);
+    expect(f).toMatch(/conMenor \? v : \{ \.\.\.v, esMenor: false \}/);
+  });
   it('el PIN del menor nunca va al borrador', () => {
     expect(f).toMatch(/sensibles:\s*SENSIBLES_RUTINA/);
   });
