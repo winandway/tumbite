@@ -46,6 +46,7 @@ El auditor de tiendas la dio por NO APTA. Corregido, solo para el iPhone de clie
 
 - **Sin botones que el servidor encienda:** «Recargar saldo» y los «soporte por WhatsApp» (menú de la cuenta y confirmar el celular) salían si el servidor daba un número. En la variante no se dibujan y `useSoporte` ni lo pregunta. Quedan «Reportar un problema» y el correo.
 - **Tampoco van (tercera mirada):** el recibo por WhatsApp (apagado de fábrica en todos los países), el rótulo «Precio de prueba» y la espera de la primera carrera invitada. El recibo va por correo, PDF o compartir.
+- **Se quedan, explicados en las notas (con el sí del auditor):** «Verificar por WhatsApp» al confirmar el celular, y la invitación al grupo de WhatsApp de la zona. Si se quitan de las notas, se quitan de la app.
 - **La fecha guardada se conserva:** con `?vista=app` la casilla está oculta; al guardar se manda la fecha del perfil, nunca la de un borrador viejo.
 - **Cómo comprobar:** `varianteViajes.test.ts` y `vistaApp.test.tsx`.
 - **NO tocar:** un botón nuevo que dependa de `/datos/publico` no entra en la variante sin las notas de Apple.

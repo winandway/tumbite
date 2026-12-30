@@ -39,6 +39,9 @@ const viajes = createRequire(import.meta.url)('../../variante-viajes.cjs') as {
 };
 const poda = createRequire(import.meta.url)('../../../../plugins/poda-variante.cjs') as {
   analizar: (plataforma: string) => { vivos: Map<string, Set<string>> };
+  leer: (codigo: string) => unknown;
+  plegar: (programa: unknown) => void;
+  podar: (programa: unknown, nombres: Set<string>) => void;
 };
 const leer = (f: string) => readFileSync(f, 'utf8');
 /** El código sin comentarios: un comentario no viaja en el paquete. */
@@ -462,12 +465,62 @@ describe('C-IPHONE-SOLO-VIAJES: la variante se elige al compilar, nunca por apar
       'Your treated first ride is waiting',
       'Test accounts only work',
       'Amounts of past orders',
+      'Los importes de pedidos ya hechos',
     ])
       expect(
         ajenos.some((a) => a.includes(x)),
         x,
       ).toBe(true);
-    expect(ajenos.some((a) => a.includes('Amounts of past rides'))).toBe(false);
+    for (const x of ['Amounts of past rides', 'Los importes de viajes ya hechos'])
+      expect(
+        ajenos.some((a) => a.includes(x)),
+        x,
+      ).toBe(false);
+  });
+
+  it('después de la poda ningún archivo dibuja los botones que encendía el servidor, uno por uno', () => {
+    const requerir = createRequire(import.meta.url);
+    const { default: recorrer } = requerir('@babel/traverse');
+    const { vivos } = poda.analizar('ios');
+    /** Lo que el archivo, ya podado, lee o llama (`x.algo`) y sus textos sueltos. */
+    const usa = (archivo: string) => {
+      const [f, nombres] = [...vivos].find(([x]) => x.endsWith(archivo))!;
+      const ast = poda.leer(leer(f));
+      const usos = new Set<string>();
+      recorrer(ast, {
+        Program(p: unknown) {
+          poda.plegar(p);
+          poda.podar(p, nombres);
+          (p as { traverse: (v: object) => void }).traverse({
+            MemberExpression: (c: { node: { property: { name?: string } } }) =>
+              void usos.add(c.node.property.name ?? ''),
+            StringLiteral: (c: { node: { value: string } }) => void usos.add(c.node.value),
+          });
+          (p as { stop: () => void }).stop();
+        },
+      });
+      return usos;
+    };
+    for (const [archivo, sigue, fuera] of [
+      ['packages/movil/src/soporte.ts', 'https://wa.me/', ['/datos/publico']],
+      ['cliente/src/viajes/MetodoPago.tsx', 'pago-como-pagar', ['pago-saldo-recargar', 'recargar']],
+      ['packages/movil/src/BorrarCuenta.tsx', 'configuracion', ['soporteWhatsapp']],
+      ['packages/movil/src/PuertaTelefono.tsx', 'correo', ['abrirWhatsapp']],
+      [
+        'cliente/src/viajes/ReciboEntrega.tsx',
+        'recibo-pdf',
+        ['recibo-por-whatsapp', 'recibo-enviar-whatsapp'],
+      ],
+      [
+        'cliente/src/viajes/PedirMoto.tsx',
+        'moto-precio',
+        ['precioPrueba', 'primera-carrera-espera'],
+      ],
+    ] as const) {
+      const usos = usa(archivo);
+      expect(usos.has(sigue), `${archivo}: ${sigue}`).toBe(true);
+      for (const x of fuera) expect(usos.has(x), `${archivo}: ${x}`).toBe(false);
+    }
   });
 
   it('ningún permiso de la variante habla de otro servicio, en ningún complemento, y el dictado no va', () => {
