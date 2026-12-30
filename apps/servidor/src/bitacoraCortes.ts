@@ -95,6 +95,11 @@ const contadores = z.object({
   error5xx: cuenta,
   error429: cuenta,
   descartado4xx: cuenta,
+  // Lo que hasta el 30 dic 2026 se perdía sin anotarse. Una app que no los manda cuenta cero, y un valor
+  // que no se entiende tampoco tumba la fila.
+  vieja: cuenta.catch(0).default(0),
+  acuse: cuenta.catch(0).default(0),
+  sesion: cuenta.catch(0).default(0),
 });
 const ficha = {
   marca: corto(40),
@@ -194,19 +199,19 @@ const bit = (b: boolean | undefined) => (b == null ? null : Number(b));
 
 const SQL_CORTE = `INSERT OR IGNORE INTO ubicacion_cortes (
     usuario_id, id, sesion_id, inicio_en, fin_en, duracion_s, origen, causa, motor, con_viaje,
-    lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, ultima_lectura_en,
+    lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, f_vieja, f_acuse, f_sesion, ultima_lectura_en,
     v_pantalla, v_reposo, v_reposo_ligero, v_cargando, v_red, v_bateria, v_ahorro, v_exenta,
     v_permiso_fondo, v_grupo_uso, v_restringida, v_servicio, v_primer_plano, a_primer_plano, antes,
     muerte_razon, muerte_importancia, muerte_en, muerte_senal,
     marca, modelo, android, version)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 const SQL_SESION = `INSERT OR IGNORE INTO conexion_sesiones (
     usuario_id, id, conectado_en, desconectado_en, ultima_actividad_en, cierre, motor,
-    lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, cortes,
+    lecturas, envios_buenos, f_sin_red, f_tiempo, f_5xx, f_429, f_4xx, f_vieja, f_acuse, f_sesion, cortes,
     c_exenta, c_restringida, d_exenta, d_restringida,
     marca, modelo, android, version)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 /**
  * Guarda lo que mandó el teléfono, fila por fila. Devuelve:
@@ -272,6 +277,9 @@ export async function guardarBitacoraCortes(
           c.tramo.error5xx,
           c.tramo.error429,
           c.tramo.descartado4xx,
+          c.tramo.vieja,
+          c.tramo.acuse,
+          c.tramo.sesion,
           texto(c.ultimaLecturaEn),
           bit(c.alVolver?.pantalla),
           bit(c.alVolver?.reposo),
@@ -316,6 +324,9 @@ export async function guardarBitacoraCortes(
           s.total.error5xx,
           s.total.error429,
           s.total.descartado4xx,
+          s.total.vieja,
+          s.total.acuse,
+          s.total.sesion,
           s.cortes,
           bit(s.alConectar?.exenta),
           bit(s.alConectar?.restringida),
