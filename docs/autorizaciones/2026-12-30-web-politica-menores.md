@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-sin-viajes-de-menores)
 Ordenó: Richard
 Cita: «Sí, publicarlo» — respuesta de Richard, el 30 de diciembre de 2026, a la tarjeta que la sesión principal le puso para descongelar la web solo para el párrafo de la política de privacidad sobre datos de menores, en español y en inglés. La sesión principal la pasó a esta sesión. Alcance: solo ese tema.
-Commit: 8c6a7323117
+Commit: 8c6a7323117 (versión 1) y df487011cf7 (versión 2, el que se firma)
 
 ## Qué se cambia
 
@@ -32,7 +32,9 @@ Revertir el commit por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: La política deja de decir algo que no era cierto. Guardamos el nombre y el PIN de menores en los viajes fijos que ya existen, y ahora lo cuenta: qué se guarda, quién lo ve, cuánto dura y que no se crean nuevos.
+Qué puede romper: No toca pantallas ni rutas, solo texto legal. El riesgo es que el texto diga más de lo que hace el sistema: debe salir en el mismo tren que el bloqueo del servidor, y la promesa de borrar esos datos a pedido hoy solo se puede cumplir a mano o borrando la cuenta.
+¿Puede esperar a la 1.0?: No. Una política pública que afirma algo falso sobre datos de menores no puede seguir publicada, y la corrección se necesita antes de mandar la app de clientes a Apple.
+
+(Escrita por el revisor de calidad, dueño del módulo, en su revisión del 30 de diciembre; el autor solo la copió. La versión 2 lleva los textos exactos del auditor de tiendas y el revisor también la leyó.)
