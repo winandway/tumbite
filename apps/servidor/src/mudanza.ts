@@ -228,6 +228,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   // C-CAMILA-AUDITOR: apagarlo en el panel lo apaga en todos los estados.
   /^auditor_camila$/,
   /^anuncios$/,
+  // C-DESPERTAR-NO-APAGA: el aviso que revive el rastreo se enciende y se apaga en todos los estados.
+  /^despertar_rastreo$/,
   /^dinero$/,
   /^edad_minima_por_pais$/,
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: cuántos minutos después de terminar cuenta como «en curso».

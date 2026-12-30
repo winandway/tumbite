@@ -101,4 +101,44 @@ describe('C-UBICACION-TARDIA', () => {
     expect((await mandar({ lat: AQUI.lat + 3, edadMs: 4 * MIN })).datos.guardado).toBe(false);
     expect((await ficha()).edad).toBe(6);
   });
+
+  it('si acepta un viaje en ese mismo instante, el punto atrasado no se escribe', async () => {
+    const { m, rep, mandar, ficha } = await conductor();
+    const preparar = m.DB.prepare.bind(m.DB);
+    // El viaje entra justo DESPUÉS de mirar si estaba libre y antes de escribir la posición.
+    m.DB.prepare = ((sql: string) => {
+      if (!sql.includes('UPDATE repartidores SET lat = ?1')) return preparar(sql);
+      const p = preparar(sql);
+      return {
+        bind: (...v: unknown[]) => ({
+          run: async () => {
+            await preparar(
+              "INSERT INTO conductor_ocupacion (conductor_id, tipo, pedidos) VALUES (?, 'comida', 1)",
+            )
+              .bind(rep.id)
+              .run();
+            return p.bind(...v).run();
+          },
+        }),
+      } as never;
+    }) as typeof m.DB.prepare;
+    expect((await mandar({ edadMs: 4 * MIN })).datos.guardado).toBe(false);
+    m.DB.prepare = preparar;
+    expect((await ficha()).edad).toBe(15);
+  });
+
+  it('quieto en el mismo sitio: solo toca la posición y la hora, no los índices', async () => {
+    const { m, mandar } = await conductor();
+    await mandar({ edadMs: 8 * MIN });
+    const vistas: string[] = [];
+    const preparar = m.DB.prepare.bind(m.DB);
+    m.DB.prepare = ((sql: string) => {
+      vistas.push(sql);
+      return preparar(sql);
+    }) as typeof m.DB.prepare;
+    expect((await mandar({ edadMs: 4 * MIN })).datos.guardado).toBe(true);
+    const escrita = vistas.filter((x) => x.includes('UPDATE repartidores SET lat = ?1'));
+    expect(escrita).toHaveLength(1);
+    expect(escrita[0]).not.toContain('geohash');
+  });
 });

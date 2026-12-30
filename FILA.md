@@ -10,6 +10,12 @@
 
 - [ ] [para: revisor-calidad] Rama local `fase-politica-bitacora-28dic`, sin empujar: un párrafo en «Datos técnicos» de la política, en los dos idiomas. Falta la «Respuesta del dueño» en `docs/autorizaciones/2026-12-28-web-politica-bitacora.md` y la firma en un commit aparte (módulo web, riesgo medio).
 
+## 28 dic 2026 · C-DESPERTAR-NO-APAGA, el aviso que revive el rastreo (todos los países, Driver Android)
+
+- [ ] [para: revisor-calidad] `fase-despertar-por-version-28dic`: el aviso sale solo a la 0.1.200 o más nueva, con interruptor de tres estados (apagado, ciudades, todos), apagado de fábrica, y como mucho 30 teléfonos por vuelta. Sin empujar.
+- [!] Encenderlo espera la prueba en teléfono real con la 0.1.200; los pasos están en el candado. Sigue apagado desde el 24 dic.
+- [ ] [para: desarrollador] Driver nueva: con la app viva detrás y el servicio muerto, `rearmarDesdeFondo` no lo levanta (la tarea sigue registrada); que el despertar llame al mismo arranque nativo del pulso.
+
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
 - [ ] Límite conocido de C-REFERENCIA-PRIVADA: el apartamento va pegado a la dirección (`rutas/pedidos.ts`) y se ve en la oferta de comida; guardarlo aparte para poder quitarlo sin cortar una dirección buena (todos los países)

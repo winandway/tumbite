@@ -271,6 +271,14 @@ import {
   guardarBitacoraCortes,
   PURGA_BITACORA_CORTES,
 } from '../bitacoraCortes';
+import {
+  CLAVE_DESPERTAR_RASTREO,
+  VERSION_DESPERTAR,
+  despertarSinSenal,
+  esquemaDespertar,
+  leerDespertarRastreo,
+  valorDespertar,
+} from '../despertarSinSenal';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -1698,6 +1706,49 @@ operacion.post('/admin/correo/perdidos/reenviar', async (c) => {
   return c.json({ ...r, ...(await contarPerdidos(db)) });
 });
 
+// C-DESPERTAR-NO-APAGA: el aviso silencioso que revive el rastreo (ver despertarSinSenal.ts). Sin pantalla.
+operacion.get('/admin/despertar-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ...(await leerDespertarRastreo(base(c))), version: VERSION_DESPERTAR });
+});
+
+operacion.put('/admin/despertar-rastreo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const nuevo = await leerCuerpo(c, esquemaDespertar);
+  if (nuevo.modo === 'zonas') {
+    // Una zona mal escrita dejaría la ciudad sin encender y sin que nadie lo note.
+    const { results } = await db
+      .prepare(`SELECT id FROM zonas WHERE id IN (${nuevo.zonas.map(() => '?').join(', ')})`)
+      .bind(...nuevo.zonas)
+      .all<{ id: string }>();
+    const hay = new Set(results.map((f) => f.id));
+    const faltan = nuevo.zonas.filter((id) => !hay.has(id));
+    if (faltan.length) throw new ErrorDatos(`No existe la zona: ${faltan.join(', ')}.`);
+  }
+  const antes = await leerDespertarRastreo(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_DESPERTAR_RASTREO, valorDespertar(nuevo)),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'despertar_rastreo.cambiar',
+        `config:${CLAVE_DESPERTAR_RASTREO}`,
+        JSON.stringify(antes),
+        JSON.stringify(nuevo),
+      ),
+  ]);
+  return c.json({ ...nuevo, version: VERSION_DESPERTAR });
+});
+
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
   exigir(c, 'admin');
   return c.json(await leerPorTiempo(base(c)));
@@ -2674,6 +2725,7 @@ export function recorridoDeMas(
 const tardiaMaximaMs = () => Math.max(...RONDAS_UBICACION.map((r) => r.ubicacionMin)) * 60_000;
 
 async function guardarTardia(
+  env: Env,
   db: D1Database,
   conductorId: string,
   ficha: Record<string, unknown>,
@@ -2702,24 +2754,34 @@ async function guardarTardia(
     return false;
   if ((await trabajoDelConductor(db, conductorId)).ocupado) return false;
   const aqui = await coberturaParaCuenta(db, conductorId, d.lat, d.lng);
-  const r = await db
-    .prepare(
-      `UPDATE repartidores SET lat = ?1, lng = ?2, zona_id = COALESCE(?3, zona_id),
-              area_id = COALESCE(?4, area_id), geohash = ?5, ubicacion_en = datetime('now', ?6)
-        WHERE usuario_id = ?7 AND conectado = 1
-          AND (ubicacion_en IS NULL OR ubicacion_en < datetime('now', ?6))`,
-    )
-    .bind(
-      d.lat,
-      d.lng,
-      aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null,
-      aqui.area?.id ?? null,
-      geohash(d.lat, d.lng),
-      `-${Math.floor(edad / 1000)} seconds`,
-      conductorId,
-    )
-    .run();
-  return (r.meta?.changes ?? 0) > 0;
+  const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
+  const area = aqui.area?.id ?? null;
+  const celda = geohash(d.lat, d.lng);
+  const desfase = `-${Math.floor(edad / 1000)} seconds`;
+  // Se vuelve a mirar el trabajo DENTRO de la escritura: si aceptó un viaje en ese instante, el cliente
+  // no recibe el punto atrasado. C-ESCRITURAS-GPS: los índices se tocan solo si cambian.
+  const donde = `WHERE usuario_id = ?3 AND conectado = 1
+          AND (ubicacion_en IS NULL OR ubicacion_en < datetime('now', ?4))
+          AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion o WHERE o.conductor_id = ?3)`;
+  const r = await (
+    soloPosicion(ficha, zona, area, celda)
+      ? db
+          .prepare(
+            `UPDATE repartidores SET lat = ?1, lng = ?2, ubicacion_en = datetime('now', ?4) ${donde}`,
+          )
+          .bind(d.lat, d.lng, conductorId, desfase)
+      : db
+          .prepare(
+            `UPDATE repartidores SET lat = ?1, lng = ?2, ubicacion_en = datetime('now', ?4),
+              zona_id = COALESCE(?5, zona_id), area_id = COALESCE(?6, area_id), geohash = ?7 ${donde}`,
+          )
+          .bind(d.lat, d.lng, conductorId, desfase, zona, area, celda)
+  ).run();
+  const guardado = (r.meta?.changes ?? 0) > 0;
+  // C-DESPACHO-VISITANTE: igual que la lectura fresca, la visita a otro estado se pone al día.
+  if (guardado && zona)
+    await anotarVisita(env, conductorId, { conectado: true, zonaId: zona, nueva: false });
+  return guardado;
 }
 
 async function recibirUbicacion(
@@ -2750,7 +2812,7 @@ async function recibirUbicacion(
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
   if (edad > LECTURA_VIEJA_MS) {
-    const guardado = await guardarTardia(db, u.id, ficha, d, edad);
+    const guardado = await guardarTardia(c.env, db, u.id, ficha, d, edad);
     // Sigue diciendo `lecturaVieja`: la app no la toma por señal fresca y vuelve a intentar enseguida.
     return { ok: true, lecturaVieja: true, guardado, ...decirConectado(ficha, null) };
   }
@@ -5146,14 +5208,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
   // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
-  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
-  // lectura por el índice parcial de los conectados; no escribe nada.
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Apagado
+  // de fábrica (C-DESPERTAR-NO-APAGA); encendido, dos lecturas por vuelta; no escribe nada.
   {
     nombre: 'despertar_sin_senal',
     critica: false,
     escriturasEsperadas: 0,
     correr: async (env, db) => {
-      const { despertarSinSenal } = await import('../despertarSinSenal');
       await despertarSinSenal(env, db);
     },
   },

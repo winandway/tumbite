@@ -293,6 +293,26 @@ describe(
       expect(await celdaDeLaVisita(s.envCentral(), s.aragua.rep.id)).toBeUndefined();
     });
 
+    it('si Android entrega tarde la ubicación, el cruce a Valencia también se anota (C-UBICACION-TARDIA)', async () => {
+      const s = await escenario();
+      await s.enSuBase(s.aragua.rep.token, 'POST', '/datos/repartidor/conectar', {
+        conectado: true,
+        ...MARACAY,
+      });
+      await s.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-70 minutes') WHERE usuario_id = ?",
+      )
+        .bind(s.aragua.rep.id)
+        .run();
+      const r = await s.enSuBase(s.aragua.rep.token, 'POST', '/datos/repartidor/ubicacion', {
+        lat: VALENCIA.lat,
+        lng: VALENCIA.lng,
+        edadMs: 4 * 60_000,
+      });
+      expect(r.datos).toMatchObject({ lecturaVieja: true, guardado: true });
+      expect(await celdaDeLaVisita(s.envCentral(), s.aragua.rep.id)).toBe('VE-CAR');
+    });
+
     it('un conductor de visita ocupado o sin ubicación fresca no recibe nada', async () => {
       const s = await escenario();
       expect(
