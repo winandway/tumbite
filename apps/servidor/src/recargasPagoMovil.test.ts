@@ -273,6 +273,87 @@ describe('C-RECARGA-PAGO-MOVIL: de punta a punta', () => {
 });
 
 /**
+ * C-RECARGA-VARIAS-CIUDADES (30 dic 2026, caso real de Guacara): un Gerente dirige varias ciudades con
+ * UN panel y UNA caja. Antes el responsable se buscaba con el panel EN esa ciudad: en las otras nadie
+ * podía recargar aunque el servicio estuviera encendido.
+ */
+describe('C-RECARGA-VARIAS-CIUDADES: la caja del Gerente sirve en todas sus ciudades', () => {
+  const OTRA = 'VE-PRU-ZONADOS';
+  async function dosCiudades() {
+    const p = await listo({ fondo: 20_000 });
+    const cols = (
+      await p.m.DB.prepare('PRAGMA table_info(zonas)').all<{ name: string }>()
+    ).results.map((x) => x.name);
+    const resto = cols.filter((x) => x !== 'id' && x !== 'nombre').join(', ');
+    await p.m.DB.prepare(
+      `INSERT INTO zonas (id, nombre, ${resto}) SELECT ?, 'Zona Dos', ${resto} FROM zonas WHERE id = 'VE-MER-ELVIGIA'`,
+    )
+      .bind(OTRA)
+      .run();
+    await p.m.DB.prepare('UPDATE repartidores SET zona_id = ? WHERE usuario_id = ?')
+      .bind(OTRA, p.c.id)
+      .run();
+    const cargo = await p.m.DB.prepare('SELECT id FROM gerentes_zona WHERE usuario_id = ?')
+      .bind(p.a.usuarioId)
+      .first<{ id: string }>();
+    const dirigir = () => p.m.admin('POST', `gerentes-zona/${cargo?.id}/zonas`, { zonaId: OTRA });
+    return { ...p, dirigir };
+  }
+
+  it('paga al mismo pago móvil, se confirma desde su panel de siempre y llega UNA vez', async () => {
+    const p = await dosCiudades();
+    const d = await p.dirigir();
+    expect(d.estado, JSON.stringify(d.datos)).toBeLessThan(300);
+    // Encendida solo cuando Gerencia la enciende.
+    expect((await p.estado()).datos).toMatchObject({
+      disponible: false,
+      motivo: 'servicio_apagado',
+    });
+    expect((await p.m.ciudad({}, OTRA)).estado).toBe(200);
+    const e = await p.estado();
+    expect(e.datos).toMatchObject({ disponible: true, minimo: 200 });
+    expect(e.datos.receptor.pagoMovil).toMatchObject({ banco: '0102' });
+    const r = await p.yaPague();
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const id = r.datos.recarga.id;
+    // La bandeja dice la ciudad del conductor, no la del panel.
+    expect((await p.bandeja()).datos.pendientes).toMatchObject([{ id, ciudad: 'Zona Dos' }]);
+    const antes = await saldoAgente(p.m.DB, p.a.id, 'deuda');
+    const toques = await Promise.all([p.aprobar(id), p.aprobar(id)]);
+    for (const t of toques) expect(t.estado, JSON.stringify(t.datos)).toBe(200);
+    expect(await p.saldo()).toBe(500);
+    expect((await saldoAgente(p.m.DB, p.a.id, 'deuda')) - antes).toBe(500);
+    const ventas = await p.m.DB.prepare('SELECT agente_id, zona_id FROM ventas_saldo_agente').all();
+    expect(ventas.results).toEqual([{ agente_id: p.a.id, zona_id: OTRA }]);
+  });
+
+  it('Gerencia también la confirma en su nombre', async () => {
+    const p = await dosCiudades();
+    await p.dirigir();
+    await p.m.ciudad({}, OTRA);
+    const r = await p.yaPague();
+    const h = await p.m.admin('POST', `recargas-pago-movil/${r.datos.recarga.id}/aprobar`, {});
+    expect(h.estado, JSON.stringify(h.datos)).toBe(200);
+    expect(await p.saldo()).toBe(500);
+  });
+
+  it('una ciudad que no dirige, o que ya dejó, no usa su caja', async () => {
+    const p = await dosCiudades();
+    await p.m.ciudad({}, OTRA);
+    expect((await p.estado()).datos.motivo).toBe('sin_responsable');
+    await p.dirigir();
+    expect((await p.estado()).datos.disponible).toBe(true);
+    await p.m.DB.prepare(
+      "UPDATE gerentes_zona SET fin_en = datetime('now') WHERE usuario_id = ? AND zona_id = ?",
+    )
+      .bind(p.a.usuarioId, OTRA)
+      .run();
+    expect((await p.estado()).datos.motivo).toBe('sin_responsable');
+    expect((await p.yaPague()).estado).toBe(409);
+  });
+});
+
+/**
  * C-RECARGA-MONTO-RECIBIDO (24 dic 2026, caso real de Valencia): pidió 2,00 dólares (Bs 1.897,93 a
  * 948,9664) y transfirió Bs 2.000,00 redondos. «Sí llegó» lleva el monto que llegó de verdad: se
  * acredita eso, a la tasa que quedó fijada al pedir, y queda guardado lo pedido y lo recibido.
