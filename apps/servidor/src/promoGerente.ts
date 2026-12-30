@@ -547,7 +547,6 @@ async function avisarPromo(
             : `Recibiste ${formatearMonto(monto, moneda, 'es')} de saldo promocional de Divoox. Motivo: ${motivo}`,
         datos: { tipo: 'saldo_promocional' },
         canal: 'dinero',
-        promocional: true,
       }),
     );
   } catch (e) {

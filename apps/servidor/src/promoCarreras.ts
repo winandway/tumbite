@@ -154,7 +154,6 @@ export async function entregarPromo(
             : `Completaste ${p.carreras} carreras: tienes ${formatearMonto(p.monto, MONEDA_SALDO_DIVOOX, i)} de Saldo Divoox para tus próximos viajes.`,
         datos: { tipo: 'saldo_divoox' },
         canal: 'dinero',
-        promocional: true,
       })).catch((e: unknown) => console.error('promo de carreras: aviso', String(e)));
     return p.monto;
   } catch (e) {

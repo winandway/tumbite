@@ -255,7 +255,6 @@ async function avisarRegalo(
             : `Te regalamos ${m} de Saldo Divoox para pagar tus viajes.${vence}`,
         datos: { tipo: 'saldo_divoox' },
         canal: 'dinero',
-        promocional: true,
       };
     });
   } catch (e) {
