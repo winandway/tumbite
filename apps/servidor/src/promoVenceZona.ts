@@ -494,6 +494,7 @@ async function avisarRegla(env: Env | undefined, db: D1Database, r: ReglaVencePr
               cuerpo: a.texto,
               datos: { tipo: x.tipo === 'conductor' ? 'saldo_conductor' : 'saldo_divoox' },
               canal: 'dinero',
+              promocional: true,
             };
           },
         );

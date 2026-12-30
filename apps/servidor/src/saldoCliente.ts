@@ -323,7 +323,7 @@ export async function cargarSaldoCliente(
   await cobrarDeudasConSaldo(db, p.clienteId);
   const saldo = await saldoDeCliente(db, p.clienteId);
   if (p.sinAviso) return { id, saldo, repetida: false };
-  await avisarSaldoCliente(env, db, p.clienteId, saldo);
+  await avisarSaldoCliente(env, db, p.clienteId, saldo, p.motivo !== 'prepago');
   // 0.46 (30 nov 2026): el cliente también recibe «saldo cargado» por WhatsApp.
   const { whatsappSaldoCargado } = await import('./avisosWhatsappPasos');
   await whatsappSaldoCargado(env, db, {
@@ -343,6 +343,8 @@ async function avisarSaldoCliente(
   db: D1Database,
   clienteId: string,
   saldo: number,
+  // C-PROMO-SIN-IPHONE: una recarga pagada se avisa siempre; un regalo no suena en el iPhone.
+  promocional: boolean,
 ) {
   if (!env || saldo <= 0) return;
   try {
@@ -354,6 +356,7 @@ async function avisarSaldoCliente(
           : `Tienes ${formatearMonto(saldo, 'USD', 'es')} de Saldo Divoox. Úsalo para pagar tu próximo viaje.`,
       datos: { tipo: 'saldo_divoox' },
       canal: 'dinero',
+      promocional,
     }));
   } catch (e) {
     console.error('saldo cliente: no salió el aviso de la carga', String(e));

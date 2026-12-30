@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { AVISOS, notificar } from './notificaciones';
+import { cargarSaldoCliente } from './saldoCliente';
 
 /**
  * C-CANALES-AVISOS y C-SONIDOS-PROPIOS (24 nov 2026) — todos los países. El servidor manda cada aviso
@@ -67,6 +68,76 @@ describe('C-CANALES-AVISOS · el servidor', () => {
       .run();
     await notificar({ DB: m.DB } as unknown as Env, m.DB, c.id, (i) => AVISOS.llego(i));
     expect(expo[0]).toMatchObject({ channelId: 'llego', sound: 'llego.wav' });
+  });
+
+  it('C-PROMO-SIN-IPHONE: una promoción no suena en el iPhone de clientes; en Android sí, y queda en la campana', async () => {
+    const expo = capturarExpo();
+    const m = mundo();
+    const c = await m.cuenta('cliente');
+    for (const [token, plataforma, app] of [
+      ['ExponentPushToken[ios-cli]', 'ios', 'cliente'],
+      ['ExponentPushToken[ios-viejo]', 'ios', null],
+      ['ExponentPushToken[and-cli]', 'android', 'cliente'],
+    ] as const)
+      await m.DB.prepare(
+        'INSERT INTO dispositivos (token, usuario_id, plataforma, app) VALUES (?, ?, ?, ?)',
+      )
+        .bind(token, c.id, plataforma, app)
+        .run();
+    const env = { DB: m.DB } as unknown as Env;
+    const destino = { id: c.id, app: 'cliente' as const };
+    await notificar(env, m.DB, destino, () => ({ titulo: 'R', cuerpo: 'r', promocional: true }));
+    expect(expo.map((x) => x.to)).toEqual(['ExponentPushToken[and-cli]']);
+    const fila = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'R'",
+    )
+      .bind(c.id)
+      .first<{ n: number }>();
+    expect(fila?.n).toBe(1);
+    expo.length = 0;
+    await notificar(env, m.DB, destino, (i) => AVISOS.llego(i));
+    expect(expo).toHaveLength(3);
+  });
+
+  it('C-PROMO-SIN-IPHONE: la recarga que pagó sí suena en su iPhone; el saldo regalado por el equipo no', async () => {
+    const expo = capturarExpo();
+    const m = mundo();
+    const c = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO dispositivos (token, usuario_id, plataforma, app) VALUES ('ExponentPushToken[ios-c]', ?, 'ios', 'cliente')",
+    )
+      .bind(c.id)
+      .run();
+    const autor = await m.cuenta('admin');
+    const cargar = (motivo: 'recarga_regalo' | 'prepago') =>
+      cargarSaldoCliente({ DB: m.DB } as unknown as Env, m.DB, {
+        clienteId: c.id,
+        monto: 100,
+        motivo,
+        nota: 'prueba',
+        comprobante: 'REF-0000',
+        autorId: autor.id,
+        idempotencia: `prueba-${motivo}`,
+      });
+    await cargar('recarga_regalo');
+    expect(expo).toHaveLength(0);
+    await cargar('prepago');
+    expect(expo.map((x) => x.to)).toEqual(['ExponentPushToken[ios-c]']);
+  });
+
+  it('todo aviso que anuncia un regalo del cliente se marca como promoción', () => {
+    for (const f of [
+      'promoCarreras',
+      'promoVenceZona',
+      'promoGerente',
+      'saldoRegalos',
+      'saldoLotes',
+    ]) {
+      const codigo = readFileSync(join(__dirname, `${f}.ts`), 'utf8');
+      const avisos = codigo.match(/await notificar\(/g)?.length ?? 0;
+      expect(avisos, f).toBeGreaterThan(0);
+      expect(codigo.match(/promocional: true/g)?.length, f).toBe(avisos);
+    }
   });
 
   it('registrar el teléfono guarda los canales y no se cae con una capacidad que no conoce', async () => {
