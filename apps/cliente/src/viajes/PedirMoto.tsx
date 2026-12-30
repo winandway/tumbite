@@ -1130,6 +1130,7 @@ export function PedirMoto({
               }}
               confirmar={(p) => {
                 const de = marcando;
+                if (de === 'recogida') ubicacionAMano.limpiar();
                 // C-MOVER-RECOGIDA: el pin de la recogida quedó confirmado en el mapa. Si no se movió,
                 // sigue al pago con el mismo precio; si se movió, se vuelve a cotizar.
                 const movido = seMovio(de === 'recogida' ? recogida : destino, p.punto);
@@ -1558,6 +1559,8 @@ export function PedirMoto({
               etiqueta={comoCarga ? tc.que : t.paqueteQue}
               value={v.paqueteDescripcion}
               onChangeText={(x) => cambiarEnvio('paqueteDescripcion', x)}
+              autoCorrect
+              spellCheck
               returnKeyType="done"
               placeholder={comoCarga ? tc.queEjemplo : t.paqueteQueEjemplo}
               error={fallosEnvio.get('paqueteDescripcion')}

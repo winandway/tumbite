@@ -59,6 +59,8 @@ const T = {
     pasoASms: 'No llegó por WhatsApp: te lo mandamos por SMS.',
     porSmsEn: (s: number) => `Puedes pedirlo por SMS en ${s} s`,
     terminaEn: 'Tu número termina en',
+    noSalio:
+      'No pudimos mandar el código a este número. Mira si está bien escrito y cámbialo si hace falta. También puedes seguir y confirmarlo después.',
     enviando: 'Mandando el código…',
     escribe: 'Escribe tu número de celular. Te mandamos un código por SMS para confirmarlo.',
     codigo: 'Código de 6 números',
@@ -99,6 +101,8 @@ const T = {
     pasoASms: 'It didn’t arrive on WhatsApp, so we texted it to you.',
     porSmsEn: (s: number) => `You can get it by text in ${s}s`,
     terminaEn: 'Your number ends in',
+    noSalio:
+      'We couldn’t send the code to this number. Check that it’s right and change it if you need to. You can also continue and confirm it later.',
     enviando: 'Sending the code…',
     escribe: 'Enter your cell phone number. We’ll text you a code to confirm it.',
     codigo: '6-digit code',
@@ -553,6 +557,10 @@ function ConfirmaTuCelular({
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState<'' | 'enviar' | 'confirmar' | 'cambiar' | 'whatsapp'>('');
   const [enviado, setEnviado] = useState(vigente);
+  // Solo se dice «te mandamos» cuando el servidor contestó que salió (un 429 no cuenta).
+  const [salio, setSalio] = useState(vigente);
+  // C-PUERTA-SE-ABRE-SOLA: el código no salió y el servidor ya dejó pasar.
+  const [sinCanal, setSinCanal] = useState(false);
   const [espera, setEspera] = useState(Math.max(0, esperaInicial));
   // C-CODIGO-CANALES: WhatsApp primero; si no llega, «Enviármelo por SMS» cuando termina la espera.
   const [canal, setCanal] = useState(canalInicial);
@@ -638,13 +646,10 @@ function ConfirmaTuCelular({
   // C-PUERTA-SE-ABRE-SOLA (30 dic 2026): cuando el código no salió por ningún canal, el servidor ya abrió
   // la puerta (C-TELEFONO-SIN-CANAL). Se le pregunta ahí mismo: antes la persona quedaba parada en esta
   // pantalla hasta cerrar y volver a abrir la app.
-  const alSinCanalRef = useRef(alSinCanal);
-  useEffect(() => {
-    alSinCanalRef.current = alSinCanal;
-  }, [alSinCanal]);
   const enviar = useCallback(
     async (porSms = false) => {
       setError('');
+      setSinCanal(false);
       setOcupado('enviar');
       try {
         const r = await api.pedir<{
@@ -657,6 +662,7 @@ function ConfirmaTuCelular({
         setCanal(r.canal);
         setSmsDisponible(r.smsDisponible);
         setEnviado(true);
+        setSalio(true);
         setCodigo('');
         setEspera(Math.max(0, r.proximoEnSegundos));
       } catch (x) {
@@ -666,7 +672,7 @@ function ConfirmaTuCelular({
             .then((r) => r.puerta === null)
             .catch(() => false);
           if (abierta) {
-            alSinCanalRef.current();
+            setSinCanal(true);
             return;
           }
         }
@@ -755,26 +761,28 @@ function ConfirmaTuCelular({
           <Text style={{ fontSize: 16, color: '#666B73' }}>
             {ocupado === 'enviar' && !enviado
               ? t.enviando
-              : `${!enviado ? t.terminaEn : canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
+              : `${!salio ? t.terminaEn : canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
           </Text>
-          <TextInput
-            placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-            testID="codigo-celular"
-            value={codigo}
-            onChangeText={(x) => {
-              const limpio = x.replace(/\D/g, '').slice(0, 6);
-              setCodigo(limpio);
-              if (limpio.length === 6) void confirmar(limpio);
-            }}
-            placeholder="000000"
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            autoFocus
-            maxLength={6}
-            style={[e.input, { fontSize: 26, letterSpacing: 8, textAlign: 'center' }]}
-            accessibilityLabel={t.codigo}
-          />
+          {sinCanal ? null : (
+            <TextInput
+              placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+              testID="codigo-celular"
+              value={codigo}
+              onChangeText={(x) => {
+                const limpio = x.replace(/\D/g, '').slice(0, 6);
+                setCodigo(limpio);
+                if (limpio.length === 6) void confirmar(limpio);
+              }}
+              placeholder="000000"
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              autoFocus
+              maxLength={6}
+              style={[e.input, { fontSize: 26, letterSpacing: 8, textAlign: 'center' }]}
+              accessibilityLabel={t.codigo}
+            />
+          )}
         </>
       ) : (
         <Text style={{ fontSize: 16, color: '#666B73' }}>{t.escribe}</Text>
@@ -793,7 +801,25 @@ function ConfirmaTuCelular({
           {error}
         </Text>
       ) : null}
-      {!cambiando && ultimos ? (
+      {sinCanal && !cambiando ? (
+        <>
+          <Text
+            testID="codigo-no-salio"
+            style={{ fontSize: 16, color: C.secundario }}
+            accessibilityRole="alert"
+          >
+            {t.noSalio}
+          </Text>
+          <Boton testID="seguir-sin-codigo" texto={t.seguir} alTocar={alSinCanal} />
+          <Boton
+            texto={t.otro}
+            secundario
+            cargando={ocupado === 'enviar'}
+            alTocar={() => void enviar()}
+          />
+          <Boton texto={t.cambiar} secundario alTocar={() => setCambiando(true)} />
+        </>
+      ) : !cambiando && ultimos ? (
         <>
           <Boton
             texto={t.confirmar}

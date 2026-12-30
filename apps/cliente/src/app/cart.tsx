@@ -1512,6 +1512,8 @@ function PantallaCarrito() {
         etiqueta={recogidaElegida ? t.notasRecoger : t.notas}
         value={b.valores.notas}
         onChangeText={(x) => b.cambiar('notas', x)}
+        autoCorrect
+        spellCheck
         placeholder={recogidaElegida ? t.notasRecoger : t.notas}
       />
       {/* C-REGALAR-PEDIDO: como «Send as a gift» de DoorDash y Uber Eats (no en «Recoger»). */}
@@ -1553,6 +1555,8 @@ function PantallaCarrito() {
                 etiqueta={t.regaloMensaje}
                 value={b.valores.paraMensaje}
                 onChangeText={(x) => b.cambiar('paraMensaje', x)}
+                autoCorrect
+                spellCheck
                 placeholder={t.regaloMensajeAyuda}
                 maxLength={200}
               />
@@ -1567,6 +1571,8 @@ function PantallaCarrito() {
           etiqueta={t.alergias}
           value={b.valores.alergias}
           onChangeText={(x) => b.cambiar('alergias', x)}
+          autoCorrect
+          spellCheck
           placeholder={t.alergiasAyuda}
           maxLength={200}
           testID="carrito-alergias"

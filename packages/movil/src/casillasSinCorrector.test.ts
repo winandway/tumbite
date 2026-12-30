@@ -41,6 +41,25 @@ describe('C-DESTINO-SIN-CORRECTOR', () => {
     expect(campo).toMatch(/props\.multiline \? \{\} : \{ autoCorrect: false, spellCheck: false \}/);
   });
 
+  it('los textos libres de una línea piden el corrector', () => {
+    const libres: [string, string][] = [
+      ['apps/cliente/src/app/cart.tsx', "b.cambiar('notas', x)"],
+      ['apps/cliente/src/app/cart.tsx', "b.cambiar('paraMensaje', x)"],
+      ['apps/cliente/src/app/cart.tsx', "b.cambiar('alergias', x)"],
+      ['apps/cliente/src/viajes/ViajeEnCurso.tsx', 'onChangeText={setComentario}'],
+      ['apps/cliente/src/camiones/TarjetaViva.tsx', 'onChangeText={setComentario}'],
+      ['apps/cliente/src/viajes/PedirMoto.tsx', "cambiarEnvio('paqueteDescripcion', x)}"],
+      ['apps/restaurante/src/Horario.tsx', "b.cambiar('motivo', v)"],
+    ];
+    for (const [ruta, cual] of libres) {
+      const f = readFileSync(join(RAIZ, ruta), 'utf8');
+      const casilla = f.split('<Campo').find((x) => x.slice(0, x.indexOf('/>')).includes(cual));
+      expect(casilla?.slice(0, casilla.indexOf('/>')), `${ruta}: ${cual}`).toMatch(
+        /\bautoCorrect\b/,
+      );
+    }
+  });
+
   it('cada casilla suelta de una línea dice que no se corrige', () => {
     const sinDecir: string[] = [];
     let vistas = 0;

@@ -524,6 +524,8 @@ function Calificar({
             etiqueta={t.comentario}
             value={comentario}
             onChangeText={setComentario}
+            autoCorrect
+            spellCheck
             maxLength={300}
             testID="camiones-calificar-comentario"
           />

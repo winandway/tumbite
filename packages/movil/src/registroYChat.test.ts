@@ -8,11 +8,24 @@ const leer = (r: string) => readFileSync(join(__dirname, r), 'utf8');
 describe('C-PUERTA-SE-ABRE-SOLA · sin canal para el código, la persona entra sin reiniciar la app', () => {
   const s = leer('PuertaTelefono.tsx');
 
-  it('si el envío falla (503), se le pregunta al servidor y se entra ahí mismo', () => {
+  it('si el envío falla (503), pregunta al servidor y solo ofrece seguir si la puerta está abierta', () => {
     const enviar = s.slice(s.indexOf('const enviar = useCallback('), s.indexOf('const primero ='));
     expect(enviar).toMatch(/x\.estado === 503/);
-    expect(enviar).toMatch(/'GET', '\/datos\/cuentas\/telefono'/);
-    expect(enviar).toMatch(/alSinCanalRef\.current\(\)/);
+    expect(enviar).toMatch(
+      /'GET', '\/datos\/cuentas\/telefono'\)\s*\.then\(\(r\) => r\.puerta === null\)\s*\.catch\(\(\) => false\);\s*if \(abierta\) \{\s*setSinCanal\(true\);\s*return;/,
+    );
+    // `sinCanal` no se enciende en ningún otro sitio: es lo único que muestra «Continuar».
+    expect(s.match(/setSinCanal\(true\)/g)).toHaveLength(1);
+  });
+
+  it('dice qué pasó y deja cambiar el número antes de seguir', () => {
+    const aviso = s.slice(
+      s.indexOf('{sinCanal && !cambiando ? ('),
+      s.indexOf(') : !cambiando && ultimos ? ('),
+    );
+    expect(aviso).toContain('t.noSalio');
+    expect(aviso).toMatch(/testID="seguir-sin-codigo"[^>]*alTocar=\{alSinCanal\}/);
+    expect(aviso).toContain('setCambiando(true)');
   });
 
   it('entrar sin canal no dice «confirmado»', () => {
@@ -27,7 +40,7 @@ describe('C-PUERTA-SE-ABRE-SOLA · sin canal para el código, la persona entra s
   });
 
   it('nunca dice que mandó un código que no salió', () => {
-    expect(s).toMatch(/!enviado \? t\.terminaEn/);
+    expect(s).toMatch(/!salio \? t\.terminaEn/);
   });
 });
 
@@ -49,7 +62,9 @@ describe('C-CELULAR-PAIS-DE-LA-CIUDAD · el código de país sale de la ciudad e
   it('se llena cuando está vacío y nunca pisa lo elegido', () => {
     const s = leer('Acceso.tsx');
     expect(s).toMatch(/lugarDeBorrador\(v\.lugar\)\?\.pais \|\| paisSugerido/);
-    expect(s).toMatch(/if \(paisDelCelular && !v\.paisTelefono\)/);
+    expect(s).toMatch(
+      /if \(v\.paisTelefono && v\.paisTelefono !== paisPuestoSolo\.current\) return;/,
+    );
     expect(s).toMatch(/\[paisDelCelular, v\.paisTelefono\]/);
   });
 });

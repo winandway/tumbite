@@ -1821,7 +1821,10 @@ function SeguirPedido() {
             <CampoDireccion
               etiqueta={t.nuevaDireccion}
               valor={nuevaDireccion}
-              cambiar={setNuevaDireccion}
+              cambiar={(x) => {
+                setNuevaDireccion(x);
+                ubicacionAMano.limpiar();
+              }}
               alElegir={(d) => setNuevoPunto(d.punto)}
               placeholder={t.nuevaDireccion}
             />
