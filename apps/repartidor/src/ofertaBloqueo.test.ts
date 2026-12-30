@@ -85,7 +85,9 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
   });
 
   it('cableado: la tarea de fondo pinta la oferta, la alarma quita el aviso nativo, sin ventana encima', () => {
-    expect(leer('ubicacionFondo.ts')).toMatch(/^\s+else await ofertaDesdeFondo\(data\)/m);
+    expect(leer('ubicacionFondo.ts')).toMatch(
+      /^\s+else \{\s*const era = await ofertaDesdeFondo\(data\);\s*if \(era \|\| mandaElNativo\(\)\) await revivirTrasAviso\(\);/m,
+    );
     expect(leer('sonidoOferta.ts')).toMatch(/OfertaBloqueo\?\.quitar\(null\)/);
     expect(leer('Inicio.tsx')).toMatch(/crearGuardiaBloqueo\(/);
     // Al abrir no se quita el aviso que está sonando; solo si el servidor dijo que ya no hay ofertas.
