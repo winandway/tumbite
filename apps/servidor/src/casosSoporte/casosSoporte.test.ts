@@ -1300,7 +1300,7 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect(todo.casos).toHaveLength(1);
     // Cada caso dice quién lo pidió por su nombre, y el contador del menú sale del alcance de quien mira.
     expect(todo.casos[0]).toMatchObject({ persona_nombre: 'Ana Gerente', codigo: g.codigo });
-    expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0, sin_responder: 1 });
+    expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0, sin_responder: 0 });
     expect((await ver(admin, '/C-1')).datos.caso).toMatchObject({ persona_nombre: 'Ana Gerente' });
     // La ficha de la cuenta de una gerencia dice su código de soporte y los casos que pidió; quien
     // trabaja otra ciudad no ve ni el código.
@@ -1319,7 +1319,7 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect((await ver(deAqui)).datos.resumen).toEqual({
       abiertos: 1,
       alarma: 1,
-      sin_responder: 1,
+      sin_responder: 0,
     });
     expect((await ver(deOtra)).datos.resumen).toEqual({
       abiertos: 0,
@@ -1493,6 +1493,48 @@ describe('C-CASOS-SOPORTE-VARIAS-CIUDADES: el correo de un Gerente con varias ci
     expect((await e.puerta('GET', '/casos/C-2')).datos.caso.zona_id).toBe(e.otra);
   });
 
+  it('un caso que abrió la gerencia sigue «sin responder» aunque alguien lo tome sin contestar', async () => {
+    const e = await conDos();
+    // Con Camila en «Mis casos»: el caso nace sin una nota de la gerencia.
+    const abierto = await e.m.como(e.g.cookie, 'POST', 'cases/ask', {
+      texto: 'Un conductor nuevo no recibe ningún viaje desde ayer',
+      abrir: true,
+    });
+    expect(abierto.datos.caso, JSON.stringify(abierto.datos)).toBe(2);
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET creado_en = datetime('now', '-3 hours') WHERE numero = 2",
+    ).run();
+    await e.puerta('POST', '/casos/C-2/paso', { lleva: 'Marta' });
+    expect((await e.puerta('GET', '/casos/C-2')).datos.caso).toMatchObject({
+      lleva: 'Marta',
+      grupo: 'sin_responder',
+      alarma: true,
+    });
+  });
+
+  it('la ciudad también vale si la dice en «Mis casos», y si no la dice, la fija el equipo', async () => {
+    const e = await conDos();
+    const nuevo = () => e.llega(pedido(e.suCorreo, 'Un conductor no recibe ningún viaje.'));
+    await nuevo();
+    const r = await e.m.como(e.g.cookie, 'POST', 'cases/2/message', { texto: 'En Santa Rosa' });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await e.puerta('GET', '/casos/C-2')).datos.caso.zona_id).toBe(e.otra);
+    await nuevo();
+    const { caso, ciudades } = (await e.puerta('GET', '/casos/C-3')).datos;
+    expect(caso.estado).toBe('esperando_gerente');
+    const suya = (ciudades as { codigo: string; ciudad: string }[]).find(
+      (x) => x.ciudad === 'Santa Rosa',
+    );
+    const fijar = (ciudadDe: string) => e.puerta('POST', '/casos/C-3/paso', { ciudadDe });
+    expect((await fijar('NOV-99')).estado).toBe(409);
+    expect((await fijar(suya?.codigo ?? '')).estado).toBe(200);
+    const fijo = (await e.puerta('GET', '/casos/C-3')).datos;
+    expect(fijo.caso).toMatchObject({ zona_id: e.otra, estado: 'en_proceso' });
+    expect(fijo.ciudades).toEqual([]);
+    // Ya con ciudad, nadie la cambia.
+    expect((await fijar(e.g.codigo)).estado).toBe(409);
+  });
+
   it('si nombra una sola de sus ciudades, abre en esa sin preguntar', async () => {
     const e = await conDos();
     await e.llega(pedido(e.suCorreo, 'Un conductor de santa rosa no recibe ningún viaje.'));
@@ -1539,8 +1581,14 @@ describe('C-CASOS-SOPORTE-GRUPOS: a quién le toca cada caso, y rojo solo si nos
       ]);
     const hace = (h: number) =>
       new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+    // Lo abrió el equipo y la gerencia no ha escrito: es nuestro, no «sin responder».
+    expect(await uno()).toMatchObject({ grupo: 'nuestro', alarma: false });
+    await e.llega({ de: suCorreo, para: responderA, texto: 'No recibe ningún viaje.' });
     expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: false });
     await atras(3);
+    expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: true });
+    // Insistir no alarga el plazo: corre desde el primer mensaje sin contestar.
+    await e.llega({ de: suCorreo, para: responderA, texto: '¿Alguna novedad?' });
     expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: true });
     // Ya le contestamos y falta algo nuestro.
     await e.puerta('POST', '/casos/C-1/paso', { hicimos: 'Revisamos la cuenta del conductor.' });

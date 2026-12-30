@@ -4,7 +4,7 @@ import { sinDatosPersonales } from '../camila/problemas';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
 import { solucionesParecidas } from './aprendizaje';
-import { type PasoPublico, anotarPaso, casosSinBorrador } from './casos';
+import { GRUPO, type PasoPublico, anotarPaso, casosSinBorrador } from './casos';
 import { contactoDe, personaPorId } from './codigos';
 import { afectadoEnAlcance, buscarAfectados, consultar, temasDe } from './consultas';
 import { quienPregunta } from './entrada';
@@ -53,18 +53,25 @@ const ULTIMA_NOTA = (caso: string) => `COALESCE((SELECT n.id FROM casos_soporte_
    WHERE n.caso_id = ${caso} AND n.autor = 'gerente' AND n.desde_otra = ''
    ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1), '')`;
 
-/** El borrador que se puede usar hoy en ese caso. Si la gerencia volvió a escribir, el anterior ya no vale. */
+/**
+ * El borrador que se puede usar hoy en ese caso. Si la gerencia volvió a escribir, o el equipo ya contestó
+ * o cerró mientras la IA lo preparaba, no vale.
+ */
 export async function borradorVivo(db: D1Database, casoId: string) {
   return db
     .prepare(
       `SELECT ${COLUMNAS} FROM casos_soporte_borradores b
-        WHERE b.caso_id = ?1 AND b.estado = 'listo' AND b.nota_id = ${ULTIMA_NOTA('?1')}`,
+        JOIN casos_soporte c ON c.id = b.caso_id
+        WHERE b.caso_id = ?1 AND b.estado = 'listo' AND b.nota_id = ${ULTIMA_NOTA('?1')}
+          AND (${GRUPO}) = 'sin_responder'`,
     )
     .bind(casoId)
     .first<Borrador>();
 }
 
-const pasoDe = (b: Borrador): PasoPublico => ({
+const pasoDe = (
+  b: Pick<Borrador, 'entendimos' | 'hicimos' | 'falta' | 'te_toca'>,
+): PasoPublico => ({
   ...(b.entendimos ? { entendimos: b.entendimos } : {}),
   ...(b.hicimos ? { hicimos: b.hicimos } : {}),
   ...(b.falta ? { falta: b.falta } : {}),
@@ -102,6 +109,16 @@ export async function cerrarBorrador(
     .run();
 }
 
+const notasDelEquipo = async (db: D1Database, casoId: string) =>
+  Number(
+    await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM casos_soporte_publico WHERE caso_id = ? AND autor = 'equipo'",
+      )
+      .bind(casoId)
+      .first<number>('n'),
+  );
+
 /** Manda el borrador tal cual, o lo descarta. Uno viejo o ya usado no sale. */
 export async function decidirBorrador(
   env: Env,
@@ -128,6 +145,7 @@ export async function decidirBorrador(
   if (!r.meta.changes)
     throw new ErrorDatos('Alguien ya decidió sobre esa respuesta.', 'borrador', 409);
   if (d.accion === 'descartar') return null;
+  const antes = await notasDelEquipo(db, caso.id);
   try {
     return await anotarPaso(env, db, caso.id, {
       quien: d.quien,
@@ -135,6 +153,9 @@ export async function decidirBorrador(
       paso: pasoDe(b),
     });
   } catch (e) {
+    // Solo vuelve a estar disponible si la respuesta NO llegó a escribirse: si se escribió, el correo pudo
+    // salir, y mandarla otra vez sería repetirla.
+    if ((await notasDelEquipo(db, caso.id)) !== antes) throw e;
     await db
       .prepare(
         "UPDATE casos_soporte_borradores SET estado = 'listo', resuelto_en = NULL WHERE id = ?",
@@ -201,23 +222,28 @@ export async function medidaDeBorradores(db: D1Database) {
 
 const PROHIBIDO =
   /asistente virtual|inteligencia artificial|virtual assistant|artificial intelligence|\bstartup\b|\bbeta\b|pr[oó]ximamente|coming soon/i;
-const DICE_QUE_ACTUO =
-  /\b(ya )?(acreditamos|devolvimos|reembolsamos|pagamos|activamos|desbloqueamos|bloqueamos|aprobamos|corregimos|cambiamos|encendimos|sancionamos|credited|refunded|paid|activated|unblocked|blocked|approved|corrected|changed|suspended)\b/i;
+// «Acreditamos», «se acreditó», «hemos acreditado», «ya está acreditado». Sin \b al final donde puede haber
+// tilde: «acreditó» no termina en una letra de las de \b.
+const DICE_QUE_ACTUO = [
+  /\b(acreditamos|pagamos|activamos|reactivamos|desbloqueamos|bloqueamos|aprobamos|cambiamos|sancionamos|reembolsamos|habilitamos|suspendimos|devolvimos|corregimos|encendimos)\b/i,
+  /\bse (te |le |les )?(acredit|pag|activ|reactiv|desbloque|bloque|aprob|cambi|sancion|reembols|habilit|devolvi|corrigi|encendi|suspendi)ó/i,
+  /\b(hemos|quedó|quedaron|fue|fueron|está|están) (ya )?(acreditad|pagad|activad|reactivad|desbloquead|bloquead|aprobad|cambiad|sancionad|reembolsad|habilitad|suspendid|devuelt|corregid|encendid)[oa]/i,
+  /\b(credited|refunded|paid|activated|unblocked|blocked|approved|corrected|changed|suspended)\b/i,
+];
 const numerosDe = (t: string) =>
   (t.match(/\d[\d.,:]*\d|\d{2,}/g) ?? []).map((n) => n.replace(/[.,:]/g, ''));
 
-/** Lo que tiene que mirar quien aprueba. `null`: no se puede ni mostrar. */
+/**
+ * Lo que tiene que mirar quien aprueba, en claves que el panel dice en su idioma: `numeros:<cuáles>` (no
+ * están en los datos) y `cambio` (dice que se hizo algo que la IA no puede hacer). `null`: no se muestra.
+ */
 export function revisarBorrador(texto: string, contexto: string): string[] | null {
   if (PROHIBIDO.test(texto)) return null;
   const conocidos = new Set(numerosDe(contexto));
   const inventados = [...new Set(numerosDe(texto))].filter((n) => !conocidos.has(n));
   return [
-    ...(inventados.length
-      ? [`Trae números que no están en los datos: ${inventados.slice(0, 6).join(', ')}.`]
-      : []),
-    ...(DICE_QUE_ACTUO.test(texto)
-      ? ['Dice que se hizo un cambio. La IA no puede hacer cambios: compruébalo antes de enviar.']
-      : []),
+    ...(inventados.length ? [`numeros:${inventados.slice(0, 6).join(', ')}`] : []),
+    ...(DICE_QUE_ACTUO.some((x) => x.test(texto)) ? ['cambio'] : []),
   ];
 }
 
@@ -246,7 +272,9 @@ const HERRAMIENTAS = [
         entendimos: texto('Qué pide, en una o dos frases.'),
         hicimos: texto('Qué revisamos y qué encontramos. Solo lo que está en los datos.'),
         falta: texto('Qué falta de nuestro lado. Vacío si no falta nada.'),
-        te_toca: texto('Qué tiene que hacer o mandar la gerencia. Vacío si no le toca nada.'),
+        te_toca: texto(
+          'Qué tiene que hacer o mandar la gerencia. Vacío si no le toca nada: no pongas pedidos opcionales.',
+        ),
         analisis: texto('Solo para el equipo: la causa probable, la prueba y qué hay que decidir.'),
       },
       required: ['entendimos', 'hicimos', 'falta', 'te_toca', 'analisis'],
@@ -271,6 +299,38 @@ const campo = (a: Record<string, unknown>, k: string, max: number) => {
   return (typeof v === 'string' ? v : '').trim().slice(0, max);
 };
 
+/**
+ * «Nada por ahora» no es una tarea: con eso el caso quedaría esperando a la gerencia. Solo si es TODO lo
+ * que dice: «Nada más envíanos la captura» sí pide algo.
+ */
+const NO_ES_TAREA = new Set([
+  'nada',
+  'nada más',
+  'nada mas',
+  'ninguna',
+  'ninguno',
+  'ninguna acción',
+  'no tienes que hacer nada',
+  'no tienes que hacer nada más',
+  'no hay que hacer nada',
+  'no te toca nada',
+  'no te toca hacer nada',
+  'no hace falta nada',
+  'nothing',
+  'none',
+  'no action needed',
+]);
+export const sinTarea = (t: string) => {
+  const dicho = t
+    .toLowerCase()
+    .replace(/[.,!]/g, ' ')
+    .replace(/por ahora|por el momento|de momento|de tu lado|for now|right now/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+  return NO_ES_TAREA.has(dicho) ? '' : t;
+};
+
 async function hechosDeCuenta(
   db: D1Database,
   p: NonNullable<Awaited<ReturnType<typeof afectadoEnAlcance>>>,
@@ -284,18 +344,27 @@ async function hechosDeCuenta(
   ].join('\n');
 }
 
-/** Las últimas correcciones del equipo en ese país: primero las del mismo tipo. */
+/**
+ * Las últimas correcciones del equipo en ESA ciudad: primero las del mismo tipo. Nunca las de otra: el
+ * texto cuenta lo que pasó allá. Las de quien pidió después que no se usen sus datos con IA tampoco.
+ */
 async function correcciones(db: D1Database, caso: CasoPublico) {
   const { results } = await db
     .prepare(
-      `SELECT b.entendimos, b.hicimos, b.falta, b.te_toca, b.final, c.afectado_nombre
+      `SELECT b.entendimos, b.hicimos, b.falta, b.te_toca, b.final, c.id, c.persona_id, c.afectado_id,
+              c.afectado_nombre
          FROM casos_soporte_borradores b JOIN casos_soporte c ON c.id = b.caso_id
-        WHERE b.estado = 'corregido' AND c.pais = ?1
-        ORDER BY (c.tipo = ?2) DESC, b.resuelto_en DESC LIMIT 3`,
+        WHERE b.estado = 'corregido' AND c.zona_id = ?1
+        ORDER BY (c.tipo = ?2) DESC, b.resuelto_en DESC LIMIT 6`,
     )
-    .bind(caso.pais, caso.tipo)
-    .all<Borrador & { final: string; afectado_nombre: string }>();
-  return results.map((r) => ({
+    .bind(caso.zona_id, caso.tipo)
+    .all<
+      Pick<Borrador, 'entendimos' | 'hicimos' | 'falta' | 'te_toca'> &
+        Pick<CasoPublico, 'id' | 'persona_id' | 'afectado_id' | 'afectado_nombre'> & {
+          final: string;
+        }
+    >();
+  return (await casosSinMarcados(db, results)).slice(0, 3).map((r) => ({
     antes: sinDatosPersonales(enTexto(pasoDe(r)), 700, [r.afectado_nombre]),
     despues: sinDatosPersonales(r.final, 700, [r.afectado_nombre]),
   }));
@@ -363,13 +432,14 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico) {
     soluciones.length
       ? `YA RESUELTO ANTES (guía, comprueba que aplique)\n${soluciones.map((s) => `- ${s.problema}\n  Causa: ${s.causa}\n  Solución: ${s.solucion}`).join('\n')}`
       : '',
-    ejemplos.length
-      ? `CÓMO TE CORRIGIÓ EL EQUIPO\n${ejemplos.map((x) => `Escribiste:\n${x.antes}\nSe envió:\n${x.despues}`).join('\n\n')}`
-      : '',
   ]
     .filter(Boolean)
     .join('\n\n');
-  const turnos: Turno[] = [{ role: 'user', parts: [{ text: contexto }] }];
+  // Los ejemplos van aparte de los datos: un número copiado de ahí sí se avisa.
+  const guia = ejemplos.length
+    ? `\n\nCÓMO TE CORRIGIÓ EL EQUIPO EN OTROS CASOS (solo la forma; sus datos no son de este caso)\n${ejemplos.map((x) => `Escribiste:\n${x.antes}\nSe envió:\n${x.despues}`).join('\n\n')}`
+    : '';
+  const turnos: Turno[] = [{ role: 'user', parts: [{ text: contexto + guia }] }];
   for (let i = 0; i < LLAMADAS_POR_BORRADOR; i++) {
     const r = await preguntar(env, db, turnos);
     if (!r) return null;
@@ -381,8 +451,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico) {
         entendimos: campo(a, 'entendimos', 1500),
         hicimos: campo(a, 'hicimos', 1500),
         falta: campo(a, 'falta', 1500),
-        // «Nada por ahora» no es una tarea: con eso el caso quedaría esperando a la gerencia.
-        te_toca: campo(a, 'te_toca', 1500).replace(/^(nada|nothing)\b[\s\S]*$/i, ''),
+        te_toca: sinTarea(campo(a, 'te_toca', 1500)),
         analisis: campo(a, 'analisis', 2000),
       };
       const publico = [e.entendimos, e.hicimos, e.falta, e.te_toca].join('\n');
@@ -475,8 +544,10 @@ export async function prepararBorradores(env: Env, db: D1Database) {
       // Lo lleva una persona: no se vuelve a mirar por este mensaje.
       await db
         .prepare(
-          `INSERT OR IGNORE INTO casos_soporte_borradores (id, caso_id, nota_id, estado, quien)
-           VALUES (?, ?, ?, 'descartado', 'sistema')`,
+          `INSERT INTO casos_soporte_borradores (id, caso_id, nota_id, estado, quien)
+           VALUES (?, ?, ?, 'descartado', 'sistema')
+           ON CONFLICT(caso_id, nota_id) DO UPDATE SET estado = 'descartado', quien = 'sistema'
+           WHERE casos_soporte_borradores.estado = 'fallo'`,
         )
         .bind(nuevoId(), p.id, p.nota_id)
         .run();

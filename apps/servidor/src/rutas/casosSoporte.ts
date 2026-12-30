@@ -20,7 +20,10 @@ import { adjuntosDeCaso, archivoDeCaptura } from '../casosSoporte/adjuntos';
 import { buscarCasos } from '../casosSoporte/buscador';
 import {
   abrirCaso,
+  anotarInterno,
   anotarPaso,
+  faltaLaCiudad,
+  ponerCiudad,
   marcarEscritoEnLaApp,
   bitacoraInterna,
   casoPorReferencia,
@@ -42,15 +45,18 @@ import {
   type PersonaSoporte,
   asegurarPersona,
   asignarCodigosPendientes,
+  cargosPorCiudad,
   contactoDe,
+  personaPorId,
   guardarCorreoDePersona,
   operacionesVigente,
 } from '../casosSoporte/codigos';
 import { buscarAfectados } from '../casosSoporte/consultas';
-import { quienPregunta } from '../casosSoporte/entrada';
+import { conSuCiudad, quienPregunta } from '../casosSoporte/entrada';
 import {
   type CasoPublico,
   AFECTADOS_CASO,
+  casoPublico,
   ESTADOS_CASO,
   TIPOS_CASO,
   casoPublicoPorNumero,
@@ -110,7 +116,12 @@ const nuevoZ = z.object({
     .optional(),
   ...pasoZ,
 });
-const pasoCuerpoZ = z.object({ estado: z.enum(ESTADOS_CASO).optional(), ...pasoZ });
+const pasoCuerpoZ = z.object({
+  estado: z.enum(ESTADOS_CASO).optional(),
+  /** Solo en un caso que nació sin ciudad: el código que tiene quien lo pidió en la ciudad correcta. */
+  ciudadDe: texto(40).optional(),
+  ...pasoZ,
+});
 const cierreZ = z.object({
   hicimos: texto(1500).min(8),
   falta: texto(1500).optional(),
@@ -247,6 +258,13 @@ async function abrir(c: Ctx, quien: string) {
   );
 }
 
+/** Las ciudades de quien pidió un caso que todavía no se sabe de cuál es. Si ya se sabe, ninguna. */
+async function ciudadesPosibles(db: D1Database, caso: CasoPublico) {
+  if (!(await faltaLaCiudad(db, caso.id))) return [];
+  const persona = await personaPorId(db, caso.persona_id);
+  return persona ? cargosPorCiudad(db, [persona]) : [];
+}
+
 async function verCaso(c: Ctx) {
   const caso = await casoParaLeer(c);
   const db = base(c);
@@ -256,6 +274,10 @@ async function verCaso(c: Ctx) {
     adjuntosDeCaso(db, caso.id),
     borradorVivo(db, caso.id),
   ]);
+  const ciudades = (await ciudadesPosibles(db, caso)).map((o) => ({
+    codigo: o.persona.codigo,
+    ciudad: o.ciudad,
+  }));
   const publico = porLaPuerta(c) ? await notasSinMarcados(db, notas) : notas;
   const quitadas = new Set(notas.filter((n) => !publico.includes(n)).map((n) => n.id));
   const adjuntos = archivos.filter((a) => !quitadas.has(a.nota_id));
@@ -265,6 +287,7 @@ async function verCaso(c: Ctx) {
     interno,
     adjuntos,
     borrador,
+    ciudades,
   });
 }
 
@@ -287,6 +310,21 @@ async function verCaptura(c: Ctx, casoId: string) {
 async function anotar(c: Ctx, quien: string) {
   const caso = await casoDe(c);
   const d = await leerCuerpo(c, pasoCuerpoZ);
+  if (d.ciudadDe) {
+    const opciones = await ciudadesPosibles(base(c), caso);
+    const elegida = opciones.find((o) => o.persona.codigo === d.ciudadDe);
+    if (!elegida) throw new ErrorDatos('Ese caso no puede pasar a esa ciudad.', 'ciudadDe', 409);
+    await ponerCiudad(base(c), caso.id, elegida.persona);
+    // Con la ciudad ya sabida nos toca a nosotros: deja de esperar a la gerencia.
+    await base(c)
+      .prepare(
+        "UPDATE casos_soporte SET estado = 'en_proceso', movido_en = datetime('now') WHERE id = ? AND estado = 'esperando_gerente'",
+      )
+      .bind(caso.id)
+      .run();
+    await anotarInterno(base(c), caso.id, quien, `El caso es de ${elegida.ciudad}.`);
+    return c.json({ ok: true, caso: await casoPublico(base(c), caso.id), correo: '' });
+  }
   // Una nota solo interna no le llega a nadie: se permite siempre.
   if (porLaPuerta(c) && Object.keys(paso(d)).length) {
     const [marca] = await marcasDeCasos(base(c), [caso]);
@@ -775,7 +813,8 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     if (caso.persona_id !== persona.id)
       throw new ErrorDatos('En un caso solo escribe quien lo pidió.', undefined, 403);
     const d = await leerCuerpo(c, z.object({ texto: texto(3000).min(2) }));
-    const r = await contestarEnCaso(c.env, base(c), quienPregunta(persona), caso, {
+    const { quien: suya, suCaso: suCasoHoy } = await conSuCiudad(base(c), caso, persona, d.texto);
+    const r = await contestarEnCaso(c.env, base(c), quienPregunta(suya), suCasoHoy, {
       texto: d.texto,
       porCorreo: false,
       enLaApp: escribeEnLaApp(c),

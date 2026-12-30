@@ -242,7 +242,19 @@ export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise
       d.sigueA ?? null,
     );
   // Juntos: ni un instante el caso existe sin decir que se escribió dentro de una app.
-  await db.batch(d.enLaApp ? [fila, vinoDeLaApp(db, id)] : [fila]);
+  await db.batch([
+    fila,
+    ...(d.enLaApp ? [vinoDeLaApp(db, id)] : []),
+    ...(loAbrioLaGerencia(d.quien)
+      ? [
+          db
+            .prepare(
+              "INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, 'sistema', 'Lo abrió la gerencia.')",
+            )
+            .bind(`abrio-${id}`, id),
+        ]
+      : []),
+  ]);
   const notaId = await escribirPublica(db, id, {
     autor: 'equipo',
     estado: 'recibido',
@@ -546,24 +558,31 @@ export const HORAS_ALARMA = 24;
 /**
  * C-CASOS-SOPORTE-GRUPOS (30 dic 2026, fase 0 aprobada por Richard) — todos los países. A quién le toca:
  * - `sin_responder`: la gerencia escribió y nadie del equipo le ha contestado (lo que Camila contesta sola
- *   no cuenta). Su plazo corre desde que escribió: 15 minutos si es urgente o de dinero, 2 horas lo demás.
+ *   no cuenta), o lo abrió por correo o con Camila. El plazo corre desde el PRIMER mensaje sin contestar,
+ *   así insistir no lo alarga: 15 minutos si es urgente o de dinero, 2 horas lo demás.
  * - `nuestro`: ya le contestamos y falta algo de nuestro lado. Plazo: 24 horas sin moverse.
  * - `esperando`: le toca a la gerencia. Nunca se pone rojo.
  */
 export type GrupoCaso = 'sin_responder' | 'nuestro' | 'esperando' | 'cerrado';
 export const MINUTOS_SIN_RESPONDER = { urgente: 15, normal: 120 } as const;
-const GRUPO = `CASE c.estado WHEN 'resuelto' THEN 'cerrado' WHEN 'esperando_gerente' THEN 'esperando'
-  WHEN 'recibido' THEN 'sin_responder'
+/** Lo abrió la gerencia (por correo o con Camila), no el equipo. No depende de quién lo lleve después. */
+const LO_ABRIO = `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'abrio-' || c.id)`;
+export const GRUPO = `CASE c.estado WHEN 'resuelto' THEN 'cerrado' WHEN 'esperando_gerente' THEN 'esperando'
   ELSE CASE WHEN (SELECT n.autor FROM casos_soporte_publico n
                    WHERE n.caso_id = c.id AND n.autor <> 'camila' AND n.desde_otra = ''
                    ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1) = 'gerente'
+              OR (c.estado = 'recibido' AND ${LO_ABRIO})
        THEN 'sin_responder' ELSE 'nuestro' END END`;
 /** Rojo: nos toca a nosotros y pasó el plazo. Sobre el alias «c». */
 export const EN_ROJO = `CASE ${GRUPO}
   WHEN 'nuestro' THEN c.movido_en < datetime('now', '-${HORAS_ALARMA} hours')
   WHEN 'sin_responder' THEN
-    COALESCE((SELECT MAX(n.creado_en) FROM casos_soporte_publico n
-               WHERE n.caso_id = c.id AND n.autor = 'gerente' AND n.desde_otra = ''), c.movido_en)
+    CASE WHEN c.estado = 'recibido' AND ${LO_ABRIO} THEN c.creado_en ELSE
+      COALESCE((SELECT MIN(n.creado_en) FROM casos_soporte_publico n
+                 WHERE n.caso_id = c.id AND n.autor = 'gerente' AND n.desde_otra = ''
+                   AND NOT EXISTS (SELECT 1 FROM casos_soporte_publico e
+                         WHERE e.caso_id = c.id AND e.autor = 'equipo'
+                           AND (e.creado_en, e.rowid) > (n.creado_en, n.rowid))), c.movido_en) END
     < datetime('now', CASE WHEN c.urgencia = 'alta' OR c.tipo IN ('recarga', 'retiro')
                            THEN '-${MINUTOS_SIN_RESPONDER.urgente} minutes'
                            ELSE '-${MINUTOS_SIN_RESPONDER.normal} minutes' END)
@@ -613,7 +632,8 @@ export async function casosSinBorrador(db: D1Database, intentos: number, max: nu
           AND NOT EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'ciudad-' || c.id)
           AND NOT EXISTS (SELECT 1 FROM casos_soporte_borradores b
                 WHERE b.caso_id = c.id AND b.nota_id = ${nota}
-                  AND (b.estado <> 'fallo' OR b.intentos >= ?1))
+                  AND (b.estado <> 'fallo' OR b.intentos >= ?1
+                       OR b.creado_en > datetime('now', '-10 minutes')))
         ORDER BY (c.urgencia = 'alta') DESC, c.movido_en LIMIT ?2`,
     )
     .bind(intentos, max)

@@ -249,7 +249,7 @@ describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
     falta: '',
     te_toca: 'Mandar la captura.',
     analisis: 'Falta el comprobante.',
-    avisos: 'Trae números que no están en los datos: 77.',
+    avisos: 'numeros:77\ncambio',
     creado_en: '2026-12-30 12:00:00',
   };
   const con = () => {
@@ -266,7 +266,9 @@ describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
     con();
     const p = await screen.findByTestId('caso-preparada');
     expect(p).toHaveTextContent('Todavía no se ha enviado');
-    expect(p).toHaveTextContent('Revisa esto antes de enviar: Trae números');
+    expect(p).toHaveTextContent(
+      'Revisa esto antes de enviar: trae números que no están en los datos: 77. dice que se hizo',
+    );
     fireEvent.click(
       within(p).getByRole('button', { name: 'Enviar esta respuesta a Gerente Prueba' }),
     );
@@ -289,7 +291,41 @@ describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
     );
     expect(f.getByLabelText('Estado del caso')).toHaveValue('esperando_gerente');
     expect(f.getByLabelText('Nota interna')).toHaveValue('');
+    // Corregida, ir a «Cerrar» y volver no trae otra vez el texto de la IA.
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Corregido a mano' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el caso de Gerente Prueba' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('caso-anotar')).getByLabelText('Lo que hicimos'),
+      ).toHaveValue('Corregido a mano'),
+    );
     expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+  });
+
+  it('no pisa lo que el equipo ya escribió sin preguntar', async () => {
+    con();
+    const p = await screen.findByTestId('caso-preparada');
+    const f = within(screen.getByTestId('caso-anotar'));
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Lo mío' } });
+    const pregunta = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(within(p).getByRole('button', { name: /^Corregirla antes/ }));
+    await waitFor(() => expect(pregunta).toHaveBeenCalledTimes(1));
+    expect(f.getByLabelText('Lo que hicimos')).toHaveValue('Lo mío');
+    pregunta.mockRestore();
+  });
+
+  it('el equipo fija la ciudad de un caso que nació sin ella', async () => {
+    respuestas = (url, metodo) =>
+      metodo === 'GET' && url.endsWith('/C-214')
+        ? { cuerpo: { ...DETALLE, ciudades: [{ codigo: 'EJE-3', ciudad: 'Otra Ciudad' }] } }
+        : null;
+    detalle();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Pasar el caso de Gerente Prueba a Otra Ciudad' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('El caso quedó en Otra Ciudad.');
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({ ciudadDe: 'EJE-3' });
   });
 });
 

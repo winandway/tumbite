@@ -20,6 +20,17 @@ const T = {
     te_toca: 'Lo que le toca',
     analisis: 'Solo para el equipo',
     revisa: 'Revisa esto antes de enviar',
+    numeros: (x: string) => `trae números que no están en los datos: ${x}.`,
+    cambio: 'dice que se hizo un cambio, y la IA no puede hacer cambios.',
+    queda: {
+      espera: 'Al enviarla, el caso queda esperando al Gerente.',
+      nuestro: 'Al enviarla, el caso sigue de nuestro lado.',
+    },
+    deQueCiudad: '¿De qué ciudad es este caso?',
+    ciudadAyuda:
+      'Quien lo pidió tiene varias y no dijo cuál. Ya se lo preguntamos; si lo sabes, elígela.',
+    pasar: (n: string, z: string) => `Pasar el caso de ${n} a ${z}`,
+    pasado: (z: string) => `El caso quedó en ${z}.`,
     enviar: (n: string) => `Enviar esta respuesta a ${n}`,
     corregir: (n: string) => `Corregirla antes de enviarla a ${n}`,
     descartar: (n: string) => `Descartar la respuesta para ${n}`,
@@ -45,6 +56,17 @@ const T = {
     te_toca: 'What they need to do',
     analisis: 'Team only',
     revisa: 'Check this before sending',
+    numeros: (x: string) => `it has numbers that aren’t in the data: ${x}.`,
+    cambio: 'it says a change was made, and AI can’t make changes.',
+    queda: {
+      espera: 'Once sent, the case waits for the Manager.',
+      nuestro: 'Once sent, the case stays on our side.',
+    },
+    deQueCiudad: 'Which city is this case about?',
+    ciudadAyuda:
+      'The person who asked has several and didn’t say which. We already asked; if you know, choose it.',
+    pasar: (n: string, z: string) => `Move ${n}’s case to ${z}`,
+    pasado: (z: string) => `The case is now in ${z}.`,
     enviar: (n: string) => `Send this reply to ${n}`,
     corregir: (n: string) => `Edit it before sending it to ${n}`,
     descartar: (n: string) => `Discard the reply for ${n}`,
@@ -124,7 +146,10 @@ export function RespuestaPreparada({
           </strong>
           {borrador.analisis ? <p className="casos-texto">{borrador.analisis}</p> : null}
           {borrador.avisos ? (
-            <p className="casos-texto casos-correo-mal">{`${t.revisa}: ${borrador.avisos}`}</p>
+            <p className="casos-texto casos-correo-mal">{`${t.revisa}: ${borrador.avisos
+              .split('\n')
+              .map((x) => (x.startsWith('numeros:') ? t.numeros(x.slice(8)) : t.cambio))
+              .join(' ')}`}</p>
           ) : null}
         </div>
       ) : null}
@@ -133,6 +158,9 @@ export function RespuestaPreparada({
           {error}
         </p>
       ) : null}
+      {corrigiendo ? null : (
+        <p className="casos-suave">{borrador.te_toca ? t.queda.espera : t.queda.nuestro}</p>
+      )}
       {corrigiendo ? null : (
         <div className="casos-botones">
           <button
@@ -161,6 +189,63 @@ export function RespuestaPreparada({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** C-CASOS-SOPORTE-VARIAS-CIUDADES: el equipo fija la ciudad de un caso que nació sin ella. */
+export function ElegirCiudad({
+  caso,
+  ciudades,
+  nombre,
+  idioma,
+  alMover,
+}: {
+  caso: CasoDeEquipo;
+  ciudades: { codigo: string; ciudad: string }[];
+  nombre: string;
+  idioma: Idioma;
+  alMover: (texto: string) => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  async function pasar(x: { codigo: string; ciudad: string }) {
+    setOcupado(true);
+    setError('');
+    try {
+      await pedir('POST', `/datos/admin/casos-soporte/${numeroCaso(caso.numero)}/paso`, {
+        ciudadDe: x.codigo,
+      });
+      alMover(t.pasado(x.ciudad));
+    } catch (e) {
+      setError(errorEnPalabras(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="casos-panel casos-preparada" data-testid="caso-ciudad">
+      <h2>{t.deQueCiudad}</h2>
+      <p className="casos-suave">{t.ciudadAyuda}</p>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="casos-botones">
+        {ciudades.map((x) => (
+          <button
+            key={x.codigo}
+            type="button"
+            className="boton secundario"
+            disabled={ocupado}
+            onClick={() => void pasar(x)}
+          >
+            {t.pasar(nombre, x.ciudad)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

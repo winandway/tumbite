@@ -17,7 +17,7 @@ import {
 } from './armazon/Piezas';
 import { AbrirCaso, AnotarPaso, CerrarCaso, errorEnPalabras } from './CasosFormularios';
 import { DatosSolucion, LoAprendido } from './CasosAprendido';
-import { RespuestaPreparada } from './CasosBorrador';
+import { ElegirCiudad, RespuestaPreparada } from './CasosBorrador';
 import { NotasDelCaso } from './CasosNotas';
 import { avisarCambioDeCasos } from './casosPendientes';
 import { fechaSuper } from './horario';
@@ -645,6 +645,8 @@ type Detalle = {
   interno: NotaInterna[];
   adjuntos?: AdjuntoCaso[];
   borrador?: BorradorCaso | null;
+  /** Solo si el caso nació sin decir de cuál de sus ciudades es. */
+  ciudades?: { codigo: string; ciudad: string }[];
 };
 const FICHA_DE = { conductor: 'drivers', cliente: 'customers' } as const;
 
@@ -670,6 +672,7 @@ function DetalleCaso({
   const [cerrando, setCerrando] = useState(cerrarYa);
   /** La respuesta preparada que se pasó al formulario para corregirla. */
   const [porCorregir, setPorCorregir] = useState<BorradorCaso | null>(null);
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const leer = useCallback(() => {
     pedir<Detalle>('GET', `/datos/admin/casos-soporte/${encodeURIComponent(id)}`)
       .then((r) => {
@@ -706,6 +709,7 @@ function DetalleCaso({
     setAviso(texto);
     setCerrando(false);
     setPorCorregir(null);
+    setCorrigiendo(false);
     leer();
     avisarCambioDeCasos();
     window.scrollTo(0, 0);
@@ -769,13 +773,22 @@ function DetalleCaso({
           )}
         </div>
       ) : null}
+      {d.ciudades?.length && puedeResponder ? (
+        <ElegirCiudad
+          caso={c}
+          ciudades={d.ciudades}
+          nombre={quien}
+          idioma={idioma}
+          alMover={alMover}
+        />
+      ) : null}
       {d.borrador && c.estado !== 'resuelto' && puedeResponder && !cerrando ? (
         <RespuestaPreparada
           caso={c}
           borrador={d.borrador}
           nombre={quien}
           idioma={idioma}
-          corrigiendo={porCorregir?.id === d.borrador.id}
+          corrigiendo={corrigiendo}
           alCorregir={setPorCorregir}
           alDecidir={(texto, correo) =>
             alMover([texto, correoEnPalabras(t, correo)].filter(Boolean).join(' '))
@@ -848,6 +861,10 @@ function DetalleCaso({
           <AnotarPaso
             caso={c}
             propuesta={porCorregir}
+            alTomar={(tomada) => {
+              setPorCorregir(null);
+              setCorrigiendo(tomada);
+            }}
             nombre={quien}
             idioma={idioma}
             alGuardar={(r) =>

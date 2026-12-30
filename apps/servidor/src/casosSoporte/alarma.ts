@@ -49,8 +49,13 @@ const ESTADO: Record<string, string> = {
 
 export async function pasadaDeCasos(env: Env, db: D1Database) {
   const codigos = await asignarCodigosPendientes(db);
+  return { ...codigos, ...(await avisarCasosEnRojo(env, db)) };
+}
+
+/** En cada vuelta del reloj: con plazos de 15 minutos no puede esperar a la hora siguiente. */
+export async function avisarCasosEnRojo(env: Env, db: D1Database) {
   const quietos = await casosQuietos(db);
-  if (!quietos.length) return { ...codigos, quietos: 0, avisados: 0 };
+  if (!quietos.length) return { quietos: 0, avisados: 0 };
   // La marca va primero: si el correo falla, el caso igual sale en rojo en el panel y no se repite
   // el aviso en cada vuelta.
   await db.batch(
@@ -81,5 +86,5 @@ export async function pasadaDeCasos(env: Env, db: D1Database) {
       }).catch((e: unknown) => console.error('casos de soporte: alarma', String(e))),
     ),
   );
-  return { ...codigos, quietos: quietos.length, avisados: destinos.length };
+  return { quietos: quietos.length, avisados: destinos.length };
 }

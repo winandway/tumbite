@@ -19,7 +19,7 @@ import {
   gerenciaVigente,
   gerenciasVigentesPorCorreo,
 } from './codigos';
-import { casoPublico, casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
+import { type CasoPublico, casoPublico, casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
 
 /**
@@ -156,6 +156,26 @@ async function abrirPorCorreo(
 }
 
 /**
+ * C-CASOS-SOPORTE-VARIAS-CIUDADES: si ese caso espera saber su ciudad y lo que escribió la persona nombra
+ * una de las suyas, pasa a ella. Igual por correo que desde «Mis casos».
+ */
+export async function conSuCiudad(
+  db: D1Database,
+  caso: CasoPublico,
+  persona: PersonaSoporte,
+  escrito: string,
+) {
+  if (await faltaLaCiudad(db, caso.id)) {
+    const dicha = ciudadNombrada(escrito, await cargosPorCiudad(db, [persona]));
+    if (dicha) {
+      await ponerCiudad(db, caso.id, dicha.persona);
+      return { quien: dicha.persona, suCaso: (await casoPublico(db, caso.id)) ?? caso };
+    }
+  }
+  return { quien: persona, suCaso: caso };
+}
+
+/**
  * `no`: no es de un caso (sigue a Camila). `atendido`: cayó en su caso. `desviar`: cayó en su caso (o
  * pasó su tope) y además tiene que verlo una persona: el Worker lo manda al buzón del equipo.
  */
@@ -242,16 +262,9 @@ export async function recibirCorreoDeCaso(
     ? `${cuerpo}\n\n(${adjuntos === 1 ? 'Traía un archivo adjunto.' : `Traía ${adjuntos} archivos adjuntos.`})`
     : cuerpo;
   // La respuesta sale siempre al correo de la persona del caso, nunca a quien escribió desde otro lado.
-  let quien = persona;
-  let suCaso = caso;
-  if (esLaPersona && (await faltaLaCiudad(db, caso.id))) {
-    const dicha = ciudadNombrada(cuerpo, await cargosPorCiudad(db, [persona]));
-    if (dicha) {
-      await ponerCiudad(db, caso.id, dicha.persona);
-      quien = dicha.persona;
-      suCaso = (await casoPublico(db, caso.id)) ?? caso;
-    }
-  }
+  const { quien, suCaso } = esLaPersona
+    ? await conSuCiudad(db, caso, persona, cuerpo)
+    : { quien: persona, suCaso: caso };
   const r = await contestarEnCaso(env, db, quienPregunta(quien), suCaso, {
     texto,
     messageId: d.messageId,
