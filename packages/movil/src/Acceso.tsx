@@ -284,7 +284,7 @@ export function Acceso({
     'correo',
     'telefono',
     'invitacion',
-    ...(pideCumple ? (['fechaNacimiento'] as const) : []),
+    ...(!SOLO_VIAJES && pideCumple ? (['fechaNacimiento'] as const) : []),
     'clave',
   ];
 
@@ -293,7 +293,7 @@ export function Acceso({
     'clave',
     ...(registro ? ['nombre', 'telefono', 'invitacion'] : []),
     ...(registro && porPasos ? ['lugar'] : []),
-    ...(registro && pideCumple ? ['fechaNacimiento'] : []),
+    ...(!SOLO_VIAJES && registro && pideCumple ? ['fechaNacimiento'] : []),
   ];
 
   // C-MENSAJES-ACCESO: con el correo puesto al pasar de un modo al otro (si ese borrador no tenía uno).
@@ -719,7 +719,7 @@ export function Acceso({
       />
     ) : null;
   const campoCumple =
-    registro && pideCumple ? (
+    !SOLO_VIAJES && registro && pideCumple ? (
       // C-FECHA-MODERNA: opcional de verdad; vacía o a medias no impide crear la cuenta.
       <CampoFecha
         etiqueta={t.cumple}
@@ -815,15 +815,16 @@ export function Acceso({
         alTocar={hacerAccion}
       />
     ) : null;
-  const avisoPista = pista ? (
-    <Text
-      testID="pista-entrada"
-      accessibilityRole="alert"
-      style={{ color: '#7A4B00', fontSize: 14, marginBottom: 10 }}
-    >
-      {pista === 'appDePruebas' ? t.pistaAppDePruebas : t.pistaAppReal}
-    </Text>
-  ) : null;
+  const avisoPista =
+    !SOLO_VIAJES && pista ? (
+      <Text
+        testID="pista-entrada"
+        accessibilityRole="alert"
+        style={{ color: '#7A4B00', fontSize: 14, marginBottom: 10 }}
+      >
+        {pista === 'appDePruebas' ? t.pistaAppDePruebas : t.pistaAppReal}
+      </Text>
+    ) : null;
   const enlaceCambiarModo = rolRegistro ? (
     <Text
       testID={modo === 'entrar' ? 'ir-a-crear-cuenta' : 'ya-tengo-cuenta'}

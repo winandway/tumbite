@@ -495,6 +495,14 @@ function appDe(publico: Publico): string {
   return publico === 'clientes' ? 'cliente' : 'repartidor';
 }
 
+/**
+ * C-CAMPANAS-SIN-IPHONE (30 dic 2026): Apple (4.5.4) no deja mandar publicidad al celular sin un permiso
+ * propio y cómo apagarla. Una campaña para clientes no sale a iPhone, y el alcance no los cuenta.
+ */
+function sinIphoneDeClientes(publico: Publico): string {
+  return publico === 'clientes' ? "AND d.plataforma <> 'ios'" : '';
+}
+
 function filtroPublico(): string {
   return `(? NOT IN ('moto', 'carro')
     OR (? = 'moto' AND gente.vehiculo IN ('moto', 'scooter'))
@@ -540,6 +548,7 @@ export async function alcanceDe(
          FROM gente
          LEFT JOIN dispositivos d ON d.usuario_id = gente.id AND d.activo = 1
            AND (d.app IS NULL OR d.app = ?)
+           ${sinIphoneDeClientes(publico)}
         WHERE (? = '' OR gente.zona_id = ?)
           AND ${filtroPublico()}`,
     )
@@ -581,6 +590,7 @@ export async function destinatariosDe(
          FROM gente
          JOIN dispositivos d ON d.usuario_id = gente.id AND d.activo = 1
            AND (d.app IS NULL OR d.app = ?)
+           ${sinIphoneDeClientes(publico)}
          LEFT JOIN zonas z ON z.id = gente.zona_id
         WHERE (? = '' OR gente.zona_id = ?)
           AND ${filtroPublico()}

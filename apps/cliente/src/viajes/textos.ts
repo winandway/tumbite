@@ -108,7 +108,7 @@ export const TEXTOS_MOTO = {
     tarifaServicioMitad:
       'Ya está sumada en el total. Es la mitad de la comisión de Divoox; la otra mitad la pone el conductor.',
     precioActualizado: 'El precio se actualizó. Antes:',
-    precioPrueba: 'Precio de prueba (sitio de pruebas)',
+    precioPrueba: SOLO_VIAJES ? '' : 'Precio de prueba (sitio de pruebas)',
     efectivo: 'Pagas en efectivo al conductor al llegar',
     pagoEfectivo: 'Efectivo',
     pagadoTarjeta: 'Cobrado a tu tarjeta',
@@ -380,7 +380,7 @@ export const TEXTOS_MOTO = {
     tarifaServicioMitad:
       'Already included in the total. It is half of the Divoox fee; your driver covers the other half.',
     precioActualizado: 'The price was updated. Before:',
-    precioPrueba: 'Test price (test site)',
+    precioPrueba: SOLO_VIAJES ? '' : 'Test price (test site)',
     efectivo: 'Pay your driver in cash when you arrive',
     pagoEfectivo: 'Cash',
     pagadoTarjeta: 'Charged to your card',

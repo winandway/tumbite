@@ -30,3 +30,23 @@
 ### Divoox One no va en el iPhone · 30 de diciembre de 2026
 
 Entre el 22 y el 30 de diciembre la variante llevó la pantalla de Divoox One. Ya no: ni la pantalla, ni el botón, ni el dictado, ni su permiso de voz (C-PAQUETE-SIN-PIEZAS-AJENAS). `one-entrada` y `one-pantalla` son marcas prohibidas del paquete. El registro de compilaciones revisadas empieza otro, `ios-cliente-solo-viajes-v3`; no copiar números entre registros.
+
+### Dictamen de la compilación 76 · 30 de diciembre de 2026
+
+El auditor de tiendas la dio por NO APTA. Corregido, solo para el iPhone de clientes (todos los países); Android, la web, Driver y Merchant no cambian:
+
+- **«Ver video»** se encendía desde el servidor sin compilar: ya no viaja (`FotosPuerta.tsx`). Una pieza que el servidor pueda encender y que no esté en las notas para Apple no entra en esta variante.
+- **Permiso de ubicación:** dice también que confirma los viajes pagados con crédito o saldo y que avisa al equipo en una emergencia.
+- **Permiso de micrófono:** ya no promete hablar «sin compartir sus números» (en Venezuela la app muestra el celular del otro).
+- **Fecha de nacimiento:** no se pide al registrarse ni en la configuración sin menú (`sinCumple`); su regalo no existe en esta app. Si ya estaba guardada, se conserva.
+- **Borrar la cuenta** habla de viajes, no de pedidos; la pista de «app de pruebas» no viaja.
+- **Pruebas vistas en ROJO:** dos nuevas en `varianteViajes.test.ts` y la de `vistaApp.test.tsx`, que ahora dibuja el formulario de verdad (antes el perfil respondía 404 y no lo miraba).
+
+### Segunda mirada del auditor (30 dic 2026) — iPhone de clientes
+
+- **Sin botones que el servidor encienda:** «Recargar saldo» y los «soporte por WhatsApp» (menú de la cuenta y confirmar el celular) salían si el servidor daba un número. En la variante no se dibujan y `useSoporte` ni lo pregunta. Quedan «Reportar un problema» y el correo.
+- **Tampoco van (tercera mirada):** el recibo por WhatsApp (apagado de fábrica en todos los países), el rótulo «Precio de prueba» y la espera de la primera carrera invitada. El recibo va por correo, PDF o compartir.
+- **Se quedan, explicados en las notas (con el sí del auditor):** «Verificar por WhatsApp» al confirmar el celular, y la invitación al grupo de WhatsApp de la zona. Si se quitan de las notas, se quitan de la app.
+- **La fecha guardada se conserva:** con `?vista=app` la casilla está oculta; al guardar se manda la fecha del perfil, nunca la de un borrador viejo.
+- **Cómo comprobar:** `varianteViajes.test.ts` y `vistaApp.test.tsx`.
+- **NO tocar:** un botón nuevo que dependa de `/datos/publico` no entra en la variante sin las notas de Apple.

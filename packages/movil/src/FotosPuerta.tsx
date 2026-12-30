@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type Idioma,
+  SOLO_VIAJES,
   type TipoLugar,
   casillasPuerta,
   rutaFotoPuerta,
@@ -668,7 +669,7 @@ function ContenidoFotosPuerta<F>({
     return (
       <View style={{ gap: 14 }}>
         {/* C-VER-VIDEO: el video corto que enseña las fotos de la entrada (si está encendido). */}
-        <VerVideo clave="fotos-entrada" />
+        {SOLO_VIAJES ? null : <VerVideo clave="fotos-entrada" />}
         {cuerpo}
       </View>
     );
@@ -684,7 +685,7 @@ function ContenidoFotosPuerta<F>({
         testID="fotos-puerta-cabecera"
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}>
-        <VerVideo clave="fotos-entrada" />
+        {SOLO_VIAJES ? null : <VerVideo clave="fotos-entrada" />}
         {cuerpo}
         <Pressable
           onPress={cerrar}

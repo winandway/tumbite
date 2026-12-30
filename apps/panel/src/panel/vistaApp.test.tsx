@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PREFIJO_BORRADOR } from '@tumbite/compartido';
 import { PanelApp } from './PanelApp';
 import { esVistaDeApp } from './vistaApp';
 
@@ -17,17 +18,25 @@ const cliente = {
   idioma: 'es',
 };
 
-function conSesion(usuario: unknown) {
+function conSesion(usuario: unknown, fechaNacimiento: string | null = null) {
   vi.stubGlobal('fetch', async (url: string) =>
-    String(url).endsWith('/datos/cuentas/yo') && usuario
-      ? new Response(JSON.stringify({ usuario }), { status: 200 })
-      : new Response('{}', { status: usuario ? 404 : 401 }),
+    String(url).endsWith('/datos/cuentas/perfil') && usuario
+      ? new Response(
+          JSON.stringify({
+            perfil: { nombre: 'Ana Ejemplo', telefono: '', fechaNacimiento, idioma: 'es' },
+          }),
+          { status: 200 },
+        )
+      : String(url).endsWith('/datos/cuentas/yo') && usuario
+        ? new Response(JSON.stringify({ usuario }), { status: 200 })
+        : new Response('{}', { status: usuario ? 404 : 401 }),
   );
 }
 
 describe('C-IPHONE-SOLO-VIAJES: la configuración sin menú para las apps', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
     window.history.replaceState(null, '', '/');
   });
 
@@ -44,13 +53,42 @@ describe('C-IPHONE-SOLO-VIAJES: la configuración sin menú para las apps', () =
     conSesion(cliente);
     const { container } = render(<PanelApp ruta="/panel/settings" />);
     await screen.findByTestId('ajustes-sin-menu');
-    await new Promise((r) => setTimeout(r, 50));
+    await screen.findByDisplayValue('Ana Ejemplo');
     expect(screen.queryByTestId('armazon')).toBeNull();
     expect(container.querySelector('nav, aside, header')).toBeNull();
     const enlaces = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
     expect(enlaces.filter((h) => /^\/(panel|docs|app|business)?(\/|$)/.test(h))).toEqual([]);
     expect(container.textContent).not.toMatch(/Flex/);
     expect(screen.queryByTestId('config-salir')).toBeNull();
+    // Auditor de tiendas, 30 dic 2026: sin fecha de nacimiento (su regalo no existe en esa app).
+    expect(container.querySelector('input[type="date"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/cumplea|birthday/i);
+  });
+
+  it('al guardar con «?vista=app», la fecha ya guardada se conserva aunque haya un borrador vacío', async () => {
+    window.history.replaceState(null, '', '/panel/settings?vista=app');
+    // Un borrador de antes, con la fecha vacía: la casilla está oculta y no se vería que la pisa.
+    localStorage.setItem(
+      `${PREFIJO_BORRADOR}configuracion.${cliente.id}`,
+      JSON.stringify({ nombre: 'Ana Borrador', fecha: '' }),
+    );
+    conSesion(cliente, '1990-05-20');
+    const base = globalThis.fetch;
+    const enviados: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        enviados.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return new Response(JSON.stringify({ usuario: cliente }), { status: 200 });
+      }
+      return base(url, init);
+    });
+    const { container } = render(<PanelApp ruta="/panel/settings" />);
+    fireEvent.change(await screen.findByDisplayValue('Ana Borrador'), {
+      target: { value: 'Ana Nueva' },
+    });
+    fireEvent.submit(container.querySelector('form')!);
+    await waitFor(() => expect(enviados).toHaveLength(1));
+    expect(enviados[0]).toMatchObject({ nombre: 'Ana Nueva', fechaNacimiento: '1990-05-20' });
   });
 
   it('sin «?vista=app» la misma página lleva su armazón de siempre', async () => {
@@ -58,6 +96,7 @@ describe('C-IPHONE-SOLO-VIAJES: la configuración sin menú para las apps', () =
     conSesion(cliente);
     render(<PanelApp ruta="/panel/settings" />);
     await screen.findByTestId('armazon');
+    await waitFor(() => expect(document.querySelector('input[type="date"]')).not.toBeNull());
     expect(screen.queryByTestId('ajustes-sin-menu')).toBeNull();
   });
 

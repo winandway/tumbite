@@ -1311,7 +1311,7 @@ export function PedirMoto({
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ flex: 1, color: '#666B73', fontWeight: '700' }}>
-                {cotizacion.dePrueba
+                {!SOLO_VIAJES && cotizacion.dePrueba
                   ? t.precioPrueba
                   : cotizacion.precioZona
                     ? t.precioZona
@@ -1450,7 +1450,7 @@ export function PedirMoto({
             {cotizacion.regalo && tarjeta ? (
               <Text style={{ color: '#666B73', fontSize: 13 }}>{textosRegalo.soloEnMano}</Text>
             ) : null}
-            {cotizacion.primeraCarreraEspera && !cotizacion.regalo ? (
+            {!SOLO_VIAJES && cotizacion.primeraCarreraEspera && !cotizacion.regalo ? (
               <Text testID="primera-carrera-espera" style={{ color: '#666B73', fontSize: 13 }}>
                 {(idioma === 'en' ? TEXTOS_PROMO_FUNDADOR.en : TEXTOS_PROMO_FUNDADOR.es).espera}
               </Text>

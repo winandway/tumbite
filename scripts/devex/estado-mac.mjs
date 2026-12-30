@@ -56,6 +56,9 @@ export function contarProcesos(ps) {
       (cmd.split(' ')[0] ?? '').split('/').pop() === 'claude'
     ) {
       sesionesMb += Number(rss) / 1024;
+      // 30 dic 2026: la app ya no escribe el identificador en el comando («--args-from-env»). El
+      // lanzador se reconoce por su propio nombre («Helpers/disclaimer») y no es otra sesión.
+      if (/\/Helpers\/disclaimer\s/.test(cmd)) continue;
       const id = cmd.match(/--(?:session-id|resume)[= ]([\w-]+)/)?.[1];
       if (id && vistas.has(id)) continue;
       if (id) vistas.add(id);

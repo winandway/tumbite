@@ -13,13 +13,12 @@ const RAIZ_RUTAS_VIAJES = 'src/app-viajes';
 
 const PERMISOS_VIAJES = {
   ubicacion:
-    'Divoox uses your location to set your pickup point and to show you your driver on the map.',
+    'Divoox uses your location to set your pickup point and to show you your driver on the map. It is also used to confirm rides paid with ride credit or Divoox balance, and to alert our team if you use the emergency button.',
   fotos:
     'Divoox uses your photos so you can attach a picture when you contact support, or add a photo of your pickup spot so your driver can find you.',
   camara:
     'Divoox uses the camera to take a photo of your pickup spot so your driver can find you, and to attach a picture when you contact support.',
-  microfono:
-    'Divoox uses the microphone only during an in-app call with your driver, so you can talk without sharing phone numbers.',
+  microfono: 'Divoox uses the microphone only during an in-app call with your driver.',
 };
 
 // Complementos nativos que la variante NO lleva: el dictado de Divoox One, el escáner de etiquetas de
