@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { anotarAvisoSenal, etiquetarDesconexion } from './historialConexion';
 import { notificar } from './notificaciones';
+import { sqlTelefonoVivo } from './telefonoVivo';
 
 /**
  * C-CONECTADO-REAL (6 dic 2026, Richard vía Gerencia, apertura de Guayana) — todos los países.
@@ -116,6 +117,8 @@ export async function desconectarSinUbicacion(
       `SELECT d.usuario_id AS id FROM repartidores d
         WHERE d.conectado = 1 AND d.ubicacion_en IS NOT NULL
           AND d.ubicacion_en <= datetime('now', ?1) AND d.ubicacion_en > datetime('now', ?2)
+          -- C-TELEFONO-VIVO: si el teléfono sigue hablando, decirle que «dejó de enviar» es falso.
+          AND NOT ${sqlTelefonoVivo('d.usuario_id')}
           AND NOT EXISTS (SELECT 1 FROM historial_conexion h
                 WHERE h.conductor_id = d.usuario_id AND h.evento = 'aviso_senal'
                   AND (h.en >= d.ubicacion_en OR h.en >= datetime('now', ?3)))
@@ -144,7 +147,8 @@ export async function desconectarSinUbicacion(
         WHERE d.usuario_id IN (
                 SELECT x.usuario_id FROM repartidores x
                  WHERE x.conectado = 1 AND x.ubicacion_en IS NOT NULL
-                   AND x.ubicacion_en <= datetime('now', ?1) LIMIT ${POR_VUELTA})
+                   AND x.ubicacion_en <= datetime('now', ?1)
+                   AND NOT ${sqlTelefonoVivo('x.usuario_id')} LIMIT ${POR_VUELTA})
           AND d.conectado = 1 AND ${SIN_TRABAJO}
         RETURNING usuario_id AS id`,
     )

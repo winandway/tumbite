@@ -404,7 +404,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "geohash",
     "pausado",
     "creado_en",
-    "zona_base_id"
+    "zona_base_id",
+    "contacto_en"
   ],
   "abandonos_repartidor": [
     "pedido_id",

@@ -1,4 +1,5 @@
 import { despacharRevisiones } from '../segundaRevision';
+import { anotarContacto } from '../telefonoVivo';
 import { puedeSalir } from '../destinosDePruebas';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
@@ -2813,6 +2814,8 @@ async function recibirUbicacion(
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
   if (edad > LECTURA_VIEJA_MS) {
     const guardado = await guardarTardia(c.env, db, u.id, ficha, d, edad);
+    // C-TELEFONO-VIVO: la posición no sirve como nueva, pero el teléfono está vivo y hablando.
+    if (!guardado) await anotarContacto(db, u.id, ficha);
     // Sigue diciendo `lecturaVieja`: la app no la toma por señal fresca y vuelve a intentar enseguida.
     return { ok: true, lecturaVieja: true, guardado, ...decirConectado(ficha, null) };
   }

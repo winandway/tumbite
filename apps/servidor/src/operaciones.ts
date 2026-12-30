@@ -1,4 +1,5 @@
 import { baseReal } from './agrupador';
+import { sqlUbicacionSirve } from './telefonoVivo';
 import { sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
@@ -437,7 +438,8 @@ export async function candidatosParaOperacion(
               (e.ubicacion_en > datetime('now', ?)) AS fresca
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
-          AND e.ubicacion_en > datetime('now', ?)
+          -- C-TELEFONO-VIVO: posición reciente, o el teléfono sigue hablando con el GPS clavado.
+          AND ${sqlUbicacionSirve('e', 'e.conductor_id')}
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
@@ -581,7 +583,7 @@ async function candidatosVisitantes(
              FROM conductores_elegibles e
             WHERE e.conductor_id IN (SELECT value FROM json_each(?))
               AND e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
-              AND e.ubicacion_en > datetime('now', ?)
+              AND ${sqlUbicacionSirve('e', 'e.conductor_id')}
               AND EXISTS (SELECT 1 FROM usuarios r WHERE r.id = e.conductor_id AND r.clave_hash <> '!reflejo')
               AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
               AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
@@ -933,7 +935,7 @@ export async function hayConductorQueRecibe(
     .prepare(
       `SELECT 1 FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
-          AND e.ubicacion_en > datetime('now', ?)
+          AND ${sqlUbicacionSirve('e', 'e.conductor_id')}
           AND EXISTS (SELECT 1 FROM cuentas_cobro k WHERE k.usuario_id = e.conductor_id
                 AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ?
                 AND ${cuentaCobroVigenteSql('k')})

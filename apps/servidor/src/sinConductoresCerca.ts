@@ -1,4 +1,5 @@
 import { distanciaKm, radioDeLaOferta } from '@tumbite/compartido';
+import { sqlUbicacionSirve } from './telefonoVivo';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { avisarPorWhatsapp } from './avisosWhatsapp';
 import { correoNoDePruebaSql } from './correosDePrueba';
@@ -103,7 +104,7 @@ export async function conductoresConectadosCerca(
     .prepare(
       `SELECT e.conductor_id, e.lat, e.lng FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
-          AND e.ubicacion_en > datetime('now', ?)
+          AND ${sqlUbicacionSirve('e', 'e.conductor_id')}
           AND e.lat BETWEEN ? AND ? AND e.lng BETWEEN ? AND ?
           AND e.conductor_id IS NOT ?
         LIMIT ${Math.max(1, Math.floor(tope))}`,
