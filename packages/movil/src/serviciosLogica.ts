@@ -219,6 +219,15 @@ export function altoTarjetaServicio(escalaLetra: number, base = 68): number {
 }
 
 /**
+ * C-DESCONECTARSE-SECUNDARIO: el alto de la barra de borde. Con la letra grande crece para que quepan
+ * sus dos renglones de 22 (la barra fija de 60 los cortaba); con la letra normal, los 60 de siempre.
+ */
+export function altoBarraBorde(escalaLetra: number, base = 60): number {
+  const escala = Math.min(Math.max(escalaLetra || 1, 1), 1.6);
+  return escala === 1 ? base : Math.max(base, Math.ceil(2 * 22 * escala + 8));
+}
+
+/**
  * C-DESLIZAR-NO-OCUPADO (16 dic 2026): qué hace el deslizador. Cuando cambia (la tarjeta pasa de
  * «conectar» a «desconectar», o «Desliza al llegar» pasa a «Desliza para iniciar»), es OTRO deslizador.
  * Pura: la prueba la recorre.

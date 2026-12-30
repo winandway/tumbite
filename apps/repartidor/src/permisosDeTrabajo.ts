@@ -1,7 +1,7 @@
 import { AppState, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { URL_SERVIDOR, leerTokenConEstado, versionApp } from '@tumbite/movil';
-import { accionPermisoFondo, type OrigenCorte } from '@tumbite/compartido';
+import { accionPermisoFondo, type CausaCorte, type OrigenCorte } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
 
 /**
@@ -74,7 +74,11 @@ let ultimoInformado = '';
  * Le cuenta al servidor el estado del teléfono. Sin corte, solo si cambió desde la última vez que se
  * informó en este proceso (el servidor además no escribe si es igual). Nunca frena ni lanza.
  */
-export async function informarEstadoTelefono(corte?: { s: number; origen: OrigenCorte }) {
+export async function informarEstadoTelefono(corte?: {
+  s: number;
+  origen: OrigenCorte;
+  causa?: CausaCorte;
+}) {
   try {
     const estado = await leerEstadoTelefono();
     if (!estado) return;

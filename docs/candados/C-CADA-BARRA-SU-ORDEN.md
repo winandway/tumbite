@@ -1,0 +1,13 @@
+## C-CADA-BARRA-SU-ORDEN · «Desliza para conectarte» solo conecta y «Desliza para desconectarte» solo desconecta (27 dic 2026, encargo de Gerencia) — todos los países · app Driver (Android, iPhone y web) · necesita app nueva de Driver
+
+- **Qué se rompió:** una barra podía hacer lo contrario de lo que decía.
+- **Causa real:** las dos barras y «Volver a conectarme» llamaban a la misma función (`alternar`), que invertía `estado.conectado` (`/datos/repartidor/estado`). Qué barra se dibuja sale de otra lectura, `/datos/conductor/panel-servicios`. Las dos se piden por separado y pueden no coincidir.
+- **Cuándo se cruzan de verdad:**
+  1. **Sin fallo de red:** el conductor apaga un servicio y el otro que tenía encendido deja de poder hacerlo (se suspende, vence un papel). Sigue conectado, sin ningún servicio: con la hoja abierta sale «Desliza para conectarte» y deslizarla lo DESCONECTABA. Lo reproduce la prueba del servidor.
+  2. **Con un fallo de red suelto:** al conectarse llega el estado y falla el panel (`usePanelServicios` se queda con lo último, sin decirlo). Con la pregunta corta, el panel no se vuelve a leer hasta que haya algo nuevo o pasen cinco minutos.
+  3. **Al revés** (el estado dice desconectado y el panel, conectado): «Desliza para desconectarte» CONECTABA.
+- **Lo que limita el alcance:** con la hoja recogida, que es lo normal al esperar carreras, la barra sale de `estado` y no se cruzaba. El caso 1 y el 2 piden la hoja abierta o la pausa. No está medido cuántas desconexiones vienen de aquí, y NO explica por sí solo las desconexiones voluntarias del primer minuto.
+- **Qué se hizo:** `mandarConexion('conectar' | 'desconectar')` en `apps/repartidor/src/Inicio.tsx`. La orden la da la barra, nunca el estado. Repetirla deja lo mismo en el servidor, y dos en el mismo instante mandan una sola petición (`ordenEnCurso`).
+- **Cómo comprobar:** `npx vitest run --coverage=false apps/repartidor/src/servicios/cadaBarraSuOrden.test.ts apps/repartidor/src/servicios/barrasDelPanel.test.ts apps/servidor/src/rutas/serviciosConectados.test.ts`. La primera saca la función y los manejadores de Inicio.tsx y los EJECUTA contra un servidor de mentira. **Vista en ROJO** volviendo a decidir por el estado: ocho de catorce fallan. Sin `ordenEnCurso` falla la de dos órdenes a la vez.
+- **Qué NO tocar:** no volver a una función que «alterne»; no decidir la orden con `estado.conectado` ni con el panel.
+- **Límite:** con el panel atrasado, la hoja recogida puede decir «Desconectado» encima de «Desliza para desconectarte» hasta la próxima lectura. La barra hace lo que dice; el título queda por corregir.

@@ -72,7 +72,11 @@ describe('C-LATIDO-UBICACION: la hora real de la lectura', () => {
     expect(inicio).toContain('enviarUbicacionConCola(cuerpo, modoGps, true)');
     const latido = inicio.slice(inicio.indexOf('const latido = setInterval'));
     expect(latido.slice(0, 600)).toContain('await ubicacionConLimite()');
-    expect(fondo).toContain('...paraEnviarUbicacion(cuerpo),');
+    // La petición envía la lectura con su edad y el viaje capturado antes de esperar a la red.
+    expect(fondo).toContain('puntoDeViaje(lectura, viajeId)');
+    expect(fondo).toMatch(
+      /\.\.\.paraEnviarUbicacion\(lectura\),\s*\.\.\.\(viajeId \? \{ viajeId \} : \{\}\)/,
+    );
     expect(readFileSync(join(raiz, 'packages/compartido/src/colaPuntosGps.ts'), 'utf8')).toContain(
       'paraEnviarUbicacion(',
     );
@@ -110,7 +114,7 @@ describe('C-LATIDO-UBICACION: edad con un solo reloj', () => {
     // 25 dic 2026: la marca pasa por marcarLectura (la misma, que además desconfía de un reloj adelantado).
     expect(inicio).toContain('ultimaLectura.current = marcarLectura(p)');
     expect(inicio).toContain('(await ubicacionConLimite().then((x) => x && marcarLectura(x)))');
-    expect(fondo).toContain('cuerpoUbicacion(marcarLectura(ultima))');
+    expect(fondo).toContain('marcarLectura(fresca ?? ultima)');
     expect(fondo).toContain('marcarRecibida(l, Date.now(), relojIncompatible())');
   });
 });

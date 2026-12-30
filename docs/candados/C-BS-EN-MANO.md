@@ -21,3 +21,4 @@
   - Ofertas: la tasa del día se lee una sola vez por país y por petición; crear un pedido fuera de Venezuela no lee nada de más.
   - Pago móvil: los bolívares exactos van grandes en el cuerpo (no entre paréntesis), con botón «Copiar monto en bolívares» (expo-clipboard, en las tres apps) en Driver y en el cliente; copia «205,72» sin «Bs.».
   - Pruebas nuevas (las de los arreglos vistas en rojo): tarjeta, cotizado sin tasa que se fija al aceptar, refijar a las 48 horas, reintento de terminar, efectivo con regalo, regalo mayor que el precio (0 en mano), cambio de tasa en comida entre crear y entregar (cliente y repartidor iguales).
+- **30 dic 2026 · Driver:** el recuadro del pago móvil se usa ANTES de cerrar. Sin respuesta de cierre toma `en_mano` y `referencia` del viaje; con ella, solo la respuesta. Prueba: `llegadaNoQuedaOcupada.test.ts`, «C-BS-EN-MANO».

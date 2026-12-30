@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import {
   type LecturaPaso,
-  type PasoDevuelto,
+  type MontoEnMano,
+  type PasoDevuelto as PasoBase,
   type PasoGuardado,
   type ResultadoFilaSinSenal,
   enviarPasosGuardados,
@@ -11,6 +12,8 @@ import {
   textosSinSenal,
   tocaVaciarFilaDesdeFondo,
 } from '@tumbite/compartido';
+import type { RespuestaCierre } from './ViajeActivo';
+import { efectivoDelRechazo, esCobroDevuelto } from './cierreViaje';
 import { almacenTelefono } from '@tumbite/movil';
 
 /**
@@ -120,25 +123,116 @@ const mios = <T extends { cuenta?: string }>(lista: readonly T[]) =>
  * después.
  */
 let memoria: PasoGuardado[] | null = null;
+// C-CIERRE-SIN-PROMESA. En la misma escritura, el POST pasa a ser un aviso
+// sin cuerpo ni GPS. Una versión anterior descarta el marcador por sinRevisar.
+type Marca = { sinRevisar: true; avisoCierre: PasoDevuelto; leidoEn?: number };
+const RESPALDO_CIERRES = 'divoox.driver.rechazosCierre.v1';
+let respaldoActivo = false;
+const marcas: Marca[] = [];
+const avisosActuales = () =>
+  mios([
+    ...marcas
+      .filter((m) => !m.leidoEn && (m.avisoCierre.cuenta ?? null) === cuenta)
+      .map((m) => m.avisoCierre),
+    ...(devueltos ?? []),
+  ]);
+const marcaDe = (id: string) => marcas.find((m) => m.avisoCierre.operacionId === id);
+async function copiarFila() {
+  // Sin haber leído lo guardado no se escribe: se pisarían pasos que todavía no se mandaron.
+  if (!memoria) throw new Error('sin señal: la fila guardada todavía no se pudo leer');
+  try {
+    await copiar(LLAVE_FILA, () => [...marcas, ...(memoria ?? [])]);
+  } catch (x) {
+    if (!marcas.length) throw x;
+    console.warn('No se pudo copiar la fila, se respaldan los cierres', x);
+    respaldoActivo = true;
+  }
+  if (respaldoActivo) await copiar(RESPALDO_CIERRES, () => marcas);
+}
+
+/**
+ * C-FILA-DANADA (30 dic 2026) — todos los países. Lo guardado puede quedar ilegible (el teléfono se
+ * apagó a mitad de una escritura). Antes, leerlo fallaba siempre y «terminar» no salía nunca, aun con
+ * señal. Ahora se queda aparte, entero y sin borrarlo; se usa lo que sí se entiende y el viaje sigue.
+ */
+const porApartar = new Map<string, string>();
+/** Llaves dañadas que faltan por contarle al servidor (solo la llave y el tamaño, nunca el contenido). */
+const porContar = new Map<string, number>();
+const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+const textos = (x: unknown, campos: readonly string[]) =>
+  esObjeto(x) && campos.every((c) => typeof Reflect.get(x, c) === 'string');
+const esPaso = (x: unknown) => textos(x, ['operacionId', 'paso', 'clave']);
+const esMarca = (x: unknown) => esObjeto(x) && textos(x.avisoCierre, ['operacionId']);
+const esDevuelto = (x: unknown) => textos(x, ['operacionId', 'paso', 'mensaje']);
+function listaGuardada(llave: string, crudo: string | null, vale: (x: unknown) => boolean) {
+  if (!crudo) return [];
+  let lista: unknown = null;
+  try {
+    lista = JSON.parse(crudo);
+  } catch (x) {
+    console.warn(`sin señal: ${llave} no se puede leer`, x);
+  }
+  const buenos = Array.isArray(lista) ? lista.filter(vale) : [];
+  if (!Array.isArray(lista) || buenos.length !== lista.length) {
+    console.warn(`sin señal: ${llave} está dañado y se guarda aparte`);
+    porApartar.set(llave, crudo);
+    porContar.set(llave, crudo.length);
+  }
+  return buenos;
+}
+/** Antes de escribir encima de lo dañado, su copia. Si no se puede, no se escribe: no se pierde. */
+async function apartar(llave: string) {
+  const crudo = porApartar.get(llave);
+  if (crudo === undefined) return;
+  await almacenTelefono.guardar(`${llave}.danado.${Date.now()}`, crudo);
+  porApartar.delete(llave);
+}
+/** Una vez por dato dañado. Si no llega, no estorba: lo apartado sigue en el teléfono. */
+async function contarDanos(api: Pick<ApiPasos, 'pedir'>) {
+  for (const [llave, largo] of porContar) {
+    porContar.delete(llave);
+    await api
+      .pedir('POST', '/datos/app/error', {
+        app: 'repartidor',
+        pantalla: 'pasos-guardados',
+        mensaje: `C-FILA-DANADA: ${llave} ilegible (${largo} caracteres)`,
+      })
+      .catch((x: unknown) => console.warn('sin señal: el dato dañado no se pudo contar', x));
+  }
+}
 
 async function cargar(): Promise<PasoGuardado[]> {
   if (memoria) return memoria;
-  let fila: unknown = [];
-  try {
-    const crudo = await conTope(
-      async () => almacenTelefono.leer(LLAVE_FILA),
-      TOPE_GUARDAR_MS,
-      'la lectura de la fila',
-    );
-    fila = crudo ? JSON.parse(crudo) : [];
-  } catch (x) {
-    // Si el teléfono no contestó, no se da por vacía: se vuelve a leer la próxima vez.
-    console.warn('sin señal: la fila guardada no se pudo leer', x);
-    if ((x as { estado?: unknown } | null)?.estado === 0) throw x;
+  const [crudo, copia] = await conTope(
+    () => Promise.all([almacenTelefono.leer(LLAVE_FILA), almacenTelefono.leer(RESPALDO_CIERRES)]),
+    TOPE_GUARDAR_MS,
+    'la lectura de la fila',
+  );
+  if (memoria) return memoria;
+  const deLaSesion = marcas.length > 0;
+  const fila = listaGuardada(LLAVE_FILA, crudo, (x) => esPaso(x) || esMarca(x)) as (
+    PasoGuardado | Marca
+  )[];
+  const respaldo = listaGuardada(RESPALDO_CIERRES, copia, esMarca) as Marca[];
+  // Un respaldo dañado se vuelve a escribir (apartado antes): si no, se leería dañado cada vez.
+  respaldoActivo = respaldo.length > 0 || porApartar.has(RESPALDO_CIERRES);
+  // Si falló guardar la fila, el respaldo prevalece sobre un POST viejo.
+  for (const m of [...respaldo, ...fila]) {
+    if (
+      'avisoCierre' in m &&
+      (!m.leidoEn ||
+        Date.now() - m.leidoEn <= VIAJE_GUARDADO_VALE_MS ||
+        fila.some((p) => 'operacionId' in p && p.operacionId === m.avisoCierre.operacionId)) &&
+      !marcaDe(m.avisoCierre.operacionId)
+    )
+      marcas.push(m);
   }
-  // Lo que quedó sin revisar al cerrarse la app no se da por hecho: el viaje sigue como estaba y el
-  // conductor lo vuelve a deslizar.
-  memoria ??= Array.isArray(fila) ? (fila as PasoGuardado[]).filter((q) => !q.sinRevisar) : [];
+  memoria = fila.filter(
+    (p): p is PasoGuardado => !p.sinRevisar && !(p.paso === 'terminar' && marcaDe(p.operacionId)),
+  );
+  // Lo que se cerró mientras no se podía leer, y lo dañado: ahora sí se copia.
+  if (deLaSesion || porApartar.size)
+    void copiarFila().catch((x: unknown) => console.warn('sin señal: la fila no se copió', x));
   return memoria;
 }
 
@@ -148,6 +242,7 @@ function copiar(llave: string, loUltimo: () => readonly unknown[]): Promise<void
   const una = () =>
     conTope(
       async () => {
+        await apartar(llave);
         const lista = loUltimo();
         if (lista.length) await almacenTelefono.guardar(llave, JSON.stringify(lista));
         else await almacenTelefono.borrar(llave);
@@ -169,9 +264,7 @@ async function cambiar(f: (fila: PasoGuardado[]) => PasoGuardado[]): Promise<Pas
   memoria = nueva;
   // Ya está en la fila y va a salir: si el teléfono tarda en copiarla o no puede, no se dice «no se
   // guardó» de algo que sí se manda.
-  await copiar(LLAVE_FILA, () => memoria ?? []).catch((x: unknown) =>
-    console.warn('sin señal: la fila no se pudo copiar', x),
-  );
+  await copiarFila().catch((x: unknown) => console.warn('sin señal: la fila no se pudo copiar', x));
   return mios(nueva);
 }
 
@@ -186,33 +279,50 @@ export const leerFila = async () => {
  * Vive en el teléfono hasta que toca «Entendido»: el rechazo puede llegar con la app detrás, con otra
  * pantalla abierta o justo antes de que Android cierre la app.
  */
+type PasoDevuelto = PasoBase & {
+  cobroTerminal?: boolean;
+  /** C-RECHAZO-CIERRE: con solo el saldo rechazado, lo que sí se cobra en mano. */
+  enMano?: MontoEnMano;
+};
 let devueltos: PasoDevuelto[] | null = null;
 let oyenteDevueltos: ((lista: PasoDevuelto[]) => void) | null = null;
 
 async function cargarDevueltos(): Promise<PasoDevuelto[]> {
   if (devueltos) return devueltos;
-  let lista: unknown = [];
+  let lista: unknown[] = [];
   try {
     const crudo = await conTope(
       async () => almacenTelefono.leer(LLAVE_DEVUELTOS),
       TOPE_GUARDAR_MS,
       'la lectura de los avisos',
     );
-    lista = crudo ? JSON.parse(crudo) : [];
+    if (devueltos) return devueltos;
+    lista = listaGuardada(LLAVE_DEVUELTOS, crudo, esDevuelto);
   } catch (x) {
     // Como la fila: si el teléfono no contestó, no se dan por borrados. El paso sigue en la fila y el
     // servidor vuelve a decir lo mismo en el siguiente intento.
     console.warn('sin señal: los avisos guardados no se pudieron leer', x);
     if ((x as { estado?: unknown } | null)?.estado === 0) throw x;
   }
-  devueltos ??= Array.isArray(lista) ? (lista as PasoDevuelto[]) : [];
+  devueltos ??= lista as PasoDevuelto[];
+  if (porApartar.has(LLAVE_DEVUELTOS))
+    void copiar(LLAVE_DEVUELTOS, () => devueltos ?? []).catch((x: unknown) =>
+      console.warn('sin señal: los avisos no se copiaron', x),
+    );
   return devueltos;
 }
 
 /** Los avisos sin leer de la cuenta abierta. */
 export const leerDevueltos = async () => {
   await cargarCuenta();
-  return mios(await cargarDevueltos());
+  await cargar();
+  try {
+    await cargarDevueltos();
+  } catch (x) {
+    if (!marcas.length) throw x;
+    console.warn('No se pudieron leer los otros avisos', x);
+  }
+  return avisosActuales();
 };
 
 async function cambiarDevueltos(f: (lista: PasoDevuelto[]) => PasoDevuelto[]) {
@@ -221,7 +331,7 @@ async function cambiarDevueltos(f: (lista: PasoDevuelto[]) => PasoDevuelto[]) {
   // Sobre lo último y sin esperas en medio: dos cambios a la vez no se pisan.
   const nueva = f(devueltos ?? []);
   devueltos = nueva;
-  oyenteDevueltos?.(mios(nueva));
+  oyenteDevueltos?.(avisosActuales());
   await copiar(LLAVE_DEVUELTOS, () => devueltos ?? []).catch((x: unknown) =>
     console.warn('sin señal: el aviso no se pudo copiar', x),
   );
@@ -238,8 +348,51 @@ export const anotarDevueltos = (nuevos: readonly PasoDevuelto[]) =>
   ]);
 
 /** El conductor ya lo leyó. */
-const quitarDevuelto = (leido: PasoDevuelto) =>
-  cambiarDevueltos((lista) => lista.filter((q) => q !== leido));
+const quitarDevuelto = async (leido: PasoDevuelto) => {
+  if (leido.cobroTerminal) {
+    const marca = marcas.find((m) => m.avisoCierre === leido);
+    if (marca) {
+      marca.leidoEn = Date.now();
+      marca.avisoCierre = { ...leido, mensaje: '', enMano: undefined };
+    }
+    oyenteDevueltos?.(avisosActuales());
+    await copiarFila();
+    return;
+  }
+  await cambiarDevueltos((lista) => lista.filter((q) => q !== leido));
+};
+
+export const cuentaDelPaso = () => cuenta;
+export async function registrarCobroTerminal(
+  operacionId: string,
+  mensaje: string,
+  titular: string | null,
+  enMano: MontoEnMano | null = null,
+) {
+  // Si el teléfono no deja leer, el motivo se dice igual y queda en la sesión.
+  await cargar().catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer', x));
+  const avisoCierre: PasoDevuelto = {
+    operacionId,
+    paso: 'terminar',
+    mensaje,
+    cobroTerminal: true,
+    ...(titular ? { cuenta: titular } : {}),
+    ...(enMano ? { enMano } : {}),
+  };
+  if (
+    !marcas.some(
+      (m) =>
+        m.avisoCierre.operacionId === operacionId && m.avisoCierre.cuenta === avisoCierre.cuenta,
+    )
+  ) {
+    marcas.push({ sinRevisar: true, avisoCierre });
+  }
+  memoria = memoria?.filter((p) => p.operacionId !== operacionId || p.paso !== 'terminar') ?? null;
+  oyenteDevueltos?.(avisosActuales());
+  await copiarFila().catch((x: unknown) =>
+    console.warn('No se pudo guardar el cierre del viaje', x),
+  );
+}
 
 export function oirDevueltos(f: (lista: PasoDevuelto[]) => void) {
   oyenteDevueltos = f;
@@ -250,10 +403,14 @@ export function oirDevueltos(f: (lista: PasoDevuelto[]) => void) {
 
 /** Guarda un paso (uno por viaje y paso: deslizar dos veces no lo duplica). */
 export const guardarPaso = (p: PasoGuardado) =>
-  cambiar((fila) => [
-    ...fila.filter((q) => !(q.operacionId === p.operacionId && q.paso === p.paso)),
-    { ...p, ...(cuenta ? { cuenta } : {}) },
-  ]);
+  cambiar((fila) =>
+    p.paso === 'terminar' && marcaDe(p.operacionId)
+      ? fila
+      : [
+          ...fila.filter((q) => !(q.operacionId === p.operacionId && q.paso === p.paso)),
+          { ...p, ...(p.cuenta ? {} : cuenta ? { cuenta } : {}) },
+        ],
+  );
 
 /** Saca un paso: el servidor ya contestó o la app lo frenó. */
 export const quitarPaso = (clave: string) =>
@@ -300,16 +457,27 @@ export async function pasoConRespaldo<R>(
     console.warn('sin señal: el paso no se pudo copiar', x);
     return null;
   };
+  const titular = cuenta;
   const mandado = async (): Promise<FinPaso<R> | { tipo: 'enFila' }> => {
     try {
-      const fila = await guardarPaso(p).catch(avisar);
+      const fila = await guardarPaso(titular ? { ...p, cuenta: titular } : p).catch(avisar);
+      // C-FILA-DANADA: sin poder leer lo guardado (`fila` nula) el paso sale igual, con su clave: el
+      // servidor no lo aplica dos veces. Solo un cierre ya decidido no se repite.
+      if (p.paso === 'terminar' && marcaDe(p.operacionId)) return { tipo: 'enFila' };
       if (fila?.some((q) => q.operacionId === p.operacionId && q.clave !== p.clave))
         return { tipo: 'enFila' };
       const r = await mandar();
-      await quitarPaso(p.clave).catch(avisar);
+      if (fila) await quitarPaso(p.clave).catch(avisar);
       return { tipo: 'respuesta', r };
     } catch (x) {
-      if (!seReintenta(x)) await quitarPaso(p.clave).catch(avisar);
+      if (esCobroDevuelto(p.paso, x))
+        await registrarCobroTerminal(
+          p.operacionId,
+          x instanceof Error ? x.message : String(x),
+          p.cuenta ?? titular,
+          efectivoDelRechazo(x),
+        );
+      else if (!seReintenta(x)) await quitarPaso(p.clave).catch(avisar);
       return { tipo: 'error', x };
     } finally {
       enCamino.delete(p.clave);
@@ -331,6 +499,8 @@ export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
   antesDeLosPasos = f;
 }
 
+type AlConfirmar = (id: string, r: RespuestaCierre) => void;
+let alConfirmarCierre: AlConfirmar | undefined;
 /** Manda la fila en orden; lo que no sale por falta de señal sigue guardado. */
 export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =>
   enTurno(async () => {
@@ -348,6 +518,8 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
       await conTope(antes, TOPE_ANTES_DE_LOS_PASOS_MS, 'la subida de los puntos').catch(
         (x: unknown) => console.warn('sin señal: los puntos guardados todavía no salen', x),
       );
+    const titular = cuenta;
+    const cerrados = new Set<string>();
     const r = await enviarPasosGuardados(fila, async (p) => {
       const { fotoUri } = p;
       if (fotoUri) {
@@ -370,7 +542,7 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
           console.warn('sin señal: la foto guardada del paquete no se pudo subir', x);
         }
       }
-      await conTope(
+      const respuesta = await conTope(
         () =>
           api.pedir(
             'POST',
@@ -380,10 +552,31 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
           ),
         TOPE_PASO_MS,
         'el envío del paso',
-      );
+      ).catch(async (x: unknown) => {
+        if (esCobroDevuelto(p.paso, x)) {
+          cerrados.add(p.operacionId);
+          await registrarCobroTerminal(
+            p.operacionId,
+            x instanceof Error ? x.message : String(x),
+            p.cuenta ?? titular,
+            efectivoDelRechazo(x),
+          );
+        }
+        throw x;
+      });
+      if (
+        p.paso === 'terminar' &&
+        (p.cuenta ?? titular) === cuenta &&
+        respuesta &&
+        typeof respuesta === 'object' &&
+        'cobrarEnMano' in respuesta
+      ) {
+        alConfirmarCierre?.(p.operacionId, respuesta as RespuestaCierre);
+      }
     });
     // Primero se anota el rechazo y después sale el paso: si la app se cierra en medio, no se pierde.
-    if (r.devueltos.length) await anotarDevueltos(r.devueltos);
+    const ordinarios = r.devueltos.filter((d) => !cerrados.has(d.operacionId));
+    if (ordinarios.length) await anotarDevueltos(ordinarios);
     // Sale solo lo que se mandó: lo que se guardó mientras tanto se queda.
     const quedan = new Set(r.fila.map((q) => q.clave));
     const salieron = new Set(fila.filter((q) => !quedan.has(q.clave)).map((q) => q.clave));
@@ -449,6 +642,9 @@ export async function leerViajeLocal<V>(): Promise<V | null> {
     const g = JSON.parse(crudo) as { en?: number; viaje?: V };
     if (!g.viaje || typeof g.en !== 'number' || Date.now() - g.en > VIAJE_GUARDADO_VALE_MS)
       return null;
+    await cargar();
+    const id = (g.viaje as { id?: string }).id;
+    if (id && marcaDe(id)) return null;
     return g.viaje;
   } catch (x) {
     console.warn('sin señal: el viaje guardado no se pudo leer', x);
@@ -488,7 +684,22 @@ const CADA_MS = 7000;
  * tenga algo y, cuando sale, avisa para releer el estado. `devuelto` es lo que dijo el servidor si
  * un paso no correspondía, con sus palabras; `cerrarAviso` lo da por leído y pasa al siguiente.
  */
-export function useFilaSinSenal(api: ApiPasos, deQuien: string | undefined, alEnviar: () => void) {
+export function useFilaSinSenal(
+  api: ApiPasos,
+  deQuien: string | undefined,
+  alEnviar: () => void,
+  alConfirmar?: AlConfirmar,
+) {
+  useEffect(() => {
+    alConfirmarCierre = alConfirmar;
+    return () => {
+      if (alConfirmarCierre === alConfirmar) alConfirmarCierre = undefined;
+    };
+  }, [alConfirmar]);
+  const apiAhora = useRef(api);
+  useEffect(() => {
+    apiAhora.current = api;
+  }, [api]);
   const [fila, setFila] = useState<PasoGuardado[]>([]);
   const [porLeer, setPorLeer] = useState<PasoDevuelto[]>([]);
   const [enviado, setEnviado] = useState(false);
@@ -501,17 +712,19 @@ export function useFilaSinSenal(api: ApiPasos, deQuien: string | undefined, alEn
       .catch((x: unknown) => console.warn('sin señal: los avisos no se pudieron leer al abrir', x));
     void leerFila()
       .then(setFila)
-      .catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer al abrir', x));
+      .catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer al abrir', x))
+      .finally(() => void contarDanos(apiAhora.current));
     return dejar;
   }, [deQuien]);
   // El mismo objeto mientras sea el primero: que llegue otro no le vuelve a abrir el que está leyendo.
-  const primero = porLeer[0] ?? null;
+  const primero = porLeer.find((d) => !d.cobroTerminal || d.cuenta === deQuien) ?? null;
   const devuelto = useMemo(() => (primero ? avisoDevuelto(primero) : null), [primero]);
   const avisar = useRef(alEnviar);
   useEffect(() => {
     avisar.current = alEnviar;
   }, [alEnviar]);
   const sincronizar = useCallback(async () => {
+    void contarDanos(api);
     const r = await sincronizarFila(api).catch((x: unknown) => {
       console.warn('sin señal: el envío de la fila falló', x);
       return null;
@@ -546,6 +759,7 @@ export function useFilaSinSenal(api: ApiPasos, deQuien: string | undefined, alEn
   }, []);
   return {
     fila,
+    cobroTerminal: (id: string) => Boolean(marcaDe(id)),
     /** Todos los que faltan por leer; `devuelto` es el que toca decir ahora. */
     porLeer,
     devuelto,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from '@tumbite/compartido';
+import { camionesEnEstaCompilacion } from './enEstaCompilacion';
 import {
   type EntradaCamiones,
   type RespuestaCargas,
@@ -12,12 +13,14 @@ const FRESCO_MS = 60_000;
 /**
  * C-CAMIONES-CLASIFICADOS: ¿sale «Camiones» en el inicio y en Cuenta? Pregunta al llegar a una de las
  * dos, como mucho una vez por minuto (al volver de Camiones, siempre). Sin camión registrado se queda
- * en la primera consulta. Si falla la red, se conserva lo último sabido.
+ * en la primera consulta. Si falla la red, se conserva lo último sabido. En el paquete sin Camiones
+ * (C-CAMIONES-FUERA-DE-TIENDA) no hay entrada ni se pregunta.
  */
 export function useEntradaCamiones(api: Api, vista: string): EntradaCamiones | null {
   const [entrada, setEntrada] = useState<EntradaCamiones | null>(null);
   const leidaEn = useRef(0);
   useEffect(() => {
+    if (!camionesEnEstaCompilacion()) return;
     if (vista === 'camiones') leidaEn.current = 0;
     if (vista !== 'inicio' && vista !== 'cuenta') return;
     if (Date.now() - leidaEn.current < FRESCO_MS) return;

@@ -21,6 +21,11 @@ const {
   AndroidConfig,
 } = require('expo/config-plugins');
 const { aplicarParche } = require('../scripts/parches/expoLocationRastreo.cjs');
+const {
+  aplicarParcheServicio,
+  exigirDesdeElCodigo,
+} = require('../scripts/parches/expoServicioNoTumba.cjs');
+const { aplicarParcheRevive } = require('../scripts/parches/expoServicioRevive.cjs');
 
 const TAREA = 'tumbite-ubicacion-fondo';
 const PREFS = 'divoox.rastreo';
@@ -90,6 +95,11 @@ object RastreoRevivir {
     val prefs = app.getSharedPreferences("${PREFS}", Context.MODE_PRIVATE)
     val appId = prefs.getString("appId", null) ?: return
     if (!permisoFondo(app)) return
+    // C-SERVICIO-REVIVE: mira si vive de verdad, no toca uno vivo y lo levanta conectado a su tarea.
+    val respuesta = levantar(app, motivo)
+    Log.i(TAG, "revivir: " + respuesta)
+    if (respuesta != null && respuesta != "sin_tarea") return
+    // Sin la tarea a mano (no se pudo restaurar): el servicio la vuelve a registrar al nacer.
     try {
       val intent = Intent(app, Class.forName("expo.modules.location.services.LocationTaskService"))
       intent.putExtra("appId", appId)
@@ -100,6 +110,45 @@ object RastreoRevivir {
       // Android 12+ sin una excepción vigente: el siguiente pulso o el aviso del servidor lo intentan.
       Log.w(TAG, "Android no dejó levantar el servicio desde atrás", e)
     }
+  }
+
+  /**
+   * C-SERVICIO-REVIVE: ¿quedó en primer plano DE VERDAD? Espera hasta cinco segundos (nunca en el hilo de
+   * la pantalla). Si no, el servicio deja anotada la causa y esto devuelve false. Nunca lanza.
+   */
+  fun quedoEnPrimerPlano(ctx: Context, desde: Long): Boolean {
+    val app = ctx.applicationContext
+    if (!enLinea(app)) return true
+    return try {
+      val servicio = Class.forName("expo.modules.location.services.LocationTaskService")
+      val mirar = servicio.getMethod("divooxEnPrimerPlano", Context::class.java)
+      // Sin «Permitir todo el tiempo» no se pidió nada: no hay a quién esperar.
+      val pedido = permisoFondo(app)
+      var vueltas = 0
+      while (pedido && mirar.invoke(null, app) != true && vueltas < 20) {
+        Thread.sleep(250)
+        vueltas++
+      }
+      val causa = servicio
+        .getMethod("divooxComprobar", Context::class.java, java.lang.Long.TYPE)
+        .invoke(null, app, desde) as? String
+      if (causa != null) Log.w(TAG, "sin primer plano: " + causa)
+      // Le falta un permiso, no es un servicio caído: queda dicho y no cuenta como fallo.
+      causa == null || !pedido
+    } catch (e: Exception) {
+      Log.w(TAG, "no se pudo comprobar el servicio", e)
+      false
+    }
+  }
+
+  /** Lo que contestó el servicio; null si no se pudo preguntar. Nunca lanza. */
+  private fun levantar(ctx: Context, causa: String): String? = try {
+    Class.forName("expo.modules.location.services.LocationTaskService")
+      .getMethod("divooxLevantar", Context::class.java, String::class.java)
+      .invoke(null, ctx, causa) as? String
+  } catch (e: Exception) {
+    Log.w(TAG, "no se pudo preguntar por el servicio", e)
+    null
   }
 
   /** El pulso cada 15 minutos (el mínimo de Android). KEEP: no se reinicia el reloj en cada arranque. */
@@ -123,8 +172,11 @@ import androidx.work.WorkerParameters
 /** C-RASTREO-NO-SE-APAGA: cada 15 minutos, si el conductor sigue en línea, el rastreo se levanta. */
 class PulsoRastreoWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
   override fun doWork(): Result {
+    val desde = System.currentTimeMillis()
     RastreoRevivir.revivir(applicationContext, "pulso")
-    return Result.success()
+    // C-SERVICIO-REVIVE: «éxito» solo con el servicio en primer plano. Un trabajo periódico que falla
+    // sigue corriendo a su hora: el próximo pulso lo vuelve a intentar.
+    return if (RastreoRevivir.quedoEnPrimerPlano(applicationContext, desde)) Result.success() else Result.failure()
   }
 }
 `,
@@ -138,7 +190,18 @@ import android.content.Intent
 class ArranqueRastreoReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     RastreoRevivir.programarPulso(context)
-    RastreoRevivir.revivir(context, intent.action ?: "arranque")
+    val app = context.applicationContext
+    val desde = System.currentTimeMillis()
+    val pendiente = goAsync()
+    RastreoRevivir.revivir(context, "encendido")
+    // Se comprueba en otro hilo: el servicio nace en este.
+    Thread {
+      try {
+        RastreoRevivir.quedoEnPrimerPlano(app, desde)
+      } finally {
+        pendiente.finish()
+      }
+    }.start()
   }
 }
 `,
@@ -202,6 +265,13 @@ module.exports = function rastreoFondoAndroid(config) {
       // El parche de la librería, aquí también: ninguna compilación sale sin él.
       const raiz = path.resolve(c.modRequest.projectRoot, '../..');
       aplicarParche(raiz);
+      // C-SERVICIO-NO-TUMBA: encima del anterior, y solo vale si las dos librerías se compilan aquí.
+      exigirDesdeElCodigo(
+        JSON.parse(fs.readFileSync(path.join(c.modRequest.projectRoot, 'package.json'), 'utf8')),
+      );
+      aplicarParcheServicio(raiz);
+      // C-SERVICIO-REVIVE: el tercero, encima de los dos.
+      aplicarParcheRevive(raiz);
       const carpeta = path.join(
         c.modRequest.platformProjectRoot,
         'app/src/main/java',

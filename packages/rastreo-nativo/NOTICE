@@ -1,0 +1,18 @@
+Divoox · rastreo-nativo
+Copyright 2026 Windoce LLC
+
+La división en piezas de este módulo (servicio en primer plano, fuente de ubicación, cola en
+disco, envío, latido, receptor de arranque) sigue la estructura del SDK de Traccar:
+
+  Traccar Client SDK — https://github.com/traccar/traccar-client-sdk
+  Copyright Anton Tananaev y colaboradores de Traccar
+  Licencia Apache, versión 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+
+Revisión consultada: ffe30e2919ca7ff58f48c62d23b8694c39e28714 (Release 1.1.5).
+
+Hasta hoy no se copió ningún archivo de ese proyecto: el código de este módulo es propio. Si
+más adelante se toma código suyo, el archivo lleva su cabecera de licencia y se anota aquí
+qué archivo es y qué se le cambió, como pide la sección 4 de la licencia Apache 2.0.
+
+De Namma Yatri (AGPL-3.0) y GPSLogger (GPL-2.0) se estudió solo la técnica (dos relojes dentro
+del servicio, vigilante periódico). No se tomó ni se toma código de esos proyectos.

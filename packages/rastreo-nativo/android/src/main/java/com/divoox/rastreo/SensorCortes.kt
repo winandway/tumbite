@@ -1,0 +1,141 @@
+package com.divoox.rastreo
+
+import java.io.InterruptedIOException
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** C-BITACORA-CORTES. No recibe posiciones ni credenciales. La conexión sigue a cargo de Driver. */
+class SensorCortes(
+  leer: () -> String?,
+  private val guardar: (String) -> Unit,
+  private val reloj: () -> Long,
+  private val ficha: () -> JSONObject,
+  private val telefono: () -> JSONObject? = { null },
+  private val muerte: () -> JSONObject? = { null },
+  private val monotono: () -> Long = reloj,
+  private val avisar: (String) -> Unit = {},
+  private val pendiente: (SensorCortes) -> Unit = {},
+) {
+  private val estado = try {
+    leer()?.takeIf { it.isNotBlank() }?.let { JSONObject(it) } ?: JSONObject()
+  } catch (e: Exception) {
+    avisar("libreta ilegible")
+    JSONObject()
+  }
+  private val cola = estado.optJSONArray("cortes") ?: JSONArray()
+  private var arranque = true
+  private var tramo = estado.optJSONObject("tramo") ?: cero()
+  private var enCurso: Long? = null
+  private var vistaEn = 0L
+  private var antes: JSONObject? = estado.optJSONObject("antes")
+
+  private fun cero() = JSONObject().put("lecturas", 0).put("enviosBuenos", 0).put("sinRed", 0)
+    .put("tiempoAgotado", 0).put("error5xx", 0).put("error429", 0).put("descartado4xx", 0)
+
+  private fun sumar(clave: String) {
+    tramo.put(clave, (tramo.optInt(clave) + 1).coerceAtMost(1_000_000))
+  }
+
+  private fun persistir() {
+    guardar(estado.put("tramo", tramo).put("cortes", cola).put("antes", antes).toString())
+  }
+
+  /** Una lectura cierra el intervalo solo si se acepta su envío. Un reintento sin lectura también puede cerrarlo. */
+  @Synchronized
+  fun lectura(en: Long, viaje: Boolean) {
+    enCurso = en
+    estado.put("previa", estado.opt("ultima")).put("ultima", en)
+    if (viaje) estado.put("viaje", true)
+    sumar("lecturas")
+    if (estado.has("inicio") && reloj() - estado.getLong("inicio") >= 150_000) persistir()
+  }
+
+  @Synchronized
+  fun fallo(codigo: Int? = null, error: Exception? = null) {
+    enCurso = null
+    when {
+      error is InterruptedIOException -> sumar("tiempoAgotado")
+      error is java.net.NoRouteToHostException -> sumar("sinRed")
+      // TLS, DNS o un socket cerrado no demuestran que el teléfono estuviera sin internet.
+      error != null -> {
+        if (telefono()?.optString("red") == "ninguna") sumar("sinRed")
+        else estado.put("falloTransporte", true)
+      }
+      codigo == 429 -> sumar("error429")
+      codigo != null && codigo in 500..599 -> sumar("error5xx")
+      codigo != null && codigo in 400..499 -> sumar("descartado4xx")
+      else -> return
+    }
+    persistir()
+  }
+
+  @Synchronized
+  fun recibido(viaje: Boolean, lectura: Long?) {
+    val ahora = reloj()
+    val t = monotono()
+    val inicio = estado.optLong("inicio")
+    val transcurrido = t - estado.optLong("reloj", t)
+    // Si se adelantó el reloj del teléfono, no inventar un corte. Tras reinicio manda la hora civil.
+    val relojValido = transcurrido < 0 || kotlin.math.abs(transcurrido - (ahora - inicio)) <= 5_000
+    val esCorte = relojValido && inicio > 0 && (ahora - inicio) in
+      (Reglas.MINIMO_CORTE_S * 1000)..(Reglas.MAXIMO_CORTE_S * 1000)
+    val actual = if (esCorte || vistaEn == 0L || t - vistaEn >= 120_000) {
+      vistaEn = t
+      telefono()
+    } else antes
+    if (esCorte) {
+      val salida = muerte()?.takeIf { it.optLong("en") in inicio..ahora }
+      val cierra = lectura != null && lectura == enCurso
+      if (cierra) tramo.put("lecturas", (tramo.getInt("lecturas") - 1).coerceAtLeast(0))
+      val ultima = estado.opt(if (cierra) "previa" else "ultima")
+      val causa = when {
+        salida != null -> "proceso_muerto"
+        actual?.opt("primerPlano") == false -> "primer_plano_quitado"
+        tramo.optInt("sinRed") > 0 -> "internet"
+        estado.optBoolean("falloTransporte") || tramo.optInt("lecturas") > 0 || tramo.optInt("tiempoAgotado") > 0 ||
+          tramo.optInt("error5xx") + tramo.optInt("error429") + tramo.optInt("descartado4xx") > 0 -> "envio_fallo"
+        else -> "sin_lecturas"
+      }
+      val fila = ficha().put("motor", "nuevo").put("id", UUID.randomUUID().toString())
+        .put("sesionId", JSONObject.NULL).put("inicio", inicio).put("fin", ahora)
+        .put("s", (ahora - inicio) / 1000).put("origen", if (arranque) "arranque" else "tarea")
+        .put("causa", causa).put("conViaje", viaje || estado.optBoolean("viaje"))
+        .put("tramo", tramo).put("ultimaLecturaEn", ultima ?: JSONObject.NULL)
+        .put("alVolver", actual ?: JSONObject.NULL).put("antes", antes ?: JSONObject.NULL)
+        .put("muerte", salida ?: JSONObject.NULL)
+      if (cola.length() >= 150) {
+        cola.remove(0)
+        avisar("cola de cortes llena")
+      }
+      cola.put(fila)
+    }
+    antes = actual
+    enCurso = null
+    arranque = false
+    tramo = cero()
+    estado.remove("falloTransporte")
+    estado.put("inicio", ahora).put("reloj", t).put("viaje", viaje)
+    persistir()
+    if (cola.length() > 0) pendiente(this)
+  }
+
+  @Synchronized
+  fun lote(): JSONArray = JSONArray().also { lote ->
+    for (i in 0 until minOf(10, cola.length())) lote.put(cola.getJSONObject(i))
+  }
+
+  @Synchronized
+  fun confirmar(respuesta: JSONObject) {
+    val tomados = mutableSetOf<String>()
+    for (nombre in listOf("recibidos", "descartados")) {
+      val ids = respuesta.optJSONArray(nombre) ?: continue
+      if (nombre == "descartados" && ids.length() > 0) avisar("servidor descartó cortes")
+      for (i in 0 until ids.length()) tomados.add(ids.getString(i))
+    }
+    if (respuesta.optInt("sinCupo") > 0) avisar("tope diario de cortes")
+    if (tomados.isEmpty()) return
+    for (i in cola.length() - 1 downTo 0) if (cola.getJSONObject(i).getString("id") in tomados) cola.remove(i)
+    persistir()
+  }
+}

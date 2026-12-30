@@ -1,0 +1,1704 @@
+{
+  "_": "C-RASTREO-NATIVO: la MISMA lista corre contra TypeScript (packages/compartido/src/rastreoNativo.ts, con vitest) y contra Kotlin (Reglas.kt, con CasosReglas). Un caso nuevo va aquí y vale para los dos.",
+  "version": 1,
+  "tocaMandar": [
+    {
+      "nombre": "desconectado no manda nunca",
+      "modo": "apagado",
+      "ultimo": null,
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000000000,
+      "espera": false
+    },
+    {
+      "nombre": "la primera lectura sale siempre",
+      "modo": "libre",
+      "ultimo": null,
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000000000,
+      "espera": true
+    },
+    {
+      "nombre": "libre y quieto, un milisegundo antes del latido, no manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000119999,
+      "espera": false
+    },
+    {
+      "nombre": "libre y quieto, al cumplirse el latido de dos minutos, manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000120000,
+      "espera": true
+    },
+    {
+      "nombre": "libre, movido 245 metros, no manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0022,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": false
+    },
+    {
+      "nombre": "libre, movido 256 metros, manda",
+      "modo": "libre",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0023,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": true
+    },
+    {
+      "nombre": "con viaje, movido 22 metros, no manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0002,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": false
+    },
+    {
+      "nombre": "con viaje, movido 26 metros, manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.00023,
+        "lng": -67.0
+      },
+      "ahora": 1000000015000,
+      "espera": true
+    },
+    {
+      "nombre": "con viaje y quieto, pasado el latido, manda",
+      "modo": "activo",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.0,
+        "lng": -67.0
+      },
+      "ahora": 1000000130000,
+      "espera": true
+    },
+    {
+      "nombre": "desconectado no manda aunque se mueva y pase el latido",
+      "modo": "apagado",
+      "ultimo": {
+        "lat": 10.0,
+        "lng": -67.0,
+        "en": 1000000000000
+      },
+      "lectura": {
+        "lat": 10.01,
+        "lng": -67.0
+      },
+      "ahora": 1000000600000,
+      "espera": false
+    }
+  ],
+  "seAdmite": [
+    {
+      "nombre": "una lectura normal",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 12.5,
+      "espera": true
+    },
+    {
+      "nombre": "sin precisión informada",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": null,
+      "espera": true
+    },
+    {
+      "nombre": "precisión cero",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 0,
+      "espera": true
+    },
+    {
+      "nombre": "precisión en el tope del servidor",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 100000,
+      "espera": true
+    },
+    {
+      "nombre": "precisión un metro por encima del tope",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": 100001,
+      "espera": false
+    },
+    {
+      "nombre": "precisión negativa",
+      "lat": 10.0,
+      "lng": -67.0,
+      "precision": -1,
+      "espera": false
+    },
+    {
+      "nombre": "latitud imposible",
+      "lat": 90.5,
+      "lng": -67.0,
+      "precision": 10,
+      "espera": false
+    },
+    {
+      "nombre": "longitud imposible",
+      "lat": 10.0,
+      "lng": -180.5,
+      "precision": 10,
+      "espera": false
+    },
+    {
+      "nombre": "en el borde del mapa",
+      "lat": -90,
+      "lng": 180,
+      "precision": 10,
+      "espera": true
+    }
+  ],
+  "corte": [
+    {
+      "nombre": "sin un envío anterior no hay corte que medir",
+      "hechos": {
+        "ultimoEnvioEn": null,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    },
+    {
+      "nombre": "179 segundos no es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000179000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    },
+    {
+      "nombre": "179 segundos y medio se redondea a 180: ya es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000179500,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 180,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "tres minutos sin ninguna lectura: el GPS no dio nada",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000180000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 180,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "llegaron lecturas y nada salió: falló el envío",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 40
+      },
+      "espera": {
+        "s": 600,
+        "causa": "envio_fallo"
+      }
+    },
+    {
+      "nombre": "el servicio se detuvo con el proceso vivo",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000600000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": true,
+        "lecturas": 3
+      },
+      "espera": {
+        "s": 600,
+        "causa": "servicio_detenido"
+      }
+    },
+    {
+      "nombre": "el proceso murió: manda sobre servicio detenido",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": true,
+        "servicioDetenido": true,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "proceso_muerto"
+      }
+    },
+    {
+      "nombre": "GPS apagado manda sobre proceso muerto",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": false,
+        "procesoMurio": true,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "gps_apagado"
+      }
+    },
+    {
+      "nombre": "permiso quitado manda sobre GPS apagado",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": false,
+        "permiso": false,
+        "gpsEncendido": false,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 900,
+        "causa": "permiso_quitado"
+      }
+    },
+    {
+      "nombre": "sesión terminada manda sobre todo",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000000900000,
+        "sesionTerminada": true,
+        "permiso": false,
+        "gpsEncendido": false,
+        "procesoMurio": true,
+        "servicioDetenido": true,
+        "lecturas": 9
+      },
+      "espera": {
+        "s": 900,
+        "causa": "sesion_terminada"
+      }
+    },
+    {
+      "nombre": "un día justo todavía es corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000086400000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": {
+        "s": 86400,
+        "causa": "sin_lecturas"
+      }
+    },
+    {
+      "nombre": "más de un día es otra jornada, no un corte",
+      "hechos": {
+        "ultimoEnvioEn": 1000000000000,
+        "ahora": 1000086401000,
+        "sesionTerminada": false,
+        "permiso": true,
+        "gpsEncendido": true,
+        "procesoMurio": false,
+        "servicioDetenido": false,
+        "lecturas": 0
+      },
+      "espera": null
+    }
+  ],
+  "recorteCola": [
+    {
+      "nombre": "cola vacía",
+      "puntos": [],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": []
+    },
+    {
+      "nombre": "todo cabe y es reciente",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2]
+    },
+    {
+      "nombre": "el que pasó de la edad sale",
+      "puntos": [
+        {
+          "leidaEn": 8000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9800,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [1, 2]
+    },
+    {
+      "nombre": "justo en el tope de edad se queda",
+      "puntos": [
+        {
+          "leidaEn": 9000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1]
+    },
+    {
+      "nombre": "pasa del tope de puntos: salen los más viejos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [2, 3, 4]
+    },
+    {
+      "nombre": "el viaje ya terminó: sus puntos se tratan como los demás",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [1, 2, 3]
+    },
+    {
+      "nombre": "los puntos de otro viaje no están protegidos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v2",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [1, 2, 3]
+    },
+    {
+      "nombre": "una lectura con hora adelantada no se suelta por edad",
+      "puntos": [
+        {
+          "leidaEn": 12000,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": null,
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0]
+    },
+    {
+      "nombre": "del viaje en curso nada se suelta por viejo",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 2000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 4000,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3]
+    },
+    {
+      "nombre": "los del viaje no le quitan sitio a los demás, ni al revés",
+      "puntos": [
+        {
+          "leidaEn": 2000,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": null
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "viaje bajo su tope: no se adelgaza aunque esté apretado y viejo",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1010,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1020,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1030,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3]
+    },
+    {
+      "nombre": "viaje pasa su tope por uno: se adelgaza solo lo más viejo y solo hasta caber",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 2, 3, 4]
+    },
+    {
+      "nombre": "viaje muy pasado: lo viejo queda a un punto por intervalo y el primero nunca se va",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1400,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1500,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1600,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1700,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 3, 6, 7]
+    },
+    {
+      "nombre": "los últimos minutos del viaje no se tocan aunque pase el tope",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9400,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9500,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9600,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "mezcla: se adelgaza lo viejo y lo reciente queda entero",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1050,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9100,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9150,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9250,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 3, 4, 5, 6]
+    },
+    {
+      "nombre": "si ni adelgazado cabe, no se borra el tramo: se queda",
+      "puntos": [
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 2000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 3000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 4000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 5000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 6000,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4, 5]
+    },
+    {
+      "nombre": "el tope del viaje no cuenta los puntos sueltos",
+      "puntos": [
+        {
+          "leidaEn": 9100,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 9200,
+          "viajeId": null
+        },
+        {
+          "leidaEn": 1000,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 1010,
+          "viajeId": "v1"
+        },
+        {
+          "leidaEn": 9300,
+          "viajeId": "v1"
+        }
+      ],
+      "ahora": 10000,
+      "viajeEnCurso": "v1",
+      "topes": {
+        "maxPuntos": 3,
+        "maxEdadMs": 1000,
+        "maxViaje": 4,
+        "adelgazaCadaMs": 300,
+        "intactoMs": 1000
+      },
+      "espera": [0, 1, 2, 3, 4]
+    }
+  ],
+  "reintento": [
+    {
+      "nombre": "-1 fallos seguidos, libre",
+      "fallos": -1,
+      "modo": "libre",
+      "espera": 0
+    },
+    {
+      "nombre": "0 fallos seguidos, libre",
+      "fallos": 0,
+      "modo": "libre",
+      "espera": 0
+    },
+    {
+      "nombre": "1 fallos seguidos, libre",
+      "fallos": 1,
+      "modo": "libre",
+      "espera": 5000
+    },
+    {
+      "nombre": "2 fallos seguidos, libre",
+      "fallos": 2,
+      "modo": "libre",
+      "espera": 10000
+    },
+    {
+      "nombre": "3 fallos seguidos, libre",
+      "fallos": 3,
+      "modo": "libre",
+      "espera": 20000
+    },
+    {
+      "nombre": "4 fallos seguidos, libre",
+      "fallos": 4,
+      "modo": "libre",
+      "espera": 40000
+    },
+    {
+      "nombre": "5 fallos seguidos, libre",
+      "fallos": 5,
+      "modo": "libre",
+      "espera": 80000
+    },
+    {
+      "nombre": "6 fallos seguidos, libre",
+      "fallos": 6,
+      "modo": "libre",
+      "espera": 120000
+    },
+    {
+      "nombre": "30 fallos seguidos, libre",
+      "fallos": 30,
+      "modo": "libre",
+      "espera": 120000
+    },
+    {
+      "nombre": "1 fallos seguidos, activo",
+      "fallos": 1,
+      "modo": "activo",
+      "espera": 5000
+    },
+    {
+      "nombre": "3 fallos seguidos, activo",
+      "fallos": 3,
+      "modo": "activo",
+      "espera": 20000
+    },
+    {
+      "nombre": "4 fallos seguidos, activo",
+      "fallos": 4,
+      "modo": "activo",
+      "espera": 30000
+    },
+    {
+      "nombre": "10 fallos seguidos, activo",
+      "fallos": 10,
+      "modo": "activo",
+      "espera": 30000
+    },
+    {
+      "nombre": "0 fallos seguidos, activo",
+      "fallos": 0,
+      "modo": "activo",
+      "espera": 0
+    }
+  ],
+  "respuesta": [
+    {
+      "nombre": "200: recibido",
+      "estado": 200,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "recibido"
+    },
+    {
+      "nombre": "204: recibido",
+      "estado": 204,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "recibido"
+    },
+    {
+      "nombre": "401 con la cabecera de sesión terminada",
+      "estado": 401,
+      "marcaSesion": "terminada",
+      "codigo": null,
+      "espera": "sesion_terminada"
+    },
+    {
+      "nombre": "401 con el código de sesión terminada",
+      "estado": 401,
+      "marcaSesion": null,
+      "codigo": "sesion_terminada",
+      "espera": "sesion_terminada"
+    },
+    {
+      "nombre": "401 sin marca: se reintenta, no borra nada",
+      "estado": 401,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "401 con otra marca: se reintenta",
+      "estado": 401,
+      "marcaSesion": "otra",
+      "codigo": "otro_codigo",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "429 aunque traiga la marca: se reintenta",
+      "estado": 429,
+      "marcaSesion": "terminada",
+      "codigo": "sesion_terminada",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "403: se reintenta",
+      "estado": 403,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "409 del viaje que ya no es suyo",
+      "estado": 409,
+      "marcaSesion": null,
+      "codigo": "viaje_no_es_tuyo",
+      "espera": "viaje_no_es_tuyo"
+    },
+    {
+      "nombre": "409 por otra cosa: se reintenta",
+      "estado": 409,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "400: ese punto se suelta",
+      "estado": 400,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "413: ese envío se suelta",
+      "estado": 413,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "422: ese punto se suelta",
+      "estado": 422,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "descartar"
+    },
+    {
+      "nombre": "500: se reintenta",
+      "estado": 500,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "503 de base ocupada: se reintenta",
+      "estado": 503,
+      "marcaSesion": null,
+      "codigo": "base_ocupada",
+      "espera": "reintentar"
+    },
+    {
+      "nombre": "sin respuesta (estado 0): se reintenta",
+      "estado": 0,
+      "marcaSesion": null,
+      "codigo": null,
+      "espera": "reintentar"
+    }
+  ],
+  "vida": [
+    {
+      "nombre": "sin ninguna lectura todavía: se pide una",
+      "ultimaLecturaEn": null,
+      "ahora": 1000000,
+      "espera": true
+    },
+    {
+      "nombre": "lectura de hace 59 segundos: nada",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1059000,
+      "espera": false
+    },
+    {
+      "nombre": "lectura de hace un minuto justo: se pide una fresca",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1060000,
+      "espera": true
+    },
+    {
+      "nombre": "lectura de hace diez minutos: se pide una fresca",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 1600000,
+      "espera": true
+    },
+    {
+      "nombre": "reloj del teléfono atrasado después de la lectura: nada",
+      "ultimaLecturaEn": 1000000,
+      "ahora": 990000,
+      "espera": false
+    }
+  ],
+  "edad": [
+    {
+      "nombre": "recién llegada: la edad que traía",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 1000000,
+      "espera": 400
+    },
+    {
+      "nombre": "esperó en el teléfono: se suma",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 1000250,
+      "espera": 650
+    },
+    {
+      "nombre": "esperó media hora en la cola del disco: viaja con su media hora",
+      "edadAlRecibirMs": 1000,
+      "recibidaEn": 1000000,
+      "ahora": 2800000,
+      "espera": 1801000
+    },
+    {
+      "nombre": "el reloj retrocedió un instante (ajuste de la red): no se le quita ni se le suma",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 998000,
+      "espera": 400
+    },
+    {
+      "nombre": "justo en la tolerancia: todavía se le cree",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 995000,
+      "espera": 400
+    },
+    {
+      "nombre": "el reloj retrocedió de verdad: viaja como vieja, nunca como nueva",
+      "edadAlRecibirMs": 400,
+      "recibidaEn": 1000000,
+      "ahora": 400000,
+      "espera": 90001
+    },
+    {
+      "nombre": "reloj retrocedido y la lectura ya traía más edad: se queda la mayor",
+      "edadAlRecibirMs": 200000,
+      "recibidaEn": 1000000,
+      "ahora": 400000,
+      "espera": 200000
+    }
+  ],
+  "esperaFuente": [
+    {
+      "nombre": "-1 intentos",
+      "intentos": -1,
+      "espera": 0
+    },
+    {
+      "nombre": "0 intentos",
+      "intentos": 0,
+      "espera": 0
+    },
+    {
+      "nombre": "1 intentos",
+      "intentos": 1,
+      "espera": 5000
+    },
+    {
+      "nombre": "2 intentos",
+      "intentos": 2,
+      "espera": 10000
+    },
+    {
+      "nombre": "3 intentos",
+      "intentos": 3,
+      "espera": 20000
+    },
+    {
+      "nombre": "4 intentos",
+      "intentos": 4,
+      "espera": 40000
+    },
+    {
+      "nombre": "5 intentos",
+      "intentos": 5,
+      "espera": 60000
+    },
+    {
+      "nombre": "6 intentos",
+      "intentos": 6,
+      "espera": 60000
+    },
+    {
+      "nombre": "40 intentos",
+      "intentos": 40,
+      "espera": 60000
+    }
+  ],
+  "cadaCuanto": [
+    {
+      "nombre": "libre sin confirmar: repite a los 30 s",
+      "modo": "libre",
+      "confirmado": false,
+      "espera": 30000
+    },
+    {
+      "nombre": "con trabajo sin confirmar: repite a los 30 s",
+      "modo": "activo",
+      "confirmado": false,
+      "espera": 30000
+    },
+    {
+      "nombre": "libre confirmado: al piso del servidor",
+      "modo": "libre",
+      "confirmado": true,
+      "espera": 90000
+    },
+    {
+      "nombre": "con trabajo confirmado: el latido de siempre",
+      "modo": "activo",
+      "confirmado": true,
+      "espera": 120000
+    },
+    {
+      "nombre": "apagado confirmado: como libre (no manda igual)",
+      "modo": "apagado",
+      "confirmado": true,
+      "espera": 90000
+    }
+  ],
+  "guardadoSupuesto": [
+    {
+      "nombre": "sin primera respuesta no hay nada que suponer",
+      "modo": "libre",
+      "primeraRespuestaEn": null,
+      "enviadoEn": 1000000000000,
+      "espera": false
+    },
+    {
+      "nombre": "libre, envío a los 60 s de la primera RESPUESTA: todavía no",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000060000,
+      "espera": false
+    },
+    {
+      "nombre": "libre, al piso justo, sin el margen: todavía no",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000090000,
+      "espera": false
+    },
+    {
+      "nombre": "libre, a un milisegundo del piso más el margen: todavía no",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000092999,
+      "espera": false
+    },
+    {
+      "nombre": "libre, piso más margen desde la primera respuesta: sí",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000093000,
+      "espera": true
+    },
+    {
+      "nombre": "con trabajo, a su piso de 60 s sin el margen: todavía no",
+      "modo": "activo",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000060000,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo, su piso más el margen: sí",
+      "modo": "activo",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 1000000063000,
+      "espera": true
+    },
+    {
+      "nombre": "el reloj fue hacia atrás: no",
+      "modo": "libre",
+      "primeraRespuestaEn": 1000000000000,
+      "enviadoEn": 999999995000,
+      "espera": false
+    }
+  ],
+  "proximoQuieto": [
+    {
+      "nombre": "guardó y contestó rápido: el piso se cuenta desde la respuesta",
+      "modo": "libre",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000090400
+    },
+    {
+      "nombre": "guardó y tardó 8 s en contestar: se cuenta desde el envío más la holgura, no desde la respuesta",
+      "modo": "libre",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": null,
+      "espera": 1000000093000
+    },
+    {
+      "nombre": "con trabajo y guardó: el latido de siempre",
+      "modo": "activo",
+      "guardado": true,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000120400
+    },
+    {
+      "nombre": "no guardó y el servidor dice cuánto falta: justo cuando se cumple",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 5,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000005400
+    },
+    {
+      "nombre": "no guardó y falta más de 30 s: se reintenta a los 30 s",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 80,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000030400
+    },
+    {
+      "nombre": "no guardó y no dice cuánto falta: a los 30 s de la respuesta",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": null,
+      "espera": 1000000038000
+    },
+    {
+      "nombre": "no guardó y un «falta» que no sirve (cero): a los 30 s",
+      "modo": "libre",
+      "guardado": false,
+      "faltaS": 0,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000000400,
+      "primeraRespuestaEn": null,
+      "espera": 1000000030400
+    },
+    {
+      "nombre": "servidor de antes, primera respuesta: repite a los 30 s del envío",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000000000,
+      "respondidoEn": 1000000008000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000030000
+    },
+    {
+      "nombre": "servidor de antes, antes del piso contado desde la primera respuesta: sigue a los 30 s",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000090000,
+      "respondidoEn": 1000000098000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000120000
+    },
+    {
+      "nombre": "servidor de antes, ya pasó el piso más el margen: piso más margen desde la RESPUESTA",
+      "modo": "libre",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000120000,
+      "respondidoEn": 1000000128000,
+      "primeraRespuestaEn": 1000000008000,
+      "espera": 1000000221000
+    },
+    {
+      "nombre": "servidor de antes, con trabajo y ya supuesto: latido más margen desde la respuesta",
+      "modo": "activo",
+      "guardado": null,
+      "faltaS": null,
+      "enviadoEn": 1000000090000,
+      "respondidoEn": 1000000090400,
+      "primeraRespuestaEn": 1000000000400,
+      "espera": 1000000213400
+    }
+  ],
+  "puedeArrancar": [
+    {
+      "nombre": "desde la app, en línea y con permiso: sí",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": false,
+      "espera": "si"
+    },
+    {
+      "nombre": "desde la app con «todo el tiempo»: sí",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "si"
+    },
+    {
+      "nombre": "desde la app sin permiso de ubicación: no",
+      "desdeLaApp": true,
+      "enLinea": true,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "desde la app ya desconectado: no",
+      "desdeLaApp": true,
+      "enLinea": false,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "sin_sesion"
+    },
+    {
+      "nombre": "la alarma con «todo el tiempo»: sí",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "si"
+    },
+    {
+      "nombre": "la alarma SIN «todo el tiempo»: no (Android cerraría la app)",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": true,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "la alarma sin ningún permiso: no",
+      "desdeLaApp": false,
+      "enLinea": true,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_permiso"
+    },
+    {
+      "nombre": "la alarma con el conductor desconectado: no, aunque tenga permiso",
+      "desdeLaApp": false,
+      "enLinea": false,
+      "ubicacion": true,
+      "todoElTiempo": true,
+      "espera": "sin_sesion"
+    },
+    {
+      "nombre": "desconectado y sin permiso: manda la sesión",
+      "desdeLaApp": false,
+      "enLinea": false,
+      "ubicacion": false,
+      "todoElTiempo": false,
+      "espera": "sin_sesion"
+    }
+  ],
+  "latidoSirve": [
+    {
+      "nombre": "recién leída",
+      "edadMs": 400,
+      "espera": true
+    },
+    {
+      "nombre": "un minuto",
+      "edadMs": 60000,
+      "espera": true
+    },
+    {
+      "nombre": "justo en el tope del servidor",
+      "edadMs": 90000,
+      "espera": true
+    },
+    {
+      "nombre": "un milisegundo más: el servidor ya no la guarda",
+      "edadMs": 90001,
+      "espera": false
+    },
+    {
+      "nombre": "una hora sin GPS",
+      "edadMs": 3600000,
+      "espera": false
+    },
+    {
+      "nombre": "edad negativa (reloj corrido): no",
+      "edadMs": -1,
+      "espera": false
+    }
+  ],
+  "desconectoElServidor": [
+    {
+      "nombre": "libre y el servidor dice que ya no está conectado: se apaga",
+      "modo": "libre",
+      "conectado": false,
+      "espera": true
+    },
+    {
+      "nombre": "libre y sigue conectado: sigue",
+      "modo": "libre",
+      "conectado": true,
+      "espera": false
+    },
+    {
+      "nombre": "servidor viejo, el campo no viene: sigue como hoy",
+      "modo": "libre",
+      "conectado": null,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo en curso nunca se apaga por esto, aunque diga desconectado",
+      "modo": "activo",
+      "conectado": false,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo y conectado: sigue",
+      "modo": "activo",
+      "conectado": true,
+      "espera": false
+    },
+    {
+      "nombre": "con trabajo y sin el campo: sigue",
+      "modo": "activo",
+      "conectado": null,
+      "espera": false
+    }
+  ],
+  "paraAlElegir": [
+    {
+      "nombre": "lo usaba y lo sigue usando (Driver se reabre con el motor corriendo): no se toca",
+      "antes": true,
+      "despues": true,
+      "espera": false
+    },
+    {
+      "nombre": "lo usaba y el servidor dice que ya no: se para",
+      "antes": true,
+      "despues": false,
+      "espera": true
+    },
+    {
+      "nombre": "no lo usaba y ahora sí: nada que parar",
+      "antes": false,
+      "despues": true,
+      "espera": false
+    },
+    {
+      "nombre": "no lo usaba y sigue sin usarlo: nada",
+      "antes": false,
+      "despues": false,
+      "espera": false
+    },
+    {
+      "nombre": "la copia de pruebas lo usa siempre: aunque el servidor diga que no, sigue encendido y no se toca",
+      "antes": true,
+      "despues": true,
+      "espera": false
+    }
+  ],
+  "publicaAviso": [
+    {
+      "nombre": "no hay ningún aviso puesto: se publica",
+      "puesto": null,
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": true
+    },
+    {
+      "nombre": "el mismo aviso ya está a la vista (volvió el servicio y a los diez segundos disparó la alarma): no se publica otra vez",
+      "puesto": "Toca para seguir recibiendo viajes",
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": false
+    },
+    {
+      "nombre": "hay otro aviso puesto: el nuevo lo reemplaza",
+      "puesto": "Toca para seguir recibiendo viajes",
+      "texto": "Quedaste desconectado. Toca para volver a recibir viajes",
+      "espera": true
+    },
+    {
+      "nombre": "el mismo en inglés ya está a la vista: no se publica otra vez",
+      "puesto": "Tap to keep receiving trips",
+      "texto": "Tap to keep receiving trips",
+      "espera": false
+    },
+    {
+      "nombre": "cambió el idioma del teléfono: se publica el nuevo",
+      "puesto": "Tap to keep receiving trips",
+      "texto": "Toca para seguir recibiendo viajes",
+      "espera": true
+    },
+    {
+      "nombre": "un aviso puesto sin texto: se publica",
+      "puesto": "",
+      "texto": "Abre Driver para volver a entrar",
+      "espera": true
+    }
+  ]
+}

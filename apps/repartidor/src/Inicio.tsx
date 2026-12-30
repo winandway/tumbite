@@ -10,10 +10,18 @@ import { AjusteVoz } from './voz/AjusteVoz';
 import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
 import { CuentaCobro } from './cobros/CuentaCobro';
 import { RecargaTarjeta } from './cobros/RecargaTarjeta';
-import { ubicacionParaConectar } from './ubicacionParaConectar';
+import { ubicacionParaConectar, ubicacionPuntual } from './ubicacionParaConectar';
 import { comoLlegar } from './comoLlegar';
 import { esperaSuCiudad } from './esperaSuCiudad';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -39,6 +47,8 @@ import {
   fijarViajeRastreado,
   iniciarUbicacionFondo,
   marcarLectura,
+  observarRestriccionBateria,
+  vaciarColaGps,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -51,7 +61,7 @@ import {
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
-import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
+import { AvisoRestriccion, PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import { faltaParaConectar, type FaltaTelefono } from './piezas/bateriaLogica';
 import { asegurarUbicacionFondo, informarEstadoTelefono } from './permisosDeTrabajo';
 import { PedirPantallaCompleta, usePedirPantallaCompleta } from './piezas/PedirPantallaCompleta';
@@ -61,7 +71,8 @@ import {
   sobreBloqueo,
   soltarBloqueo,
 } from './ofertaBloqueo';
-import { pasoAlCerrarOferta } from './ofertaBloqueoLogica';
+import { cargaDiceQueOfertasHay, crearGuardiaBloqueo } from './ofertaBloqueoLogica';
+import { enPantalla } from './tapaBloqueoLogica';
 import {
   HojaTimbreBienvenida,
   TarjetaTimbreBienvenida,
@@ -72,6 +83,24 @@ import {
   AvisoWebSegundoPlano,
   usePantallaEncendidaWeb,
 } from './piezas/AvisoDesconectado';
+import { AvisoServicioUbicacion } from './piezas/AvisoServicioUbicacion';
+import {
+  MS_CERRAR_DUDA,
+  MS_REPREGUNTAR_AVISO,
+  aceptarTrabajo,
+  avisoTrasLectura,
+  cerrarAviso,
+  conRespuesta,
+  envioTerminado,
+  type AceptarEnCurso,
+  type AvisoAceptar as AvisoDeAceptar,
+  esDuda,
+} from './viajes/aceptarOferta';
+import { AvisoAceptar } from './viajes/AvisoAceptar';
+import { useTrabajoPorAbrir } from './viajes/useTrabajoPorAbrir';
+import { conTiempo, enviarTiempos } from './viajes/tiempoRespuesta';
+import { AvisoSinUbicacion, useSinUbicacion } from './piezas/AvisoSinUbicacion';
+import { tituloReconectando, tituloSinUbicacion } from './piezas/sinUbicacionLogica';
 import {
   avisoWebSegundoPlano,
   desconexionPorMostrar,
@@ -148,6 +177,7 @@ import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
 import { Camiones } from './camiones/Camiones';
 import { type DestinoCamiones, destinoDelAviso, esperaAlViaje } from './camiones/logica';
+import { camionesEnEstaCompilacion } from './camiones/enEstaCompilacion';
 import { FilaCamiones } from './camiones/FilaCamiones';
 import { useEntradaCamiones } from './camiones/useEntradaCamiones';
 import { HojaCargas } from './camiones/HojaCargas';
@@ -158,6 +188,7 @@ import { ESPERA_FILAS_CUENTA_MS, filasDeCuenta } from './piezas/filasDeCuenta';
 import {
   type CierreViaje,
   cierreTrasRechazo,
+  cierreConRespuesta,
   cierreVigente,
   pantallaViaje,
 } from './viajes/cierreViaje';
@@ -274,11 +305,14 @@ import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
 import {
   claveOferta,
   claveOfertaComida,
-  ofertaComidaParaMostrar,
-  ofertaParaMostrar,
+  comidaALaVista,
+  soltarAlVencer,
+  viajeALaVista,
 } from './viajes/ofertaTiempo';
-import { MS_REPREGUNTAR_TRAS_ACEPTAR, cargaViva } from './cargaViva';
-import { pararAlarmaOferta } from './sonidoOferta';
+import { perdidoALaVista, perdidoTrasLectura } from './viajes/viajePerdidoLogica';
+import { envioConTope } from './viajes/envioConTope';
+import { cargaViva, crearNumeroDeCarga } from './cargaViva';
+import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import {
   type RespuestaCierre,
@@ -297,7 +331,8 @@ import { fijarViajeSinIniciar, lecturaParaRecordatorio } from './viajes/recordat
 import { type ViajeSinIniciar, loQueSeVigila } from './viajes/recordatorioLogica';
 import { esServicioConEnvio } from './viajes/carga';
 import {
-  PantallaViajePerdido,
+  ViajePerdidoConOfertas,
+  perdidoLeido,
   type ViajePerdido,
   useViajePerdidoPorMostrar,
 } from './viajes/AvisoViajePerdido';
@@ -526,6 +561,10 @@ type Estado = {
   } | null;
 };
 type Billetera = DatosBilletera;
+
+/** Los pedidos de comida que el servidor dice que lleva (el principal y los agrupados). */
+const pedidosDe = (e: Estado) =>
+  [e.activo, ...(e.agrupados ?? [])].flatMap((p) => (p ? [p.id] : []));
 
 /**
  * La ubicación con un tope de 15 segundos. Si la precisión alta falla (en Android, cuando la
@@ -870,6 +909,12 @@ const T = {
   },
 };
 
+/** En el aviso de abajo: se desconectó de todo, no de un servicio. */
+const TODO = 'todo';
+
+/** C-CAMIONES-FUERA-DE-TIENDA: el paquete de tienda sin Camiones no abre ni pinta nada de esa sección. */
+const CON_CAMIONES = camionesEnEstaCompilacion();
+
 export function Inicio() {
   // C-UNIDAD-ELEGIDA: millas o kilómetros, lo que el repartidor eligió (vale para toda la app).
   const unidadDistancia = useUnidadDistancia();
@@ -928,7 +973,17 @@ export function Inicio() {
   // C-VIAJE-SIN-SENAL: los pasos guardados sin conexión se ven encima de lo último que dijo el
   // servidor (la pantalla avanza) y salen solos cuando vuelve la señal.
   const recargarTrasEnvio = useRef<() => void>(() => undefined);
-  const sinSenal = useFilaSinSenal(api, usuario?.id, () => recargarTrasEnvio.current());
+  const confirmarCierreEnFila = useCallback((id: string, r: RespuestaCierre) => {
+    setCierreViaje((c) =>
+      c?.viaje.id === id && c.respuesta?.sinSenal ? cierreConRespuesta(c, r) : c,
+    );
+  }, []);
+  const sinSenal = useFilaSinSenal(
+    api,
+    usuario?.id,
+    () => recargarTrasEnvio.current(),
+    confirmarCierreEnFila,
+  );
   const servidorRespondio = useRef(false);
   useEffect(() => {
     // La app se abrió sin conexión con un viaje en curso: el viaje sigue en pantalla.
@@ -944,7 +999,11 @@ export function Inicio() {
   );
   /** La última lectura del GPS tomada para un paso (la del momento en que deslizó). */
   const lecturaDelPaso = useRef<LecturaPaso | null>(null);
-  const pantallaDelViaje = pantallaViaje(viajeConFila, cierreViaje);
+  // C-CIERRE-SIN-PROMESA. «Entendido» consume el aviso, nunca habilita
+  // repetir terminar sobre la última foto local si el refresco se quedó sin red.
+  const candidata = pantallaViaje(viajeConFila, cierreViaje);
+  const pantallaDelViaje =
+    candidata && sinSenal.cobroTerminal(candidata.viaje.id) ? null : candidata;
   const viajeMostrado = pantallaDelViaje?.viaje ?? null;
   // Mientras se ve el cierre (el servidor ya no lo cuenta ocupado), las ofertas nuevas van encima.
   const ofertasSobreCierre = pantallaDelViaje?.modo === 'cierre';
@@ -970,6 +1029,8 @@ export function Inicio() {
   // C-MOTO-CIUDAD: la ciudad pide la selfie con casco antes de aceptar viajes en moto.
   const [pideCasco, setPideCasco] = useState(false);
   const [cambiando, setCambiando] = useState(false);
+  // C-CADA-BARRA-SU-ORDEN: una sola orden a la vez, también si llegan dos en el mismo instante.
+  const ordenEnCurso = useRef(false);
   const [rutaFlex, setRutaFlex] = useState<RutaFlexInicio | null>(null);
   // C-FLEX-PARADA-ACTUAL: el botón fijo «Parada actual» de «Mi ruta», fuera de lo que se desplaza.
   const [pieFlex, setPieFlex] = useState<ReactNode>(null);
@@ -1058,7 +1119,7 @@ export function Inicio() {
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
     // C-CAMIONES-AVISO-DICE-DONDE: el correo de una carga (divoox.com/carga/<id>) abre ESA carga, y
     // divoox.com/cargas, la lista.
-    const deCarga = cargaDeEnlace(enlaceEntrante);
+    const deCarga = CON_CAMIONES && cargaDeEnlace(enlaceEntrante);
     if (deCarga) {
       setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: { seccion: 'cargas', ...deCarga } }));
       setVista('camiones');
@@ -1323,7 +1384,7 @@ export function Inicio() {
         return;
       }
       // C-CAMIONES-CLASIFICADOS: una carga nueva, un mensaje o un flete abre Camiones en ese caso.
-      const camiones = destinoDelAviso(d);
+      const camiones = CON_CAMIONES && destinoDelAviso(d);
       if (camiones) {
         // En medio de un viaje, una carga nueva espera: le salta en la hoja al terminar.
         if (viajeActivoRef.current && esperaAlViaje(camiones)) return;
@@ -1387,7 +1448,11 @@ export function Inicio() {
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
   // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
-  const bateria = usePedirBateria();
+  const bateria = usePedirBateria(!!viajeActivo);
+  const actualizarBateria = bateria.actualizar;
+  const avisoBateria = bateria.mostrar ? (
+    <AvisoRestriccion idioma={idioma} alPosponer={bateria.posponer} />
+  ) : null;
   // C-SENAL-NO-DESCONECTA: el aviso grande de «te desconectamos» que el conductor ya cerró.
   const [desconexionDescartada, setDesconexionDescartada] = useState<string | null>(null);
   const desconexionVisible = desconexionPorMostrar({
@@ -1400,6 +1465,8 @@ export function Inicio() {
   // C-BATERIA-AL-CONECTAR: también quien ya venía conectado al abrir la app (antes solo al tocar
   // «Conectarse»): si el ahorro de batería sigue encendido para Driver, se le pide quitarlo.
   const yaConectado = !!estado?.conectado;
+  const conectadoAhora = useRef(yaConectado);
+  conectadoAhora.current = yaConectado;
   // C-ACTUALIZAR-COMO-LOS-GRANDES: al conectarse o desconectarse cambia lo que le toca (tarjeta o
   // pantalla de actualizar): se vuelve a mirar en el momento, no a los 30 segundos.
   useEffect(() => revisarActualizacion(), [yaConectado]);
@@ -1524,11 +1591,48 @@ export function Inicio() {
       comoAntesTodoCadaMs: 60_000,
     }),
   );
+  // C-OFERTA-SOBRE-BLOQUEO: cuántas cargas hechas con la app a la vista dijeron qué ofertas hay.
+  const [ofertasSabidas, setOfertasSabidas] = useState(0);
+  const vecesAlFrente = useRef(0);
   // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
-  const libreAntes = useRef(false);
+  // C-OFERTA-SOBRE-BLOQUEO: si la abrió una oferta encima del bloqueo, la primera carga también las pide a
+  // la vez que el estado (si resulta que no puede recibirlas, la carga las vacía, como siempre).
+  const [abiertaPorOferta] = useState(sobreBloqueo);
+  const libreAntes = useRef(abiertaPorOferta);
+  // C-ACEPTAR-NO-SE-PEGA: cada carga lleva su número; lo que llega tarde no pisa lo nuevo.
+  const [numeros] = useState(crearNumeroDeCarga);
+  const [avisoAceptar, setAvisoAceptar] = useState<AvisoDeAceptar | null>(null);
+  const avisoAceptarRef = useRef(avisoAceptar);
+  avisoAceptarRef.current = avisoAceptar;
+  const irAlInicio = useCallback(() => {
+    setAyudaEnChat(false);
+    setUltimaPestana('inicio');
+    setVista('inicio');
+  }, []);
+  const pintarEstado = useCallback(
+    (e: Estado, pedidaEn = Date.now()) => {
+      // La duda se resolvió a su favor: se le lleva a su pedido.
+      if (pedidosDe(e).some((id) => id === avisoAceptarRef.current?.id)) irAlInicio();
+      setEstado(e);
+      // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+      // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+      if (e.bloqueFlex) setVista((x) => (x === 'inicio' || x === 'pedidos' ? 'miRuta' : x));
+      if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
+      else setConectadoDesde(null);
+      setAvisoAceptar((a) =>
+        avisoTrasLectura(a, { de: 'pedido', suyos: pedidosDe(e), ahora: pedidaEn }),
+      );
+    },
+    [irAlInicio],
+  );
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
+      const aLaVista = AppState.currentState === 'active';
+      const vuelta = vecesAlFrente.current;
+      const n = numeros.nueva();
+      const pedidaEn = Date.now();
+      let viajeLeido = true;
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1563,6 +1667,7 @@ export function Inicio() {
                 // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
                 // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
                 if (x instanceof ErrorApi && x.sinConexion) throw x;
+                viajeLeido = false;
                 return falloConsultaViaje(x);
               }),
           ofertasViaje: async () =>
@@ -1573,32 +1678,55 @@ export function Inicio() {
               )
             ).ofertas,
           alEstado: (e) => {
-            setEstado(e);
-            // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-            // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-            if (e.bloqueFlex) setVista((x) => (x === 'inicio' || x === 'pedidos' ? 'miRuta' : x));
-            if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
-            else setConectadoDesde(null);
+            if (!numeros.vale(n, 'estado')) return;
+            pintarEstado(e, pedidaEn);
+            setAvisoAceptar((a) => conRespuesta(a, Date.now()));
           },
-          alComida: setOfertas,
+          alComida: (o) => {
+            if (numeros.vale(n, 'comida')) setOfertas(o);
+          },
           alViaje: (v) => {
+            if (!numeros.vale(n, 'viaje')) return;
             servidorRespondio.current = true;
             void guardarViajeLocal(v.operacion);
             setViajeActivo(v.operacion);
             // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que
             // ya estaba se queda hasta «Entendido».
-            setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+            setViajePerdido((antes) => perdidoTrasLectura(antes, v, perdidoLeido));
+            if (v.operacion && v.operacion.id === avisoAceptarRef.current?.id) irAlInicio();
+            // C-ABRIENDO-SIN-DESCONECTAR: un error no es un «no tienes viaje».
+            if (!viajeLeido) return;
+            setAvisoAceptar((a) =>
+              avisoTrasLectura(a, {
+                de: 'viaje',
+                suyos: v.operacion ? [v.operacion.id] : [],
+                ahora: pedidaEn,
+                perdidoId: v.perdido?.id,
+              }),
+            );
           },
-          alOfertasViaje: setOfertasViaje,
+          alOfertasViaje: (o) => {
+            if (numeros.vale(n, 'ofertasViaje')) setOfertasViaje(o);
+          },
         }).then((r) => {
+          if (numeros.vieja(n)) return;
           const { estado: s, viaje: v } = r;
           indicarSinRed(false);
           libreAntes.current = r.libre;
+          if (
+            cargaDiceQueOfertasHay({
+              aLaVista,
+              mismaVuelta: vuelta === vecesAlFrente.current,
+              ofertasLeidas: r.ofertasLeidas,
+            })
+          )
+            setOfertasSabidas((n) => n + 1);
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-          return r;
         });
+        // Contestó un «Aceptar» mientras viajaba: esta carga cuenta lo de antes. No es una lectura buena.
+        if (numeros.vieja(n)) return false;
         if (todo) {
           setBilletera(
             await unaLectura(
@@ -1613,13 +1741,19 @@ export function Inicio() {
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
         preguntaCorta.cargado(alcance);
       } catch (x) {
+        if (numeros.vieja(n)) return false;
         if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
         setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
         return false;
       }
     },
-    [api, recargarPanel, preguntaCorta],
+    [api, recargarPanel, preguntaCorta, numeros, pintarEstado, irAlInicio],
   );
+  // C-ACEPTAR-NO-SE-CUELGA: volvió la red con un «Aceptar» en duda. Una sola pregunta por vuelta.
+  useEffect(() => {
+    if (!sinRedOfertas && avisoAceptarRef.current?.tipo === 'duda') void cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sinRedOfertas]);
   useEffect(() => {
     cargarUltima.current = cargar;
     apiUltima.current = api;
@@ -1648,9 +1782,32 @@ export function Inicio() {
   // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
   // el servidor la tiene apagada).
   useSondeo(preguntaCorta.vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-OFERTA-SOBRE-BLOQUEO: abierta por una oferta, la carga sale ya, sin esperar la pregunta corta. Una
+  // sola vez y solo en esa apertura.
+  const cargaDeOferta = useRef(abiertaPorOferta);
+  useEffect(() => {
+    if (!cargaDeOferta.current) return;
+    cargaDeOferta.current = false;
+    void cargar('critico');
+  }, [cargar]);
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());
+  // C-TIEMPO-RESPUESTA-OFERTA: lo que quedó sin mandar sale al abrir y al volver. Sin nada, no pregunta.
+  const mandarTiempos = useCallback(
+    () =>
+      enviarTiempos((tiempos) =>
+        api.pedir('POST', '/datos/conductor/ofertas/tiempos', { tiempos }),
+      ),
+    [api],
+  );
+  useEffect(() => {
+    void mandarTiempos();
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') void mandarTiempos();
+    });
+    return () => sub.remove();
+  }, [mandarTiempos]);
   // C-OFERTA-VENCIDA-SE-CIERRA (robot, 18 nov 2026): al volver la app al frente (el conductor estaba
   // en otra app) se pregunta YA: una oferta no puede aparecer con la cuenta atrás ya gastada.
   useEffect(() => {
@@ -1684,31 +1841,75 @@ export function Inicio() {
   const [vencidasAqui, setVencidasAqui] = useState<ReadonlySet<string>>(() => new Set());
   const vencer = (clave: string) =>
     setVencidasAqui((v) => (v.has(clave) ? v : new Set([...v, clave].slice(-50))));
-  const ofertaViaje = ofertaParaMostrar(ofertasViaje, vencidasAqui);
+  // C-ACEPTAR-NO-SE-PEGA: la oferta que se está aceptando se queda a la vista, la misma hoja, aunque una
+  // carga ya no la traiga o llegue otra: si se quitara, la espera se quedaría muda.
+  const [aceptando, setAceptando] = useState<
+    | { de: 'viaje'; oferta: OfertaViaje; confirmada: boolean }
+    | { de: 'pedido'; oferta: Pedido; confirmada: boolean }
+    | null
+  >(null);
+  // C-ABRIENDO-SIN-DESCONECTAR: del toque en Aceptar a la respuesta, aunque la hoja ya se haya ido.
+  const [aceptarEnCurso, setAceptarEnCurso] = useState<AceptarEnCurso | null>(null);
+  const abriendoTrabajo = useTrabajoPorAbrir({
+    enCurso: aceptarEnCurso,
+    aviso: avisoAceptar,
+    confirmada: Boolean(aceptando?.confirmada),
+    sinRed: sinRedOfertas,
+    idioma,
+  });
+  // C-ACEPTAR-NO-SE-CUELGA: al vencer, la que se estaba aceptando también suelta la pantalla. Si el servidor
+  // dijo que sí, el viaje sale al preguntar.
+  const vencerHoja = (clave: string) => {
+    vencer(clave);
+    setAceptando((a) => soltarAlVencer(a, clave));
+  };
+  const ofertaViaje = viajeALaVista(aceptando, ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
-  const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
+  const ofertaComida = comidaALaVista(
+    aceptando,
+    ofertas,
+    vencidasAqui,
+    estado ? pedidosDe(estado) : [],
+  );
   // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
-  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo.
+  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo. Al arrancar todavía
+  // no hay oferta: se espera a que cargue (antes se soltaba ahí mismo y la oferta salía muda).
   const hayOfertaAVista = Boolean(ofertaViaje || ofertaComida);
   const conViajeAhora = Boolean(viajeActivo);
+  const [guardiaBloqueo] = useState(() =>
+    crearGuardiaBloqueo({ sobreBloqueo, soltar: soltarBloqueo, pedirDesbloqueo }),
+  );
+  // La tapa (TapaBloqueo.tsx) cubre la app encima del bloqueo mientras no haya oferta a la vista.
+  useLayoutEffect(() => {
+    const tapaElViaje = Boolean(viajeMostrado) && !ofertasSobreCierre;
+    enPantalla.poner({ hayOferta: hayOfertaAVista && !tapaElViaje, conViaje: conViajeAhora });
+  }, [hayOfertaAVista, conViajeAhora, viajeMostrado, ofertasSobreCierre]);
+  useEffect(() => () => enPantalla.poner({ hayOferta: false, conViaje: false }), []);
   useEffect(() => {
-    const paso = pasoAlCerrarOferta({
-      sobreBloqueo: sobreBloqueo(),
-      hayOferta: hayOfertaAVista,
-      conViaje: conViajeAhora,
-    });
-    if (paso === 'desbloquear') pedirDesbloqueo();
-    else if (paso === 'soltar') soltarBloqueo();
-  }, [hayOfertaAVista, conViajeAhora]);
-  // Con la app a la vista, los avisos viejos de oferta y de «ya no es tuya» se van de la bandeja.
+    guardiaBloqueo.revisar({ hayOferta: hayOfertaAVista, conViaje: conViajeAhora });
+  }, [guardiaBloqueo, hayOfertaAVista, conViajeAhora]);
+  // El aviso de la oferta suena hasta que suena la alarma propia, o hasta que el servidor dice que ya no
+  // hay ninguna (venció o la tomó otro).
+  useEffect(() => {
+    if (!ofertasSabidas || hayOfertaAVista) return;
+    callarAvisosDeOfertaVieja();
+    guardiaBloqueo.sinOferta();
+  }, [guardiaBloqueo, ofertasSabidas, hayOfertaAVista]);
+  // Con la app a la vista, los avisos viejos de «ya no es tuya» se van de la bandeja.
   useEffect(() => {
     void limpiarAvisosAlAbrir();
     const sub = AppState.addEventListener('change', (e) => {
-      if (e === 'active') void limpiarAvisosAlAbrir();
+      if (e !== 'active') return;
+      vecesAlFrente.current += 1;
+      void limpiarAvisosAlAbrir();
+      guardiaBloqueo.alVolver();
     });
-    return () => sub.remove();
-  }, []);
+    return () => {
+      sub.remove();
+      guardiaBloqueo.fin();
+    };
+  }, [guardiaBloqueo]);
   const pantallaCompleta = usePedirPantallaCompleta(!!estado?.conectado);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
@@ -1910,6 +2111,19 @@ export function Inicio() {
     }
     let vivo = true;
     let ultimoEnvio: { lat: number; lng: number; en: number } | null = null;
+    // C-BATERIA-EN-VIAJE. Lectura local del estado de Android, sin pedir GPS ni consultar la red.
+    const mirarBateria = observarRestriccionBateria(
+      tg.fondo,
+      (viaje) => vivo && conectadoAhora.current && (viajeActivoRef.current?.id ?? null) === viaje,
+      actualizarBateria,
+    );
+    let revisionBateria: ReturnType<typeof setInterval> | undefined;
+    const vigilarBateria = () => {
+      if (Platform.OS !== 'android' || AppState.currentState !== 'active') return false;
+      if (modoGps === 'activo') revisionBateria ??= setInterval(mirarBateria, 15_000);
+      return mirarBateria();
+    };
+    vigilarBateria();
     const mandar = (p: Location.LocationObject, forzar = false) => {
       const cuerpo = cuerpoUbicacion(p);
       if (!forzar && !tocaMandarSegunModo(modoGps, ultimoEnvio, cuerpo)) return;
@@ -1937,6 +2151,7 @@ export function Inicio() {
         timeInterval: ritmo.cadaMs,
       }),
       (p) => {
+        if (!vivo) return;
         // Descontar también el tiempo en caché del sistema.
         ultimaLectura.current = marcarLectura(p);
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
@@ -1972,7 +2187,12 @@ export function Inicio() {
     // apagada) se vuelve a armar el servicio si Android lo apagó y se manda la posición YA, sin
     // esperar el latido: el servidor lo vuelve a contar como disponible en el momento.
     const alVolver = AppState.addEventListener('change', (e) => {
-      if (e !== 'active' || !vivo) return;
+      if (e !== 'active' || !vivo) {
+        clearInterval(revisionBateria);
+        revisionBateria = undefined;
+        return;
+      }
+      if (vigilarBateria()) return;
       void iniciarUbicacionFondo({ titulo: tg.fondo.titulo, cuerpo: tg.fondo.cuerpo });
       void (async () => {
         const p =
@@ -1987,11 +2207,49 @@ export function Inicio() {
     return () => {
       vivo = false;
       alVolver.remove();
+      clearInterval(revisionBateria);
       clearInterval(latido);
       vigilante.current?.remove();
       vigilante.current = null;
     };
-  }, [modoGps, api, tg.fondo]);
+  }, [modoGps, api, tg.fondo, actualizarBateria]);
+
+  // C-CONECTADO-DE-VERDAD: esperando viajes, ¿el servidor está recibiendo su ubicación?
+  const ubicacionPerdida = useSinUbicacion(
+    Boolean(estado?.conectado) &&
+      !estado?.activo &&
+      !estado?.ocupadoEn &&
+      !estado?.pausado &&
+      !viajeActivo,
+  );
+  async function mandarUbicacionYa() {
+    const ultima = ultimaLectura.current as
+      (Location.LocationObject & { recibidaEn?: number }) | null;
+    const reciente = ultima && Date.now() - (ultima.recibidaEn ?? 0) < 30_000 ? ultima : null;
+    const p = reciente ?? (await ubicacionConLimite().then((x) => x && marcarLectura(x)));
+    if (!p) return 'sin_lectura' as const;
+    ultimaLectura.current = p;
+    try {
+      // Lo guardado sale primero: con lecturas en la cola, la nueva se quedaría esperando detrás.
+      await vaciarColaGps();
+    } catch (e) {
+      console.warn('ubicación: lo guardado no salió', e);
+      return 'sin_red' as const;
+    }
+    await enviarUbicacionConCola(cuerpoUbicacion(p), modoGps ?? 'libre', true);
+    return 'mandada' as const;
+  }
+  const franjaSinUbicacion = ubicacionPerdida.sin ? (
+    <AvisoSinUbicacion
+      idioma={idioma}
+      sinRed={sinRedUbicacion}
+      causa={ubicacionPerdida.causa}
+      soloServicio={ubicacionPerdida.soloServicio}
+      mandar={mandarUbicacionYa}
+      alLlegar={ubicacionPerdida.llego}
+      alRevisar={ubicacionPerdida.revisar}
+    />
+  ) : null;
 
   // C-ZONAS-ANTES-DE-CONECTAR: desconectado también se ve el mapa de zonas con más pedidos (como
   // Dasher): es cuando el repartidor decide adónde ir. Se lee la ubicación UNA vez y solo si ya dio
@@ -2025,18 +2283,15 @@ export function Inicio() {
   const enCamino = estado?.activo?.estado === 'en_camino';
   const leerEnCamino = useCallback(async () => {
     const p = await ubicacionConLimite();
-    if (!p) return;
+    // Pedido de comida. Su identificador no es el de una operación de viaje.
+    const ubicacion = ubicacionPuntual(p, null);
+    if (!p || !ubicacion || viajeActivoRef.current) return false;
     setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
     setPrecision(p.coords.accuracy ?? null);
     setGpsSimulado(p.mocked === true);
     // C-SESION-TERMINADA: si el envío falla, la próxima lectura espera más.
     return api
-      .pedir('POST', '/datos/repartidor/ubicacion', {
-        lat: p.coords.latitude,
-        lng: p.coords.longitude,
-        precision: p.coords.accuracy ?? null,
-        simulada: p.mocked === true,
-      })
+      .pedir('POST', '/datos/repartidor/ubicacion', ubicacion)
       .then(() => true)
       .catch(() => false);
   }, [api]);
@@ -2252,7 +2507,7 @@ export function Inicio() {
       ultimaConocida: () =>
         Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }),
     });
-    if (p) setAqui(p);
+    if (p) setAqui({ lat: p.lat, lng: p.lng });
     return p;
   }
   async function permisoUbicacion() {
@@ -2291,19 +2546,29 @@ export function Inicio() {
   }
   const textoDeFalta = (f: FaltaTelefono) => (f === 'bateria' ? t.sinBateria : t.sinUbicacionFondo);
 
-  async function alternar() {
-    if (cambiando) return;
+  /**
+   * C-CADA-BARRA-SU-ORDEN (27 dic 2026): cada barra manda SU orden, nunca «lo contrario de lo que haya».
+   * La barra que se dibuja sale del panel de servicios y `estado` es otra consulta: si una se queda
+   * atrás, «Desliza para conectarte» desconectaba. Repetir una orden ya cumplida no hace daño: el
+   * servidor deja lo mismo que había.
+   */
+  async function mandarConexion(orden: 'conectar' | 'desconectar') {
+    if (cambiando || ordenEnCurso.current) return;
+    ordenEnCurso.current = true;
     setError('');
     setAviso('');
     setMotivoConexion(null);
+    setDesconectado(null);
     setCambiando(true);
-    const conectando = !estado?.conectado;
+    const conectando = orden === 'conectar';
     // C-FOTO-CARA-A-LA-VISTA: el motivo de no poder conectarse va pegado a la barra, a la vista.
     const motivo = (texto: string, campo?: string, calma?: boolean) =>
       conectando ? setMotivoConexion({ texto, campo, calma }) : setError(texto);
     try {
-      if (estado?.conectado) {
+      if (!conectando) {
         await api.pedir('POST', '/datos/repartidor/conectar', { conectado: false });
+        // C-DESCONECTARSE-SECUNDARIO: se dice, para que quien no quería lo note y vuelva.
+        setDesconectado({ id: TODO, nombre: '', texto: '' });
         return await cargar();
       }
       if (!(await permisoUbicacion())) return motivo(t.sinUbicacion, 'ubicacion');
@@ -2331,6 +2596,7 @@ export function Inicio() {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
       else motivo(t.ubicacionTarda);
     } finally {
+      ordenEnCurso.current = false;
       setCambiando(false);
       void cargarFaltas();
       void recargarPapeles();
@@ -2453,9 +2719,11 @@ export function Inicio() {
         const falta = await faltaDelTelefono();
         if (falta) return textoDeFalta(falta);
         const p = await ubicacionAlConectar();
-        if (!p) return t.ubicacionTarda;
+        const ubicacion = ubicacionPuntual(p?.lectura ?? null, viajeRastreadoId);
+        if (!ubicacion || (viajeActivoRef.current?.id ?? null) !== viajeRastreadoId)
+          return t.ubicacionTarda;
         try {
-          await api.pedir('POST', '/datos/repartidor/ubicacion', { lat: p.lat, lng: p.lng });
+          await api.pedir('POST', '/datos/repartidor/ubicacion', ubicacion);
           await cargarFaltas();
           return;
         } catch (x) {
@@ -2767,60 +3035,240 @@ export function Inicio() {
     }
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
-  async function accionViaje(ruta: string) {
+  /** Rechazar una oferta (viaje, envío o comida), con su tiempo anotado (C-TIEMPO-RESPUESTA-OFERTA). */
+  /**
+   * `false` = no salió (C-OFERTA-NO-SE-QUEDA-MUDA: si sigue en pantalla, vuelve a sonar). Lo demás se carga
+   * detrás: esperarlo dejaba el botón girando con la red muerta (C-ACEPTAR-NO-SE-CUELGA).
+   */
+  async function rechazarOferta(
+    de: 'viaje' | 'pedido',
+    id: string,
+    vuelta: string,
+    topeMs: number,
+  ) {
     setError('');
+    let salio = true;
     try {
-      await api.pedir(
-        'POST',
-        ruta,
-        {},
-        {
-          cabeceras: {
-            'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-          },
-        },
+      await conTiempo(
+        { de, id, vuelta, accion: 'rechazar' },
+        () =>
+          envioConTope(topeMs, idioma, () =>
+            de === 'viaje'
+              ? api.pedir(
+                  'POST',
+                  `/datos/conductor/operaciones/${id}/rechazar`,
+                  {},
+                  {
+                    cabeceras: {
+                      'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                    },
+                  },
+                )
+              : api.pedir('POST', `/datos/repartidor/ofertas/${id}/rechazar`, {}),
+          ),
+        topeMs,
       );
-      // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
-      if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
-      // C-VIAJE-AL-ACEPTAR: si la primera lectura todavía no trae el viaje, se vuelve a preguntar
-      // enseguida (en el emulador tardó casi un minuto en abrir la pantalla del viaje).
-      if (ruta.endsWith('/aceptar'))
-        MS_REPREGUNTAR_TRAS_ACEPTAR.forEach((ms) =>
-          setTimeout(() => {
-            if (!viajeActivoRef.current) void cargar();
-          }, ms),
-        );
     } catch (x) {
+      salio = !esDuda(x);
       setError(x instanceof ErrorApi ? x.message : String(x));
-      if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);
     }
-    await cargar();
-    irAlTrabajoAceptado(ruta);
+    void mandarTiempos();
+    // El servidor contestó, sí o no: esta vuelta ya no se ofrece.
+    if (salio)
+      vencer(
+        de === 'viaje'
+          ? claveOferta({ operacionId: id, expiraEn: vuelta })
+          : claveOfertaComida({ id, ofertaEn: vuelta }),
+      );
+    void cargar();
+    return salio;
+  }
+
+  /**
+   * C-ACEPTAR-NO-SE-PEGA: con el «sí» del servidor se pide solo el trabajo, se pinta y lo demás se carga
+   * detrás. Sin respuesta o con un «no», se dice; nunca se pinta un trabajo que el servidor no dio.
+   */
+  async function aceptarOferta(
+    cual: { de: 'viaje'; oferta: OfertaViaje } | { de: 'pedido'; oferta: Pedido },
+    topeMs: number,
+  ) {
+    // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
+    if (sobreBloqueo()) pedirDesbloqueo();
+    const id = cual.de === 'viaje' ? cual.oferta.operacionId : cual.oferta.id;
+    const vuelta = (cual.de === 'viaje' ? cual.oferta.expiraEn : cual.oferta.ofertaEn) ?? '';
+    const clave = cual.de === 'viaje' ? claveOferta(cual.oferta) : claveOfertaComida(cual.oferta);
+    setError('');
+    const enDuda = avisoAceptarRef.current?.id === id;
+    setAvisoAceptar(null);
+    setAceptando({ ...cual, confirmada: false });
+    setAceptarEnCurso({ de: cual.de, id });
+    // El envío de verdad: sigue vivo aunque se deje de esperar a su tope.
+    let terminado: () => void = () => undefined;
+    const envio = new Promise<void>((ok) => {
+      terminado = ok;
+    });
+    const esEsta = (a: NonNullable<typeof aceptando>) =>
+      (a.de === 'viaje' ? a.oferta.operacionId : a.oferta.id) === id;
+    const comunes = {
+      id,
+      enDuda,
+      alResolver: numeros.cortar,
+      alConfirmar: () => {
+        setAceptando((a) => (a && esEsta(a) ? { ...a, confirmada: true } : a));
+        // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
+        if (cual.de === 'viaje' && usuario?.id) void medirConductorActivo(usuario.id);
+      },
+    };
+    /** Todo en el mismo cuadro: la hoja se va, el trabajo sale y la alarma no vuelve a sonar. */
+    const alTrabajo = () => {
+      // Si llega tarde y ya está aceptando otra, la hoja de la otra no se toca.
+      setAceptando((a) => (a && esEsta(a) ? null : a));
+      setAvisoAceptar((a) => (a?.id === id ? null : a));
+      vencer(clave);
+      irAlInicio();
+    };
+    const r =
+      cual.de === 'viaje'
+        ? await aceptarTrabajo({
+            ...comunes,
+            mandar: () =>
+              conTiempo(
+                { de: 'viaje', id, vuelta, accion: 'aceptar' },
+                () =>
+                  envioConTope(
+                    topeMs,
+                    idioma,
+                    () =>
+                      api.pedir(
+                        'POST',
+                        `/datos/conductor/operaciones/${id}/aceptar`,
+                        {},
+                        {
+                          cabeceras: {
+                            'idempotency-key': `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                          },
+                        },
+                      ),
+                    terminado,
+                  ),
+                topeMs,
+              ),
+            leer: async () => {
+              const n = numeros.nueva();
+              const { operacion } = await api.pedir<{ operacion: ViajeConductor | null }>(
+                'GET',
+                '/datos/conductor/operaciones/actual',
+              );
+              return operacion && { trabajo: { n, operacion }, suyos: [operacion.id] };
+            },
+            pintar: ({ n, operacion }) => {
+              if (numeros.vale(n, 'viaje')) {
+                servidorRespondio.current = true;
+                void guardarViajeLocal(operacion);
+                setViajeActivo(operacion);
+                setViajePerdido((antes) => perdidoTrasLectura(antes, { operacion }, perdidoLeido));
+                setCierreViaje((c) => cierreVigente(c, operacion));
+              }
+              alTrabajo();
+            },
+          })
+        : await aceptarTrabajo({
+            ...comunes,
+            mandar: () =>
+              conTiempo(
+                { de: 'pedido', id, vuelta, accion: 'aceptar' },
+                () =>
+                  envioConTope(
+                    topeMs,
+                    idioma,
+                    () => api.pedir('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}),
+                    terminado,
+                  ),
+                topeMs,
+              ),
+            leer: async () => {
+              const n = numeros.nueva();
+              const e = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+              return { trabajo: { n, e }, suyos: pedidosDe(e) };
+            },
+            pintar: ({ n, e }) => {
+              if (numeros.vale(n, 'estado')) {
+                pintarEstado(e);
+                setCierreViaje((c) => cierreVigente(c, null, true));
+              }
+              alTrabajo();
+            },
+          });
+    setAceptarEnCurso((a) => (a?.id === id ? null : a));
+    void mandarTiempos();
+    if (r.tipo === 'listo') return void cargar();
+    setAceptando((a) => (a && esEsta(a) ? null : a));
+    // Sin respuesta y con tiempo todavía, la oferta sigue ahí para tocar otra vez (el servidor no la da
+    // dos veces: si ya era suya, contesta que sí). Al llegar a cero se cierra sola.
+    if (r.tipo !== 'duda') {
+      vencer(clave);
+      irAlInicio();
+    }
+    // Una carga de por medio ya lo pudo pintar: no hay nada que avisar.
+    if (r.tipo === 'prueba' || viajeActivoRef.current?.id === id) return void cargar();
+    const x = r.tipo === 'rechazado' ? r.error : null;
+    const cortado = Date.now();
+    setAvisoAceptar({
+      tipo: r.tipo,
+      de: cual.de,
+      id,
+      en: cortado,
+      ...(r.tipo === 'duda' ? { enviando: true } : {}),
+      ...(x ? { motivo: x instanceof ErrorApi ? x.message : String(x) } : {}),
+    });
+    if (x) {
+      if (x instanceof ErrorApi && x.campo === 'selfie_casco') {
+        setPideCasco(true);
+        // Lo que le piden está dentro de la hoja: se abre.
+        setEspera({ era: true, abierta: true });
+      }
+      return void cargar();
+    }
+    if (r.tipo === 'duda') {
+      // C-ACEPTAR-NO-SE-CUELGA: ya se preguntó al cortarse. Queda una al volver la red (el efecto de
+      // abajo de `cargar`), una al volver al frente y esta, que cierra la duda.
+      if (r.error instanceof ErrorApi && r.error.sinConexion) indicarSinRed(true);
+      // C-ABRIENDO-SIN-DESCONECTAR: se cuenta desde que el envío terminó, no desde que se dejó de esperar.
+      const alTerminar = () => {
+        const en = Date.now();
+        setAvisoAceptar((a) => envioTerminado(a, { id, cortado, en }));
+        setTimeout(() => {
+          const a = avisoAceptarRef.current;
+          if (a?.id === id && a.en === en && a.tipo === 'duda') void cargar();
+        }, MS_CERRAR_DUDA);
+      };
+      void envio.then(alTerminar);
+      return;
+    }
+    // C-VIAJE-AL-ACEPTAR: mientras no se sepa, se vuelve a preguntar enseguida.
+    MS_REPREGUNTAR_AVISO.forEach((ms) =>
+      setTimeout(() => {
+        const a = avisoAceptarRef.current;
+        if (a?.id === id && a.tipo === 'confirmado') void cargar();
+      }, ms),
+    );
   }
 
   /**
    * C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta sale sobre todas las pantallas; al aceptarla desde Avisos,
-   * Billetera o Cuenta, el conductor va a su viaje (o ve por qué no se pudo). Siempre después de
-   * recargar: con la hoja todavía abierta, cambiar de pantalla haría sonar la alarma otra vez.
+   * Billetera o Cuenta, el conductor va a su viaje (o ve por qué no se pudo). Siempre en el mismo
+   * cuadro en que la hoja se quita: con ella abierta, cambiar de pantalla haría sonar la alarma otra vez.
    */
-  function irAlTrabajoAceptado(ruta: string) {
-    if (!ruta.endsWith('/aceptar')) return;
-    setAyudaEnChat(false);
-    setUltimaPestana('inicio');
-    setVista('inicio');
-  }
 
   async function accion(ruta: string, cuerpo: unknown = {}): Promise<boolean> {
     setError('');
     try {
       await api.pedir('POST', ruta, cuerpo);
       await cargar();
-      irAlTrabajoAceptado(ruta);
       return true;
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
       await cargar();
-      irAlTrabajoAceptado(ruta);
       return false;
     }
   }
@@ -3151,6 +3599,13 @@ export function Inicio() {
   // lo suelta el trabajo nuevo cuando el sondeo lo trae (`cierreVigente`).
   const hojasDeOferta = (
     <>
+      {avisoAceptar && !ofertaViaje && !ofertaComida ? (
+        <AvisoAceptar
+          aviso={avisoAceptar}
+          idioma={idioma}
+          alCerrar={() => setAvisoAceptar(cerrarAviso)}
+        />
+      ) : null}
       {ofertaViaje && !ofertaComida ? (
         <OfertaViajeModal
           // Una oferta nueva (o la reoferta del mismo viaje, con otro vencimiento) arranca su
@@ -3160,15 +3615,13 @@ export function Inicio() {
           idioma={idioma}
           yo={aqui}
           pais={paisDelCodigoZona(estado?.zonaId)}
-          alAceptar={() => {
-            // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
-            if (sobreBloqueo()) pedirDesbloqueo();
-            return accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`);
-          }}
-          alRechazar={() =>
-            accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
+          alAceptar={(tope) => aceptarOferta({ de: 'viaje', oferta: ofertaViaje }, tope)}
+          sinRespuesta={avisoAceptar?.id === ofertaViaje.operacionId}
+          confirmada={Boolean(aceptando?.confirmada)}
+          alRechazar={(tope) =>
+            rechazarOferta('viaje', ofertaViaje.operacionId, ofertaViaje.expiraEn, tope)
           }
-          alVencer={() => vencer(claveOferta(ofertaViaje))}
+          alVencer={() => vencerHoja(claveOferta(ofertaViaje))}
         />
       ) : null}
       {ofertaComida ? (
@@ -3176,12 +3629,13 @@ export function Inicio() {
           key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
-          alAceptar={() => {
-            if (sobreBloqueo()) pedirDesbloqueo();
-            return accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`);
-          }}
-          alRechazar={() => accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
-          alVencer={() => vencer(claveOfertaComida(ofertaComida))}
+          alAceptar={(tope) => aceptarOferta({ de: 'pedido', oferta: ofertaComida }, tope)}
+          sinRespuesta={avisoAceptar?.id === ofertaComida.id}
+          confirmada={Boolean(aceptando?.confirmada)}
+          alRechazar={(tope) =>
+            rechazarOferta('pedido', ofertaComida.id, ofertaComida.ofertaEn ?? '', tope)
+          }
+          alVencer={() => vencerHoja(claveOfertaComida(ofertaComida))}
         />
       ) : null}
     </>
@@ -3251,6 +3705,7 @@ export function Inicio() {
           idioma={idioma}
           alCerrar={bateria.cerrar}
           falta={bateria.falta}
+          restringida={bateria.restringida}
           obligatorio={bateria.obligatorio}
           alIrAAjustes={bateria.alIrAAjustes}
           alListo={bateria.comprobar}
@@ -3294,20 +3749,32 @@ export function Inicio() {
             reconecta (para volver, se desliza la tarjeta). */}
           <AvisoDeshacer
             visible={Boolean(desconectado)}
-            titulo={desconectado ? ts.avisoTitulo(desconectado.nombre, desconectado.id) : ''}
-            texto={`${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`}
+            titulo={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTitulo
+                : desconectado
+                  ? ts.avisoTitulo(desconectado.nombre, desconectado.id)
+                  : ''
+            }
+            texto={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTexto
+                : `${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`
+            }
             alCerrar={() => setDesconectado(null)}
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
           {/* C-CAMIONES-CLASIFICADOS: las cargas para su camión, cuando nada más ocupa la pantalla. */}
-          <HojaCargas
-            hoja={hojaCargas}
-            alRecargar={() => {
-              hojaCargas.cerrar();
-              verSaldoViajes();
-            }}
-          />
+          {CON_CAMIONES ? (
+            <HojaCargas
+              hoja={hojaCargas}
+              alRecargar={() => {
+                hojaCargas.cerrar();
+                verSaldoViajes();
+              }}
+            />
+          ) : null}
           {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
             C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
             iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
@@ -3401,9 +3868,20 @@ export function Inicio() {
 
   // C-UN-VIAJE-UN-CONDUCTOR: «Esta carrera ya no es tuya, no vayas», a pantalla completa y por encima
   // de todo, hasta que toca «Entendido» (también lo primero que ve al volver la señal).
-  if (perdidoVista.mostrar && viajePerdido)
+  // C-OFERTA-SOBRE-PERDIDA: la oferta viva sale y suena encima.
+  if (
+    viajePerdido &&
+    perdidoALaVista({
+      sinLeer: perdidoVista.mostrar,
+      perdidoId: viajePerdido.id,
+      viajeId: viajeMostrado?.id ?? null,
+      conOtroTrabajo:
+        Boolean(estado?.activo) || (avisoAceptar?.tipo === 'confirmado' && !hayOfertaAVista),
+    })
+  )
     return (
-      <PantallaViajePerdido
+      <ViajePerdidoConOfertas
+        ofertas={hojasVisibles}
         perdido={viajePerdido}
         idioma={idioma}
         alEntendido={() => {
@@ -3424,17 +3902,21 @@ export function Inicio() {
     vista !== 'papeles'
   )
     return (
-      <AvisoIa
-        api={api}
-        idioma={idioma}
-        alListo={async (acepto) => {
-          // C-FOTO-CARA-A-LA-VISTA: la respuesta ya quedó guardada; el aviso no vuelve a salir aunque
-          // la relectura falle (si falla, el inicio lo dice con «Reintentar»).
-          papeles.marcar({ avisoIaPendiente: false, permisoIa: acepto });
-          await papeles.recargar();
-          return true;
-        }}
-      />
+      <>
+        <AvisoIa
+          api={api}
+          idioma={idioma}
+          alListo={async (acepto) => {
+            // C-FOTO-CARA-A-LA-VISTA: la respuesta ya quedó guardada; el aviso no vuelve a salir aunque
+            // la relectura falle (si falla, el inicio lo dice con «Reintentar»).
+            papeles.marcar({ avisoIaPendiente: false, permisoIa: acepto });
+            await papeles.recargar();
+            return true;
+          }}
+        />
+        {/* C-OFERTA-SOBRE-PERDIDA: la oferta viva sale y suena encima; el aviso sigue debajo. */}
+        {hojasVisibles}
+      </>
     );
 
   // ───────── Ganancias: Hoy / Semana / Mes con los movimientos reales, y la billetera ─────────
@@ -4258,7 +4740,7 @@ export function Inicio() {
   if (vista === 'asiTeVen')
     return lienzo('perfil', <AsiTeVen api={api} idioma={idioma} />, false, true);
   // C-CAMIONES-CLASIFICADOS: trae su propia cabecera (vuelve un nivel) y su propio desplazamiento.
-  if (vista === 'camiones')
+  if (CON_CAMIONES && vista === 'camiones')
     return lienzo(
       'cuenta',
       <Camiones
@@ -4282,13 +4764,14 @@ export function Inicio() {
       'inicio',
       <AyudaDriver
         enChat={ayudaEnChat}
+        altoBarra={altoBarra}
         alChat={setAyudaEnChat}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');
         }}
       />,
-      // El chat no desliza la pantalla: la línea y «Enviar» quedan fijos abajo y deslizan los mensajes.
+      // El chat no desliza la pantalla: la casilla y «Enviar» quedan fijos abajo y desliza la conversación.
       ayudaEnChat && CHAT_FIJO,
     );
   // Divoox Flex: las rutas de paquetes de las empresas (una ruta = un solo trabajo activo).
@@ -4790,23 +5273,24 @@ export function Inicio() {
               // servidor exige la recogida al llegar y al arrancar, y el destino (100 m) al terminar;
               // una lectura de hace unos segundos podía quedar fuera del radio sin culpa del conductor.
               if (
-                ruta.endsWith('/llegue') ||
-                ruta.endsWith('/iniciar') ||
-                ruta.endsWith('/terminar') ||
-                ruta.endsWith('/no-se-presento')
+                metodo === 'POST' &&
+                ruta.startsWith(`/datos/conductor/operaciones/${viajeMostrado.id}/`) &&
+                (ruta.endsWith('/llegue') ||
+                  ruta.endsWith('/iniciar') ||
+                  ruta.endsWith('/terminar') ||
+                  ruta.endsWith('/no-se-presento'))
               ) {
-                const p = await ubicacionConLimite();
+                const lectura = await ubicacionConLimite();
+                const ubicacion = ubicacionPuntual(lectura, viajeMostrado.id);
+                const p = ubicacion ? lectura : null;
                 // C-VIAJE-SIN-SENAL: esta misma lectura (con su hora) es la que se guarda si no hay señal.
-                lecturaDelPaso.current = p ? lecturaDe(p) : null;
-                if (p)
-                  await api
-                    .pedir('POST', '/datos/repartidor/ubicacion', {
-                      lat: p.coords.latitude,
-                      lng: p.coords.longitude,
-                      precision: p.coords.accuracy ?? null,
-                      simulada: p.mocked === true,
-                    })
-                    .catch(() => undefined);
+                if (viajeActivoRef.current?.id === viajeMostrado.id) {
+                  lecturaDelPaso.current = p ? lecturaDe(p) : null;
+                  if (ubicacion)
+                    await api
+                      .pedir('POST', '/datos/repartidor/ubicacion', ubicacion)
+                      .catch(() => undefined);
+                }
               }
               try {
                 return await api.pedir(metodo, ruta, cuerpo, extra);
@@ -4826,6 +5310,7 @@ export function Inicio() {
           yo={aqui}
           curso={curso}
           alModoMapa={setViajeModoMapa}
+          avisoBateria={avisoBateria}
           avisos={
             // C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa.
             // El aviso de «llevando» solo cuando ya lo lleva (antes decía «llevando» yendo a recoger).
@@ -5821,6 +6306,8 @@ export function Inicio() {
       ) : null}
     </View>
   ) : null;
+  const avisoNormal = estado?.conectado ? <AvisoServicioUbicacion idioma={idioma} /> : null;
+  const avisoServicio = estado?.conectado && bateria.restringida ? avisoBateria : avisoNormal;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
       {/* C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, grande, con el motivo y el botón. */}
@@ -5829,10 +6316,13 @@ export function Inicio() {
           desconexion={desconexionVisible}
           idioma={idioma}
           cargando={cambiando}
-          alVolver={() => void alternar()}
+          alVolver={() => void mandarConexion('conectar')}
           alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
         />
       ) : null}
+      {/* C-SERVICIO-NO-TUMBA: Android no deja el servicio de ubicación; el motivo y su botón. */}
+      {/* C-CONECTADO-DE-VERDAD: si además no está llegando su ubicación, solo esa franja. */}
+      {franjaSinUbicacion ?? avisoServicio}
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
@@ -6077,13 +6567,19 @@ export function Inicio() {
       ? idioma === 'en'
         ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
         : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
-      : undefined;
+      : ubicacionPerdida.sin
+        ? tituloSinUbicacion(idioma, ubicacionPerdida.causa, ubicacionPerdida.soloServicio)
+        : ubicacionPerdida.reconectando
+          ? // C-SERVICIO-REVIVE: el servicio se está rearmando; se dice corto, sin franja ni botón.
+            tituloReconectando(idioma)
+          : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
       avisoRed={avisoRed}
       idioma={idioma}
       compacto={hojaRecogida}
+      abriendo={abriendoTrabajo}
       alAbrir={() => setEspera({ era: true, abierta: true })}
       resumen={
         <ResumenDia
@@ -6105,8 +6601,8 @@ export function Inicio() {
       cambiando={cambiando ? 'todo' : cambiandoServicio}
       alConectarServicio={conectarServicio}
       alDesconectarServicio={desconectarServicio}
-      alConectarTodo={() => alternar()}
-      alDesconectarTodo={() => alternar()}
+      alConectarTodo={() => mandarConexion('conectar')}
+      alDesconectarTodo={() => mandarConexion('desconectar')}
       alVerServicio={(sv) => {
         setServicioAgregar(sv);
         setVista('agregar');
@@ -6120,6 +6616,8 @@ export function Inicio() {
       arriba={
         hojaRecogida ? (
           <>
+            {/* C-CONECTADO-DE-VERDAD: sin su ubicación no le llega nada; va lo primero. */}
+            {franjaSinUbicacion}
             {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
             <TarjetaMapaSinSenal conectado />
           </>
@@ -6449,7 +6947,7 @@ export function Inicio() {
                   alConfirmar={() => accion('/datos/repartidor/pausar', { pausado: false })}
                   testID="reanudar-ofertas"
                 />
-              ) : estado?.conectado && !activo ? (
+              ) : estado?.conectado && !activo && !abriendoTrabajo ? (
                 <Boton
                   texto={tg.pausa.pausar}
                   alTocar={() => void accion('/datos/repartidor/pausar', { pausado: true })}

@@ -1,4 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
+import { cabeElZoom, chatEnFila, hojaEnSuTope, topeDeLaHoja } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -9,7 +10,14 @@ import {
   ZonaAccionFija,
   useRegistroAccionFija,
 } from '../piezas/AccionFija';
-import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
+import {
+  type CierreViaje,
+  cierreConRespuesta,
+  empezarCierre,
+  efectivoDelRechazo,
+  esCobroDevuelto,
+  sinImporteConfirmado,
+} from './cierreViaje';
 import { EntregarRecibo } from './EntregarRecibo';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, Platform, Pressable, View } from 'react-native';
@@ -54,6 +62,8 @@ import {
   leerFila,
   pasoConRespaldo,
   anotarDevueltos,
+  cuentaDelPaso,
+  registrarCobroTerminal,
   fijarViajeEnPantalla,
   quitarPaso,
   revisarGuardado,
@@ -191,6 +201,7 @@ export type ViajeConductor = {
   llego_en: string | null;
   espera_gratis_s: number;
   /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: dónde marcó «Llegué» y si fue lejos del punto. */
+  acuerdo?: { ausencia: number; asignacion: string; aceptado: number; cierre: number } | null;
   llegada?: LlegadaDelViaje | null;
   intentos_pin_quedan: number;
   /** C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: se empieza sin código. */
@@ -271,8 +282,11 @@ export type RespuestaCierre = {
   /** C-REGALO-VIAJE-REAL: el regalo quedó en revisión del equipo; todavía no se acredita. */
   regaloEnRevision?: boolean;
   saldoEnRevision?: boolean;
+  cobroEnRevision?: boolean;
   referencia?: Referencia | null;
   enMano?: Monto | null;
+  /** C-CIERRE-REPETIDO-COMPLETO: en un reintento, lo que paga Divoox viene aparte. */
+  pagoDivoox?: Omit<RespuestaCierre, 'pagoDivoox' | 'sinSenal'>;
 };
 
 /** Una clave nueva por acción: el servidor no repite nada si la app reintenta. */
@@ -325,6 +339,7 @@ export function ViajeActivo({
   abrirChat = 0,
   sinSenal,
   avisos = null,
+  avisoBateria = null,
   alModoMapa,
   pais = null,
   paisLlamada = pais,
@@ -352,6 +367,7 @@ export function ViajeActivo({
   abrirChat?: number;
   /** C-SERVICIOS-CONECTADOS: «Estás llevando…» y lo que quedó en pausa; van en los detalles. */
   avisos?: ReactNode;
+  avisoBateria?: ReactNode;
   /**
    * C-VIAJE-MAPA-COMPLETO: avisa al inicio si la pantalla está en modo mapa (la hoja corta): ahí la
    * barra de abajo se esconde para que el mapa ocupe todo. Con los detalles abiertos, vuelve.
@@ -371,6 +387,36 @@ export function ViajeActivo({
   // C-ENVIO-TEXTOS: en un envío cada botón habla del paquete y de quien envía; C-CARGA: en una
   // carga, de la carga (mismo ciclo del envío: foto al recoger y PIN de quien recibe).
   const t = textosActivoDe(textos, viaje.servicio_id);
+  const [enAcuerdo, procesarAcuerdo] = useState(false);
+  async function sinRecogida() {
+    const a = viaje.acuerdo;
+    if (!a || enAcuerdo) return;
+    const es = idioma === 'es',
+      acepto = !a.aceptado;
+    if (
+      acepto &&
+      !(await confirmarConSistema(
+        es
+          ? '¿Confirmas que no hubo viaje? Solo se cerrará sin cargo si ambos lo solicitan y se cumplen las condiciones de seguridad.'
+          : 'No ride took place? Closing without charge requires both requests and safety checks.',
+        es ? 'Solicitar cierre' : 'Request closure',
+        es ? 'Volver' : 'Back',
+      ))
+    )
+      return;
+    procesarAcuerdo(true);
+    try {
+      await api.pedir('POST', '/datos/conductor/operaciones/' + viaje.id + '/sin-recogida', {
+        acepto,
+        asignacion: a.asignacion,
+      });
+      alCambiar();
+    } catch (x) {
+      setError(x instanceof Error ? x.message : String(x));
+    } finally {
+      procesarAcuerdo(false);
+    }
+  }
   const [pin, setPin] = useState('');
   // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
   const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
@@ -476,6 +522,7 @@ export function ViajeActivo({
     });
     return () => alVolver.remove();
   }, []);
+  const [altoPantalla, setAltoPantalla] = useState<number | null>(null);
   const [altoLetrero, setAltoLetrero] = useState(116);
   const [altoHoja, setAltoHoja] = useState(250);
   const [codigoAbierto, setCodigoAbierto] = useState(false);
@@ -543,15 +590,17 @@ export function ViajeActivo({
   const [preguntaBajoAntes, setPreguntaBajoAntes] = useState(false);
   // M7 y C-CIERRE-VIAJE-QUEDA: lo que cobra al terminar (precio fijo + espera + lo que el pasajero
   // debía), tal como lo devolvió el servidor al cerrar; vive en el cierre del inicio.
-  const respuesta = cierre?.viaje.id === viaje.id ? cierre.respuesta : null;
-  const totalFinal =
-    respuesta?.totalFinal != null ? (respuesta.cobrarEnMano ?? respuesta.totalFinal) : null;
+  const respuestaCierre = cierre?.viaje.id === viaje.id ? cierre.respuesta : null;
+  const respuesta = respuestaCierre?.pagoDivoox
+    ? { ...respuestaCierre, ...respuestaCierre.pagoDivoox }
+    : respuestaCierre;
+  const totalFinal = respuesta?.cobrarEnMano ?? null;
   const regaloFinal = respuesta?.regaloDivoox ?? null;
   // C-CUPON-DIVOOX: «Cobra X · Divoox te paga Y». Sin regalo, X es el precio de siempre.
   const enMano = viaje.cobrar_en_mano ?? viaje.total;
   // C-SALDO-CLIENTE: lo que Divoox le paga suma el regalo y el Saldo Divoox del pasajero.
-  const saldoDivoox = respuesta?.saldoDivoox ?? viaje.saldo_divoox ?? 0;
-  const regaloDivoox = (regaloFinal ?? viaje.regalo_divoox ?? 0) + saldoDivoox;
+  const saldoDivoox = respuesta ? (respuesta.saldoDivoox ?? 0) : (viaje.saldo_divoox ?? 0);
+  const regaloDivoox = (regaloFinal ?? (respuesta ? 0 : (viaje.regalo_divoox ?? 0))) + saldoDivoox;
   // Lo que se cobra en mano (o nada, si todo lo pagó Divoox): efectivo, a celular o con saldo.
   const cobraEnManoMetodo =
     viaje.metodo_pago === 'efectivo' ||
@@ -560,7 +609,9 @@ export function ViajeActivo({
   // C-PRECIO-PROTAGONISTA: lo que paga Divoox por el regalo, aparte y en verde (nunca mezclado con
   // lo que cobra en mano).
   // C-REGALO-VIAJE-REAL: si el regalo quedó en revisión, no se promete en verde: se dice que se revisa.
-  const enRevision = respuesta?.regaloEnRevision === true;
+  const pagoEnRevision = respuesta?.saldoEnRevision === true || respuesta?.cobroEnRevision === true;
+  const enRevision = respuesta?.regaloEnRevision === true || pagoEnRevision;
+  const tituloRevision = respuesta?.saldoEnRevision ? t.pagoEnRevision : t.regaloEnRevision;
   const lineaRegalo = enRevision ? (
     <View
       testID="viaje-regalo-en-revision"
@@ -568,7 +619,7 @@ export function ViajeActivo({
       style={{ backgroundColor: COLOR.avisoSuave, borderRadius: 10, padding: 10, gap: 2 }}
     >
       <Text style={{ color: COLOR.aviso, fontWeight: '800', fontSize: 17 }}>
-        {respuesta?.saldoEnRevision ? t.pagoEnRevision : t.regaloEnRevision}
+        {respuesta?.cobroEnRevision ? t.pagoEnRevision : tituloRevision}
       </Text>
       <Text style={{ color: COLOR.aviso, fontSize: 13 }}>{t.regaloEnRevisionAyuda}</Text>
     </View>
@@ -592,6 +643,15 @@ export function ViajeActivo({
   // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita él (no es un pago de
   // Divoox: va aparte, sin verde de ganancia). Solo se sabe después de aceptar.
   const invitada = respuesta?.invitadaFundador ?? viaje.invitada_fundador ?? 0;
+  /** Lo que la oferta decía que ponía Divoox. Antes de la respuesta del servidor no se promete. */
+  const divooxConocido = (viaje.regalo_divoox ?? 0) + (viaje.saldo_divoox ?? 0);
+  // C-CIERRE-REPETIDO-COMPLETO: el servidor confirmó lo de mano y no dijo nada de lo demás.
+  const divooxSinDecir =
+    respuesta != null &&
+    !respuesta.sinSenal &&
+    respuesta.saldoDivoox === undefined &&
+    respuesta.regaloDivoox === undefined &&
+    divooxConocido > 0;
   const tf = enIdioma(TEXTOS_FUNDADOR, idioma);
   const lineaInvitada =
     invitada > 0 ? (
@@ -628,12 +688,15 @@ export function ViajeActivo({
   // con un servidor viejo (sin `en_mano`) arma el monto en dólares con el equivalente de siempre.
   const idiomaCorto = idioma === 'en' ? 'en' : 'es';
   const enMillas = usaMillas(pais, idioma);
-  const cobroEnMano = (final: boolean): Monto | null => {
-    const deServidor = final ? (enManoFinal ?? viaje.en_mano) : viaje.en_mano;
+  // Mientras no haya respuesta de cierre vale lo que dice el viaje (el pago móvil se confirma ANTES de
+  // cerrar); con la respuesta manda ella, aunque no traiga bolívares: nunca la promesa vieja.
+  const cobroEnMano = (alCerrar: boolean): Monto | null => {
+    const final = alCerrar && respuesta != null;
+    const deServidor = final ? enManoFinal : viaje.en_mano;
     if (deServidor) return deServidor;
     const monto = final ? (totalFinal ?? enMano) : enMano;
     if (monto == null) return null;
-    const local = final ? (referenciaFinal ?? viaje.referencia) : viaje.referencia;
+    const local = final ? referenciaFinal : viaje.referencia;
     return { monto, moneda: viaje.moneda ?? 'USD', local: local ?? null, sinTasa: false };
   };
   // Con tarjeta no se muestra: la autorización es solo por el viaje y esa deuda no se le cobra ahí.
@@ -664,6 +727,18 @@ export function ViajeActivo({
     llegada == null
       ? (viaje.segundos_esperando ?? 0)
       : Math.max(0, Math.floor((tic - llegada) / 1000));
+  const faltaConfirmar = viaje.llegada?.lejos && !viaje.llegada.enPunto;
+  const pendienteLlegada =
+    viaje.estado === 'conductor_llego' &&
+    !esEnvio &&
+    (faltaConfirmar || viaje.segundos_esperando === null);
+  const avisoPendiente = !faltaConfirmar
+    ? idioma === 'es'
+      ? 'La espera está pausada por falta de ubicación. Si el pasajero ya subió, inicia el viaje.'
+      : 'Waiting is paused while location is unavailable. If the rider is on board, start the trip.'
+    : idioma === 'es'
+      ? 'Acércate al punto o pide al pasajero que confirme. La espera está pausada.'
+      : 'Move closer or ask the rider to confirm. Waiting is paused.';
   const quedaGratis = viaje.espera_gratis_s - esperando;
   const nombre = viaje.pasajero || t.pasajero;
 
@@ -697,6 +772,7 @@ export function ViajeActivo({
       setError('');
       setAvisoGuardado('');
       // C-VIAJE-SIN-SENAL: la hora de ESTE momento, por si no hay conexión.
+      const titular = cuentaDelPaso();
       const hechoEn = ahoraMs();
       const llave = clave();
       ultimoPaso.current = llave;
@@ -880,7 +956,13 @@ export function ViajeActivo({
         await quitarPaso(llave).catch((x: unknown) =>
           console.warn('sin señal: el paso contestado sigue en la fila', x),
         );
-        sinSenal?.alGuardar(await leerFila());
+        // C-FILA-DANADA: si el teléfono no deja leer la fila, la respuesta se muestra igual.
+        const quedan = await leerFila().catch((x: unknown) => {
+          console.warn('sin señal: la fila no se pudo leer tras la respuesta', x);
+          return null;
+        });
+        if (quedan) sinSenal?.alGuardar(quedan);
+        if (fin.tipo === 'error' && esCobroDevuelto(nombrePaso, fin.x)) return alCambiar();
         if (!aLaVista.current) {
           if (fin.tipo === 'error') rechazadoSinPantalla(fin.x);
           return alCambiar();
@@ -945,6 +1027,11 @@ export function ViajeActivo({
         else alCambiar();
         avisarVozDelPaso(nombrePaso, final, viaje, idioma);
       } catch (x) {
+        if (esCobroDevuelto(nombrePaso, x)) {
+          if (!sinSenal)
+            await registrarCobroTerminal(viaje.id, mensajeDe(x), titular, efectivoDelRechazo(x));
+          return alCambiar();
+        }
         if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion)
           await seguirSinRespuesta();
         else {
@@ -1051,10 +1138,76 @@ export function ViajeActivo({
       <Text style={{ color: COLOR.aviso, fontSize: 13 }}>{ts.guardadoTexto}</Text>
     </View>
   );
+  /**
+   * C-CIERRE-SIN-PROMESA: sin señal, el conductor igual tiene que saber cuánto cobrar. Lo que se sabe
+   * se enseña «Por confirmar»; lo que depende del servidor (saldo, regalo, invitación) no se promete.
+   */
+  const parteAjena = divooxConocido > 0 || (viaje.invitada_fundador ?? 0) > 0;
+  const montoSinSenal = parteAjena && viaje.cobrar_en_mano == null ? null : cobroEnMano(false);
+  // C-VIAJE-TERCERO: ya se lo pagaron antes de que la persona subiera; nunca se pide dos veces.
+  const yaCobrado =
+    tercero != null && (tercero.cobrarEfectivo ? cobre : aCelular && pagoMovil === 'recibido');
+  const cobroPorConfirmar = !cobraEnManoMetodo ? null : yaCobrado ? (
+    <Text
+      testID="viaje-ya-cobrado"
+      accessibilityRole="alert"
+      style={{ color: DK.negro, fontWeight: '700', fontSize: 16 }}
+    >
+      {ts.yaCobraste}
+    </Text>
+  ) : montoSinSenal || parteAjena ? (
+    <View
+      testID="viaje-cobro-por-confirmar"
+      accessibilityRole="alert"
+      style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 14, gap: 6 }}
+    >
+      <Text style={{ color: COLOR.aviso, fontWeight: '800', fontSize: 16 }}>{ts.porConfirmar}</Text>
+      {montoSinSenal && montoSinSenal.monto > 0 ? (
+        <MontoEnMano
+          testID="viaje-cobro-por-confirmar-monto"
+          monto={montoSinSenal}
+          idioma={idiomaCorto}
+          quien="conductor"
+          etiqueta={parteAjena ? t.cobraAlPasajero : etiquetaCobro}
+          color={C.exito}
+          tamano="grande"
+          copiable={aCelular}
+        />
+      ) : null}
+      <Text style={{ color: DK.negro, fontSize: 15 }}>
+        {!parteAjena
+          ? ts.cobraEsto
+          : !montoSinSenal
+            ? ts.buscaSenal
+            : montoSinSenal.monto > 0
+              ? ts.cobraSoloParte
+              : ts.noCobresTodavia}
+      </Text>
+    </View>
+  ) : null;
+  // El resumen y los detalles comparten la misma barrera de confirmación.
+  const sinImporte = sinImporteConfirmado(cierre, viaje.id);
+  if (sinImporte && !cierre?.respondido)
+    return (
+      <AnchoDriver estilo={{ padding: 18, paddingTop: 34 }}>
+        <Text
+          testID="cierre-confirmando"
+          accessibilityRole="alert"
+          style={{ color: DK.negro, fontWeight: '700', fontSize: 18 }}
+        >
+          {idiomaCorto === 'es'
+            ? 'Confirmando el viaje. Espera antes de cobrar.'
+            : 'Confirming the trip. Wait before collecting payment.'}
+        </Text>
+      </AnchoDriver>
+    );
   // C-VIAJE-SIN-SENAL: el viaje ya se cerró en el teléfono y espera señal (sin el cierre a la vista).
   if ((viaje.estado === 'terminado' || viaje.estado === 'no_show') && cierre?.viaje.id !== viaje.id)
     return (
-      <AnchoDriver estilo={{ padding: 18, paddingTop: 34, gap: 14 }}>{franjaGuardado}</AnchoDriver>
+      <AnchoDriver estilo={{ padding: 18, paddingTop: 34, gap: 14 }}>
+        {franjaGuardado}
+        {viaje.estado === 'terminado' ? cobroPorConfirmar : null}
+      </AnchoDriver>
     );
 
   // C-CIERRE-VIAJE-QUEDA: con el cierre de este viaje ya respondido, la pantalla arranca en él (aunque
@@ -1067,7 +1220,9 @@ export function ViajeActivo({
           {respuesta?.sinSenal && (sinSenal?.pendientes ?? 0) > 0 ? (
             <>
               {franjaGuardado}
-              <Text style={{ color: '#666B73', fontSize: 13 }}>{ts.cobroAlVolver}</Text>
+              {cobroPorConfirmar && cierre.final === 'terminado' ? null : (
+                <Text style={{ color: '#666B73', fontSize: 13 }}>{ts.cobroAlVolver}</Text>
+              )}
             </>
           ) : respuesta?.sinSenal ? (
             <Text testID="viaje-sin-senal-enviado" style={{ color: C.exito, fontWeight: '700' }}>
@@ -1096,7 +1251,23 @@ export function ViajeActivo({
           >
             {cierre.final === 'terminado' ? t.terminado : t.noShow}
           </Text>
-          {cierre.final === 'terminado' && cobraEnManoMetodo && (totalFinal ?? enMano) != null ? (
+          {sinImporte && respuesta?.sinSenal ? cobroPorConfirmar : null}
+          {sinImporte && !respuesta?.sinSenal ? (
+            <Text
+              accessibilityRole="alert"
+              style={{ color: COLOR.aviso, fontWeight: '700', fontSize: 16 }}
+            >
+              {enRevision
+                ? t.pagoEnRevision
+                : idiomaCorto === 'es'
+                  ? 'Importe sin confirmar. Consulta a Soporte antes de cobrar.'
+                  : 'Amount not confirmed. Contact Support before collecting payment.'}
+            </Text>
+          ) : null}
+          {cierre.final === 'terminado' &&
+          !sinImporte &&
+          cobraEnManoMetodo &&
+          totalFinal != null ? (
             <View
               testID="viaje-cobra-efectivo"
               style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 14 }}
@@ -1118,12 +1289,43 @@ export function ViajeActivo({
                   testID="viaje-cobra-sin-cobro"
                   style={{ fontSize: 16, fontWeight: '800', color: C.exito }}
                 >
-                  {regaloDivoox > 0 || invitada <= 0 ? t.sinCobroEnMano : tf.sinCobroInvitada}
+                  {enRevision || (regaloDivoox === 0 && invitada <= 0)
+                    ? idiomaCorto === 'es'
+                      ? 'No cobres en mano.'
+                      : 'Do not collect cash.'
+                    : regaloDivoox > 0
+                      ? t.sinCobroEnMano
+                      : tf.sinCobroInvitada}
                 </Text>
               )}
               {lineaRegalo}
+              {divooxSinDecir ? (
+                <View
+                  testID="viaje-parte-divoox-por-confirmar"
+                  accessible
+                  style={{
+                    backgroundColor: COLOR.avisoSuave,
+                    borderRadius: 10,
+                    padding: 10,
+                    gap: 2,
+                  }}
+                >
+                  <Text style={{ color: COLOR.aviso, fontWeight: '800', fontSize: 16 }}>
+                    {ts.parteDivoox.replace(
+                      '{monto}',
+                      formatearMonto(divooxConocido, viaje.moneda ?? 'USD', idioma),
+                    )}
+                  </Text>
+                  <Text style={{ color: COLOR.aviso, fontSize: 13 }}>{ts.parteDivooxAyuda}</Text>
+                </View>
+              ) : null}
               {lineaInvitada}
-              {viaje.total != null ? (
+              {!enRevision &&
+              !divooxSinDecir &&
+              saldoDivoox === 0 &&
+              viaje.total != null &&
+              totalFinal === viaje.total &&
+              (respuesta?.totalFinal == null || respuesta.totalFinal === viaje.total) ? (
                 <CuentaTarifa
                   testID="viaje-cierre-cuenta-tarifa"
                   total={viaje.total}
@@ -1136,7 +1338,7 @@ export function ViajeActivo({
               ) : null}
             </View>
           ) : null}
-          {cierre.final === 'terminado' && desglose ? (
+          {cierre.final === 'terminado' && !sinImporte && !enRevision && desglose ? (
             // C-AJUSTE-CON-NOMBRE: de lo que cobra, qué parte es de Divoox.
             <View
               testID="viaje-cierre-cancelacion"
@@ -1344,6 +1546,58 @@ export function ViajeActivo({
       : viaje.total != null
         ? t.pagaConTarjeta
         : null;
+  // C-ESCUDO-LIBRE: si no caben sin tapar el escudo de seguridad, ceden los − y +.
+  const zoomCabe = cabeElZoom({
+    altoPantalla,
+    altoLetrero,
+    altoHoja,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
+  const conNavegar = viaje.estado !== 'conductor_llego' && !enParada;
+  const conLlamada = formasDeLlamar.length > 0 || Boolean(viaje.llamada_oculta);
+  // Sin mapa, siempre en fila; con mapa, solo si en columna taparían «Navegar».
+  const botonesEnFila =
+    sinIniciar ||
+    chatEnFila({
+      altoPantalla,
+      altoLetrero,
+      altoHoja,
+      conNavegar,
+      botones: 1 + (conLlamada ? 1 : 0) + (siguiendo ? 0 : 1),
+    });
+  const topeHoja = topeDeLaHoja({
+    altoPantalla,
+    altoLetrero: sinIniciar ? null : altoLetrero,
+    conNavegar,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
+  // C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. Va al final del resumen,
+  // pegado al botón; con la hoja en su tope ese final queda escondido, y entonces va arriba.
+  const avisoArriba = hojaEnSuTope(altoHoja, topeHoja);
+  const avisoAbordaje =
+    abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
+      <View
+        testID="viaje-abordaje-confirmado"
+        accessibilityRole="summary"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          borderWidth: 1.5,
+          borderColor: '#1E7F43',
+          borderRadius: 14,
+          padding: 14,
+          marginTop: avisoArriba ? 0 : -8,
+          marginBottom: avisoArriba ? 0 : 8,
+          backgroundColor: DK.blanco,
+        }}
+      >
+        <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
+        <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
+          {t.abordajeConfirmado}
+        </Text>
+      </View>
+    ) : null;
   const accionDeLaHoja = <AccionFijaEnLinea registro={accionHoja} />;
 
   return (
@@ -1351,12 +1605,19 @@ export function ViajeActivo({
       <View
         testID="viaje-activo"
         style={{ flex: 1, backgroundColor: sinIniciar ? DK.fondo : '#E9EEF5' }}
+        onLayout={(ev) => setAltoPantalla(Math.round(ev.nativeEvent.layout.height))}
       >
         {sinIniciar ? (
           <ViajeSinIniciar
             t={tm}
-            espera={reloj(quedaGratis > 0 ? quedaGratis : esperando)}
-            esperaTexto={quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada}
+            espera={pendienteLlegada ? '—' : reloj(quedaGratis > 0 ? quedaGratis : esperando)}
+            esperaTexto={
+              pendienteLlegada
+                ? avisoPendiente
+                : quedaGratis > 0
+                  ? t.esperaGratis
+                  : t.esperaTerminada
+            }
             pasajero={nombre}
             direccion={direccion}
             zona={zonaDelPaso}
@@ -1434,7 +1695,7 @@ export function ViajeActivo({
                 alignItems: 'flex-end',
                 gap: 10,
                 // Sin mapa, en fila: la pantalla de la espera se queda con el alto.
-                flexDirection: sinIniciar ? 'row' : 'column',
+                flexDirection: botonesEnFila ? 'row' : 'column',
               }}
             >
               {/* C-HOJA-MINIMA: el chat y la llamada flotan sobre el mapa, a la derecha (con la hoja
@@ -1449,7 +1710,7 @@ export function ViajeActivo({
                   setHojaAbierta(true);
                 }}
               />
-              {formasDeLlamar.length || viaje.llamada_oculta ? (
+              {conLlamada ? (
                 <BotonRedondoMapa
                   icono="call-outline"
                   etiqueta={tm.llamar}
@@ -1472,7 +1733,7 @@ export function ViajeActivo({
             </View>
           </View>
         )}
-        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar ? (
+        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar && zoomCabe ? (
           <ZoomViaje
             arriba={altoLetrero}
             acercar={tm.acercar}
@@ -1498,6 +1759,7 @@ export function ViajeActivo({
         ) : null}
         <HojaViaje
           abierta={hojaAbierta}
+          altoMaximo={topeHoja}
           alAlternar={() => setHojaAbierta((x) => !x)}
           etiquetaAlternar={
             !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa
@@ -1517,28 +1779,6 @@ export function ViajeActivo({
                     secundario={Boolean(viaje.paquete_foto || fotoLocal)}
                   />
                 ) : null}
-                {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. */}
-                {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
-                  <View
-                    testID="viaje-abordaje-confirmado"
-                    accessibilityRole="summary"
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 10,
-                      borderWidth: 1.5,
-                      borderColor: '#1E7F43',
-                      borderRadius: 14,
-                      padding: 14,
-                      backgroundColor: DK.blanco,
-                    }}
-                  >
-                    <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
-                    <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
-                      {t.abordajeConfirmado}
-                    </Text>
-                  </View>
-                ) : null}
                 {accionDeLaHoja}
                 {pideCodigoRecogida || pideCodigoEntrega ? (
                   <BotonDriver
@@ -1556,6 +1796,8 @@ export function ViajeActivo({
           }
           resumen={
             <View style={{ gap: 8 }}>
+              {avisoArriba ? avisoAbordaje : null}
+              {!hojaAbierta ? avisoBateria : null}
               {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 || sinRed ? (
                 <View
                   testID="viaje-sin-senal"
@@ -1671,9 +1913,11 @@ export function ViajeActivo({
                   <Text style={{ color: COLOR.aviso, fontWeight: '800' }}>{tm.verDetalles}</Text>
                 </Pressable>
               ) : null}
+              {avisoArriba ? null : avisoAbordaje}
             </View>
           }
         >
+          {hojaAbierta ? avisoBateria : null}
           {/* C-PRECIO-PROTAGONISTA: el precio, grande, en negrita y en verde, arriba en todos los pasos
             del viaje y del envío (ir a recoger, esperando, en curso y en cada parada). */}
           <View
@@ -2247,7 +2491,25 @@ export function ViajeActivo({
 
           {viaje.estado === 'conductor_llego' ? (
             <>
-              {quedaGratis <= 0 ? (
+              {viaje.acuerdo && viaje.estado === 'conductor_llego' ? (
+                <Boton
+                  secundario
+                  cargando={enAcuerdo}
+                  texto={
+                    viaje.acuerdo.aceptado
+                      ? idioma === 'es'
+                        ? 'Retirar solicitud de cierre'
+                        : 'Withdraw request'
+                      : idioma === 'es'
+                        ? 'No hubo viaje · Solicitar cierre'
+                        : 'No ride · Request closure'
+                  }
+                  alTocar={() => void sinRecogida()}
+                />
+              ) : null}
+              {!pendienteLlegada &&
+              quedaGratis <= 0 &&
+              esperando >= (viaje.acuerdo?.ausencia ?? 0) * 60 ? (
                 <Boton
                   texto={t.noSePresento}
                   alTocar={() => void paso('no-se-presento', {}, 'no_show')}
@@ -2257,7 +2519,7 @@ export function ViajeActivo({
               ) : null}
               {/* C-ESPERA-CON-TOPE: pasada la espera gratis, el conductor también puede soltar el viaje
                   (vuelve a buscar otro conductor): nunca queda atrapado en «esperando al pasajero». */}
-              {quedaGratis <= 0 ? (
+              {pendienteLlegada || quedaGratis <= 0 ? (
                 <Pressable
                   onPress={() => setSoltando({ base: 'conductor_suelta_esperando', motivo: null })}
                   accessibilityRole="button"
@@ -2399,7 +2661,9 @@ export function ViajeActivo({
               }
               espera={
                 viaje.estado === 'conductor_llego'
-                  ? `${quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada} ${reloj(quedaGratis > 0 ? quedaGratis : esperando)}`
+                  ? pendienteLlegada
+                    ? avisoPendiente
+                    : `${quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada} ${reloj(quedaGratis > 0 ? quedaGratis : esperando)}`
                   : null
               }
               valor={pin}

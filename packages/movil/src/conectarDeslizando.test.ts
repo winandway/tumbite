@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { altoTarjetaServicio, debeConfirmar, identidadDeslizador } from './serviciosLogica';
+import {
+  altoBarraBorde,
+  altoTarjetaServicio,
+  debeConfirmar,
+  identidadDeslizador,
+} from './serviciosLogica';
 
 /**
  * C-CONECTAR-DESLIZANDO (Richard, 18 nov 2026; todos los países). En Driver, conectarse es deslizar
@@ -59,7 +64,7 @@ describe('ningún punto de conexión de Driver se toca: todos deslizan', () => {
       'packages/movil/src/TarjetaServicio.tsx',
     ];
     const conecta =
-      /(conectarServicio\(|alConectarServicio\(|alConectarTodo|alConectar\b|alternar\(\)|pausado: false|conectado: true)/g;
+      /(conectarServicio\(|alConectarServicio\(|alConectarTodo|alConectar\b|mandarConexion\('conectar'\)|pausado: false|conectado: true)/g;
     for (const f of archivos) {
       const s = leer(f);
       for (const m of s.matchAll(conecta)) {
@@ -102,6 +107,16 @@ describe('lo que pidió el revisor sobre el deslizador (18 nov 2026)', () => {
     expect(altoTarjetaServicio(1.6)).toBeGreaterThanOrEqual(Math.ceil(37 * 1.6) + 16);
     expect(altoTarjetaServicio(3)).toBe(altoTarjetaServicio(1.6));
     expect(leer('packages/movil/src/Deslizador.tsx')).toMatch(/height: alto,/);
+  });
+});
+
+// C-DESCONECTARSE-SECUNDARIO (27 dic 2026): con la letra grande los dos renglones caben enteros.
+describe('la barra de desconectarse crece con la letra grande', () => {
+  it('60 con la letra normal; con la grande, dos renglones de 22 enteros, sin pasar del tope', () => {
+    expect(altoBarraBorde(1)).toBe(60);
+    for (const letra of [1.2, 1.4, 1.6])
+      expect(altoBarraBorde(letra)).toBeGreaterThanOrEqual(2 * 22 * letra);
+    expect(altoBarraBorde(3)).toBe(altoBarraBorde(1.6));
   });
 });
 

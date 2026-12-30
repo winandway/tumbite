@@ -1,0 +1,5 @@
+{
+  "_": "C-RASTREO-NATIVO: el interruptor de compilación del motor nativo de rastreo de Driver (Android). motor = el motor entra al paquete (servicio, receptores y marca). cuadroBateria = con el motor dentro, va el cuadro directo de exención de batería y su permiso. Con motor en false el paquete sale sin nada de eso y sin permisos nuevos. Lo lee plugins/rastreo-nativo-android.js; las variables DIVOOX_MOTOR_NATIVO y DIVOOX_CUADRO_BATERIA (1 o 0) mandan sobre este archivo.",
+  "motor": true,
+  "cuadroBateria": true
+}

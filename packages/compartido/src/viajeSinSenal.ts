@@ -325,6 +325,18 @@ export const TEXTOS_SIN_SENAL = {
     codigoTope:
       'Demasiados intentos con el código. Cuando tengas señal, llama a soporte desde la app.',
     cobroAlVolver: 'El monto se confirma cuando vuelva la señal.',
+    porConfirmar: 'Por confirmar',
+    yaCobraste: 'Ya cobraste este viaje antes de salir. No cobres otra vez.',
+    cobraEsto:
+      'Cobra este monto. Es el precio que aceptaste. Si hubo espera u otro cargo, el total se confirma cuando vuelva la señal.',
+    cobraSoloParte:
+      'El cliente usó su saldo o un regalo. Cobra solo esta parte. El resto se confirma cuando vuelva la señal.',
+    noCobresTodavia:
+      'El cliente usó su saldo o un regalo. No cobres en mano por ahora. El pago se confirma cuando vuelva la señal.',
+    buscaSenal:
+      'El cliente usó su saldo o un regalo y todavía no sabemos cuánto le toca pagar en mano. Busca señal antes de cobrar.',
+    parteDivoox: 'Parte de Divoox: {monto} · por confirmar',
+    parteDivooxAyuda: 'La verás en Ganancias cuando se confirme.',
     sinSenalAhora: 'Sin conexión en este momento. Lo intentamos otra vez apenas vuelva la señal.',
     fotoAntes: 'Toma la foto del paquete antes de salir. La guardamos en tu teléfono.',
     fotoGuardada:
@@ -356,6 +368,18 @@ export const TEXTOS_SIN_SENAL = {
     codigoEntregaMal: 'The PIN doesn’t match. Ask the recipient for it.',
     codigoTope: 'Too many attempts with the code. When you have signal, call support from the app.',
     cobroAlVolver: 'The amount is confirmed when the signal is back.',
+    porConfirmar: 'To be confirmed',
+    yaCobraste: 'You already collected for this trip before leaving. Don’t collect again.',
+    cobraEsto:
+      'Collect this amount. It’s the price you accepted. If there was waiting time or another charge, the total is confirmed when the signal is back.',
+    cobraSoloParte:
+      'The customer used their balance or a gift. Collect only this part. The rest is confirmed when the signal is back.',
+    noCobresTodavia:
+      'The customer used their balance or a gift. Don’t collect in person for now. The payment is confirmed when the signal is back.',
+    buscaSenal:
+      'The customer used their balance or a gift and we don’t know yet how much they pay in person. Find a signal before collecting.',
+    parteDivoox: 'Divoox’s part: {monto} · to be confirmed',
+    parteDivooxAyuda: 'You’ll see it in Earnings once it’s confirmed.',
     sinSenalAhora: 'No connection right now. We’ll try again as soon as the signal is back.',
     fotoAntes: 'Take the package photo before leaving. We’ll keep it on your phone.',
     fotoGuardada:

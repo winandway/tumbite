@@ -63,6 +63,29 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · cola de puntos sin señal', () => {
     expect(esViajeNoEsTuyo({ codigo: 'otro' })).toBe(false);
     expect(esViajeNoEsTuyo(null)).toBe(false);
   });
+
+  it('recupera los viajes en orden, sin añadir el identificador dentro de las coordenadas', () => {
+    const c = colaPuntos();
+    c.agregar({ ...punto(1), viajeId: 'viaje-uno' });
+    c.agregar({ ...punto(2), viajeId: 'viaje-uno' });
+    c.agregar(punto(3));
+    c.agregar({ ...punto(4), viajeId: 'viaje-dos' });
+    c.agregar({ ...punto(5), viajeId: 'viaje-uno' });
+    const recargada = colaPuntos();
+    recargada.cargar(c.serializar());
+    expect(recargada.tomarLote().viajeId).toBe('viaje-uno');
+    expect(recargada.lote()).toHaveLength(2);
+    const grupos = recargada.tomarLotes();
+    const recibido = grupos.next().value!;
+    expect(recibido.puntos.some((p) => 'viajeId' in p)).toBe(false);
+    recibido.soltar();
+    recargada.agregar(punto(6));
+    const faltan = Array.from(grupos);
+    expect(faltan.map((l) => l.viajeId)).toEqual([null, 'viaje-dos', 'viaje-uno']);
+    for (const l of faltan) l.soltar();
+    expect(recargada.tamano()).toBe(1);
+    expect(recargada.lote()[0]!.lat).toBe(punto(6).lat);
+  });
 });
 
 describe('C-PASO-GUARDADO-ANTES: dos envíos cruzados no se llevan puntos sin mandar', () => {

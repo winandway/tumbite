@@ -1,4 +1,44 @@
-## C-BITACORA-CORTES · La bitácora de cortes de ubicación con causa: el lado del servidor (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
+## C-BITACORA-CORTES · La bitácora de cortes de ubicación con causa (28 dic 2026, Gerencia por orden de Richard) — todos los países · Driver Android y servidor
+
+- **Para qué:** ver A DISTANCIA, en teléfonos que no tendremos en la mano, por qué se corta el rastreo de Driver. Sirve primero para el motor de siempre; el motor nativo (C-RASTREO-NATIVO) mandará lo suyo con el mismo formato y será la comparación.
+- **Qué guarda, una fila por corte de tres minutos o más:**
+  - inicio, fin, duración, origen (tarea, pantalla, arranque) y causa (lista cerrada `CAUSAS_BITACORA`);
+  - lo que pasó en el tramo: lecturas que recibió la tarea, envíos buenos y envíos fallidos por clase (sin red, tiempo agotado a los 9 segundos, 5xx, 429, 4xx descartado), y la hora de la última lectura ANTES de volver. Eso separa «no llegaban lecturas» de «llegaban y no salían»;
+  - el teléfono al volver y, si se leyó, en el último envío bueno antes del corte: pantalla, reposo profundo y ligero, cargando, wifi o datos, batería, ahorro de energía, exención de batería, batería «Restringida», permiso de fondo, grupo de uso, y si el servicio estaba DE VERDAD en primer plano (se le pregunta a Android);
+  - por qué murió el proceso la última vez según Android 11 o más (solo razón de lista cerrada, importancia y hora; nunca el texto de Android);
+  - con viaje o libre; marca, modelo, Android, versión y motor (viejo o nuevo).
+- **Y una fila por conexión** (de conectarse a desconectarse), con sus horas y sus totales: con ella se calculan los cortes por cada cien horas.
+- **Sin ubicación y sin datos de la persona:** solo su id. Las tablas no tienen dónde guardar una coordenada.
+- **Dónde vive:**
+  - la cuenta, sin disco ni red: `packages/compartido/src/bitacoraCortes.ts`;
+  - Driver: `apps/repartidor/src/bitacoraCortes.ts` (disco y envío) y los enganches en `ubicacionFondo.ts`;
+  - lo que se lee de Android: `packages/rastreo-nativo/android/.../Telefono.kt`, por tres funciones del módulo que solo leen (`telefono`, `aparato`, `ultimaMuerte`) y que sirven con el motor apagado;
+  - servidor: `apps/servidor/src/bitacoraCortes.ts`, ruta `POST /datos/repartidor/bitacora-cortes`, tablas `ubicacion_cortes` y `conexion_sesiones` en `schema.sql`.
+- **La cuenta vive en el disco.** Con la app detrás, Android destruye el motor de JavaScript a los pocos segundos de cada lote. Para cuidar la batería no se escribe en cada lectura si todo va bien: se guarda enseguida un fallo, un corte o una sesión; cada lote de lecturas cuando ya pasaron dos minutos y medio sin un envío bueno; y, si no hay novedad, como mucho cada 90 segundos. Por eso la cuenta de lecturas de los primeros dos minutos y medio de un corte es un piso, y después es exacta.
+- **Presupuesto de escrituras del servidor:** una fila por corte y una por conexión. La ruta es idempotente (el id lo pone el teléfono). Como mucho 10 cortes y 5 conexiones por envío, y 150 cortes y 40 conexiones por conductor y día; lo que pase del tope se da por recibido y no se guarda. El informe de siempre (`/cuentas/dispositivo/estado`) sigue saliendo igual: la bitácora suma un envío por corte.
+- **Ninguna marca propia de «estoy en primer plano».** Medido en el motor de siempre: Android le quita el primer plano al servicio con la batería «Restringida» y una marca propia sigue diciendo que sí. El servicio nativo pide el primer plano en cada arranque y, para informar, le pregunta a Android (`Telefono.enPrimerPlano`). Causa nueva: `primer_plano_quitado`.
+- **Las tablas llegan con la publicación** (`schema.sql` corre en cada una, con «IF NOT EXISTS»). No llevan llave foránea a `usuarios`: borrar una cuenta las limpia a mano (`borrarCuenta.ts`) y no puede fallar por ellas.
+- **Correcciones del revisor, lado app (28 dic 2026, versión de Driver):**
+  - **Lo pendiente tiene dueño.** En un teléfono que usan dos conductores, los cortes de uno salían con la sesión del siguiente y el servidor los guardaba con el id equivocado. Ahora cada fila pendiente lleva el id de su dueño, y la libreta guarda quién está dentro y una huella corta de su sesión (`conDueno`, `paraMandar`). Solo sale lo del dueño y solo con la sesión que lo declaró. Al entrar otra cuenta, lo ajeno se descarta; al cerrar sesión no sale nada y, si vuelve su dueño, sale lo suyo. Lo avisa la entrada de Driver (`app/index.tsx`, `bitacoraDueno`). El rótulo se queda en el teléfono: al servidor no viaja.
+  - **De la muerte del proceso no sale texto libre.** Desde JavaScript viajan solo la razón (lista cerrada `RAZONES_DE_MUERTE`; lo que no esté ahí es «desconocida»), la importancia y la hora (`muerteLimpia`). La descripción de Android, que puede nombrar otra app, y el código de salida se descartan en `motorNativo.ts` y otra vez en `bitacoraCortes.ts`, aunque el módulo los entregue.
+  - **El tope de seis segundos tiene prueba:** cae si sube, y también si la pregunta previa, ese tope y el envío de la bitácora dejan de caber en los quince segundos del trabajo de Android.
+  - **¿Perdió la exención de batería después de conectarse?** La fila de la conexión lleva el teléfono al conectarse (`alConectar`) y al desconectarse (`alDesconectar`); cada corte ya llevaba el suyo (`alVolver`). El servidor los guarda en `c_exenta`, `c_restringida`, `d_exenta` y `d_restringida`.
+  - **La lectura nativa es opcional.** Toda llamada al puente pasa por una envoltura: si el módulo no existe, le falta la función, lanza o contesta con otra forma, la fila sale con «sin dato» (`telefonoLimpio`) y la bitácora nunca lanza.
+  - **El servidor de esta rama es el de `fase-servidor-bitacora-28dic`** (su archivo, su prueba, sus tablas y su purga), para probar contra el contrato bueno.
+  - Vistas en ROJO una por una, quitando lo que protegen. Sin medir en teléfono.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/bitacoraCortes.test.ts apps/repartidor/src/bitacoraCortes.test.ts apps/repartidor/src/servicioRevive.test.ts apps/servidor/src/bitacoraCortes.test.ts packages/compartido/src/rastreoNativoManifiesto.test.ts` y `bash scripts/rastreo-nativo/casos-kotlin.sh --todo`.
+- **Vistas en rojo el 28 dic 2026, una por una:** el fallo sin red no se anota; el fallo no llega al disco enseguida; desconectarse no cierra la sesión; la bitácora no viaja; lo enviado no sale de lo pendiente; el tramo cuenta la lectura que lo cierra; se escribe el disco en cada lectura; repetir el envío vuelve a escribir; sin tope del día; el tope cuenta a todos; cualquier cuenta escribe; sin tope por envío; lista de causas vieja; una marca propia de primer plano en el motor nuevo.
+- **Sin medir:** nada corrió en un teléfono ni contra el sitio de pruebas. `Telefono.kt` compila contra el SDK de Android; `PuenteModule.kt` nunca pasó por un compilador. Falta ver en la primera compilación: que las tres lecturas devuelven datos, que la última muerte del proceso llega, cuánto tarda el envío de la bitácora dentro del trabajo de la tarea y que la fila aparece en la base.
+- **No hecho todavía:** el motor nativo no arma sus filas (su bitácora nativa es el paso siguiente); no hay pantalla que las muestre (se leen con consultas, en un documento privado).
+- **Qué NO tocar:**
+  - No agregar ubicación, nombre, teléfono ni correo a estas tablas ni a lo que manda el teléfono.
+  - No escribir la libreta en cada lectura, ni dejar de guardarla en un fallo o un corte.
+  - No esperar la bitácora sin tope dentro de la tarea de fondo: Android corta el trabajo a los 15 segundos.
+  - No guardar una marca propia de primer plano en el servicio nativo.
+  - No cambiar un id de causa ya publicado: las consultas agrupan por él.
+  - No anotar el motor elegido en vez del que corre: si el nativo no arrancó, `ubicacionFondo.ts` le avisa a la bitácora (`bitacoraMotorCaido`) y la conexión sigue en una fila nueva del motor de siempre.
+
+### El lado del servidor (como entró a main el 28 dic 2026)
 
 - **Para qué:** ver A DISTANCIA, en teléfonos que no tendremos en la mano, por qué se corta el rastreo de Driver, y comparar motores de rastreo (cortes por cada cien horas de conexión, por marca y por causa). Esta parte es solo el servidor: recibe y guarda. La app que lo manda llega en su propia rama.
 - **Qué guarda:**

@@ -1,0 +1,24 @@
+## C-SERVICIO-NO-TUMBA · Una negativa de Android o una carrera en Expo no cierran Driver (28 dic 2026) — todos los países · Android, Driver
+
+- **Qué se rompió:** la consola de Google Play mostró tres cierres de Driver, los tres en las librerías de Expo del servicio de ubicación, y por encima del umbral de Google.
+- **Cierre 1, `SecurityException` en `LocationTaskService.startForeground`.** El servicio pasa a primer plano dos veces: al nacer (con red, C-RASTREO-NO-SE-APAGA) y al conectarse la app (sin red). La segunda cerraba la app; al reabrir se volvía a armar y se cerraba otra vez. **Por qué Android lo niega: SIN CONFIRMAR** (Play no muestra el texto). Referencias: expo/expo#49424, #51216, #52051, #55862.
+- **Cierre 2, `BadParcelableException` en `TaskManagerUtils`.** Cada lectura es un trabajo guardado. Si el teléfono los retiene, la lista no cabe en un envío y leerla cerraba la app. Referencias: expo/expo#54450 y #54451.
+- **Cierre 3, `NullPointerException` en `TaskService.executeTask`, línea 404.** Una lectura llegaba mientras otro hilo borraba la lista de la anterior. Referencia: expo/expo#48684; de paso, #54355 y #49498.
+- **Qué se hizo:** `scripts/parches/expoServicioNoTumba.cjs`, encima del parche de rastreo y sin subir Expo.
+  - La negativa con excepción se atrapa, se anota con su motivo y el servicio se para y se suelta, como en Expo 57.0.24. Si ya vivía y solo se negó repetirlo, sigue vivo.
+  - Con la batería restringida Android no lanza nada, lo ignora: se mira `foregroundServiceType`, se anota y el servicio NO se para, sigue detrás hasta que Android lo quite (Expo 57.0.24 tampoco lo para; ni siquiera lo nota).
+  - Con 20 trabajos de ubicación esperando, las lecturas se juntan (60 por trabajo).
+  - La lista de eventos se mira y se cambia bajo un solo candado.
+- **En Driver:** «armado» solo si el servicio lo confirma; reintento a los 30 s, 1, 2 y 5 minutos, o ya si cambió el permiso; nunca dos arranques a la vez; el GPS de la pantalla sigue solo. Conectado y sin viaje, el conductor ve el motivo y su botón (`AvisoServicioUbicacion`). Durante un viaje el aviso no sale: ahí manda el mapa.
+- **Los puntos del viaje, exacto:** esto evita cierres; NO garantiza el recorrido completo.
+  - Las primeras veinte lecturas retenidas siguen llegando de a una. Con más de 90 segundos, el servidor las rechaza por viejas, igual que antes.
+  - Las que llegan juntas en un trabajo (modo activo) van a la cola y salen con la última. Antes, de un trabajo con varias, solo se usaba la última.
+  - Si la pantalla ya mandó una posición más nueva que las retenidas, las intermedias se descartan, igual que antes.
+  - Con todos los trabajos llenos (unas tres horas retenidas), de las viejas del último queda una de cada dos.
+  - Una lectura con un dato que el servidor no admite (precisión fuera de rango, coordenadas imposibles) se aparta antes de juntarla: sola la rechazaba, y en un lote tumbaba también las demás.
+  - La cola guarda 300 puntos y al llenarse suelta una de cada dos viejas, como ya hacía. Ahora entran más lecturas que antes: si ya venía casi llena por falta de señal, adelgaza antes, y puede salir un punto viejo que antes se quedaba. Se acepta así (decidido en la sesión de Driver, 28 dic).
+- **La constancia:** la negativa se cuenta por `POST /datos/app/error` con el prefijo `servicio-ubicacion-negado`: motivo, versión, Android, modelo y texto recortado. Una por teléfono y VERSIÓN, y nunca dos el mismo día. No cabe más: el registro guarda mil filas y ahí viven los errores de verdad. La pantalla que se manda no dice «ubicación»: la página pública de estado contaría la negativa como fallo del GPS.
+- **Expo trae las librerías ya compiladas:** `expo-location` y `expo-task-manager` van en `buildFromSource` de Driver; el plugin corta la compilación si falta una. También va `unimodules-app-loader`, que el código de `expo-task-manager` pide como proyecto: sin ella Gradle para antes del Kotlin (visto el 28 dic).
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/servicioNoTumba.test.ts apps/repartidor/src/servicioNoTumba.test.ts`.
+- **SIN MEDIR:** ni compilado ni probado en Android. Falta provocar los fallos en el emulador y ver bajar los cierres en Play.
+- **Qué NO tocar:** no cambiar los trozos del parche de rastreo desde aquí; no cancelar un trabajo antes de guardar el que lo reemplaza; no dar el servicio por armado porque `startLocationUpdatesAsync` no falló. Al subir Expo, el parche falla en voz alta: comparar con el arreglo oficial antes de quitarlo.

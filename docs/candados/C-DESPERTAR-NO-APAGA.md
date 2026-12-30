@@ -8,3 +8,4 @@
   - Driver: `rearmarDesdeFondo` ya nunca detiene la tarea; solo la arranca si no está registrada, y manda la posición.
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/despertarNoApaga.test.ts`.
 - **Qué NO tocar:** no volver a encender el aviso hasta que la versión MÍNIMA de Driver sea una con el arreglo y se haya probado en teléfono real que despertar no corta el rastreo.
+- **Desde el 28 dic 2026 (C-SERVICIO-REVIVE):** el aviso, además de no apagar, levanta el servicio si murió. Papel: `docs/candados/C-SERVICIO-REVIVE.md`.

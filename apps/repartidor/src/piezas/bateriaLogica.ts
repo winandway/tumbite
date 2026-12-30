@@ -16,6 +16,36 @@
 export const LLAVE_BATERIA = 'divoox.bateria-ahora-no';
 export const AHORA_NO_BATERIA_MS = 60 * 60 * 1000;
 
+// C-BATERIA-EN-VIAJE. «Optimizada» por sí sola no confirma esta restricción.
+export function alRevisarRestriccion(
+  anterior: { restringida: boolean; pospuesta: boolean },
+  lectura: boolean | null,
+) {
+  const restringida = lectura === true;
+  const pospuesta = anterior.pospuesta && lectura !== false;
+  return anterior.restringida === restringida && anterior.pospuesta === pospuesta
+    ? anterior
+    : { restringida, pospuesta };
+}
+
+export const RESTRICCION = {
+  es: {
+    titulo: 'La batería está limitando tu ubicación',
+    cuerpo:
+      'El teléfono puede dejar de enviar tu ubicación con la pantalla apagada. Cuando estés detenido, revisa la batería de Driver.',
+    revisar: 'Revisar batería',
+    error:
+      'No se pudieron abrir los ajustes. Cuando estés detenido, busca Driver en los ajustes del teléfono.',
+  },
+  en: {
+    titulo: 'Battery settings are limiting location updates',
+    cuerpo:
+      'Your phone may stop sharing your location when the screen is off. Check Driver’s battery settings when you’re safely parked.',
+    revisar: 'Check battery settings',
+    error: 'Couldn’t open settings. When safely parked, look for Driver in your phone’s settings.',
+  },
+};
+
 export function debePedirBateria(o: {
   plataforma: string;
   optimizada: boolean;

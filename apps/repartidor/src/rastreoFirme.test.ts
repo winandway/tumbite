@@ -62,7 +62,15 @@ describe('C-ARRANQUE-NO-APAGA', () => {
   });
 
   it('un solo arranque a la vez y, si falla detrás, se reintenta al volver', () => {
-    expect(fondo).toMatch(/iniciando \?\?= iniciarInterno\(textos\)\.finally\(/);
+    const entrada = trozo('export function iniciarUbicacionFondo', 'const reintentarDelante');
+    expect(entrada).toMatch(/if \(iniciando\) \{[^}]*return iniciando;\s*\}/);
+    expect(entrada.indexOf('return iniciando;')).toBeLessThan(
+      entrada.indexOf('iniciarInterno(textos, recuperacion)'),
+    );
+    expect(entrada).toMatch(
+      /iniciando = iniciarInterno\(textos, recuperacion\)[\s\S]*\.finally\(terminarArranque\);/,
+    );
+    expect(fondo).toMatch(/function terminarArranque\(\) \{\s*iniciando = null;/);
     expect(inicio).toMatch(/catch \(e\) \{[\s\S]*reintentarDelante\(textos\);[\s\S]*return false;/);
   });
 });
@@ -93,12 +101,13 @@ describe('C-LECTURA-VIEJA-NO-ES-ENVIO', () => {
     expect(VIEJAS_PARA_DESCONFIAR).toBe(3);
     const ok = trozo('} else if (r.ok) {', 'mandarFilaDePasos(token);');
     expect(ok).toMatch(
-      /if \(esLecturaVieja\(datos\)\) viejasSeguidas \+= 1;\s*else \{\s*viejasSeguidas = 0;\s*ultimoEnvio = /,
+      /if \(esLecturaVieja\(datos\)\) viejasSeguidas \+= pedida && !pendientes \? 1 : 0;\s*else \{\s*viejasSeguidas = 0;\s*if \(guardado\) \{\s*ultimoEnvio = /,
     );
+    expect(fondo).toContain('guardado: recibido && acuse?.guardado === true');
     expect(fondo).toContain('const datos: unknown = await r.json().catch(() => null);');
     expect(fondo).toMatch(/marcarRecibida\(l, Date\.now\(\), relojIncompatible\(\)\)/);
     // La tarea de fondo y la pantalla abierta usan la misma marca.
-    expect(fondo).toContain('cuerpoUbicacion(marcarLectura(ultima))');
+    expect(fondo).toContain('marcarLectura(fresca ?? ultima)');
     const pantalla = readFileSync(join(__dirname, 'Inicio.tsx'), 'utf8');
     expect(pantalla).not.toContain('marcarRecibida(');
     expect(pantalla).toContain('marcarLectura(');
@@ -107,7 +116,7 @@ describe('C-LECTURA-VIEJA-NO-ES-ENVIO', () => {
 
 describe('C-COLA-NO-SE-TRANCA', () => {
   it('un lote rechazado por formato o tamaño se suelta', () => {
-    const lote = trozo('async function mandarLote', 'return r;');
-    expect(lote).toMatch(/r\.status === 400 \|\| r\.status === 413\) \{\s*lote\.soltar\(\);/);
+    const lote = trozo('async function enviarLote', 'export async function vaciarColaGps');
+    expect(lote).toMatch(/r\.status === 400 \|\|\s*r\.status === 413\s*\) \{\s*lote\.soltar\(\);/);
   });
 });

@@ -105,11 +105,19 @@ describe('C-ESTADO-DEL-TELEFONO', () => {
   });
 
   it('el envío recibido mide el corte; desconectado, la cuenta empieza de cero', () => {
-    expect(rastreo).toMatch(/viejasSeguidas = 0;[\s\S]{0,160}void anotarEnvioRecibido\(\);/);
+    // El relevo comprueba su propia huella entre ambas instrucciones. Exigir el
+    // acuse dentro de guardado, independientemente de cuánto ocupe el relevo.
+    const desde = rastreo.indexOf('if (esLecturaVieja(datos))');
+    const envio = rastreo.slice(desde, rastreo.indexOf('fallosEnvio = 0;', desde)).trim();
+    expect(envio).toMatch(/else \{\s*viejasSeguidas = 0;\s*if \(guardado\) \{\s*ultimoEnvio =/);
+    expect(envio).toMatch(/void anotarEnvioRecibido\(\);\s*\}\s*\}$/);
+    expect(envio.match(/anotarEnvioRecibido\(\)/g)).toHaveLength(1);
     expect(rastreo).toMatch(
       /modo === 'apagado'\) void AsyncStorage\.removeItem\(LLAVE_ULTIMO_EXITO\)/,
     );
-    expect(rastreo).toContain('if (corte) void informarEstadoTelefono(corte);');
+    expect(rastreo).toContain(
+      'void informarEstadoTelefono({ ...corte, ...(causa ? { causa } : {}) });',
+    );
     // Al conectarse viaja el estado (solo si cambió); nunca en cada lectura.
     expect(permisos).toContain('if (!corte && firma === ultimoInformado) return;');
     expect(inicio.split('void informarEstadoTelefono();').length - 1).toBe(3);
@@ -142,13 +150,13 @@ describe('C-ENVIO-CABE-EN-EL-TRABAJO', () => {
     expect(pregunta).toBeGreaterThanOrEqual(2_000);
     expect(envio + pregunta).toBeLessThan(15_000);
     expect(rastreo).toMatch(
-      /operaciones\/actual`,\s+\{ headers: cabeceras \},\s+TOPE_PREGUNTA_MS,/,
+      /operaciones\/actual`,\s+\{ headers: cabeceras \},\s+\(a\) => [^\n]+\s+TOPE_PREGUNTA_MS,/,
     );
   });
 
   it('con cola pendiente, la lectura se guarda en el teléfono antes de salir a la red', () => {
     expect(rastreo).toMatch(
-      /if \(pendientes\) \{\s+cola\.agregar\(cuerpo\);[\s\S]{0,160}guardarCola\(\);[\s\S]{0,200}if \(viajeRastreado\)/,
+      /if \(pendientes[^\n]*\) \{\s+if \(cuerpo\) cola\.agregar\(cuerpo\);[\s\S]{0,260}guardarCola\(\);[\s\S]{0,200}if \(viajeId && viajeId === viajeRastreado\)/,
     );
   });
 });

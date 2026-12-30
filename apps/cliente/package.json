@@ -66,5 +66,14 @@
     "typecheck": "tsc --noEmit",
     "eas-build-post-install": "node ../../scripts/version-app.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-notifications"
+        ]
+      }
+    }
+  }
 }

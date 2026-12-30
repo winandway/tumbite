@@ -17,6 +17,7 @@
     "@tumbite/meta-eventos": "0.1.0",
     "@tumbite/movil": "0.1.0",
     "@tumbite/oferta-bloqueo": "0.1.0",
+    "@tumbite/rastreo-nativo": "0.1.0",
     "expo": "~57.0.27",
     "expo-application": "~57.0.3",
     "expo-audio": "~57.0.5",
@@ -69,7 +70,10 @@
     "autolinking": {
       "android": {
         "buildFromSource": [
-          "expo-location"
+          "expo-location",
+          "expo-notifications",
+          "expo-task-manager",
+          "unimodules-app-loader"
         ]
       }
     }
