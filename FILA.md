@@ -87,6 +87,12 @@
 - [ ] [para: sesión de Driver] C-DESCONECTARSE-SECUNDARIO entra en ESTA Driver (Richard, 27 dic 2026), unida en `fase-avisos-con-grupo-apps-27dic`. Falta: capturas de Docs en los dos idiomas (`recorrido-driver-rediseno-conectado`, `recorrido-servicios-conectados`), referencias visuales, teléfono con letra grande y lector de pantalla, y medir antes y después las conexiones cortadas en menos de un minuto (la base está en la carpeta privada).
 - [ ] [para: sesión de Driver] Con el panel de servicios atrasado, la hoja recogida puede decir «Desconectado» encima de «Desliza para desconectarte». Un fallo suelto de `usePanelServicios` no se reintenta hasta que haya algo nuevo o pasen cinco minutos.
 
+## 28 dic 2026 · C-DESPERTAR-NO-APAGA, el aviso que revive el rastreo (todos los países, Driver Android)
+
+- [ ] [para: revisor-calidad] `fase-despertar-por-version-28dic`: el aviso sale solo a la 0.1.232 o más nueva, con interruptor de tres estados (apagado, ciudades, todos), apagado de fábrica, y como mucho 30 teléfonos por vuelta. Sin empujar.
+- [!] Encenderlo espera la prueba en teléfono real con la 0.1.232 o más nueva; los pasos están en el candado. Sigue apagado desde el 24 dic.
+- [ ] [para: desarrollador] Driver nueva: con la app viva detrás y el servicio muerto, `rearmarDesdeFondo` no lo levanta (la tarea sigue registrada); que el despertar llame al mismo arranque nativo del pulso.
+
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
 - [ ] Límite conocido de C-REFERENCIA-PRIVADA: el apartamento va pegado a la dirección (`rutas/pedidos.ts`) y se ve en la oferta de comida; guardarlo aparte para poder quitarlo sin cortar una dirección buena (todos los países)

@@ -36,7 +36,7 @@ async function viaje(
     `INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, origen_lat, origen_lng, origen_direccion,
        destino_lat, destino_lng, destino_direccion, pin_recogida, asignado_en, iniciado_en, terminado_en)
      VALUES (?, ?, 'sistema', ?, 25.76, -80.19, 'Origen de prueba', 25.78, -80.2, 'Destino de prueba', '4321',
-       CASE WHEN ? IS NULL THEN NULL ELSE datetime('now', ?, '+' || ? || ' seconds') END,
+       CASE WHEN ? IS NULL THEN NULL ELSE datetime((SELECT creado_en FROM operaciones WHERE id = ?), '+' || ? || ' seconds') END,
        CASE WHEN ? = 'terminado' THEN datetime('now', '-5 minutes') END,
        CASE WHEN ? = 'terminado' THEN datetime('now') END)`,
   )
@@ -45,7 +45,8 @@ async function viaje(
       estado,
       `clave-${id}`,
       extra.asignadoTrasS ?? null,
-      atras,
+      // Desde la hora guardada, no otro «ahora»: si cambiaba el segundo entre los dos, daba 91 y no 90.
+      id,
       extra.asignadoTrasS ?? 0,
       estado,
       estado,

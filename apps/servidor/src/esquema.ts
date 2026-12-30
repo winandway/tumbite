@@ -721,6 +721,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['dispositivos', 'app', 'TEXT'],
   // C-VERSION-SOLA (22 dic 2026): la versión de antes, para contar solo a quien actualizó.
   ['dispositivos', 'version_anterior', 'TEXT'],
+  // C-BITACORA-CORTES (30 dic 2026): lo que antes se perdía en silencio (lectura vieja, respuesta sin acuse
+  // válido y sesión ilegible en segundo plano).
+  ['ubicacion_cortes', 'f_vieja', 'INTEGER NOT NULL DEFAULT 0'],
+  ['ubicacion_cortes', 'f_acuse', 'INTEGER NOT NULL DEFAULT 0'],
+  ['ubicacion_cortes', 'f_sesion', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_vieja', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_acuse', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_sesion', 'INTEGER NOT NULL DEFAULT 0'],
   // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
   ['dispositivos', 'version', 'TEXT'],
   ['dispositivos', 'aviso_version', 'TEXT'],

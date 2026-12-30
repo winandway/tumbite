@@ -1306,6 +1306,10 @@ CREATE TABLE IF NOT EXISTS ubicacion_cortes (
   f_5xx INTEGER NOT NULL DEFAULT 0,
   f_429 INTEGER NOT NULL DEFAULT 0,
   f_4xx INTEGER NOT NULL DEFAULT 0,
+  -- 30 dic 2026: lectura vieja, respuesta sin acuse válido y sesión ilegible. También en COLUMNAS.
+  f_vieja INTEGER NOT NULL DEFAULT 0,
+  f_acuse INTEGER NOT NULL DEFAULT 0,
+  f_sesion INTEGER NOT NULL DEFAULT 0,
   ultima_lectura_en TEXT,
   v_pantalla INTEGER,
   v_reposo INTEGER,
@@ -1356,6 +1360,10 @@ CREATE TABLE IF NOT EXISTS conexion_sesiones (
   f_5xx INTEGER NOT NULL DEFAULT 0,
   f_429 INTEGER NOT NULL DEFAULT 0,
   f_4xx INTEGER NOT NULL DEFAULT 0,
+  -- 30 dic 2026: lectura vieja, respuesta sin acuse válido y sesión ilegible. También en COLUMNAS.
+  f_vieja INTEGER NOT NULL DEFAULT 0,
+  f_acuse INTEGER NOT NULL DEFAULT 0,
+  f_sesion INTEGER NOT NULL DEFAULT 0,
   cortes INTEGER NOT NULL DEFAULT 0,
   -- La exención de batería y la batería «Restringida» al conectarse (c_) y al desconectarse (d_). Con
   -- las de cada corte (v_exenta, v_restringida) se ve si las perdió DESPUÉS de conectarse.

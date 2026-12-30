@@ -54,6 +54,7 @@
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/bitacoraCortes.test.ts apps/servidor/src/borradoEsquema.test.ts apps/servidor/src/lecturasPorPeticion.test.ts`
 - **Vistas en rojo el 28 dic 2026, una por una:** repetir el envío vuelve a escribir; sin tope del día; el tope cuenta a todos y lo viejo; cualquier cuenta escribe; sin tope por envío; lista de causas vieja y sin tolerancia; una fila mala tumba a las buenas; la razón de la muerte acepta texto libre; la limpieza diaria sin la purga; la purga sin tope; la purga con otro plazo.
 - **Sin medir:** cuántas filas llegan al día (de eso depende que el tope de la purga alcance); nada corrió contra el sitio de pruebas ni en producción, y todavía ninguna versión publicada de Driver manda estas filas.
+- **30 dic 2026 (emergencia de Venezuela):** tres contadores nuevos por corte y por conexión: `f_vieja` (el servidor contestó «lectura vieja»), `f_acuse` (respuesta sin acuse válido) y `f_sesion` (sesión ilegible en segundo plano). Antes esos casos no dejaban rastro y un corte aparecía «sin causa». Los llena Driver desde la 0.1.236; una app anterior cuenta cero, y cero en ella no significa que no pasó.
 - **No hecho:** no hay pantalla que las muestre (se leen con consultas, en un documento privado).
 - **Qué NO tocar:**
   - No agregar ubicación, nombre, teléfono ni correo a estas tablas.
