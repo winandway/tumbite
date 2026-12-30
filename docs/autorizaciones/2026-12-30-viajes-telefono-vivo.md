@@ -5,7 +5,7 @@ Tipo: emergencia
 Autor: sesión «Driver 0.1.245», rama fase-telefono-vivo-30dic
 Ordenó: Richard (30 dic 2026)
 Cita: «Quiero que declares en estado de emergencia este problema y centrémonos en esto, solo en esto, a solucionarlo a profundidad»
-Commit: PENDIENTE
+Commit: 90a8cdf7b5194067a1ace21da489106b52d93342
 
 ## Qué se cambia
 
