@@ -17,7 +17,7 @@ import {
 } from './armazon/Piezas';
 import { AbrirCaso, AnotarPaso, CerrarCaso, errorEnPalabras } from './CasosFormularios';
 import { DatosSolucion, LoAprendido } from './CasosAprendido';
-import { ElegirCiudad, RespuestaPreparada } from './CasosBorrador';
+import { type CiudadPosible, ElegirCiudad, RespuestaPreparada } from './CasosBorrador';
 import { NotasDelCaso } from './CasosNotas';
 import { avisarCambioDeCasos } from './casosPendientes';
 import { fechaSuper } from './horario';
@@ -646,7 +646,7 @@ type Detalle = {
   adjuntos?: AdjuntoCaso[];
   borrador?: BorradorCaso | null;
   /** Solo si el caso nació sin decir de cuál de sus ciudades es. */
-  ciudades?: { codigo: string; ciudad: string }[];
+  ciudades?: CiudadPosible[];
 };
 const FICHA_DE = { conductor: 'drivers', cliente: 'customers' } as const;
 

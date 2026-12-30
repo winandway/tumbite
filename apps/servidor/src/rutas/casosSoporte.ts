@@ -277,6 +277,7 @@ async function verCaso(c: Ctx) {
   const ciudades = (await ciudadesPosibles(db, caso)).map((o) => ({
     codigo: o.persona.codigo,
     ciudad: o.ciudad,
+    zonaId: o.persona.zona_id,
   }));
   const publico = porLaPuerta(c) ? await notasSinMarcados(db, notas) : notas;
   const quitadas = new Set(notas.filter((n) => !publico.includes(n)).map((n) => n.id));

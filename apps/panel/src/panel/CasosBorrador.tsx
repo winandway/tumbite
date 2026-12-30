@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { errorEnPalabras } from './CasosFormularios';
 import { type BorradorCaso, type CasoDeEquipo, type MedidaIa, numeroCaso } from './casosTipos';
 import './casos.css';
@@ -193,6 +194,8 @@ export function RespuestaPreparada({
   );
 }
 
+export type CiudadPosible = { codigo: string; ciudad: string; zonaId: string };
+
 /** C-CASOS-SOPORTE-VARIAS-CIUDADES: el equipo fija la ciudad de un caso que nació sin ella. */
 export function ElegirCiudad({
   caso,
@@ -202,15 +205,16 @@ export function ElegirCiudad({
   alMover,
 }: {
   caso: CasoDeEquipo;
-  ciudades: { codigo: string; ciudad: string }[];
+  ciudades: CiudadPosible[];
   nombre: string;
   idioma: Idioma;
   alMover: (texto: string) => void;
 }) {
   const t = enIdioma(T, idioma);
+  const [elegida, setElegida] = useState<CiudadPosible | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  async function pasar(x: { codigo: string; ciudad: string }) {
+  async function pasar(x: CiudadPosible) {
     setOcupado(true);
     setError('');
     try {
@@ -233,19 +237,26 @@ export function ElegirCiudad({
           {error}
         </p>
       ) : null}
-      <div className="casos-botones">
-        {ciudades.map((x) => (
+      <SelectorCiudad
+        zonas={zonasConPais(ciudades.map((x) => ({ id: x.zonaId, nombre: x.ciudad })))}
+        valor={elegida?.zonaId ?? null}
+        alCambiar={(id) => setElegida(ciudades.find((x) => x.zonaId === id) ?? null)}
+        idioma={idioma}
+        pantalla="caso-ciudad"
+        recordar={false}
+      />
+      {elegida ? (
+        <div className="casos-botones">
           <button
-            key={x.codigo}
             type="button"
-            className="boton secundario"
+            className="boton"
             disabled={ocupado}
-            onClick={() => void pasar(x)}
+            onClick={() => void pasar(elegida)}
           >
-            {t.pasar(nombre, x.ciudad)}
+            {t.pasar(nombre, elegida.ciudad)}
           </button>
-        ))}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

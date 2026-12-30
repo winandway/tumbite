@@ -318,9 +318,22 @@ describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
   it('el equipo fija la ciudad de un caso que nació sin ella', async () => {
     respuestas = (url, metodo) =>
       metodo === 'GET' && url.endsWith('/C-214')
-        ? { cuerpo: { ...DETALLE, ciudades: [{ codigo: 'EJE-3', ciudad: 'Otra Ciudad' }] } }
+        ? {
+            cuerpo: {
+              ...DETALLE,
+              ciudades: [
+                { codigo: 'EJE-3', ciudad: 'Otra Ciudad', zonaId: 'VE-MER-OTRA' },
+                { codigo: 'EJE-4', ciudad: 'Una Más', zonaId: 'VE-MER-UNA' },
+              ],
+            },
+          }
         : null;
     detalle();
+    const caja = within(await screen.findByTestId('caso-ciudad'));
+    // Hasta elegir una, no hay nada que tocar por error.
+    expect(caja.queryByRole('button', { name: /^Pasar el caso/ })).toBeNull();
+    fireEvent.click(caja.getByTestId('selector-ciudad-ciudad'));
+    fireEvent.click(caja.getByRole('option', { name: 'Otra Ciudad' }));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Pasar el caso de Gerente Prueba a Otra Ciudad' }),
     );
