@@ -5,5 +5,5 @@
 - **Qué se hizo:** el corrector queda apagado en la casilla del destino; en `Campo` (`packages/movil/src/ui.tsx`), en toda casilla de una sola línea; y en las casillas sueltas de nombres, buscadores y códigos de las tres apps. Los textos libres (chat, notas, motivos) lo conservan.
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/cliente/src/viajes/casillaSinCorrector.test.ts packages/movil/src/casillasSinCorrector.test.ts`. A mano: iPhone en inglés, escribir «Sambil Valencia Carabobo» y ver que queda igual.
 - **Falta:** la web pública (`CampoDireccion` y `ElegirPunto` del panel) no apaga el corrector de Safari. Es un módulo congelado y va aparte.
-- **Sin resolver:** escribiendo de golpe a velocidad de máquina, la casilla perdió letras una de tres veces («Twelve Oaks Mall Novi» quedó en «Twelve Oaks»). No se ha visto con una persona escribiendo.
+- **Letras perdidas al escribir muy rápido:** era otra causa; ver C-CHAT-ENVIA-LO-ESCRITO.
 - **Qué NO tocar:** no volver a encender el corrector en una casilla de lugar.

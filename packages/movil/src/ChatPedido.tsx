@@ -117,13 +117,10 @@ export function ChatPedido({
   const marcaVisto = esViaje || esPaquete;
   const tipoMensaje = esPaquete ? 'mensaje_flex' : esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;
-  const [texto, setTexto] = useState('');
-  // C-CHAT-ENVIA-LO-ESCRITO: lo último que se escribió, aunque la pantalla todavía no se haya repintado.
+  // C-CHAT-ENVIA-LO-ESCRITO: la casilla es dueña de su texto (sin `value`). Con `value`, la pantalla del
+  // viaje, que se repinta mucho, reponía un texto viejo y se perdía el final de la frase.
+  const casilla = useRef<TextInput>(null);
   const escrito = useRef('');
-  const escribir = (x: string) => {
-    escrito.current = x;
-    setTexto(x);
-  };
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const ultimo = useRef(0);
@@ -174,11 +171,10 @@ export function ChatPedido({
     try {
       await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio });
       // Lo que se siguió escribiendo mientras salía el mensaje no se borra.
-      escribir(
-        escrito.current.startsWith(mandado)
-          ? escrito.current.slice(mandado.length)
-          : escrito.current,
-      );
+      if (escrito.current === mandado) {
+        escrito.current = '';
+        casilla.current?.clear();
+      }
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -280,8 +276,11 @@ export function ChatPedido({
         <FilaConBoton style={{ marginTop: 8 }}>
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-            value={texto}
-            onChangeText={escribir}
+            ref={casilla}
+            defaultValue=""
+            onChangeText={(x) => {
+              escrito.current = x;
+            }}
             placeholder={t.escribe}
             accessibilityLabel={t.escribe}
             style={[e.input, CASILLA_EN_FILA]}

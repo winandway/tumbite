@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -56,6 +56,9 @@ export function BuscarDestino({
   const { api, idioma } = useSesion();
   const t = textosLugares(idioma);
   const [texto, setTexto] = useState('');
+  // C-CHAT-ENVIA-LO-ESCRITO: la casilla es dueña de su texto (sin `value`); al llegar las sugerencias la
+  // pantalla se repinta y reponía un texto viejo («Sambil Valencia» sin «Carabobo»).
+  const casilla = useRef<TextInput>(null);
   const sug = useSugerenciasDireccion({
     pedir: api.pedir.bind(api),
     cerca,
@@ -155,7 +158,8 @@ export function BuscarDestino({
         >
           <Icono nombre="search" tamano={20} color={C.secundario} />
           <TextInput
-            value={texto}
+            ref={casilla}
+            defaultValue=""
             onChangeText={(x) => {
               setTexto(x);
               sug.buscar(x);
@@ -174,6 +178,7 @@ export function BuscarDestino({
           {texto ? (
             <Pressable
               onPress={() => {
+                casilla.current?.clear();
                 setTexto('');
                 sug.buscar('');
               }}

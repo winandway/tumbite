@@ -26,6 +26,23 @@ describe('C-PUERTA-SE-ABRE-SOLA · sin canal para el código, la persona entra s
     expect(aviso).toContain('t.noSalio');
     expect(aviso).toMatch(/testID="seguir-sin-codigo"[^>]*alTocar=\{alSinCanal\}/);
     expect(aviso).toContain('setCambiando(true)');
+    // Con la puerta ya abierta, pedir otro código da 409 y quitaba «Continuar».
+    expect(aviso).not.toContain('enviar()');
+  });
+
+  it('«te mandamos» se apaga si falla o cambia el número, y WhatsApp deja de esperar', () => {
+    expect(s).toMatch(
+      /x\.estado === 503\) \{\s*setSalio\(false\);[\s\S]{0,160}setWaEsperando\(false\);/,
+    );
+    expect(s).toMatch(/setUltimos\(r\.puerta\.ultimos\);[^;]*setSalio\(false\);/);
+    expect(s.match(/setSalio\(true\)/g)).toHaveLength(1);
+  });
+
+  it('abierta desde el pago pregunta una sola vez y no se cierra sola', () => {
+    const ahora = s.slice(s.indexOf('export function ConfirmarCelularAhora('));
+    expect(ahora).toMatch(/\}, \[api\]\);/);
+    expect(ahora).toMatch(/\}, \[puerta\]\);/);
+    expect(ahora).not.toMatch(/\[api, alTerminar\]/);
   });
 
   it('entrar sin canal no dice «confirmado»', () => {
@@ -44,17 +61,29 @@ describe('C-PUERTA-SE-ABRE-SOLA · sin canal para el código, la persona entra s
   });
 });
 
-describe('C-CHAT-ENVIA-LO-ESCRITO · el chat manda lo último que se escribió', () => {
+describe('C-CHAT-ENVIA-LO-ESCRITO · ninguna letra se pierde al escribir', () => {
   const s = leer('ChatPedido.tsx');
-  it('manda la referencia viva y no borra lo que se siguió escribiendo', () => {
+  const casilla = (f: string) => {
+    const x = f.slice(f.indexOf('<TextInput\n'));
+    return x.slice(0, x.indexOf('/>'));
+  };
+  it('la casilla del chat y la del destino son dueñas de su texto (sin value)', () => {
+    for (const f of [s, leer('../../../apps/cliente/src/viajes/BuscarDestino.tsx')]) {
+      expect(casilla(f)).toContain('ref={casilla}');
+      expect(casilla(f)).toContain('defaultValue=""');
+      expect(casilla(f)).not.toMatch(/\bvalue=/);
+      expect(f).toContain('casilla.current?.clear()');
+    }
+  });
+  it('manda lo último escrito y no borra lo que se siguió escribiendo', () => {
     const enviar = s.slice(
       s.indexOf('async function enviar()'),
       s.indexOf('async function mandarFoto()'),
     );
-    expect(enviar).toContain('escrito.current');
-    expect(enviar).not.toMatch(/texto\.trim\(\)/);
-    expect(enviar).not.toMatch(/setTexto\(''\)/);
-    expect(s).toContain('onChangeText={escribir}');
+    expect(enviar).toContain('const mandado = escrito.current;');
+    expect(enviar).toMatch(
+      /if \(escrito\.current === mandado\) \{\s*escrito\.current = '';\s*casilla\.current\?\.clear\(\);/,
+    );
   });
 });
 

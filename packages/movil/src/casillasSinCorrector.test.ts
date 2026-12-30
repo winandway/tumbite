@@ -18,7 +18,7 @@ const CARPETAS = [
 const FRASES = new Map([
   ['apps/repartidor/src/Inicio.tsx', ['motivoGps', 'motivo', 'nota']],
   ['apps/restaurante/src/Inicio.tsx', ['motivoSinRecarga']],
-  ['packages/movil/src/ChatPedido.tsx', ['texto']],
+  ['packages/movil/src/ChatPedido.tsx', ['casilla']],
 ]);
 
 function pantallas(carpeta: string): string[] {
@@ -49,6 +49,7 @@ describe('C-DESTINO-SIN-CORRECTOR', () => {
       ['apps/cliente/src/viajes/ViajeEnCurso.tsx', 'onChangeText={setComentario}'],
       ['apps/cliente/src/camiones/TarjetaViva.tsx', 'onChangeText={setComentario}'],
       ['apps/cliente/src/viajes/PedirMoto.tsx', "cambiarEnvio('paqueteDescripcion', x)}"],
+      ['apps/cliente/src/PuntoExacto.tsx', 'onChangeText={setReferencia}'],
       ['apps/restaurante/src/Horario.tsx', "b.cambiar('motivo', v)"],
     ];
     for (const [ruta, cual] of libres) {
@@ -70,7 +71,7 @@ describe('C-DESTINO-SIN-CORRECTOR', () => {
         vistas += 1;
         if (/autoCorrect|multiline|secureTextEntry|autoComplete="off"/.test(c)) continue;
         if (/keyboardType="(number-pad|decimal-pad|phone-pad|numeric)"/.test(c)) continue;
-        if (frases.some((f) => c.includes(`value={${f}}`))) continue;
+        if (frases.some((f) => c.includes(`value={${f}}`) || c.includes(`ref={${f}}`))) continue;
         sinDecir.push(`${ruta}: ${/value=\{[^}]*\}/.exec(c)?.[0] ?? c.slice(0, 60)}`);
       }
     }

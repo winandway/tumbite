@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 describe('C-DESTINO-SIN-CORRECTOR', () => {
   it('la casilla del destino y de la recogida no deja que el teléfono cambie lo escrito', () => {
     const f = readFileSync(join(__dirname, 'BuscarDestino.tsx'), 'utf8');
-    const casillas = f.match(/<TextInput[\s\S]*?\/>/g) ?? [];
+    const casillas = f.match(/<TextInput\s[\s\S]*?\/>/g) ?? [];
     expect(casillas).toHaveLength(1);
     expect(casillas[0]).toContain('autoCorrect={false}');
     expect(casillas[0]).toContain('spellCheck={false}');

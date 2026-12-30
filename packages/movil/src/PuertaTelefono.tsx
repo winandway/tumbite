@@ -667,6 +667,9 @@ function ConfirmaTuCelular({
         setEspera(Math.max(0, r.proximoEnSegundos));
       } catch (x) {
         if (x instanceof ErrorApi && x.estado === 503) {
+          setSalio(false);
+          // La espera de WhatsApp también mira la puerta: abierta por falta de canal no es «confirmado».
+          setWaEsperando(false);
           const abierta = await api
             .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
             .then((r) => r.puerta === null)
@@ -727,6 +730,8 @@ function ConfirmaTuCelular({
         return;
       }
       setUltimos(r.puerta.ultimos);
+      // Número nuevo: todavía no le ha salido ningún código.
+      setSalio(false);
       setOcupado('');
       await enviar();
     } catch (x) {
@@ -811,12 +816,6 @@ function ConfirmaTuCelular({
             {t.noSalio}
           </Text>
           <Boton testID="seguir-sin-codigo" texto={t.seguir} alTocar={alSinCanal} />
-          <Boton
-            texto={t.otro}
-            secundario
-            cargando={ocupado === 'enviar'}
-            alTocar={() => void enviar()}
-          />
           <Boton texto={t.cambiar} secundario alTocar={() => setCambiando(true)} />
         </>
       ) : !cambiando && ultimos ? (
@@ -937,19 +936,25 @@ export function ConfirmarCelularAhora({
 }) {
   const { api, usuario } = useSesion();
   const [puerta, setPuerta] = useState<Puerta | null | undefined>(undefined);
+  // Se pregunta UNA vez al abrir. Quien la usa puede pasar una función nueva en cada pintada, y volver a
+  // preguntar cerraba sola la explicación de «no pudimos mandar el código» (C-PUERTA-SE-ABRE-SOLA).
+  const alTerminarRef = useRef(alTerminar);
+  useEffect(() => {
+    alTerminarRef.current = alTerminar;
+  }, [alTerminar]);
   useEffect(() => {
     let vivo = true;
     api
       .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
       .then((r) => vivo && setPuerta(r.puerta))
-      .catch(() => vivo && alTerminar(false));
+      .catch(() => vivo && alTerminarRef.current(false));
     return () => {
       vivo = false;
     };
-  }, [api, alTerminar]);
+  }, [api]);
   useEffect(() => {
-    if (puerta === null) alTerminar(true);
-  }, [puerta, alTerminar]);
+    if (puerta === null) alTerminarRef.current(true);
+  }, [puerta]);
   if (!puerta)
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
