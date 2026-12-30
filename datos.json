@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-30T12:25:19Z",
+  "actualizado": "2026-12-30T18:30:18Z",
   "version": "3e6bf90",
-  "ahora": "Emergencia de conexión de los conductores: Driver 0.1.245 enviada a Google Play el 30 de diciembre. Cuando el teléfono recupera internet, vuelve a mandar la ubicación mucho antes. Falta que Google la apruebe y medirla en teléfonos reales.",
-  "proximo": "Cuando Google la apruebe, medir con todos los conductores si bajan los cortes de ubicación frente a la versión anterior, a la misma hora.",
+  "ahora": "Dos cosas a la vez. Una: las recargas con el Gerente en Guacara, con el mismo pago móvil de Valencia; el arreglo está en su última verificación y Guacara todavía no está encendida. Dos: la versión siguiente de Driver, contra los cortes de ubicación; pasó las pruebas en un teléfono simulado y no se ha enviado a Google.",
+  "proximo": "Publicar el arreglo de recargas y encender Guacara. Después, terminar la verificación de la versión nueva de Driver, pedir el visto bueno del auditor de tiendas y enviarla a Google.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,21 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Driver: el teléfono no se pierde aunque el GPS se quede mudo",
+      "texto": "Todos los países, Android. Con el GPS mudo y la pantalla apagada, el conductor siguió conectado los tres minutos y algo de la prueba. Al volver el GPS o internet, la posición entró en menos de ocho segundos. También hizo un viaje completo. Todo en un teléfono simulado; falta un teléfono real y no se ha enviado a Google."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Un Gerente con varias ciudades puede recibir recargas en todas",
+      "texto": "Venezuela. La recarga de un conductor de otra ciudad del mismo Gerente ahora usa las reglas y el pago móvil de su caja. Aprobado en la revisión del dinero; en su última verificación, todavía sin publicar."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Diseño: ver motos y carros cerca antes de pedir",
+      "texto": "Todos los países. Cuatro pantallas con los minutos de llegada de la moto y del carro. Es un diseño: no está construido y espera la aprobación de Richard."
+    },
     {
       "fecha": "2026-12-30",
       "titulo": "Driver 0.1.245: vuelve antes cuando el teléfono recupera internet",
