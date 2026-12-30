@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { calleDelPunto, miUbicacion } from '../../ubicacion';
+import { calleDelPunto } from '../../ubicacion';
+import { useUbicacionAMano } from '../../useUbicacionAMano';
 import {
   ErrorApi,
   enIdioma,
@@ -752,10 +753,12 @@ function SeguirPedido() {
     }
   }
 
+  // C-UBICACION-RESPONDE: sin permiso o sin señal, se dice y la dirección se escribe a mano.
+  const ubicacionAMano = useUbicacionAMano(idioma);
   async function usarUbicacion() {
     try {
       // C-UBICACION-SIN-BUCLE: la pieza única (mira el permiso antes de pedirlo, con tope de tiempo).
-      const pos = await miUbicacion({ aMano: true });
+      const pos = await ubicacionAMano.pedir();
       if (!pos) return;
       setNuevoPunto(pos);
       // C-CALLE-CON-LIMITE: con tope de tiempo y sin plus codes; sin calle queda lo escrito.
@@ -1823,6 +1826,7 @@ function SeguirPedido() {
               placeholder={t.nuevaDireccion}
             />
             <Boton texto={t.usarUbicacion} alTocar={() => void usarUbicacion()} secundario />
+            {ubicacionAMano.aviso}
             {propuesta ? (
               <>
                 <Text style={{ fontWeight: '700', marginTop: 6 }}>

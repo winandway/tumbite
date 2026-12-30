@@ -795,6 +795,7 @@ function MiRutaContenido({
       <TextInput
         placeholderTextColor={COLOR_TEXTO_DE_FONDO}
         value={codigo}
+        autoCorrect={false}
         onChangeText={setCodigo}
         placeholder={t.escribirCodigo}
         autoCapitalize="characters"
@@ -2780,6 +2781,7 @@ function DetalleParada({
               {...tecladoDe('nombre')}
               placeholderTextColor={COLOR_TEXTO_DE_FONDO}
               value={recibio}
+              autoCorrect={false}
               onChangeText={setRecibio}
               placeholder={cobroPendiente ? t.quienPaga : t.quienRecibio}
               style={e.input}
@@ -2843,6 +2845,7 @@ function DetalleParada({
                   {...tecladoDe('documento')}
                   placeholderTextColor={COLOR_TEXTO_DE_FONDO}
                   value={cedula}
+                  autoCorrect={false}
                   onChangeText={setCedula}
                   placeholder="V-12345678"
                   style={e.input}

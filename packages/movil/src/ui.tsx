@@ -188,6 +188,9 @@ export function Campo({
       <Text style={e.etiqueta}>{etiqueta}</Text>
       <View>
         <TextInput
+          // C-DESTINO-SIN-CORRECTOR: nombres, lugares y códigos no se corrigen; los textos libres
+          // (de varias líneas) sí.
+          {...(props.multiline ? {} : { autoCorrect: false, spellCheck: false })}
           {...(teclado
             ? {
                 keyboardType: teclado.keyboardType,

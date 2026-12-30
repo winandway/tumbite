@@ -65,6 +65,7 @@ import { PagoTarjeta } from '../PagoTarjeta';
 import type { Cobro } from '../pagoTipos';
 import { recogidaDebeRefrescarse, recogidaEsAutomatica } from './recogidaGps';
 import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from '../ubicacion';
+import { useUbicacionAMano } from '../useUbicacionAMano';
 import { TEXTOS_MOTO } from './textos';
 import { SOLO_VIAJES } from '../variante';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
@@ -678,6 +679,8 @@ export function PedirMoto({
   const lugares = useLugares(api, Boolean(usuario));
   const [buscando, setBuscando] = useState<'destino' | 'recogida' | null>(null);
   const [claveDestino, setClaveDestino] = useState<string | null>(null);
+  // C-UBICACION-RESPONDE: tocar «Usar mi ubicación actual» siempre contesta algo.
+  const ubicacionAMano = useUbicacionAMano(idioma);
   const ponerPunto = (
     de: 'recogida' | 'destino',
     p: Punto,
@@ -960,7 +963,7 @@ export function PedirMoto({
                 </Pressable>
                 <Pressable
                   onPress={() =>
-                    void miUbicacion({ aMano: true }).then((p) => {
+                    void ubicacionAMano.pedir().then((p) => {
                       if (p) ponerPunto('recogida', p, '');
                     })
                   }
@@ -1006,6 +1009,7 @@ export function PedirMoto({
                 </View>
               </Pressable>
             </View>
+            {ubicacionAMano.aviso}
             {/* C-FIJAR-EN-MAPA: «Fijar … en el mapa» de cada punto, con su propio texto. */}
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
               <Pressable
@@ -1085,6 +1089,7 @@ export function PedirMoto({
               volver={() => setBuscando(null)}
               elegir={(d) => {
                 ponerPunto(buscando, d.punto, d.direccion);
+                if (buscando === 'recogida') ubicacionAMano.limpiar();
                 if (buscando === 'destino') setClaveDestino(d.clave ?? null);
                 setBuscando(null);
               }}
