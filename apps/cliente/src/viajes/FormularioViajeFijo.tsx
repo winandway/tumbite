@@ -44,7 +44,7 @@ import {
   paraServicio,
 } from './fijos';
 import { TEXTOS_FIJOS } from './textosFijos';
-import { SERVICIOS_FIJOS } from '../variante';
+import { SERVICIOS_FIJOS, SOLO_VIAJES } from '../variante';
 
 /** «0700» → «07:00» mientras se escribe (solo números; los dos puntos los pone la casilla). */
 export function formatearHora(texto: string): string {
@@ -141,7 +141,7 @@ export function FormularioViajeFijo({
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(id != null);
   const pinBase = useRef('');
-  const envio = v.servicio === 'envios';
+  const envio = !SOLO_VIAJES && v.servicio === 'envios';
 
   useEffect(() => {
     let vivo = true;

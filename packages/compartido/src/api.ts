@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from './variante';
 import { conCorte } from './conCorte';
 import {
   DEMORA_SECUNDARIO_MS,
@@ -515,7 +516,7 @@ export function crearApi(op: OpcionesApi) {
   /** Sube una foto tal cual (sin JSON). El servidor revisa que de verdad sea una imagen. */
   async function subirFoto(
     foto: Blob,
-    ruta = '/datos/mi-restaurante/fotos',
+    ruta = SOLO_VIAJES ? '' : '/datos/mi-restaurante/fotos',
     /** Cabeceras de más (C-CAMILA-FALLOS: la ficha del chat de la web, x-camila-visita). */
     cabeceras: Record<string, string> = {},
   ): Promise<{ url: string; adjunto?: string }> {
@@ -751,7 +752,7 @@ export function crearApi(op: OpcionesApi) {
     trabajoEnCursoCliente: () =>
       pedir<{ enCurso: boolean }>('GET', '/datos/cliente/trabajo-en-curso'),
     trabajoEnCursoComercio: () =>
-      pedir<{ enCurso: boolean }>('GET', '/datos/comercio/trabajo-en-curso'),
+      pedir<{ enCurso: boolean }>('GET', SOLO_VIAJES ? '' : '/datos/comercio/trabajo-en-curso'),
     borrarCuenta: () => pedir<{ ok: true }>('DELETE', '/datos/cuentas/yo'),
     /** C-REGISTRO-TODO-EL-PAIS: dónde vive la cuenta, su zona (si la hay) y si espera que abramos. */
     lugarCuenta: () => pedir<RespuestaLugarCuenta>('GET', '/datos/cuentas/lugar'),

@@ -25,10 +25,19 @@ import { TEXTOS_MOTO } from '../viajes/textos';
 import { conCuenta } from '../ConCuenta';
 import { useUbicacionConRegalo } from '../viajes/useUbicacionConRegalo';
 import { ID_VIAJE } from '../viajes/rutaDelViaje';
-import { SOLO_VIAJES } from '../variante';
+import { SOLO_VIAJES, viajeDeEstaApp } from '../variante';
 import { EntradaOne } from '../one/EntradaOne';
+import { AVISO_OTRO_SERVICIO } from '../viajes/rutaDelViaje';
 
 const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
+
+/**
+ * C-IPHONE-SOLO-VIAJES (30 dic 2026): el enlace o el aviso era de otro servicio, que esta compilación
+ * no lleva. Vuelve al inicio, que lo dice con claridad; nunca se pinta un viaje a medias.
+ */
+function alInicioConAviso(): void {
+  router.replace({ pathname: '/', params: { aviso: AVISO_OTRO_SERVICIO } });
+}
 
 /**
  * Divoox Moto para el pasajero (M5). Si hay un viaje en curso se muestra ese (y se consulta cada
@@ -117,6 +126,7 @@ function PantallaMoto() {
           alerta?: { id: string } | null;
           paquete?: PaqueteCliente | null;
         }>('GET', `/datos/viajes/${viajeId}`);
+        if (!viajeDeEstaApp(r.viaje.servicio)) return alInicioConAviso();
         setViaje(r.viaje);
         setPaquete(r.paquete ?? null);
         setAlerta(r.alerta ?? null);
@@ -131,10 +141,11 @@ function PantallaMoto() {
         paquete?: PaqueteCliente | null;
       }>(
         'GET',
-        servicio === 'envios' || servicio === 'carga' || servicio === 'motocarga'
+        !SOLO_VIAJES && (servicio === 'envios' || servicio === 'carga' || servicio === 'motocarga')
           ? `/datos/viajes/actual?servicio=${servicio}`
           : '/datos/viajes/actual',
       );
+      if (!viajeDeEstaApp(r.viaje?.servicio)) return alInicioConAviso();
       setViaje(r.viaje);
       setPaquete(r.paquete ?? null);
       setAlerta(r.alerta ?? null);
@@ -183,15 +194,15 @@ function PantallaMoto() {
         titulo={
           servicio === 'carro'
             ? t.tituloCarro
-            : servicio === 'envios'
+            : !SOLO_VIAJES && servicio === 'envios'
               ? t.tituloEnvios
-              : servicio === 'carga'
+              : !SOLO_VIAJES && servicio === 'carga'
                 ? idioma === 'en'
                   ? 'Cargo and moving'
                   : 'Carga y mudanzas'
-                : servicio === 'motocarga'
+                : !SOLO_VIAJES && servicio === 'motocarga'
                   ? nombreMotocarga(idioma)
-                  : servicio === 'motocarro'
+                  : !SOLO_VIAJES && servicio === 'motocarro'
                     ? nombreMotocarro(idioma)
                     : t.titulo
         }
@@ -276,7 +287,8 @@ function PantallaMoto() {
             servicio === 'moto' || servicio === 'carro' ? <EntradaOne servicio={servicio} /> : null
           }
           extras={
-            servicio !== 'envios' && servicio !== 'carga' && servicio !== 'motocarga' ? (
+            SOLO_VIAJES ||
+            (servicio !== 'envios' && servicio !== 'carga' && servicio !== 'motocarga') ? (
               <>
                 <ContactosConfianza />
                 {/* C-VIAJES-HISTORIAL y C-MISMA-RUTA: los viajes anteriores con «Pedir la misma ruta». */}

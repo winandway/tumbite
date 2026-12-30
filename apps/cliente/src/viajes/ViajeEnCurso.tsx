@@ -57,6 +57,7 @@ import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
 import { CambiarDestino } from './CambiarDestino';
 import { MoverRecogida } from './MoverRecogida';
 import { textosElegirCarga } from './ElegirCarga';
+import { SOLO_VIAJES } from '../variante';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
@@ -472,7 +473,9 @@ export function ViajeEnCurso({
   const bordes = useSafeAreaInsets();
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
-  const t = esServicioDeEnvio(viaje.servicio) ? { ...base, ...base.envio } : base;
+  // C-PAQUETE-SIN-PIEZAS-AJENAS: en la app de iPhone (`SOLO_VIAJES`) nada de envíos ni de carga viaja.
+  const esEnvio = !SOLO_VIAJES && esServicioDeEnvio(viaje.servicio);
+  const t = esEnvio ? { ...base, ...base.envio } : base;
   // C-PAGO-A-CELULAR (Perú): «Yape» o «Plin»; con pago móvil (Venezuela) siguen sus textos de siempre.
   const medioCelular =
     esPagoACelular(viaje.metodoPago) && viaje.metodoPago !== 'pago_movil'
@@ -499,12 +502,11 @@ export function ViajeEnCurso({
   const buscando = BUSCANDO.has(viaje.estado);
   // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
   const puedeCambiarDestino =
-    !esServicioDeEnvio(viaje.servicio) &&
+    !esEnvio &&
     !viaje.precioZona &&
     ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
-  const esEnvio = esServicioDeEnvio(viaje.servicio);
   // «Parada» y «Qué envías» abren lo suyo debajo, sin salir de la espera.
   const [abrirParadas, setAbrirParadas] = useState(0);
   const [verPaquete, setVerPaquete] = useState(false);
@@ -575,16 +577,16 @@ export function ViajeEnCurso({
       ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Camioneta.
         (new Map(Object.entries(t.vehiculoCategoria)).get(viaje.categoria ?? 'estandar') ??
         t.vehiculoCarro)
-      : viaje.servicio === 'carga'
+      : !SOLO_VIAJES && viaje.servicio === 'carga'
         ? // C-CARGA: el vehículo pedido (Pick-up, Van, Camión 350…) y sus ayudantes.
           `${textoVehiculoCarga(viaje.categoria ?? 'pickup', idioma === 'en' ? 'en' : 'es')?.nombre ?? t.vehiculoEnvio}${
             viaje.ayudantes ? ` · ${textosElegirCarga(idioma).cuantos(viaje.ayudantes)}` : ''
           }`
-        : viaje.servicio === 'motocarga'
+        : !SOLO_VIAJES && viaje.servicio === 'motocarga'
           ? nombreMotocarga(idioma)
-          : viaje.servicio === 'motocarro'
+          : !SOLO_VIAJES && viaje.servicio === 'motocarro'
             ? nombreMotocarro(idioma)
-            : viaje.servicio === 'envios'
+            : !SOLO_VIAJES && viaje.servicio === 'envios'
               ? t.vehiculoEnvio
               : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
@@ -1018,7 +1020,7 @@ export function ViajeEnCurso({
       ) : null}
 
       {/* C-VIAJE-PARADAS: las paradas del viaje y, mientras no termine, cambiarlas viendo el precio. */}
-      {!esServicioDeEnvio(viaje.servicio) && !FINALES.has(viaje.estado) ? (
+      {!esEnvio && !FINALES.has(viaje.estado) ? (
         <ParadasDelViaje
           viajeId={viaje.id}
           paradas={viaje.paradas ?? []}
@@ -1096,7 +1098,8 @@ export function ViajeEnCurso({
               <View style={{ alignItems: 'center', marginTop: 2 }}>
                 {lineaLlegada(true)}
                 {lineaDistancia(true)}
-                {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas ? (
+                {(viaje.servicio === 'carro' || (!SOLO_VIAJES && viaje.servicio === 'motocarro')) &&
+                moto?.plazas ? (
                   <Text style={{ color: '#FFFFFF', opacity: 0.78, fontSize: 13 }}>
                     {nombreVehiculo} · {t.plazas(moto.plazas)}
                   </Text>
@@ -1125,7 +1128,8 @@ export function ViajeEnCurso({
             <Text style={{ color: '#666B73' }}>
               {nombreVehiculo}:{' '}
               {[moto?.marca, moto?.modelo, moto?.color].filter(Boolean).join(' · ')}
-              {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas
+              {(viaje.servicio === 'carro' || (!SOLO_VIAJES && viaje.servicio === 'motocarro')) &&
+              moto?.plazas
                 ? ` · ${t.plazas(moto.plazas)}`
                 : ''}
             </Text>
@@ -1140,7 +1144,7 @@ export function ViajeEnCurso({
 
       {/* C-ENVIOS: la tarjeta del paquete con el PIN para quien recibe se ve SIEMPRE, también mientras
           busca (quien envía se lo pasa a quien recibe). «Qué envías» le suma el tamaño y el valor. */}
-      {paquete ? (
+      {!SOLO_VIAJES && paquete ? (
         <Tarjeta>
           <Text style={{ fontWeight: '700', color: C.secundario }}>
             {paquete.descripcion} · {t.paraQuien} {paquete.destinatario}
@@ -1418,7 +1422,7 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
       {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
-      {buscando && !esServicioDeEnvio(viaje.servicio) ? (
+      {buscando && !esEnvio ? (
         <CambiarDestino
           viajeId={viaje.id}
           destino={viaje.destino}
@@ -1485,7 +1489,7 @@ export function ViajeEnCurso({
             <AsiSeVeElLugar punto={viaje.destino} idioma={idioma} testID="asi-se-ve-destino" />
           ) : null}
           {/* C-CAMBIAR-DESTINO: «Cambiar destino» junto al destino, como «Edit» en Uber. */}
-          {!FINALES.has(viaje.estado) && !esServicioDeEnvio(viaje.servicio) ? (
+          {!FINALES.has(viaje.estado) && !esEnvio ? (
             <CambiarDestino
               viajeId={viaje.id}
               destino={viaje.destino}
@@ -1590,7 +1594,7 @@ export function ViajeEnCurso({
             <>
               <CancelarDiscreto
                 idioma={idioma}
-                texto={paquete ? t.cancelarEnvio : t.cancelar}
+                texto={!SOLO_VIAJES && paquete ? t.cancelarEnvio : t.cancelar}
                 alTocar={() => setNoTeVayas(true)}
               />
               <VentanaNoTeVayas
@@ -1608,7 +1612,7 @@ export function ViajeEnCurso({
             </>
           ) : (
             <Boton
-              texto={paquete ? t.cancelarEnvio : t.cancelar}
+              texto={!SOLO_VIAJES && paquete ? t.cancelarEnvio : t.cancelar}
               alTocar={() => void cancelar()}
               cargando={cancelando}
               tipo="borde"

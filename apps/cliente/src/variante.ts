@@ -14,6 +14,18 @@ export const SOLO_VIAJES = process.env.EXPO_PUBLIC_DIVOOX_VARIANTE === 'viajes';
 export const SERVICIOS_QUE_PINTA: readonly string[] | null = SOLO_VIAJES ? ['moto', 'carro'] : null;
 
 /**
+ * ¿Ese viaje es de los que muestra esta compilación? En la completa, todos. En la variante «viajes»,
+ * solo Moto y Carro: un enlace o un aviso de otro servicio no se abre aquí. Sin el dato (un servidor
+ * viejo), es un viaje de los de siempre.
+ */
+export function viajeDeEstaApp(
+  servicio: string | null | undefined,
+  pinta: readonly string[] | null = SERVICIOS_QUE_PINTA,
+): boolean {
+  return !pinta || !servicio || pinta.includes(servicio);
+}
+
+/**
  * Los servicios de un viaje fijo en esta compilación. La variante «viajes» no ofrece envíos: ni el
  * botón en el formulario ni los viajes fijos de envío en la lista.
  */

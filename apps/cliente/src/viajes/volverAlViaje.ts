@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from '../variante';
+
 /**
  * C-VOLVER-AL-VIAJE (17 nov 2026, borrador aprobado): si la app se cierra con un viaje en curso, al
  * abrirla vuelve al viaje y no al inicio. Lógica pura (se prueba sin React Native).
@@ -14,10 +16,11 @@ export function rutaAlAbrir(
   const servicio =
     // C-MOTOCARGA: la motocarga vuelve a su propia pantalla.
     v.servicio === 'carro' ||
-    v.servicio === 'envios' ||
-    v.servicio === 'carga' ||
-    v.servicio === 'motocarga' ||
-    v.servicio === 'motocarro'
+    (!SOLO_VIAJES &&
+      (v.servicio === 'envios' ||
+        v.servicio === 'carga' ||
+        v.servicio === 'motocarga' ||
+        v.servicio === 'motocarro'))
       ? v.servicio
       : 'moto';
   return { pathname: '/ride', params: { servicio } };

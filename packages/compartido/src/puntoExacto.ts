@@ -10,6 +10,7 @@
  * las apps y la web.
  */
 import type { Idioma } from './idiomas';
+import { SOLO_VIAJES } from './variante';
 
 export type TipoPunto = 'entrega' | 'encuentro' | 'destino' | 'envio';
 
@@ -109,7 +110,7 @@ export function limpiarDetalles(d: { referencia?: string; apto?: string }) {
 const T = {
   es: {
     titulo: {
-      entrega: 'Confirma el punto de entrega',
+      entrega: SOLO_VIAJES ? '' : 'Confirma el punto de entrega',
       encuentro: 'Confirma el punto de encuentro',
       destino: 'Confirma el destino',
       envio: 'Confirma el punto exacto',
@@ -143,19 +144,19 @@ const T = {
     fijar: {
       recogida: 'Fijar recogida en el mapa',
       destino: 'Fijar destino en el mapa',
-      entrega: 'Fijar entrega en el mapa',
+      entrega: SOLO_VIAJES ? '' : 'Fijar entrega en el mapa',
       casa: 'Fijar mi casa en el mapa',
     },
     fijado: {
       recogida: 'Recogida fijada en el mapa',
       destino: 'Destino fijado en el mapa',
-      entrega: 'Entrega fijada en el mapa',
+      entrega: SOLO_VIAJES ? '' : 'Entrega fijada en el mapa',
       casa: 'Casa fijada en el mapa',
     },
   },
   en: {
     titulo: {
-      entrega: 'Confirm the drop-off spot',
+      entrega: SOLO_VIAJES ? '' : 'Confirm the drop-off spot',
       encuentro: 'Confirm the pickup spot',
       destino: 'Confirm the destination',
       envio: 'Confirm the exact spot',
@@ -188,13 +189,13 @@ const T = {
     fijar: {
       recogida: 'Set pickup on map',
       destino: 'Set destination on map',
-      entrega: 'Set drop-off on map',
+      entrega: SOLO_VIAJES ? '' : 'Set drop-off on map',
       casa: 'Set my home on map',
     },
     fijado: {
       recogida: 'Pickup set on map',
       destino: 'Destination set on map',
-      entrega: 'Drop-off set on map',
+      entrega: SOLO_VIAJES ? '' : 'Drop-off set on map',
       casa: 'Home set on map',
     },
   },

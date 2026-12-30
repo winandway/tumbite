@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * C-ENLACES-ABREN-APP (29 nov 2026, orden de Richard): todo enlace de Divoox que llega por WhatsApp,
  * correo o SMS abre la APP si está instalada, en esa misma pantalla, y la web si no lo está. Como
@@ -77,13 +79,14 @@ export const APPS_ENLACES: Record<AppEnlace, DatosApp> = {
       { prefijo: '/app/' },
       // Seguimientos compartidos: el pedido, el viaje, el viaje del conductor, el paquete de Flex y
       // la entrega de Flex donde el destinatario fija su punto.
-      { prefijo: '/order-status/' },
+      ...(SOLO_VIAJES ? [] : [{ prefijo: '/order-status/' }]),
       { prefijo: '/ride/' },
       { prefijo: '/driver-trip/' },
-      { prefijo: '/track/' },
       // C-FLEX-COMPRADOR: el mensaje en español al comprador lleva /es/track/<número>.
-      { prefijo: '/es/track/' },
-      { prefijo: '/deliver/' },
+      // C-PAQUETE-SIN-PIEZAS-AJENAS: la app de solo viajes no abre paquetes (ni lleva sus rutas).
+      ...(SOLO_VIAJES
+        ? []
+        : [{ prefijo: '/track/' }, { prefijo: '/es/track/' }, { prefijo: '/deliver/' }]),
     ],
   },
   repartidor: {
@@ -108,7 +111,7 @@ export const APPS_ENLACES: Record<AppEnlace, DatosApp> = {
     huellas: [
       '5C:B2:0F:53:E1:19:51:62:7A:1D:DE:0C:4B:1B:A7:6C:E7:54:3B:36:AB:B5:E7:F4:FB:62:40:7F:F2:F7:46:0B',
     ],
-    reglas: [{ exacta: '/restaurant' }, { prefijo: '/restaurant/' }],
+    reglas: SOLO_VIAJES ? [] : [{ exacta: '/restaurant' }, { prefijo: '/restaurant/' }],
   },
 };
 
@@ -239,7 +242,7 @@ export function rutaInternaDeEnlace(app: AppEnlace, enlace: string): string {
   if (app === 'cliente') {
     // C-FLEX-COMPRADOR: el número de seguimiento abre la ficha del paquete en la app, no la web.
     const paquete = /^\/(?:es\/)?track\/([A-Za-z0-9-]{5,40})\/?$/.exec(ruta);
-    if (paquete) return `/package/${paquete[1]!.toUpperCase()}`;
+    if (!SOLO_VIAJES && paquete) return `/package/${paquete[1]!.toUpperCase()}`;
     if (ruta === '/app' || ruta.startsWith('/app/')) {
       const interna = ruta.slice('/app'.length).replace(/\/+$/, '');
       return `${interna || '/'}${consulta}`;

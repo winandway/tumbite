@@ -4,6 +4,7 @@
  * dicen los días y las horas, y el formulario del viaje fijo (borrador en texto ↔ cuerpo del
  * servidor). Las reglas de verdad las hace cumplir el servidor con `esquemaRutina`.
  */
+import { SOLO_VIAJES } from '../variante';
 import {
   alEscribir,
   errorCasilla,
@@ -178,6 +179,16 @@ export function proximaSalida(r: Rutina) {
 
 // ───────── formulario ─────────
 
+/** Lo de un envío fijo (no viaja en la app de iPhone: C-PAQUETE-SIN-PIEZAS-AJENAS). */
+const PAQUETE_VACIO = {
+  paqueteDescripcion: '',
+  paqueteTamano: 'pequeno',
+  paqueteValor: '',
+  destinatarioNombre: '',
+  destinatarioTelefono: '',
+  sinProhibidos: false,
+};
+
 /** Todo en texto o sí/no, para que el borrador lo guarde tal cual. */
 export const FORMULARIO_VACIO = {
   nombre: '',
@@ -199,12 +210,7 @@ export const FORMULARIO_VACIO = {
   menorNombre: '',
   /** Sensible: nunca va al borrador. */
   pin: '',
-  paqueteDescripcion: '',
-  paqueteTamano: 'pequeno',
-  paqueteValor: '',
-  destinatarioNombre: '',
-  destinatarioTelefono: '',
-  sinProhibidos: false,
+  ...((SOLO_VIAJES ? {} : PAQUETE_VACIO) as typeof PAQUETE_VACIO),
 };
 export type FormularioRutina = typeof FORMULARIO_VACIO;
 export const SENSIBLES_RUTINA: (keyof FormularioRutina)[] = ['pin'];
@@ -231,7 +237,7 @@ export function formularioDe(r: Rutina, moneda = 'USD'): FormularioRutina {
     esMenor: Boolean(r.menor),
     menorNombre: r.menor?.nombre ?? '',
     pin: r.menor?.pin ?? '',
-    ...(p
+    ...(!SOLO_VIAJES && p
       ? {
           paqueteDescripcion: p.descripcion,
           paqueteTamano: p.tamano,
@@ -277,7 +283,7 @@ export function cuerpoRutina(
       };
     }
   | { ok: false; falta: FaltaRutina } {
-  const envio = f.servicio === 'envios';
+  const envio = !SOLO_VIAJES && f.servicio === 'envios';
   const no = (falta: FaltaRutina) => ({ ok: false as const, falta });
   if (f.nombre.trim().length < 2) return no('nombre');
   if (!f.origenLat || f.origen.trim().length < 3) return no('origen');

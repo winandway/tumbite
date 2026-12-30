@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * El canal «pedidos» de Android: los avisos del servidor llegan por él (channelId 'pedidos').
  * Cada app declara `extra.sonidoAvisos` y su sonido suena aunque la app esté cerrada: la alarma
@@ -124,7 +126,7 @@ export function canalPedidos(
   importanciaMax: number,
 ) {
   const sonido = typeof extra?.sonidoAvisos === 'string' ? extra.sonidoAvisos : 'default';
-  return { name: 'Pedidos', importance: importanciaMax, sound: sonido };
+  return { name: SOLO_VIAJES ? 'Divoox' : 'Pedidos', importance: importanciaMax, sound: sonido };
 }
 
 /**
@@ -170,7 +172,7 @@ export const CAPACIDADES_AVISOS: readonly string[] = [
 ];
 
 const NOMBRE_CANAL: Record<CanalExtra, string> = {
-  pedido_nuevo: 'Pedido nuevo',
+  pedido_nuevo: SOLO_VIAJES ? '' : 'Pedido nuevo',
   panico: 'Pánico',
   dinero: 'Dinero',
   llego: 'Llegó tu conductor',

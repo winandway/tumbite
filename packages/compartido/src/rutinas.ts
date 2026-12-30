@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from './variante';
 import { z } from 'zod';
 import { METODOS_PAGO_VIAJE } from './perfilPasajeros';
 import { CATEGORIAS_VIAJE, esquemaPaqueteEnvio, esquemaPuntoViaje } from './viajes';
@@ -52,7 +53,13 @@ export const esquemaRutina = z
   .object({
     /** Cómo la llama el cliente: «Escuela de Sofía», «Al trabajo». */
     nombre: z.string().trim().min(2).max(40),
-    servicio: z.enum(['moto', 'carro', 'envios']),
+    servicio: z.enum(
+      (SOLO_VIAJES ? ['moto', 'carro'] : ['moto', 'carro', 'envios']) as [
+        'moto',
+        'carro',
+        'envios',
+      ],
+    ),
     categoria: z.enum(CATEGORIAS_VIAJE).default('estandar'),
     origen: esquemaPuntoViaje,
     destino: esquemaPuntoViaje,
@@ -73,7 +80,12 @@ export const esquemaRutina = z
       .nullable()
       .default(null),
     /** Solo en Envíos: qué se envía y quién lo recibe, igual que un envío normal. */
-    paquete: esquemaPaqueteEnvio.optional(),
+    // C-PAQUETE-SIN-PIEZAS-AJENAS: la app de solo viajes no lleva esa regla.
+    paquete: (SOLO_VIAJES
+      ? z.undefined()
+      : esquemaPaqueteEnvio.optional()) as unknown as ReturnType<
+      typeof esquemaPaqueteEnvio.optional
+    >,
   })
   .superRefine((r, ctx) => {
     if (r.horaVuelta && r.horaVuelta <= r.horaIda)
@@ -82,6 +94,7 @@ export const esquemaRutina = z
         path: ['horaVuelta'],
         message: 'La vuelta tiene que ser después de la ida.',
       });
+    if (SOLO_VIAJES) return;
     if (r.servicio === 'envios' && !r.paquete)
       ctx.addIssue({ code: 'custom', path: ['paquete'], message: 'Falta qué envías.' });
     if (r.servicio === 'envios' && r.menor)

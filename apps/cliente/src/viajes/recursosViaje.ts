@@ -8,9 +8,11 @@ import confort from '../../assets/inicio-nuevo/confort.webp';
 import xl from '../../assets/inicio-nuevo/xl.webp';
 import moto from '../../assets/inicio-nuevo/moto.webp';
 import envios from '../../assets/inicio-nuevo/envios.webp';
+import { SOLO_VIAJES } from '../variante';
 
 export const IMG_VIAJE = {
   moto,
-  envios,
+  // C-PAQUETE-SIN-PIEZAS-AJENAS: el dibujo de Envíos no viaja en la app de iPhone.
+  envios: SOLO_VIAJES ? 0 : envios,
   carros: { estandar: carro, comfort: confort, premium: confort, xl } as Record<string, number>,
 };

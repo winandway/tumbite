@@ -35,7 +35,11 @@ function fechaCorta(fecha: string, idioma: 'es' | 'en'): string {
   );
 }
 
-const ICONO_SERVICIO = { moto: 'bicycle-outline', carro: 'car-outline', envios: 'cube-outline' };
+const ICONO_SERVICIO = {
+  moto: 'bicycle-outline',
+  carro: 'car-outline',
+  ...(SOLO_VIAJES ? {} : { envios: 'cube-outline' }),
+};
 
 function TarjetaFijo({ r, alOpciones }: { r: Rutina; alOpciones: () => void }) {
   const { idioma } = useSesion();

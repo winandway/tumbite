@@ -20,7 +20,7 @@ const T = {
     saldo: 'Saldo Divoox',
     usarlo: 'Se aplica automáticamente al pagar tus viajes.',
     movimientos: 'Movimientos',
-    tarjetas: 'Tarjetas de regalo',
+    tarjetas: SOLO_VIAJES ? '' : 'Tarjetas de regalo',
     vacio: 'Aquí verás tu saldo y los regalos de Divoox.',
     reintentar: 'Intentar otra vez',
   },
@@ -29,7 +29,7 @@ const T = {
     saldo: 'Divoox balance',
     usarlo: 'It’s applied automatically when you pay for your rides.',
     movimientos: 'Activity',
-    tarjetas: 'Gift cards',
+    tarjetas: SOLO_VIAJES ? '' : 'Gift cards',
     vacio: 'Your balance and Divoox gifts will show up here.',
     reintentar: 'Try again',
   },
@@ -143,7 +143,7 @@ export function WalletPantalla({ pie }: { pie?: ReactNode }) {
           </Tarjeta>
         ) : null}
 
-        {tarjetas ? (
+        {!SOLO_VIAJES && tarjetas ? (
           <Pressable
             onPress={() => router.push('/gift-cards')}
             accessibilityRole="link"

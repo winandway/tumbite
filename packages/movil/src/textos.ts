@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import { type Idioma, SOLO_VIAJES } from '@tumbite/compartido';
 
 const es = {
   entrar: 'Entrar',
@@ -6,13 +6,13 @@ const es = {
   correoInvalido: 'Escribe un correo, por ejemplo nombre@dominio.com.',
   cuentaDe: {
     cliente: 'Cuenta de cliente: para pedir en Divoox',
-    repartidor: 'Cuenta de conductor: para trabajar con Divoox',
-    restaurante: 'Cuenta de comercio: para recibir pedidos',
+    repartidor: SOLO_VIAJES ? '' : 'Cuenta de conductor: para trabajar con Divoox',
+    restaurante: SOLO_VIAJES ? '' : 'Cuenta de comercio: para recibir pedidos',
   },
   aceptas: 'Acepto los',
   faltaAceptar: 'Marca la casilla para aceptar los términos y la política de privacidad.',
   terminos: 'Términos de uso',
-  terminosRepartidores: 'Términos para conductores',
+  terminosRepartidores: SOLO_VIAJES ? '' : 'Términos para conductores',
   yLa: 'y la',
   privacidad: 'Política de privacidad',
   legales: 'Términos y privacidad',
@@ -47,10 +47,10 @@ const es = {
   hola: 'Hola',
   rolEquivocado:
     'Esta cuenta no es de esta app. Descarga la app de Divoox que corresponde a tu cuenta.',
-  crearCuentaRestaurante: 'Crear cuenta de comercio',
+  crearCuentaRestaurante: SOLO_VIAJES ? '' : 'Crear cuenta de comercio',
   volverAEntrar: 'Volver a entrar',
   necesitasAyuda: '¿Necesitas ayuda?',
-  terminosRestaurantes: 'Términos para comercios',
+  terminosRestaurantes: SOLO_VIAJES ? '' : 'Términos para comercios',
   franjaPruebas: 'PRUEBAS',
   franjaPruebasDetalle: 'App de pruebas: no es la de la tienda',
   pistaAppDePruebas:
@@ -67,13 +67,13 @@ const en: T = {
   correoInvalido: 'Enter an email, for example name@domain.com.',
   cuentaDe: {
     cliente: 'Customer account: to use Divoox',
-    repartidor: 'Driver account: to deliver with Divoox',
-    restaurante: 'Business account: to receive orders',
+    repartidor: SOLO_VIAJES ? '' : 'Driver account: to deliver with Divoox',
+    restaurante: SOLO_VIAJES ? '' : 'Business account: to receive orders',
   },
   aceptas: 'I agree to the',
   faltaAceptar: 'Check the box to accept the terms and the privacy policy.',
   terminos: 'Terms of Service',
-  terminosRepartidores: 'Driver Terms',
+  terminosRepartidores: SOLO_VIAJES ? '' : 'Driver Terms',
   yLa: 'and the',
   privacidad: 'Privacy Policy',
   legales: 'Terms and privacy',
@@ -109,10 +109,10 @@ const en: T = {
   hola: 'Hi',
   rolEquivocado:
     'This account doesn’t belong to this app. Please download the Divoox app for your account type.',
-  crearCuentaRestaurante: 'Create a business account',
+  crearCuentaRestaurante: SOLO_VIAJES ? '' : 'Create a business account',
   volverAEntrar: 'Back to sign in',
   necesitasAyuda: 'Need help?',
-  terminosRestaurantes: 'Merchant Terms',
+  terminosRestaurantes: SOLO_VIAJES ? '' : 'Merchant Terms',
   franjaPruebas: 'TEST',
   franjaPruebasDetalle: 'Test app (PRUEBAS): not the store version',
   pistaAppDePruebas:

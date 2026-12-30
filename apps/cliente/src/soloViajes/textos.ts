@@ -16,6 +16,19 @@ const T = {
       carro: ['Carro', 'Cómodo y con espacio'],
     } as { moto: [string, string]; carro: [string, string] },
     pedir: (nombre: string) => `Pedir ${nombre}`,
+    // C-IPHONE-SOLO-VIAJES (30 dic 2026): lo que dice el botón si en su zona no hay ese servicio.
+    sinServicio: {
+      boton: 'Sin servicio',
+      detalle: 'No hay en tu zona. Toca para elegir otra recogida.',
+    },
+    enPausa: {
+      boton: 'En pausa',
+      detalle: 'Por ahora, en tu zona. Toca para elegir otra recogida.',
+    },
+    otroServicio: {
+      titulo: 'Eso no es un viaje en Moto o en Carro',
+      detalle: 'Aquí pides y sigues tus viajes en Moto y en Carro. Tu cuenta sigue igual.',
+    },
     tambien: 'También puedes',
     fijos: ['Viajes fijos', 'El mismo viaje, los días que elijas'],
     confianza: ['Conductores de confianza', 'Las personas con las que prefieres viajar'],
@@ -54,6 +67,18 @@ const T = {
       carro: ['Car', 'Comfortable, with room'],
     } as { moto: [string, string]; carro: [string, string] },
     pedir: (nombre: string) => `Request ${nombre}`,
+    sinServicio: {
+      boton: 'Unavailable',
+      detalle: 'Not in your area. Tap to choose another pickup.',
+    },
+    enPausa: {
+      boton: 'Paused',
+      detalle: 'For now, in your area. Tap to choose another pickup.',
+    },
+    otroServicio: {
+      titulo: 'That isn’t a Moto or Car ride',
+      detalle: 'Here you request and follow your Moto and Car rides. Your account hasn’t changed.',
+    },
     tambien: 'You can also',
     fijos: ['Regular rides', 'The same ride on the days you choose'],
     confianza: ['Trusted drivers', 'The people you prefer to ride with'],

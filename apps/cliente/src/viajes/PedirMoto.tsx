@@ -66,6 +66,7 @@ import type { Cobro } from '../pagoTipos';
 import { recogidaDebeRefrescarse, recogidaEsAutomatica } from './recogidaGps';
 import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
+import { SOLO_VIAJES } from '../variante';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
 import { PedirDirecto } from './PedirDirecto';
 import { PedirPrimeroA } from './ConductoresConfianza';
@@ -131,13 +132,16 @@ export function PedirMoto({
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
   // C-CARGA: Carga va por el MISMO formulario por pasos de Envíos, con vehículo y ayudantes.
-  const esCarga = servicio === 'carga';
+  // C-PAQUETE-SIN-PIEZAS-AJENAS: en la app de iPhone (`SOLO_VIAJES`) nada de esto viaja: al compilar,
+  // cada una de estas cuentas queda en «no» y sus ramas, textos y dibujos se borran del paquete.
+  const esCarga = !SOLO_VIAJES && servicio === 'carga';
   // C-MOTOCARGA (13 dic 2026): Motocarga va por el mismo formulario, con los textos de la carga y su
   // propio precio (sin vehículo que elegir ni ayudantes).
-  const esMotocarga = servicio === 'motocarga';
+  const esMotocarga = !SOLO_VIAJES && servicio === 'motocarga';
   const comoCarga = esCarga || esMotocarga;
-  const esEnvio = servicio === 'envios' || comoCarga;
-  const tc = textosCargaPedir(idioma, esMotocarga);
+  const esEnvios = !SOLO_VIAJES && servicio === 'envios';
+  const esEnvio = esEnvios || comoCarga;
+  const tc = SOLO_VIAJES ? SIN_CARGA : textosCargaPedir(idioma, esMotocarga);
   // C-UN-VIAJE-UN-CONDUCTOR: la carrera activa que devolvió el servidor al no crear una repetida.
   const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   const textosRegalo = enIdioma(TEXTOS_REGALO, idioma);
@@ -165,28 +169,14 @@ export function PedirMoto({
       categoria: 'estandar',
       // C-VIAJE-PARADAS: las paradas intermedias escritas (lista en texto, para el borrador).
       paradas: '[]',
-      // C-ENVIOS: qué se envía y quién lo recibe.
-      paqueteDescripcion: '',
-      // C-ENVIO-TAMANO: sobre, pequeño, mediano o grande.
-      paqueteTamano: 'pequeno',
-      // C-CARGA: el vehículo y cuántos ayudantes (texto, para el borrador).
-      vehiculoCarga: vehiculoInicial ?? 'pickup',
-      ayudantes: '0',
-      // C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío ('' = sin elegir).
-      frioRango: '',
-      frioMercancia: '',
-      paqueteValor: '',
-      // C-ENVIO-A-NOMBRE-DE: nombre y apellido de la persona a cuyo nombre está la compra.
-      aNombreDe: '',
-      destinatarioNombre: '',
-      destinatarioTelefono: '',
-      sinProhibidos: false,
+      // C-ENVIOS y C-CARGA: lo de un envío (no viaja en la app de iPhone).
+      ...((SOLO_VIAJES ? {} : casillasDeEnvio(vehiculoInicial)) as ReturnType<
+        typeof casillasDeEnvio
+      >),
       // C-VIAJE-PROGRAMADO: '' = ahora; si no, la hora reservada (ISO).
       cuando: '',
       // C-CONDUCTOR-CONFIANZA: '' = que elija el servidor; 'ninguno' = cualquier conductor; o un id.
       confianza: '',
-      // C-FORMULARIO-POR-PASOS: en Envíos, el paso en el que iba (vuelve al reabrir).
-      pasoEnvio: '',
       // C-VIAJE-TERCERO: '' = para mí; si no, la persona para quien se pide (JSON {nombre, telefono}).
       tercero: '',
     },
@@ -195,10 +185,11 @@ export function PedirMoto({
   });
   const { valores: v, cambiar } = b;
   // C-CARGA: lo elegido (lo del borrador que ya no exista vuelve a la pick-up y a 0 ayudantes).
-  const vehiculoCarga: VehiculoCarga = esVehiculoCarga(v.vehiculoCarga)
-    ? v.vehiculoCarga
-    : 'pickup';
-  const nAyudantes = Math.max(0, Math.min(AYUDANTES_MAXIMOS, Number(v.ayudantes) || 0));
+  const vehiculoCarga: VehiculoCarga =
+    !SOLO_VIAJES && esVehiculoCarga(v.vehiculoCarga) ? v.vehiculoCarga : 'pickup';
+  const nAyudantes = SOLO_VIAJES
+    ? 0
+    : Math.max(0, Math.min(AYUDANTES_MAXIMOS, Number(v.ayudantes) || 0));
   // Si llegó tocando un vehículo de la fila, ese queda elegido (aunque hubiera un borrador).
   const vehiculoPuesto = useRef(false);
   useEffect(() => {
@@ -216,10 +207,14 @@ export function PedirMoto({
   // paquete, quién lo recibe y el precio con el pago. Moto y Carro siguen en una sola pantalla (tres
   // toques: servicio, destino, pedir), que es su estándar.
   const enPasos = esEnvio;
-  const tp = comoCarga ? textosPasosCarga(idioma) : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
-  const pasoEnv = pasoVigente(PASOS_ENVIO, v.pasoEnvio);
+  const tp = SOLO_VIAJES
+    ? SIN_PASOS
+    : comoCarga
+      ? textosPasosCarga(idioma)
+      : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
+  const pasoEnv = SOLO_VIAJES ? '' : pasoVigente(PASOS_ENVIO, v.pasoEnvio);
   const ver = (clave: string) => !enPasos || pasoEnv === clave;
-  const pasoAntesEnvio = pasoAnterior(PASOS_ENVIO, pasoEnv);
+  const pasoAntesEnvio = SOLO_VIAJES ? null : pasoAnterior(PASOS_ENVIO, pasoEnv);
   // El error de cada casilla del envío, a su lado; y junto al botón, por qué no avanza.
   const [fallosEnvio, setFallosEnvio] = useState<Map<string, string>>(new Map());
   const [porQue, setPorQue] = useState('');
@@ -255,7 +250,7 @@ export function PedirMoto({
   const categoria = (
     ['comfort', 'premium', 'xl'].includes(v.categoria) ? v.categoria : 'estandar'
   ) as CategoriaViaje;
-  const esMotocarro = servicio === 'motocarro';
+  const esMotocarro = !SOLO_VIAJES && servicio === 'motocarro';
   const textoPedirViaje =
     servicio === 'carro'
       ? (new Map(Object.entries(t.pedirCategoria)).get(categoria) ?? t.pedirCarro)
@@ -766,7 +761,7 @@ export function PedirMoto({
         ? tn.solicitarCarga
         : esMotocarga
           ? tn.solicitarMotocarga
-          : servicio === 'envios'
+          : esEnvios
             ? tn.solicitarEnvio
             : servicio === 'carro'
               ? textoPedirViaje
@@ -884,7 +879,7 @@ export function PedirMoto({
           </View>
         ) : null}
         {ver('ruta') && arriba ? arriba : null}
-        {servicio === 'envios' && ver('ruta') ? (
+        {esEnvios && ver('ruta') ? (
           // C-ENVIOS-DOS-TIPOS: A → B (Express) aquí mismo; Multipaquete (Flex) es para empresas
           // (C-BLOQUE-EN-LA-APP: se explica y se registra dentro de la app).
           <Segmentos
@@ -1166,7 +1161,7 @@ export function PedirMoto({
                 ? tn.tipoCarga
                 : esMotocarga
                   ? tn.tipoMotocarga
-                  : servicio === 'envios'
+                  : esEnvios
                     ? tn.tipoEnvio
                     : tn.tipoViaje}
           </Text>
@@ -1232,7 +1227,7 @@ export function PedirMoto({
               testID="tipo-motocarga"
             />
           ) : null
-        ) : servicio === 'envios' ? (
+        ) : esEnvios ? (
           ver('paquete') ? (
             <View style={{ gap: 6 }}>
               <View
@@ -1280,12 +1275,15 @@ export function PedirMoto({
         )}
 
         {/* C-MOTOCARRO: al pedir Moto o Carro, el Motocarro es su propia opción (con la misma ruta). */}
-        {(servicio === 'moto' || servicio === 'carro') && ver('paquete') && OpcionMotocarro ? (
+        {(servicio === 'moto' || servicio === 'carro') &&
+        ver('paquete') &&
+        !SOLO_VIAJES &&
+        OpcionMotocarro ? (
           <OpcionMotocarro punto={recogida} alAbrir={() => void probarOtroServicio('motocarro')} />
         ) : null}
 
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
-        {!esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
+        {!SOLO_VIAJES && !esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
 
         {cotizacion && recogida && destino && ver('pagar') ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
@@ -1539,7 +1537,7 @@ export function PedirMoto({
                 ? avisoCarro(t, cotizacion?.opciones)
                 : comoCarga
                   ? tc.aviso
-                  : servicio === 'envios'
+                  : esEnvios
                     ? t.avisoEnvio
                     : t.casco}
             </Text>
@@ -1644,7 +1642,7 @@ export function PedirMoto({
             />
           </View>
         ) : null}
-        {servicio === 'envios' && pasoEnv === 'ruta' ? (
+        {esEnvios && pasoEnv === 'ruta' ? (
           // C-FLEX-RASTREAR: quien espera una caja la sigue con su número de seguimiento.
           <Pressable
             onPress={() => router.push('/packages')}
@@ -1864,6 +1862,35 @@ function TarjetaTipo({
   );
 }
 
+/** Los de Envíos, Carga, Motocarga y Motocarro (no viajan en la app de iPhone). */
+const heroesDeOtros = (en: boolean) => ({
+  envios: en
+    ? ['Send or receive what you need', 'Fast, safe and tracked']
+    : ['Envía o recibe lo que necesites', 'Rápido, seguro y con seguimiento'],
+  carga: en
+    ? ['Cargo and moving', 'Pickup, van or truck, with helpers']
+    : ['Carga y mudanzas', 'Pick-up, van o camión, con ayudantes'],
+  motocarga: en
+    ? ['Cargo trike', 'For what won’t fit on a motorbike']
+    : ['Motocarga', 'Para lo que no cabe en una moto'],
+  motocarro: en
+    ? ['Covered trike', 'Ride under a roof, room for several']
+    : ['Motocarro', 'Viaja bajo techo, caben varios'],
+});
+const textosDeOtros = (en: boolean) => ({
+  express: 'A → B (Express)',
+  flex: en ? 'Multi-package (Flex)' : 'Multipaquete (Flex)',
+  entregarEn: en ? 'Deliver to' : 'Entregar en',
+  tipoEnvio: en ? 'Package type' : 'Tipo de envío',
+  detalles: en ? 'Package details' : 'Detalles del paquete',
+  rastrear: en ? 'Track a package' : 'Rastrear un paquete',
+  solicitarEnvio: en ? 'Request delivery' : 'Solicitar envío',
+  solicitarCarga: en ? 'Request vehicle' : 'Solicitar vehículo',
+  tipoCarga: en ? 'Vehicle and helpers' : 'Vehículo y ayudantes',
+  solicitarMotocarga: en ? 'Request cargo trike' : 'Solicitar motocarga',
+  tipoMotocarga: en ? 'Vehicle' : 'Vehículo',
+});
+
 /** C-INICIO-NUEVO: textos del borrador aprobado para Moto, Carro y Envíos. */
 function textosPedirNuevo(
   idioma: Idioma,
@@ -1878,38 +1905,22 @@ function textosPedirNuevo(
       carro: en
         ? ['Ride by car', 'Comfortable and safe for you and your family']
         : ['Viaja en carro', 'Cómodo y seguro para ti y tu familia'],
-      envios: en
-        ? ['Send or receive what you need', 'Fast, safe and tracked']
-        : ['Envía o recibe lo que necesites', 'Rápido, seguro y con seguimiento'],
-      carga: en
-        ? ['Cargo and moving', 'Pickup, van or truck, with helpers']
-        : ['Carga y mudanzas', 'Pick-up, van o camión, con ayudantes'],
-      motocarga: en
-        ? ['Cargo trike', 'For what won’t fit on a motorbike']
-        : ['Motocarga', 'Para lo que no cabe en una moto'],
-      motocarro: en
-        ? ['Covered trike', 'Ride under a roof, room for several']
-        : ['Motocarro', 'Viaja bajo techo, caben varios'],
+      ...(SOLO_VIAJES ? {} : heroesDeOtros(en)),
     }),
   );
   const heroe = heroes.get(servicio) ?? [];
   return {
     heroe: heroe[0] ?? '',
     heroeTexto: heroe[1] ?? '',
-    express: 'A → B (Express)',
-    flex: en ? 'Multi-package (Flex)' : 'Multipaquete (Flex)',
+    ...((SOLO_VIAJES ? {} : textosDeOtros(en)) as ReturnType<typeof textosDeOtros>),
     recogerEn: en ? 'Pick up at' : 'Recoger en',
-    entregarEn: en ? 'Deliver to' : 'Entregar en',
     ubicacionActual: en ? 'Your current location' : 'Tu ubicación actual',
     eligeRecogida: en ? 'Choose the pickup' : 'Elige dónde te recogemos',
     buscarDestino: en ? 'Search address or place' : 'Buscar dirección o lugar',
     centrar: en ? 'Use my current location' : 'Usar mi ubicación actual',
     tipoViaje: en ? 'Ride type' : 'Tipo de viaje',
     tipoCarro: en ? 'Car type' : 'Tipo de carro',
-    tipoEnvio: en ? 'Package type' : 'Tipo de envío',
     motoDetalle: en ? '1 rider · helmet included' : '1 pasajero · casco incluido',
-    detalles: en ? 'Package details' : 'Detalles del paquete',
-    rastrear: en ? 'Track a package' : 'Rastrear un paquete',
     eligeDestino: en ? 'Choose your destination' : 'Elige tu destino',
     // C-METODO-PAGO-PANTALLA: del precio a la pantalla «Método de pago».
     continuar: en ? 'Continue' : 'Continuar',
@@ -1920,11 +1931,6 @@ function textosPedirNuevo(
     horaCerca: en
       ? 'The time you scheduled is too soon. Go back and pick a later time, or choose “Now.”'
       : 'La hora que reservaste ya está muy cerca. Vuelve y elige otra hora, o «Ahora».',
-    solicitarEnvio: en ? 'Request delivery' : 'Solicitar envío',
-    solicitarCarga: en ? 'Request vehicle' : 'Solicitar vehículo',
-    tipoCarga: en ? 'Vehicle and helpers' : 'Vehículo y ayudantes',
-    solicitarMotocarga: en ? 'Request cargo trike' : 'Solicitar motocarga',
-    tipoMotocarga: en ? 'Vehicle' : 'Vehículo',
     solicitar: (c: CategoriaViaje) =>
       servicio === 'carro'
         ? c === 'xl'
@@ -1934,13 +1940,37 @@ function textosPedirNuevo(
           : en
             ? 'Request car'
             : 'Solicitar carro'
-        : servicio === 'motocarro'
+        : !SOLO_VIAJES && servicio === 'motocarro'
           ? en
             ? 'Request covered trike'
             : 'Solicitar motocarro'
           : en
             ? 'Request moto'
             : 'Solicitar moto',
+  };
+}
+
+/** Las casillas del borrador de un envío o de una carga. */
+function casillasDeEnvio(vehiculoInicial?: VehiculoCarga) {
+  return {
+    // C-ENVIOS: qué se envía y quién lo recibe.
+    paqueteDescripcion: '',
+    // C-ENVIO-TAMANO: sobre, pequeño, mediano o grande.
+    paqueteTamano: 'pequeno',
+    // C-CARGA: el vehículo y cuántos ayudantes (texto, para el borrador).
+    vehiculoCarga: vehiculoInicial ?? 'pickup',
+    ayudantes: '0',
+    // C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío ('' = sin elegir).
+    frioRango: '',
+    frioMercancia: '',
+    paqueteValor: '',
+    // C-ENVIO-A-NOMBRE-DE: nombre y apellido de la persona a cuyo nombre está la compra.
+    aNombreDe: '',
+    destinatarioNombre: '',
+    destinatarioTelefono: '',
+    sinProhibidos: false,
+    // C-FORMULARIO-POR-PASOS: en Envíos, el paso en el que iba (vuelve al reabrir).
+    pasoEnvio: '',
   };
 }
 
@@ -1988,6 +2018,10 @@ const TEXTOS_PASOS_ENVIO = {
     recibeAyuda: 'They get a text with the delivery PIN and a link to follow the delivery.',
   },
 };
+
+/** Lo que queda de esos textos en la app que solo lleva viajes: nada. */
+const SIN_PASOS = { titulos: {} } as typeof TEXTOS_PASOS_ENVIO.es;
+const SIN_CARGA = {} as ReturnType<typeof textosCargaPedir>;
 
 /** C-CARGA: los títulos de los pasos y los textos de la carga (mismo formulario que Envíos). */
 function textosPasosCarga(idioma: Idioma) {

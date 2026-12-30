@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard: «todas las cuentas deben de tener $5… la del cliente
  * y la de los conductores… independientemente si está activa o no… le debe salir una tarjeta regalo.
@@ -97,7 +99,7 @@ export function montoRegalo(monto: number, moneda: string): string {
 export function textosRegalo(
   r: RegaloCuenta,
   idioma: 'es' | 'en',
-  quien: QuienRegalo,
+  quienLaVe: QuienRegalo,
 ): {
   etiqueta: string;
   saldo: string;
@@ -106,6 +108,8 @@ export function textosRegalo(
   uso: string;
   estado: string | null;
 } {
+  // C-PAQUETE-SIN-PIEZAS-AJENAS: la app de solo viajes no lleva los textos de las demás.
+  const quien: QuienRegalo = SOLO_VIAJES ? 'pasajero' : quienLaVe;
   const en = idioma === 'en';
   const valor = montoRegalo(r.monto, r.moneda);
   const nombres = new Map(Object.entries(en ? PASOS.en : PASOS.es));

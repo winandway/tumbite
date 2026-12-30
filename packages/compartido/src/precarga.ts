@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * C-BASE-CARGA (18 dic 2026, orden de Richard: «tres días con las bases de datos cayéndose») — todos
  * los países · Divoox Driver (paquete compartido).
@@ -68,22 +70,26 @@ export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: strin
  * después (al azar), cuando lo esencial ya está en pantalla: saldo, viaje, ofertas, estado, verificación
  * y campana primero; las tarjetas de abajo después. Las pantallas que lo piden antes lo esperan.
  */
-export const RUTAS_ARRANQUE_DESPUES = new Set([
-  '/datos/cuentas/yo/regalo',
-  '/datos/repartidor/clientes',
-  '/datos/repartidor/llamados',
-  '/datos/repartidor/accesibilidad',
-  '/datos/conductor/mediciones',
-  '/datos/v1/flex/conductor/invitaciones',
-  '/datos/repartidor/destino',
-  '/datos/repartidor/regreso',
-  '/datos/cuentas/grupo-zona',
-  '/datos/cuentas/lugar',
-  '/datos/repartidor/mi-gerente',
-  '/datos/conductor/fundador',
-  '/datos/repartidor/flota',
-  '/datos/anuncios-internos',
-]);
+export const RUTAS_ARRANQUE_DESPUES = new Set<string>(
+  SOLO_VIAJES
+    ? []
+    : [
+        '/datos/cuentas/yo/regalo',
+        '/datos/repartidor/clientes',
+        '/datos/repartidor/llamados',
+        '/datos/repartidor/accesibilidad',
+        '/datos/conductor/mediciones',
+        '/datos/v1/flex/conductor/invitaciones',
+        '/datos/repartidor/destino',
+        '/datos/repartidor/regreso',
+        '/datos/cuentas/grupo-zona',
+        '/datos/cuentas/lugar',
+        '/datos/repartidor/mi-gerente',
+        '/datos/conductor/fundador',
+        '/datos/repartidor/flota',
+        '/datos/anuncios-internos',
+      ],
+);
 export const DEMORA_SECUNDARIO_MS = { min: 2000, azar: 3000 } as const;
 
 export const consultaArranque = (rutas: string[]) =>
@@ -95,13 +101,17 @@ export const consultaArranque = (rutas: string[]) =>
  * diez segundos, reciben la misma respuesta. Las demás rutas (el viaje actual, la puerta del celular,
  * la campana) sirven UNA vez: cuando vuelven a preguntar es porque esperan algo nuevo.
  */
-export const RUTAS_DOS_VECES = new Set([
-  '/datos/conductor/fundador',
-  '/datos/repartidor/flota',
-  '/datos/v1/flex/conductor/invitaciones',
-  '/datos/cuentas/perfil',
-  '/datos/cuentas/yo/regalo',
-]);
+export const RUTAS_DOS_VECES = new Set(
+  SOLO_VIAJES
+    ? []
+    : [
+        '/datos/conductor/fundador',
+        '/datos/repartidor/flota',
+        '/datos/v1/flex/conductor/invitaciones',
+        '/datos/cuentas/perfil',
+        '/datos/cuentas/yo/regalo',
+      ],
+);
 
 type Guardada = { hasta: number; datos: unknown; quedan: number };
 

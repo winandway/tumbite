@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from './diseno';
 import { FlatList, Image, Pressable, TextInput, View } from 'react-native';
@@ -33,7 +34,7 @@ function FotoMensaje({
   useEffect(() => {
     let vivo = true;
     api
-      .verFoto(`/datos/pedidos/${pedidoId}/mensajes/${id}/foto`)
+      .verFoto(SOLO_VIAJES ? '' : `/datos/pedidos/${pedidoId}/mensajes/${id}/foto`)
       .then((u) => vivo && setUri(u))
       .catch(() => undefined);
     return () => {
@@ -53,23 +54,23 @@ function FotoMensaje({
 
 const T = {
   es: {
-    titulo: 'Chat del pedido',
+    titulo: SOLO_VIAJES ? '' : 'Chat del pedido',
     escribe: 'Escribe un mensaje…',
     enviar: 'Enviar',
     foto: 'Foto',
     mandarFoto: 'Adjuntar una foto',
     fotoDe: 'Foto de',
-    cerrado: 'El chat se cerró: el pedido ya terminó.',
+    cerrado: SOLO_VIAJES ? '' : 'El chat se cerró: el pedido ya terminó.',
     vacio: 'Sin mensajes todavía. Escríbele aquí.',
   },
   en: {
-    titulo: 'Order chat',
+    titulo: SOLO_VIAJES ? '' : 'Order chat',
     escribe: 'Write a message…',
     enviar: 'Send',
     foto: 'Photo',
     mandarFoto: 'Attach a photo',
     fotoDe: 'Photo from',
-    cerrado: 'The chat is closed: this order is finished.',
+    cerrado: SOLO_VIAJES ? '' : 'The chat is closed: this order is finished.',
     vacio: 'No messages yet. Write to them here.',
   },
 };
@@ -101,7 +102,7 @@ export function ChatPedido({
   nombreOtro?: string;
 }) {
   const { api, idioma } = useSesion();
-  const raiz = ruta ?? `/datos/pedidos/${pedidoId}`;
+  const raiz = ruta ?? (SOLO_VIAJES ? '' : `/datos/pedidos/${pedidoId}`);
   const base = enIdioma(T, idioma);
   const t = { ...base, titulo: titulo ?? base.titulo, cerrado: cerrado ?? base.cerrado };
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -112,7 +113,7 @@ export function ChatPedido({
   // C-FLEX-COMPRADOR: el chat del paquete con su conductor (la misma pieza, con su ruta). Marca
   // «visto» como el del viaje. C-FLEX-MODERACION (22 dic 2026, política de Google Play): reportar y
   // bloquear también en el paquete; el bloqueo va por la ruta del propio paquete.
-  const esPaquete = Boolean(ruta?.startsWith('/datos/v1/flex/comprador/'));
+  const esPaquete = !SOLO_VIAJES && Boolean(ruta?.startsWith('/datos/v1/flex/comprador/'));
   const marcaVisto = esViaje || esPaquete;
   const tipoMensaje = esPaquete ? 'mensaje_flex' : esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;

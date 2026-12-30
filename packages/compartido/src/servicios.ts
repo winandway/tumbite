@@ -1,10 +1,12 @@
+import { SOLO_VIAJES } from './variante';
+
 /**
  * Servicios del inicio del cliente («como los grandes», 18 oct 2026). El servidor manda el catálogo
  * con el estado de cada servicio en la ciudad (GET /datos/servicios); la app lo pinta en ESTE
  * orden, dictado por Richard: lo que ya se vende primero, después lo que viene. Un servicio que el
  * servidor agregue y la app no conozca va al final, por su «orden» de la base.
  */
-export const ORDEN_SERVICIOS = [
+const TODOS_LOS_SERVICIOS = [
   'comida',
   'moto',
   'carro',
@@ -20,6 +22,10 @@ export const ORDEN_SERVICIOS = [
   'ambulancia',
   'mas',
 ] as const;
+/** C-PAQUETE-SIN-PIEZAS-AJENAS: la app de solo viajes no lleva la lista de los demás servicios. */
+export const ORDEN_SERVICIOS = (
+  SOLO_VIAJES ? ['moto', 'carro'] : TODOS_LOS_SERVICIOS
+) as typeof TODOS_LOS_SERVICIOS;
 export type IdServicio = (typeof ORDEN_SERVICIOS)[number];
 
 export type EstadoServicio = 'disponible' | 'proximamente' | 'suspendido' | 'no_disponible_zona';

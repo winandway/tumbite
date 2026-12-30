@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   AvisoActivarAvisos,
@@ -25,7 +25,10 @@ import { useServicios } from '../inicio/useServicios';
 import { IMG_VIAJE } from '../viajes/recursosViaje';
 import { useVolverAlViaje } from '../viajes/useVolverAlViaje';
 import { SERVICIOS_QUE_PINTA } from '../variante';
+import { AVISO_OTRO_SERVICIO } from '../viajes/rutaDelViaje';
 import { BarraViajes } from './BarraViajes';
+import { servicioEnZona } from './servicioEnZona';
+import { usePuntoConocido } from './usePuntoConocido';
 import { textosViajes } from './textos';
 
 const ANCHO = 640;
@@ -43,8 +46,8 @@ const DECLARADOS = SERVICIOS_QUE_PINTA ?? ['moto', 'carro'];
 /**
  * C-IPHONE-SOLO-VIAJES (11 dic 2026, Richard por Gerencia): el inicio de la variante «viajes». Arriba
  * la portada de la marca con la campana y el idioma; debajo, Moto y Carro en grande. Los dos abren
- * SIEMPRE la pantalla de viaje: ahí se elige la recogida y, si a esa dirección todavía no llegamos,
- * se dice ahí mismo. Nada de «próximamente» ni de servicios que esta compilación no declara.
+ * SIEMPRE la pantalla de viaje, donde se elige la recogida. Si en la zona de la persona no hay ese
+ * servicio, el botón lo dice aquí (`servicioEnZona`). Nada de «próximamente» ni de servicios que esta compilación no declara.
  */
 export function InicioViajes() {
   const { api, idioma, usuario, cambiarIdioma } = useSesion();
@@ -53,7 +56,10 @@ export function InicioViajes() {
   useVolverAlViaje(api, Boolean(usuario));
   // El catálogo llega ya filtrado por lo que la app declara (C-APP-DECLARA-LO-QUE-PINTA). Se pinta lo
   // declarado que el catálogo conoce; mientras carga, lo declarado.
-  const catalogo = useServicios(api, null);
+  const { punto, listo } = usePuntoConocido();
+  const catalogo = useServicios(api, punto);
+  const sabemosDonde = listo && Boolean(punto || (usuario && catalogo?.zona));
+  const { aviso } = useLocalSearchParams<{ aviso?: string }>();
   const servicios = useMemo(() => {
     const conocidos = catalogo ? new Set(catalogo.servicios.map((s) => s.id)) : null;
     return DECLARADOS.filter((id) => !conocidos || conocidos.has(id));
@@ -150,15 +156,27 @@ export function InicioViajes() {
         </View>
 
         <View style={e.ancho}>
+          {aviso === AVISO_OTRO_SERVICIO ? (
+            <View style={e.aviso} testID="aviso-otro-servicio" accessibilityRole="alert">
+              <Text style={e.filaTitulo}>{t.otroServicio.titulo}</Text>
+              <Text style={e.filaDetalle}>{t.otroServicio.detalle}</Text>
+            </View>
+          ) : null}
           <View style={e.servicios} testID="servicios-inicio">
             {servicios.map((id) => {
               const [nombre, detalle] = id === 'carro' ? t.servicios.carro : t.servicios.moto;
+              const estado = servicioEnZona(catalogo, id, sabemosDonde);
+              const sin = estado === 'en_pausa' ? t.enPausa : t.sinServicio;
+              const boton = estado === 'abierto' ? t.pedir(nombre) : sin.boton;
+              const debajo = estado === 'abierto' ? detalle : sin.detalle;
               return (
                 <Pressable
                   key={id}
                   onPress={() => aViaje(id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t.pedir(nombre)}. ${detalle}`}
+                  accessibilityLabel={
+                    estado === 'abierto' ? `${boton}. ${debajo}` : `${nombre}. ${boton}. ${debajo}`
+                  }
                   testID={`servicio-${id}`}
                   style={({ pressed }) => [
                     e.servicio,
@@ -176,11 +194,20 @@ export function InicioViajes() {
                     {nombre}
                   </Text>
                   <Text style={e.servicioDetalle} maxFontSizeMultiplier={1.3}>
-                    {detalle}
+                    {debajo}
                   </Text>
-                  <View style={e.servicioBoton}>
-                    <Text style={e.servicioBotonTexto} maxFontSizeMultiplier={1.2}>
-                      {t.pedir(nombre)}
+                  <View
+                    style={[e.servicioBoton, estado !== 'abierto' && e.servicioBotonSin]}
+                    testID={`servicio-${id}-${estado}`}
+                  >
+                    <Text
+                      style={[
+                        e.servicioBotonTexto,
+                        estado !== 'abierto' && { color: C.secundario, textAlign: 'center' },
+                      ]}
+                      maxFontSizeMultiplier={1.2}
+                    >
+                      {boton}
                     </Text>
                   </View>
                 </Pressable>
@@ -290,6 +317,16 @@ const e = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 12,
     paddingHorizontal: 8,
+  },
+  servicioBotonSin: { backgroundColor: '#F4F5F7', borderWidth: 1, borderColor: '#D6D8DC' },
+  aviso: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#D6D8DC',
+    backgroundColor: '#FFFFFF',
   },
   servicioBotonTexto: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   subtitulo: {

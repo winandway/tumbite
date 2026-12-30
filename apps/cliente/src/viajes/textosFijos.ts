@@ -1,3 +1,45 @@
+import { SOLO_VIAJES } from '../variante';
+
+/** Lo de un envío fijo (no viaja en la app de iPhone: C-PAQUETE-SIN-PIEZAS-AJENAS). */
+const DE_ENVIO = {
+  es: {
+    sueltos: {
+      paquete: 'Qué envías',
+      paqueteAyuda: 'Por ejemplo: documentos, una caja pequeña',
+      tamano: 'Tamaño',
+      valor: 'Valor declarado',
+      destinatarioNombre: 'Quién lo recibe',
+      destinatarioTelefono: 'Celular de quien lo recibe',
+      destinatarioTelefonoAyuda: 'Número de celular',
+      sinProhibidos:
+        'Confirmo que el paquete no lleva nada prohibido (armas, drogas, dinero en efectivo ni animales).',
+    },
+    falta: {
+      paquete: 'Cuenta qué envías.',
+      destinatario: 'Escribe quién lo recibe y su celular.',
+      prohibidos: 'Confirma que el paquete no lleva nada prohibido.',
+    },
+  },
+  en: {
+    sueltos: {
+      paquete: 'What you’re sending',
+      paqueteAyuda: 'For example: documents, a small box',
+      tamano: 'Size',
+      valor: 'Declared value',
+      destinatarioNombre: 'Recipient',
+      destinatarioTelefono: 'Recipient’s mobile number',
+      destinatarioTelefonoAyuda: 'Mobile number',
+      sinProhibidos:
+        'I confirm the package has nothing prohibited (weapons, drugs, cash, or animals).',
+    },
+    falta: {
+      paquete: 'Tell us what you’re sending.',
+      destinatario: 'Enter the recipient and their mobile number.',
+      prohibidos: 'Confirm the package has nothing prohibited.',
+    },
+  },
+};
+
 /**
  * C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS (16 nov 2026): los textos del cliente en español e inglés.
  * Los nombres de las pantallas y de los botones son los mismos que usa la guía pública de Docs
@@ -41,8 +83,9 @@ export const TEXTOS_FIJOS = {
     fijos: 'Viajes fijos',
     fijosAyuda:
       'Tus viajes de siempre, solos: cada salida se reserva un día antes con precio fijo y le llega primero a tu conductor de confianza.',
-    fijosVacio:
-      'Todavía no tienes viajes fijos. Crea uno para la escuela, el trabajo o el envío de cada semana.',
+    fijosVacio: SOLO_VIAJES
+      ? ''
+      : 'Todavía no tienes viajes fijos. Crea uno para la escuela, el trabajo o el envío de cada semana.',
     nuevo: 'Nuevo viaje fijo',
     editar: 'Editar viaje fijo',
     hastaFijos: (n: number) => `Puedes tener hasta ${n} viajes fijos.`,
@@ -94,7 +137,11 @@ export const TEXTOS_FIJOS = {
     nombre: 'Nombre',
     nombreAyuda: 'Cómo lo reconoces: la escuela, el trabajo…',
     servicio: 'Servicio',
-    servicios: { moto: 'Moto', carro: 'Carro', envios: 'Envíos' } as Record<string, string>,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Carro',
+      ...(SOLO_VIAJES ? {} : { envios: 'Envíos' }),
+    } as Record<string, string>,
     origen: 'De dónde sale',
     origenAyuda: 'Dirección de recogida',
     destino: 'A dónde va',
@@ -132,15 +179,7 @@ export const TEXTOS_FIJOS = {
     pinPlaceholder: '4 números',
     menorSoloConfianza:
       'Solo lo llevan conductores que aceptan menores. Te recomendamos elegir a tu conductor de confianza.',
-    paquete: 'Qué envías',
-    paqueteAyuda: 'Por ejemplo: documentos, una caja pequeña',
-    tamano: 'Tamaño',
-    valor: 'Valor declarado',
-    destinatarioNombre: 'Quién lo recibe',
-    destinatarioTelefono: 'Celular de quien lo recibe',
-    destinatarioTelefonoAyuda: 'Número de celular',
-    sinProhibidos:
-      'Confirmo que el paquete no lleva nada prohibido (armas, drogas, dinero en efectivo ni animales).',
+    ...((SOLO_VIAJES ? {} : DE_ENVIO.es.sueltos) as typeof DE_ENVIO.es.sueltos),
     guardar: 'Guardar',
     guardado: 'Viaje fijo guardado.',
     volver: 'Volver',
@@ -153,11 +192,9 @@ export const TEXTOS_FIJOS = {
       horaVuelta: 'La vuelta tiene que ser después de la ida.',
       menorNombre: 'Escribe el nombre del menor.',
       pin: 'El PIN lleva 4 números.',
-      paquete: 'Cuenta qué envías.',
-      destinatario: 'Escribe quién lo recibe y su celular.',
-      prohibidos: 'Confirma que el paquete no lleva nada prohibido.',
+      ...(SOLO_VIAJES ? {} : DE_ENVIO.es.falta),
     } as Record<string, string>,
-    entradaFijosDetalle: 'La escuela, el trabajo, el envío de cada semana',
+    entradaFijosDetalle: SOLO_VIAJES ? '' : 'La escuela, el trabajo, el envío de cada semana',
     fijosVacioSoloViajes: 'Todavía no tienes viajes fijos. Crea uno para la escuela o el trabajo.',
     entradaConfianzaDetalle: 'Tus viajes les llegan primero a ellos',
     // Programados
@@ -197,8 +234,9 @@ export const TEXTOS_FIJOS = {
     fijos: 'Regular rides',
     fijosAyuda:
       'Your usual rides, on their own: each trip is booked a day ahead at a fixed price and goes to your trusted driver first.',
-    fijosVacio:
-      'You don’t have regular rides yet. Create one for school, work, or your weekly delivery.',
+    fijosVacio: SOLO_VIAJES
+      ? ''
+      : 'You don’t have regular rides yet. Create one for school, work, or your weekly delivery.',
     nuevo: 'New regular ride',
     editar: 'Edit regular ride',
     hastaFijos: (n: number) => `You can have up to ${n} regular rides.`,
@@ -249,7 +287,11 @@ export const TEXTOS_FIJOS = {
     nombre: 'Name',
     nombreAyuda: 'How you’ll recognize it: school, work…',
     servicio: 'Service',
-    servicios: { moto: 'Moto', carro: 'Car', envios: 'Delivery' } as Record<string, string>,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Car',
+      ...(SOLO_VIAJES ? {} : { envios: 'Delivery' }),
+    } as Record<string, string>,
     origen: 'Pickup',
     origenAyuda: 'Pickup address',
     destino: 'Drop-off',
@@ -287,15 +329,7 @@ export const TEXTOS_FIJOS = {
     pinPlaceholder: '4 digits',
     menorSoloConfianza:
       'Only drivers who accept minors can take it. We recommend choosing your trusted driver.',
-    paquete: 'What you’re sending',
-    paqueteAyuda: 'For example: documents, a small box',
-    tamano: 'Size',
-    valor: 'Declared value',
-    destinatarioNombre: 'Recipient',
-    destinatarioTelefono: 'Recipient’s mobile number',
-    destinatarioTelefonoAyuda: 'Mobile number',
-    sinProhibidos:
-      'I confirm the package has nothing prohibited (weapons, drugs, cash, or animals).',
+    ...((SOLO_VIAJES ? {} : DE_ENVIO.en.sueltos) as typeof DE_ENVIO.en.sueltos),
     guardar: 'Save',
     guardado: 'Regular ride saved.',
     volver: 'Back',
@@ -308,11 +342,9 @@ export const TEXTOS_FIJOS = {
       horaVuelta: 'The ride back has to be after the ride there.',
       menorNombre: 'Enter the minor’s name.',
       pin: 'The PIN has 4 digits.',
-      paquete: 'Tell us what you’re sending.',
-      destinatario: 'Enter the recipient and their mobile number.',
-      prohibidos: 'Confirm the package has nothing prohibited.',
+      ...(SOLO_VIAJES ? {} : DE_ENVIO.en.falta),
     } as Record<string, string>,
-    entradaFijosDetalle: 'School, work, your weekly delivery',
+    entradaFijosDetalle: SOLO_VIAJES ? '' : 'School, work, your weekly delivery',
     fijosVacioSoloViajes: 'You don’t have regular rides yet. Create one for school or work.',
     entradaConfianzaDetalle: 'Your rides go to them first',
     viajeFijo: 'Regular ride',

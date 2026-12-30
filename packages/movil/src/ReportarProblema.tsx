@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
 import { abrirPagina } from './PaginaEnApp';
 import { useEffect, useState } from 'react';
 import { Text } from './diseno';
@@ -7,6 +8,40 @@ import { alSalirTelefono, almacenTelefono } from './almacen';
 import { URL_SERVIDOR, useSesion } from './sesion';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Boton, Campo, e } from './ui';
+
+/** Lo de una queja sobre un pedido (la app de solo viajes no lo lleva: C-PAQUETE-SIN-PIEZAS-AJENAS). */
+const DE_PEDIDOS = {
+  es: {
+    motivos: {
+      articulo_faltante: 'Faltó algo',
+      pedido_incorrecto: 'Me llegó otro pedido o algo distinto',
+      frio_o_danado: 'Llegó frío o dañado',
+      tarde: 'Llegó muy tarde',
+      repartidor: 'Problema con el repartidor',
+      otro: 'Otra cosa',
+    } as Record<string, string>,
+    queFalto: '¿Qué faltó? Marca los platos.',
+    queIncorrecto: '¿Qué plato vino equivocado? Márcalo.',
+    queDanado: '¿Qué plato llegó mal? Márcalo.',
+    reembolsado: 'Te devolvimos {monto} a tu tarjeta por esos platos.',
+    enRevision: 'Soporte revisa esos platos ({monto}) y te responde.',
+  },
+  en: {
+    motivos: {
+      articulo_faltante: 'Something was missing',
+      pedido_incorrecto: 'I got the wrong order or item',
+      frio_o_danado: 'It arrived cold or damaged',
+      tarde: 'It arrived very late',
+      repartidor: 'Problem with the driver',
+      otro: 'Something else',
+    } as Record<string, string>,
+    queFalto: 'What was missing? Check the items.',
+    queIncorrecto: 'Which item was wrong? Check it.',
+    queDanado: 'Which item arrived in bad shape? Check it.',
+    reembolsado: 'We refunded {monto} to your card for those items.',
+    enRevision: 'Support is reviewing those items ({monto}) and will reply.',
+  },
+};
 
 const T = {
   es: {
@@ -19,22 +54,10 @@ const T = {
     listo: 'Recibimos tu mensaje. Te respondemos por correo.',
     ver: 'Ver mi conversación',
     motivo: '¿Qué pasó?',
-    motivos: {
-      articulo_faltante: 'Faltó algo',
-      pedido_incorrecto: 'Me llegó otro pedido o algo distinto',
-      frio_o_danado: 'Llegó frío o dañado',
-      tarde: 'Llegó muy tarde',
-      repartidor: 'Problema con el repartidor',
-      otro: 'Otra cosa',
-    } as Record<string, string>,
-    queFalto: '¿Qué faltó? Marca los platos.',
-    queIncorrecto: '¿Qué plato vino equivocado? Márcalo.',
-    queDanado: '¿Qué plato llegó mal? Márcalo.',
+    ...((SOLO_VIAJES ? {} : DE_PEDIDOS.es) as typeof DE_PEDIDOS.es),
     agregarFoto: 'Agregar una foto (opcional)',
     fotoLista: 'Foto lista. Toca para cambiarla.',
     fotoFallo: 'No pudimos subir la foto. Si hace falta, soporte te la pide.',
-    reembolsado: 'Te devolvimos {monto} a tu tarjeta por esos platos.',
-    enRevision: 'Soporte revisa esos platos ({monto}) y te responde.',
   },
   en: {
     abrir: 'I have a problem',
@@ -46,22 +69,10 @@ const T = {
     listo: 'We got your message. We’ll reply by email.',
     ver: 'See my conversation',
     motivo: 'What happened?',
-    motivos: {
-      articulo_faltante: 'Something was missing',
-      pedido_incorrecto: 'I got the wrong order or item',
-      frio_o_danado: 'It arrived cold or damaged',
-      tarde: 'It arrived very late',
-      repartidor: 'Problem with the driver',
-      otro: 'Something else',
-    } as Record<string, string>,
-    queFalto: 'What was missing? Check the items.',
-    queIncorrecto: 'Which item was wrong? Check it.',
-    queDanado: 'Which item arrived in bad shape? Check it.',
+    ...((SOLO_VIAJES ? {} : DE_PEDIDOS.en) as typeof DE_PEDIDOS.en),
     agregarFoto: 'Add a photo (optional)',
     fotoLista: 'Photo ready. Tap to change it.',
     fotoFallo: 'We couldn’t upload the photo. Support will ask for it if needed.',
-    reembolsado: 'We refunded {monto} to your card for those items.',
-    enRevision: 'Support is reviewing those items ({monto}) and will reply.',
   },
 };
 
@@ -71,12 +82,14 @@ const T = {
  * Nunca pierde lo escrito. Candado C-QUEJAS.
  */
 /** Motivos que se resuelven por plato (C-AYUDA-PEDIDO, como el «Get help» de DoorDash). */
-const POR_PLATO = new Set(['articulo_faltante', 'pedido_incorrecto', 'frio_o_danado']);
+const POR_PLATO = new Set(
+  SOLO_VIAJES ? [] : ['articulo_faltante', 'pedido_incorrecto', 'frio_o_danado'],
+);
 /** Con foto: lo que se ve (plato equivocado o dañado). */
-const CON_FOTO = new Set(['pedido_incorrecto', 'frio_o_danado']);
+const CON_FOTO = new Set(SOLO_VIAJES ? [] : ['pedido_incorrecto', 'frio_o_danado']);
 
 export function ReportarProblema({
-  pedidoId,
+  pedidoId: pedido,
   textoBoton,
   elegirFoto,
 }: {
@@ -85,6 +98,7 @@ export function ReportarProblema({
   /** Solo la pasa la app que tiene el selector de fotos instalado (la del cliente). */
   elegirFoto?: () => Promise<Blob | null>;
 }) {
+  const pedidoId = SOLO_VIAJES ? undefined : pedido;
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(T, idioma);
   const [abierto, setAbierto] = useState(false);
@@ -110,7 +124,7 @@ export function ReportarProblema({
           lineas: { platoId: string; nombreEs: string; nombreEn: string; cantidad: number }[];
           moneda?: string;
         };
-      }>('GET', `/datos/pedidos/${pedidoId}`)
+      }>('GET', SOLO_VIAJES ? '' : `/datos/pedidos/${pedidoId}`)
       .then((r) => {
         if (!vivo) return;
         setLineas(r.pedido.lineas ?? []);

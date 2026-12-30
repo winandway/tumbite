@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
 import { abrirPagina } from './PaginaEnApp';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text } from './diseno';
@@ -61,6 +62,11 @@ import { abrirOtraApp } from './abrirOtraApp';
 import { leerUltimoCorreo } from './sesionGuardada';
 import { ofrecerGuardarClave } from './guardarClave';
 
+/** La app de solo viajes no lleva las invitaciones a líderes (se decide al compilar). */
+const usarInvitacionLider: typeof useInvitacionLider = SOLO_VIAJES
+  ? () => null
+  : useInvitacionLider;
+
 const INICIAL = {
   nombre: '',
   correo: '',
@@ -86,7 +92,7 @@ const INICIAL = {
  */
 
 export function Acceso({
-  rolRegistro,
+  rolRegistro: rolDeLaApp,
   pideCumple,
   portada,
   cabecera,
@@ -112,13 +118,15 @@ export function Acceso({
   /** C-MIRAR-SIN-CUENTA: en la app del cliente, volver a mirar sin cuenta. */
   seguirMirando?: () => void;
 }) {
+  // C-PAQUETE-SIN-PIEZAS-AJENAS: la app de solo viajes crea cuentas de cliente y nada más.
+  const rolRegistro = SOLO_VIAJES ? 'cliente' : rolDeLaApp;
   const { api, idioma, alEntrar, rolesPermitidos, cambiarIdioma, sesionTerminada, motivoCierre } =
     useSesion();
   const acento = useAcentoApp();
   const t = enIdioma(TEXTOS_MOVIL, idioma);
   const [modo, setModo] = useState<'entrar' | 'registro'>(modoInicial);
   // C-INVITAR-LIDER-UN-PASO: abierto desde el enlace personal de un líder: directo a «Crear cuenta».
-  const invitacionLider = useInvitacionLider(rolRegistro === 'repartidor', () =>
+  const invitacionLider = usarInvitacionLider(rolRegistro === 'repartidor', () =>
     setModo('registro'),
   );
   // C-ENTRAR-CON-SALIDA (14 nov 2026, Richard): el botón de atrás del teléfono también saca de

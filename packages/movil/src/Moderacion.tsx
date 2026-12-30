@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
 import { Modal } from './Hoja';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -29,15 +30,44 @@ const MOTIVOS = ['ofensivo', 'acoso', 'spam', 'otro'] as const;
 /** Lee un texto de una lista por su clave (sin índices sueltos). */
 const de = (o: Record<string, string>, k: string) => new Map(Object.entries(o)).get(k) ?? k;
 
+/** Los de pedidos, paquetes y camiones (la app de solo viajes no los lleva: C-PAQUETE-SIN-PIEZAS-AJENAS). */
+const DE_OTROS = {
+  es: {
+    titulo: {
+      mensaje_pedido: 'Reportar este mensaje',
+      mensaje_flex: 'Reportar este mensaje',
+      mensaje_camion: 'Reportar este mensaje',
+      ficha_camion: 'Reportar este aviso',
+    },
+    bloqueo: {
+      bloquearAyudaPaquete:
+        'Dejarás de ver sus mensajes y de recibir sus avisos, y ninguno de los dos podrá llamar al otro por la app. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
+      bloquearAyudaCamiones:
+        'Dejarás de ver sus mensajes y de recibir sus avisos. En Camiones, ninguno de los dos verá los camiones ni las cargas del otro, ni recibirá sus precios. Un flete ya contratado sigue su curso. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
+    },
+  },
+  en: {
+    titulo: {
+      mensaje_pedido: 'Report this message',
+      mensaje_flex: 'Report this message',
+      mensaje_camion: 'Report this message',
+      ficha_camion: 'Report this listing',
+    },
+    bloqueo: {
+      bloquearAyudaPaquete:
+        'You’ll stop seeing their messages and getting their notifications, and neither of you can call the other through the app. They aren’t notified. You can unblock anytime from your account.',
+      bloquearAyudaCamiones:
+        'You’ll stop seeing their messages and getting their notifications. In Trucks, neither of you will see the other’s trucks or loads, or receive their prices. A haul that’s already booked continues. They aren’t notified. You can unblock anytime from your account.',
+    },
+  },
+};
+
 const T = {
   es: {
     reportar: 'Reportar',
     titulo: {
-      mensaje_pedido: 'Reportar este mensaje',
       mensaje_viaje: 'Reportar este mensaje',
-      mensaje_flex: 'Reportar este mensaje',
-      mensaje_camion: 'Reportar este mensaje',
-      ficha_camion: 'Reportar este aviso',
+      ...(SOLO_VIAJES ? {} : DE_OTROS.es.titulo),
       resena: 'Reportar esta reseña',
       respuesta_resena: 'Reportar esta respuesta',
     } as Record<TipoReporte, string>,
@@ -60,10 +90,7 @@ const T = {
     bloquearTitulo: (n: string) => `¿Bloquear a ${n || 'esta persona'}?`,
     bloquearAyuda:
       'Dejarás de ver sus mensajes y de recibir sus avisos, y no volveremos a emparejarte con esta persona en pedidos ni viajes. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
-    bloquearAyudaPaquete:
-      'Dejarás de ver sus mensajes y de recibir sus avisos, y ninguno de los dos podrá llamar al otro por la app. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
-    bloquearAyudaCamiones:
-      'Dejarás de ver sus mensajes y de recibir sus avisos. En Camiones, ninguno de los dos verá los camiones ni las cargas del otro, ni recibirá sus precios. Un flete ya contratado sigue su curso. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
+    ...((SOLO_VIAJES ? {} : DE_OTROS.es.bloqueo) as typeof DE_OTROS.es.bloqueo),
     bloquearSi: 'Bloquear',
     bloqueado: (n: string) => `Bloqueaste a ${n || 'esta persona'}. Ya no verás sus mensajes.`,
     listaTitulo: 'Personas bloqueadas',
@@ -74,11 +101,8 @@ const T = {
   en: {
     reportar: 'Report',
     titulo: {
-      mensaje_pedido: 'Report this message',
       mensaje_viaje: 'Report this message',
-      mensaje_flex: 'Report this message',
-      mensaje_camion: 'Report this message',
-      ficha_camion: 'Report this listing',
+      ...(SOLO_VIAJES ? {} : DE_OTROS.en.titulo),
       resena: 'Report this review',
       respuesta_resena: 'Report this reply',
     } as Record<TipoReporte, string>,
@@ -100,10 +124,7 @@ const T = {
     bloquearTitulo: (n: string) => `Block ${n || 'this person'}?`,
     bloquearAyuda:
       'You’ll stop seeing their messages and getting their notifications, and we won’t match you with this person again on orders or rides. They aren’t notified. You can unblock anytime from your account.',
-    bloquearAyudaPaquete:
-      'You’ll stop seeing their messages and getting their notifications, and neither of you can call the other through the app. They aren’t notified. You can unblock anytime from your account.',
-    bloquearAyudaCamiones:
-      'You’ll stop seeing their messages and getting their notifications. In Trucks, neither of you will see the other’s trucks or loads, or receive their prices. A haul that’s already booked continues. They aren’t notified. You can unblock anytime from your account.',
+    ...((SOLO_VIAJES ? {} : DE_OTROS.en.bloqueo) as typeof DE_OTROS.en.bloqueo),
     bloquearSi: 'Block',
     bloqueado: (n: string) => `You blocked ${n || 'this person'}. You won’t see their messages.`,
     listaTitulo: 'Blocked people',
@@ -406,7 +427,7 @@ export function MenuBloquear({
           {t.bloquearTitulo(nombre)}
         </Text>
         <Text style={{ color: C.gris, marginBottom: 16 }}>
-          {!rutaBloqueo
+          {SOLO_VIAJES || !rutaBloqueo
             ? t.bloquearAyuda
             : ayudaBloqueo === 'camiones'
               ? t.bloquearAyudaCamiones

@@ -7,6 +7,7 @@ import {
   esServicioDeEnvio,
 } from '@tumbite/compartido';
 import { Boton, Modal, Text } from '@tumbite/movil';
+import { SOLO_VIAJES } from '../variante';
 
 /**
  * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard) — todos los países. Nunca un pedido repetido:
@@ -31,20 +32,22 @@ export function carreraActivaDe(x: unknown): CarreraActiva | null {
 export const TEXTOS_CARRERA_ACTIVA = {
   es: {
     titulo: (envio: boolean): string =>
-      envio ? 'Ya tienes un envío en camino' : 'Ya tienes una carrera en camino',
+      !SOLO_VIAJES && envio ? 'Ya tienes un envío en camino' : 'Ya tienes una carrera en camino',
     con: (nombre: string, placa: string) => `Con ${nombre}${placa ? ` · placa ${placa}` : ''}.`,
     buscando: 'Estamos buscando tu conductor.',
     noRepetimos: 'Para que no pidas dos veces por error, no creamos otra.',
-    ver: (envio: boolean): string => (envio ? 'Ver mi envío' : 'Ver mi carrera'),
+    ver: (envio: boolean): string => (!SOLO_VIAJES && envio ? 'Ver mi envío' : 'Ver mi carrera'),
     cerrar: 'Cerrar',
   },
   en: {
     titulo: (envio: boolean): string =>
-      envio ? 'You already have a delivery on the way' : 'You already have a ride on the way',
+      !SOLO_VIAJES && envio
+        ? 'You already have a delivery on the way'
+        : 'You already have a ride on the way',
     con: (nombre: string, placa: string) => `With ${nombre}${placa ? ` · plate ${placa}` : ''}.`,
     buscando: 'We’re finding your driver.',
     noRepetimos: 'So you don’t request twice by mistake, we didn’t create another one.',
-    ver: (envio: boolean): string => (envio ? 'View my delivery' : 'View my ride'),
+    ver: (envio: boolean): string => (!SOLO_VIAJES && envio ? 'View my delivery' : 'View my ride'),
     cerrar: 'Close',
   },
 };
@@ -61,7 +64,7 @@ export function AvisoCarreraActiva({
   alCerrar: () => void;
 }) {
   const t = enIdioma(TEXTOS_CARRERA_ACTIVA, idioma);
-  const envio = esServicioDeEnvio(carrera?.servicio);
+  const envio = !SOLO_VIAJES && esServicioDeEnvio(carrera?.servicio);
   return (
     <Modal visible={carrera != null} transparent animationType="slide" onRequestClose={alCerrar}>
       <Pressable

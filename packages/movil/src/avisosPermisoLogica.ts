@@ -1,3 +1,5 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
+
 /**
  * C-AVISOS-PARA-TODOS (6 dic 2026, orden de Richard vía Gerencia: «una app sin avisos es inservible»)
  * — todos los países. Las reglas puras (sin React Native) del permiso de avisos al celular: cómo se lee
@@ -124,9 +126,9 @@ export const TEXTOS_ACTIVAR_AVISOS: Record<'es' | 'en', TextosActivar> = {
   es: {
     titulo: 'Activa los avisos',
     para: {
-      repartidor: 'Activa los avisos para recibir carreras y pedidos.',
+      repartidor: SOLO_VIAJES ? '' : 'Activa los avisos para recibir carreras y pedidos.',
       cliente: 'Activa los avisos para enterarte de cada paso.',
-      restaurante: 'Activa los avisos para recibir pedidos nuevos.',
+      restaurante: SOLO_VIAJES ? '' : 'Activa los avisos para recibir pedidos nuevos.',
     },
     activar: 'Activar avisos',
     ajustes: 'Abrir ajustes',
@@ -140,9 +142,9 @@ export const TEXTOS_ACTIVAR_AVISOS: Record<'es' | 'en', TextosActivar> = {
   en: {
     titulo: 'Turn on notifications',
     para: {
-      repartidor: 'Turn on notifications to receive rides and orders.',
+      repartidor: SOLO_VIAJES ? '' : 'Turn on notifications to receive rides and orders.',
       cliente: 'Turn on notifications to get every update.',
-      restaurante: 'Turn on notifications to receive new orders.',
+      restaurante: SOLO_VIAJES ? '' : 'Turn on notifications to receive new orders.',
     },
     activar: 'Turn on notifications',
     ajustes: 'Open settings',
@@ -175,22 +177,24 @@ export const PERMISOS_EXPLICADOS: Record<
       },
     ],
   },
-  restaurante: {
-    es: [
-      {
-        titulo: 'Notificaciones',
-        porque:
-          'Para que cada pedido nuevo suene en tu teléfono, aunque la app esté cerrada, y no se te pase ninguno.',
+  restaurante: SOLO_VIAJES
+    ? { es: [], en: [] }
+    : {
+        es: [
+          {
+            titulo: 'Notificaciones',
+            porque:
+              'Para que cada pedido nuevo suene en tu teléfono, aunque la app esté cerrada, y no se te pase ninguno.',
+          },
+        ],
+        en: [
+          {
+            titulo: 'Notifications',
+            porque:
+              'So every new order rings on your phone, even with the app closed, and you never miss one.',
+          },
+        ],
       },
-    ],
-    en: [
-      {
-        titulo: 'Notifications',
-        porque:
-          'So every new order rings on your phone, even with the app closed, and you never miss one.',
-      },
-    ],
-  },
 };
 
 /**

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { esServicioDeEnvio } from '@tumbite/compartido';
+import { SOLO_VIAJES } from '../variante';
 import type { CotizacionViaje, Idioma, LugarGuardado } from '@tumbite/compartido';
 import { C, COLOR, Icono, Modal, Text, useSesion } from '@tumbite/movil';
 import { HojaFotosPuerta } from '../FotosPuertaCliente';
@@ -138,7 +139,7 @@ export function GuardarPuntoDeRecogida({
   // Solo viajes de personas ya terminados que salieron de un punto suelto (el servidor lo dice).
   if (
     viaje.estado !== 'terminado' ||
-    esServicioDeEnvio(viaje.servicio) ||
+    (!SOLO_VIAJES && esServicioDeEnvio(viaje.servicio)) ||
     viaje.recogidaGuardada !== false
   )
     return null;

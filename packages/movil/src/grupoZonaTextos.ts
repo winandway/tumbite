@@ -1,4 +1,4 @@
-import { type Idioma, type RespuestaGrupoZona, enIdioma } from '@tumbite/compartido';
+import { type Idioma, type RespuestaGrupoZona, SOLO_VIAJES, enIdioma } from '@tumbite/compartido';
 
 /**
  * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): los textos de la bienvenida y de «Grupo de tu zona».
@@ -11,9 +11,9 @@ export const TEXTOS_GRUPO_ZONA = {
   es: {
     titulo: (ciudad: string) => `Te damos la bienvenida a Divoox en ${ciudad}`,
     texto: (ciudad: string, rol: RolGrupo) =>
-      rol === 'repartidor'
+      !SOLO_VIAJES && rol === 'repartidor'
         ? `Divoox está abriendo en ${ciudad} y está sumando conductores a su equipo. Únete al grupo de Divoox en ${ciudad}: ahí el Gerente de Zona te explica cómo empezar a recibir viajes.`
-        : rol === 'restaurante'
+        : !SOLO_VIAJES && rol === 'restaurante'
           ? `Únete al Grupo de comercios de Divoox en ${ciudad}: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`
           : `Únete al grupo de clientes de Divoox en ${ciudad}: ahí el Gerente de Zona responde tus preguntas y te cuenta las novedades.`,
     entrar: 'Entrar al grupo',
@@ -22,13 +22,13 @@ export const TEXTOS_GRUPO_ZONA = {
     despuesPor: {
       repartidor: 'Lo tienes siempre en tu cuenta, en «Grupo de tu zona».',
       cliente: 'Lo tienes siempre en tu cuenta, en «Grupo de clientes».',
-      restaurante: 'Lo tienes siempre en «Más», en «Grupo de comercios».',
+      restaurante: SOLO_VIAJES ? '' : 'Lo tienes siempre en «Más», en «Grupo de comercios».',
     } satisfies Record<RolGrupo, string>,
     fila: 'Grupo de tu zona',
     filaPor: {
       repartidor: 'Grupo de tu zona',
       cliente: 'Grupo de clientes',
-      restaurante: 'Grupo de comercios',
+      restaurante: SOLO_VIAJES ? '' : 'Grupo de comercios',
     } satisfies Record<RolGrupo, string>,
     filaDetalle: (ciudad: string) => `Divoox en ${ciudad}, en WhatsApp`,
     // C-GRUPO-SOPORTE-ZONA: cuando el equipo le puso nombre al grupo (el de soporte de la ciudad).
@@ -39,9 +39,9 @@ export const TEXTOS_GRUPO_ZONA = {
   en: {
     titulo: (ciudad: string) => `Welcome to Divoox in ${ciudad}`,
     texto: (ciudad: string, rol: RolGrupo) =>
-      rol === 'repartidor'
+      !SOLO_VIAJES && rol === 'repartidor'
         ? `Divoox is opening in ${ciudad} and adding drivers to its team. Join the Divoox ${ciudad} group: that is where the Zone Manager explains how to start getting trips.`
-        : rol === 'restaurante'
+        : !SOLO_VIAJES && rol === 'restaurante'
           ? `Join the Divoox ${ciudad} Merchants group: that is where the Zone Manager helps you sell more and shares what’s new.`
           : `Join the Divoox ${ciudad} customer group: that is where the Zone Manager answers your questions and shares what’s new.`,
     entrar: 'Join the group',
@@ -50,13 +50,13 @@ export const TEXTOS_GRUPO_ZONA = {
     despuesPor: {
       repartidor: 'You always have it in your account, under "Your zone group".',
       cliente: 'You always have it in your account, under "Customer group".',
-      restaurante: 'You always have it under "More", in "Merchants group".',
+      restaurante: SOLO_VIAJES ? '' : 'You always have it under "More", in "Merchants group".',
     } satisfies Record<RolGrupo, string>,
     fila: 'Your zone group',
     filaPor: {
       repartidor: 'Your zone group',
       cliente: 'Customer group',
-      restaurante: 'Merchants group',
+      restaurante: SOLO_VIAJES ? '' : 'Merchants group',
     } satisfies Record<RolGrupo, string>,
     filaDetalle: (ciudad: string) => `Divoox ${ciudad}, on WhatsApp`,
     soporteTexto: 'Join to get help and news.',

@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '@tumbite/compartido';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from './diseno';
 import { ActivityIndicator, AppState, Pressable, ScrollView, View } from 'react-native';
@@ -34,8 +35,9 @@ const T = {
     verificado: 'Tu correo quedó verificado',
     verificadoDetalle: 'Listo, tu cuenta está activa. Ya puedes pedir en Divoox.',
     // C-COMERCIO-CONTACTOS: el comercio no pide: recibe pedidos.
-    verificadoDetalleComercio:
-      'Listo, tu correo está confirmado. Aquí te llegan los recibos y avisos de tu negocio.',
+    verificadoDetalleComercio: SOLO_VIAJES
+      ? ''
+      : 'Listo, tu correo está confirmado. Aquí te llegan los recibos y avisos de tu negocio.',
     continuar: 'Continuar',
   },
   en: {
@@ -60,8 +62,9 @@ const T = {
     sinConexion: 'We couldn’t check your email. Check your connection; we’ll keep trying.',
     verificado: 'Your email is verified',
     verificadoDetalle: 'You’re all set. Your account is active and you can start ordering.',
-    verificadoDetalleComercio:
-      'You’re all set. Your email is confirmed: receipts and updates for your business arrive here.',
+    verificadoDetalleComercio: SOLO_VIAJES
+      ? ''
+      : 'You’re all set. Your email is confirmed: receipts and updates for your business arrive here.',
     continuar: 'Continue',
   },
 };

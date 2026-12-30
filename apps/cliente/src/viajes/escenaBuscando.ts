@@ -11,6 +11,8 @@
  * 4. Cada servicio con su vehículo: carro, moto con pasajero, envío en moto y envío en carro.
  */
 
+import { SOLO_VIAJES } from '../variante';
+
 /** El período común de toda animación sin fin de Divoox. */
 export const PERIODO_MS = 4800;
 
@@ -38,6 +40,26 @@ export const CORRIMIENTO = 26;
 
 export type VehiculoEspera = 'carro' | 'moto-pasajero' | 'moto-envio' | 'carro-envio';
 
+/** Los de un envío (no viajan en la app de iPhone: C-PAQUETE-SIN-PIEZAS-AJENAS). */
+const DE_ENVIO = {
+  'carro-envio': {
+    y0: -8,
+    alto: 120,
+    rueda: { radio: 18, centroY: 84, trasera: 62, delantera: 166 },
+    faroX: 199,
+    pilotoX: 14,
+    abajo: 19,
+  },
+  'moto-envio': {
+    y0: 0,
+    alto: 150,
+    rueda: { radio: 19, centroY: 122, trasera: 52, delantera: 178 },
+    faroX: 180,
+    pilotoX: 12,
+    abajo: 22,
+  },
+};
+
 /** Cómo se dibuja cada vehículo: su lienzo, sus ruedas y a qué altura va. */
 export const VEHICULOS: Record<
   VehiculoEspera,
@@ -60,14 +82,6 @@ export const VEHICULOS: Record<
     pilotoX: 14,
     abajo: 19,
   },
-  'carro-envio': {
-    y0: -8,
-    alto: 120,
-    rueda: { radio: 18, centroY: 84, trasera: 62, delantera: 166 },
-    faroX: 199,
-    pilotoX: 14,
-    abajo: 19,
-  },
   'moto-pasajero': {
     y0: 0,
     alto: 150,
@@ -76,14 +90,7 @@ export const VEHICULOS: Record<
     pilotoX: 12,
     abajo: 22,
   },
-  'moto-envio': {
-    y0: 0,
-    alto: 150,
-    rueda: { radio: 19, centroY: 122, trasera: 52, delantera: 178 },
-    faroX: 180,
-    pilotoX: 12,
-    abajo: 22,
-  },
+  ...((SOLO_VIAJES ? {} : DE_ENVIO) as typeof DE_ENVIO),
 };
 
 /** Los datos de un vehículo (sin indexar objetos con una variable). */
@@ -105,7 +112,8 @@ export function vehiculoDeEspera(
   tamano: string | null | undefined,
 ): VehiculoEspera {
   // C-MOTOCARRO: el motocarro espera con la moto del pasajero.
-  if (servicio === 'moto' || servicio === 'motocarro') return 'moto-pasajero';
+  if (servicio === 'moto' || (!SOLO_VIAJES && servicio === 'motocarro')) return 'moto-pasajero';
+  if (SOLO_VIAJES) return 'carro';
   // C-CARGA: un pedido de carga espera con el carro del envío grande.
   if (servicio === 'carga') return 'carro-envio';
   // C-MOTOCARGA: la motocarga espera con la moto del envío.

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
 import type { Api } from '@tumbite/compartido';
+import { SOLO_VIAJES, viajeDeEstaApp } from '../variante';
 import { type ViajeAbierto, rutaAlAbrir } from './volverAlViaje';
 
 /** Una sola vez por apertura de la app: no se vuelve a saltar si la persona regresa al inicio. */
@@ -30,10 +31,10 @@ export function useVolverAlViaje(api: Api, conCuenta: boolean) {
     const revisar = async (intento: number) => {
       const r = await Promise.all([
         leer('/datos/viajes/actual'),
-        leer('/datos/viajes/actual?servicio=envios'),
+        ...(SOLO_VIAJES ? [] : [leer('/datos/viajes/actual?servicio=envios')]),
       ]);
       if (!vivo) return;
-      const ruta = rutaAlAbrir(r.map((x) => x.viaje));
+      const ruta = rutaAlAbrir(r.map((x) => x.viaje).filter((v) => viajeDeEstaApp(v?.servicio)));
       if (ruta) {
         terminado = true;
         return router.push(ruta);

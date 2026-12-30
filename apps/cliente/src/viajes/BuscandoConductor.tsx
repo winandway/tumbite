@@ -1,3 +1,4 @@
+import { SOLO_VIAJES } from '../variante';
 import { type ReactNode, memo, useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -215,7 +216,7 @@ function CuerpoCarro({ conCarga }: { conCarga: boolean }) {
         strokeWidth={2}
       />
       <Rect x={14} y={58} width={8} height={9} rx={2.5} fill={ROJO} />
-      {conCarga ? (
+      {!SOLO_VIAJES && conCarga ? (
         // Las amarras de la caja del techo (la caja da su saltito aparte).
         <Path
           d="M66 26 L66 20 M124 26 L124 20 M58 20 L132 20"
@@ -232,7 +233,7 @@ function CuerpoCarro({ conCarga }: { conCarga: boolean }) {
 function CuerpoMoto({ envio }: { envio: boolean }) {
   return (
     <G>
-      {envio ? (
+      {!SOLO_VIAJES && envio ? (
         <G>
           <Path d="M10 86 L62 86" stroke={TINTA} strokeWidth={3} strokeLinecap="round" />
           <Rect x={10} y={42} width={54} height={42} rx={6} fill={BLANCO} {...TRAZO} />
@@ -305,14 +306,14 @@ function CuerpoMoto({ envio }: { envio: boolean }) {
 /** Lo que va cargado (paquete o casco extra): da un saltito sobre el rebote de la carrocería. */
 function Carga({ vehiculo }: { vehiculo: VehiculoEspera }) {
   if (vehiculo === 'moto-pasajero') return <Casco cx={30} cy={70} r={13} />;
-  if (vehiculo === 'moto-envio')
+  if (!SOLO_VIAJES && vehiculo === 'moto-envio')
     return (
       <G>
         <Rect x={22} y={30} width={26} height={18} rx={2.5} fill={BLANCO} {...TRAZO} />
         <Path d="M35 30 L35 48" stroke={ROJO} strokeWidth={4} />
       </G>
     );
-  if (vehiculo === 'carro-envio')
+  if (!SOLO_VIAJES && vehiculo === 'carro-envio')
     return (
       <G>
         <Rect
@@ -332,12 +333,15 @@ function Carga({ vehiculo }: { vehiculo: VehiculoEspera }) {
   return null;
 }
 
+const ISOTIPO_ENVIO = {
+  'carro-envio': [114, 57, 21, 20],
+  'moto-envio': [26, 52, 22, 21],
+} as const;
 /** Dónde va el isotipo de Divoox en cada vehículo: [x, y, ancho, alto] en el lienzo. */
 const ISOTIPO: Record<VehiculoEspera, readonly [number, number, number, number]> = {
   carro: [114, 57, 21, 20],
-  'carro-envio': [114, 57, 21, 20],
   'moto-pasajero': [60, 94, 18, 17],
-  'moto-envio': [26, 52, 22, 21],
+  ...((SOLO_VIAJES ? {} : ISOTIPO_ENVIO) as typeof ISOTIPO_ENVIO),
 };
 
 function Vehiculo({ vehiculo, reloj }: { vehiculo: VehiculoEspera; reloj: Reloj }) {
@@ -391,9 +395,9 @@ function Vehiculo({ vehiculo, reloj }: { vehiculo: VehiculoEspera; reloj: Reloj 
         </Animated.View>
         <Svg width={ancho} height={alto} viewBox={caja} style={capa}>
           {esMoto ? (
-            <CuerpoMoto envio={vehiculo === 'moto-envio'} />
+            <CuerpoMoto envio={!SOLO_VIAJES && vehiculo === 'moto-envio'} />
           ) : (
-            <CuerpoCarro conCarga={vehiculo === 'carro-envio'} />
+            <CuerpoCarro conCarga={!SOLO_VIAJES && vehiculo === 'carro-envio'} />
           )}
         </Svg>
         <Image
