@@ -1,5 +1,5 @@
 /* C-CASOS-SOPORTE: la pantalla «Casos», su detalle en dos capas y «Mis casos». Bordes finos, sin
-   franjas de color; el rojo solo para lo que está mal (24 horas sin moverse, un correo que no salió). */
+   franjas de color; el rojo solo para lo que está mal (un caso nuestro pasado de plazo, un correo que no salió). */
 .casos-suave {
   color: #666b73;
   margin: 0;
@@ -212,4 +212,33 @@
   align-items: center;
   gap: 0.4rem;
   align-self: flex-start;
+}
+/* C-CASOS-SOPORTE-GRUPOS y -BORRADOR: a quién le toca cada caso, y la respuesta que preparó la IA. */
+.casos-grupo {
+  margin-top: 22px;
+}
+.casos-grupo h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+.casos-grupo h2 .casos-suave {
+  font-weight: 400;
+}
+.casos-preparada {
+  display: grid;
+  gap: 12px;
+}
+.casos-preparada p {
+  margin: 0;
+}
+.casos-preparada .casos-bloque-interno {
+  padding: 12px 14px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.casos-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }

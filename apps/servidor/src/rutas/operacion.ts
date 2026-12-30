@@ -5573,6 +5573,21 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await pasadaDeCasos(env, db);
     },
   },
+  // C-CASOS-SOPORTE-BORRADOR: la IA deja preparada la respuesta de cada caso que espera la nuestra.
+  // Nunca la manda. Antes, el correo de los que pasaron su plazo (15 minutos no esperan a la hora). De a dos por vuelta; sin casos que esperen no escribe nada.
+  {
+    nombre: 'casos_borradores',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    escriturasEsperadas: 37,
+    correr: async (env, db) => {
+      const { avisarCasosEnRojo } = await import('../casosSoporte/alarma');
+      await avisarCasosEnRojo(env, db);
+      const { prepararBorradores } = await import('../casosSoporte/borrador');
+      await prepararBorradores(env, db);
+    },
+  },
   // C-CAMILA-AUDITOR: mira si lo que se le contestó a la gente sirvió. Lee los mensajes nuevos y los
   // asuntos vivos, por tandas, y escribe solo lo que cambió (nada, si nada cambió).
   {

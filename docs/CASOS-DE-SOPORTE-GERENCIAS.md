@@ -128,3 +128,13 @@ Loriana recibe un correo con su número de caso, responde, y Camila le contesta 
 - Arriba, su código: «Tu código de Gerente es VIG-1. Con él te ubicamos al instante.» Así lo conoce y Gerencia puede ubicarlo por nombre y zona.
 - El pie: «En estos días estamos recibiendo muchas consultas. Si tienes otra pregunta sobre este mismo tema, respóndenos aquí mismo, en este correo, antes de escribir por WhatsApp u otro medio…». Mientras el caso camina dice que sigue abierto; al resolverlo, que se cierra solo en 72 horas.
 - Firma: «El equipo de soporte de Divoox».
+
+## Fase 0: aviso, grupos, varias ciudades y respuesta preparada (30 dic 2026, aprobada por Richard) — todos los países
+
+- **Aviso al abrir.** El equipo recibe un correo cuando una gerencia abre un caso.
+- **Cuatro grupos.** Sin responder, lo tenemos nosotros, esperando al Gerente y cerrado. Rojo solo si nos toca y pasó el plazo (15 minutos lo urgente y lo de dinero, 2 horas lo demás, 24 horas lo ya contestado).
+- **Varias ciudades.** El correo de un Gerente con más de una ciudad abre su caso. Si no dice la ciudad, se le pregunta y su respuesta lo pone en la suya.
+- **Respuesta preparada.** La IA investiga con los datos de esa ciudad y escribe la respuesta. El equipo la envía, la corrige o la descarta, y cada corrección le enseña. No manda nada sola.
+- **Qué falta para que conteste sola (etapa siguiente):** medir cuántas salen sin cambios. El número está en «Lo aprendido».
+
+Candado: C-CASOS-SOPORTE-FASE-0.

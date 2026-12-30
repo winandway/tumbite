@@ -1533,6 +1533,12 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese caso no existe.', 'That case doesn’t exist.'],
   ['Esa acción no está permitida en este caso.', 'That action isn’t allowed for this case.'],
   ['Ese caso ya está resuelto.', 'That case is already resolved.'],
+  ['Ese caso no puede pasar a esa ciudad.', 'That case can’t be moved to that city.'],
+  [
+    'Esa respuesta ya no vale: el caso cambió. Vuelve a abrirlo.',
+    'That reply is no longer valid: the case changed. Open it again.',
+  ],
+  ['Alguien ya decidió sobre esa respuesta.', 'Someone already decided on that reply.'],
   [
     'Esta marca no se quita: el sistema vio que la gerencia escribió dentro de la app.',
     'This mark can’t be removed: the system saw the manager write inside the app.',

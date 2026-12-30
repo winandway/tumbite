@@ -115,6 +115,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   casos_soporte_publico: 'equipo',
   casos_soporte_interno: 'equipo',
   casos_soporte_soluciones: 'equipo',
+  casos_soporte_borradores: 'equipo',
+  casos_soporte_gasto: 'sin_persona',
   camila_correo_dia: 'sin_persona',
   camila_fallos: 'sin_persona',
   camila_gasto: 'sin_persona',

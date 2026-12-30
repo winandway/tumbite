@@ -29,11 +29,35 @@ export type Caso = {
   movido_en: string;
   cerrado_en: string | null;
 };
+/** C-CASOS-SOPORTE-GRUPOS: a quién le toca el caso ahora. */
+export type GrupoCaso = 'sin_responder' | 'nuestro' | 'esperando' | 'cerrado';
+export const GRUPOS: readonly GrupoCaso[] = ['sin_responder', 'nuestro', 'esperando', 'cerrado'];
+/** C-CASOS-SOPORTE-BORRADOR: la respuesta que dejó preparada la IA. Nunca se envía sola. */
+export type BorradorCaso = {
+  id: string;
+  entendimos: string;
+  hicimos: string;
+  falta: string;
+  te_toca: string;
+  analisis: string;
+  avisos: string;
+  creado_en: string;
+};
+export type MedidaIa = {
+  encendida: boolean;
+  gastoHoyCentavos: number;
+  topeCentavos: number;
+  usadas: number;
+  corregidas: number;
+  descartadas: number;
+  fallos: number;
+};
 /** Lo que agrega la lista del equipo. El buscador devuelve el caso sin estos campos. */
 export type CasoDeEquipo = Caso & {
   lleva?: string;
   horas_quieto?: number;
   alarma?: boolean;
+  grupo?: GrupoCaso;
   problema?: string;
   causa?: string;
   solucion?: string;
@@ -110,8 +134,16 @@ export function horasQuieto(c: CasoDeEquipo, ahora = Date.now()): number {
   const ms = Date.parse(`${c.movido_en.replace(' ', 'T')}Z`);
   return Number.isNaN(ms) ? 0 : Math.max(0, Math.floor((ahora - ms) / 3_600_000));
 }
+/** Rojo solo si nos toca a nosotros: el que espera a la gerencia nunca lo está. */
 export const enAlarma = (c: CasoDeEquipo) =>
-  c.estado !== 'resuelto' && (c.alarma ?? horasQuieto(c) >= 24);
+  c.estado !== 'resuelto' && c.estado !== 'esperando_gerente' && (c.alarma ?? horasQuieto(c) >= 24);
+const GRUPO_DE: Record<EstadoCaso, GrupoCaso> = {
+  recibido: 'sin_responder',
+  en_proceso: 'nuestro',
+  esperando_gerente: 'esperando',
+  resuelto: 'cerrado',
+};
+export const grupoDe = (c: CasoDeEquipo): GrupoCaso => c.grupo ?? GRUPO_DE[c.estado];
 
 export const PALABRAS_CASO: Record<
   Idioma,
