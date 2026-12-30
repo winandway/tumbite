@@ -1,0 +1,23 @@
+## C-RECARGA-SIN-COMPROBANTE · el Gerente acredita un pago móvil cuyo comprobante nunca llegó (30 dic 2026, Richard: «Sí, con candados») — países con pago móvil, hoy Venezuela · servidor y paneles
+
+- **Qué pasaba:** el conductor pagaba al pago móvil del Gerente y su comprobante no llegaba a Divoox. El Gerente veía el dinero en su banco y no tenía dónde acreditarlo con referencia y captura: quedaba «Vender saldo», que no guarda ninguna de las dos, o escribirle a soporte.
+- **Qué se hizo:** en «Recargas», el botón «Un conductor me pagó y no aparece aquí» (`apps/panel/src/agente/PagoSinComprobante.tsx`): celular del conductor, bolívares y referencia con su captura, y PIN. El servidor (`apps/servidor/src/recargaSinComprobante.ts`) guarda la recarga que el conductor no envió, con `origen = 'gerente'`, y la acredita con `aprobarRecarga`, el mismo «Sí llegó». No hay un camino nuevo del dinero.
+- **Nace APAGADO:** `recargaSinComprobante` del país, en Control de dinero. Sin escribir es apagado, y el botón no existe. Lo revisa el tesorero antes de encenderlo. Apagarlo corta al instante, también las que hubieran quedado esperando.
+- **Los frenos, todos dentro de la MISMA sentencia que guarda la recarga** (dos toques o dos teléfonos a la vez no pasan):
+  - La referencia no se repite en todo el país, contra ninguna recarga viva: se compara sin los ceros de delante y, si es el mismo conductor o el mismo Gerente, también cuando una es el final de la otra. Mínimo seis cifras. Si la recarga normal solo traía cuatro o cinco, basta que sean los mismos bolívares con el mismo Gerente: así el mismo pago no entra a dos conductores.
+  - Al revés también: si el conductor envía después ese mismo pago, no entra.
+  - Tope por recarga y por Gerente en 24 horas, además de los topes de siempre de la venta.
+  - El conductor no puede tener otra recarga esperando, y la captura no puede haberse usado.
+- **Contra las ventas directas:** `ventas_saldo_agente` no guarda referencia, así que NO se puede comparar por referencia. Se compara por conductor y monto (hasta 5 % de diferencia) en las últimas 72 horas, en los dos sentidos y solo entre pagos móviles (el efectivo es otro dinero). En el sentido contrario el freno vive dentro del `INSERT` de `venderSaldo`.
+- **De dónde sale el dinero:** del mismo lugar que cualquier venta del Gerente. Donde su saldo es prepago (ciudades que pagan en bolívares), de su saldo para vender. Donde se paga en dólares, sube lo que le debe a Divoox, hasta su tope.
+- **Límites conocidos:** no se detecta una venta directa de otro monto, más vieja, o que el Gerente anotó como efectivo; ni una recarga normal aprobada con la referencia mal escrita; ni la misma foto subida dos veces (se compara el archivo subido, no la imagen). Por eso hay topes y revisión diaria.
+- **Solo el agente que confirma las recargas de esa ciudad** (el Gerente de Zona, o el que Gerencia eligió). Su Gerente de Operaciones no lo ve, no lo usa, y tampoco confirma ni cierra una que quedó esperando.
+- **El conductor** solo ve la acreditada. Las rechazadas y las que esperan traen notas del Gerente (su saldo, su deuda) y nunca salen en «Mis recargas».
+- **Si el conductor envía después un pago igual con otro número**, entra, y la tarjeta se lo advierte al Gerente antes de confirmar.
+- **Cómo comprobar (cada freno visto en ROJO al quitarlo):** `npx vitest run --project servidor apps/servidor/src/recargaSinComprobante.test.ts` y `npx vitest run --project panel apps/panel/src/agente/pagoSinComprobante.test.tsx apps/panel/src/panel/ControlDineroPais.test.tsx`.
+- **Qué NO tocar:**
+  - No sacar los frenos de la sentencia para comprobarlos antes: entre comprobar y guardar cabe otro toque.
+  - La llave del intento la pone la pantalla y se repite solo si se cayó la red; con un «no» claro del servidor se cambia.
+  - Solo un rechazo claro (`ErrorDatos`) cierra la recarga y libera la referencia. Una caída la deja esperando para que el mismo toque la termine.
+  - El monto de una recarga escrita por el Gerente no se cambia al confirmar: si no, se saltaría su tope.
+  - La captura vive en la carpeta del conductor (`recarga-pm/<conductor>/gerente-…`): así se borra con su cuenta.

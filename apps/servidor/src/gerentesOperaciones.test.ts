@@ -478,6 +478,9 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       ['GET', '/agent/wallet', 'wallet', undefined],
       ['GET', '/agent/recharges/:id/photo', 'recharges/rpm-no-existe/photo', undefined],
       ['POST', '/agent/recharges/:id/approve', 'recharges/rpm-no-existe/approve', { pin: '2580' }],
+      // C-RECARGA-SIN-COMPROBANTE: solo el Gerente de Zona; su equipo no lo ve ni lo puede usar.
+      ['POST', '/agent/recharges/missing/photo', 'recharges/missing/photo?conductor=x', undefined],
+      ['POST', '/agent/recharges/missing', 'recharges/missing', { pin: '2580' }],
       [
         'POST',
         '/agent/recharges/:id/reject',

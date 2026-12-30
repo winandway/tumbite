@@ -35,6 +35,8 @@ type RecargaG = RecargaRecibida & {
   ciudad: string;
   estado?: 'pendiente' | 'aprobada' | 'rechazada';
   motivo?: string | null;
+  /** C-RECARGA-SIN-COMPROBANTE: la escribió el Gerente, no el conductor. */
+  delGerente?: boolean;
 };
 
 export const TEXTOS_RECARGAS_GERENCIA = {
@@ -60,6 +62,7 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     aprobada: (m: string) => `${m}Listo: el saldo ya está en la cuenta del conductor.`,
     rechazada: 'Listo: el conductor ya sabe que no llegó.',
     de: (c: string, r: string, ciudad: string) => `${c} le pagó a ${r} (${ciudad})`,
+    delGerente: 'La registró el Gerente, sin el comprobante del conductor',
   },
   en: {
     titulo: 'Mobile payment top-ups',
@@ -83,6 +86,7 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     aprobada: (m: string) => `${m}Done: the balance is already in the driver’s account.`,
     rechazada: 'Done: the driver knows it did not arrive.',
     de: (c: string, r: string, ciudad: string) => `${c} paid ${r} (${ciudad})`,
+    delGerente: 'Registered by the Manager, without the driver’s receipt',
   },
 };
 
@@ -200,8 +204,10 @@ function Fila({
     >
       <p>
         {r.pagadoEn === 'VES' && r.bs != null ? `${bsTexto(r.bs, idioma)} · ` : ''}
-        {r.referencia} · {r.bancoOrigenNombre}
+        {r.referencia}
+        {r.bancoOrigenNombre ? ` · ${r.bancoOrigenNombre}` : ''}
       </p>
+      {r.delGerente ? <p className="pista">{t.delGerente}</p> : null}
       <CapturaRecarga
         idioma={idioma}
         cargar={api.verFoto}

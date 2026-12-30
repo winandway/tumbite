@@ -112,3 +112,34 @@ describe('C-RECARGA-MONTO-RECIBIDO: el porcentaje máximo que puede llegar', () 
     );
   });
 });
+
+describe('C-RECARGA-SIN-COMPROBANTE: el interruptor y los topes en Control de dinero', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('nace apagado; se enciende con sus topes; una cifra fuera de rango deja la que había', async () => {
+    const s = servidor({});
+    s.soltarVenezuela();
+    render(<ControlDinero idioma="es" />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'VE' }));
+    const activa = await screen.findByTestId('sin-comprobante-activa');
+    expect(activa).not.toBeChecked();
+    await userEvent.click(activa);
+    const maximo = screen.getByTestId('sin-comprobante-maximo');
+    for (const [escrito, queda] of [
+      ['101', '5'],
+      ['nada', '5'],
+      ['15', '15'],
+    ] as const) {
+      await userEvent.clear(maximo);
+      await userEvent.type(maximo, escrito);
+      await userEvent.tab();
+      expect(maximo).toHaveValue(queda);
+    }
+    await userEvent.click(screen.getByRole('button', { name: /Guardar .*pa[ií]s|Guardar país/i }));
+    await waitFor(() =>
+      expect(s.llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({
+        recargaSinComprobante: { activa: true, maximo: 1_500, maximoDia: 2_000 },
+      }),
+    );
+  });
+});

@@ -588,6 +588,53 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Ya tienes recargas esperando a tu Gerente. Espera a que las confirme.',
     'You already have top-ups waiting for your Manager. Wait for them to confirm.',
   ],
+  // C-RECARGA-SIN-COMPROBANTE (30 dic 2026).
+  [
+    'Ese pago ya lo registró tu Gerente. Revisa tu saldo y, si no lo ves, escríbele a tu Gerente.',
+    'Your Manager already registered this payment. Check your balance and, if you don’t see it, write to your Manager.',
+  ],
+  [
+    'Ese pago ya lo registraste y el saldo ya está en la cuenta del conductor. No hace falta hacer nada más.',
+    'You already registered this payment and the balance is in the driver’s account. There is nothing else to do.',
+  ],
+  [
+    'Registrar un pago sin el comprobante del conductor está apagado. No se acreditó nada.',
+    'Registering a payment without the driver’s receipt is turned off. Nothing was credited.',
+  ],
+  [
+    'Este pago lo escribiste tú: para cambiar el monto, marca que no llegó y regístralo de nuevo.',
+    'You entered this payment: to change the amount, mark that it did not arrive and register it again.',
+  ],
+  ['Esto solo lo puede hacer el Gerente de Zona.', 'Only the Zone Manager can do this.'],
+  [
+    'Las recargas de esa ciudad las confirma otra persona.',
+    'Someone else confirms top-ups for that city.',
+  ],
+  ['Busca de nuevo al conductor.', 'Find the driver again.'],
+  [
+    'Escribe la referencia completa, como sale en tu banco: al menos seis cifras.',
+    'Enter the full reference as your bank shows it: at least six digits.',
+  ],
+  [
+    'La tasa BCV cambió mientras escribías. Revisa el saldo y confirma de nuevo.',
+    'The BCV rate changed while you were typing. Check the balance and confirm again.',
+  ],
+  [
+    'Ese pago ya quedó registrado. Empieza uno nuevo.',
+    'That payment is already registered. Start a new one.',
+  ],
+  [
+    'Esa referencia ya se usó en otra recarga. No se acreditó nada. Revisa el número en tu banco.',
+    'That reference was already used in another top-up. Nothing was credited. Check the number in your bank.',
+  ],
+  [
+    'Ese conductor ya tiene un pago esperando en «Pagos reportados». Atiende primero esa tarjeta.',
+    'That driver already has a payment waiting in “Reported payments.” Handle that card first.',
+  ],
+  [
+    'Adjunta la captura de este pago: esa ya se usó.',
+    'Attach this payment’s screenshot: that one was already used.',
+  ],
   [
     'Esa referencia ya se usó con tu Gerente. Revisa el número en tu banco.',
     'That reference was already used with your Manager. Check the number in your bank.',

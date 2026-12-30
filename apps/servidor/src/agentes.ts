@@ -1,3 +1,4 @@
+import { recargaDelGerenteParecida, ventaYaRegistrada } from './recargaDelGerente';
 import { baseReal } from './agrupador';
 import { conductorDelTipo } from './tipoOperador';
 import { equivalenteLocal, telefonoCanonico } from '@tumbite/compartido';
@@ -1093,7 +1094,9 @@ export async function venderSaldo(
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12
           AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)
           -- C-RECARGA-MONTO-RECIBIDO: si alguien dijo «No llegó» mientras tanto, no se acredita.
-          AND (?16 IS NULL OR EXISTS (SELECT 1 FROM recargas_pago_movil rp WHERE rp.id = ?16 AND rp.estado = 'pendiente'))`,
+          AND (?16 IS NULL OR EXISTS (SELECT 1 FROM recargas_pago_movil rp WHERE rp.id = ?16 AND rp.estado = 'pendiente'))
+          -- C-RECARGA-SIN-COMPROBANTE: ese pago móvil ya lo registró el Gerente a mano.
+          AND (?16 IS NOT NULL OR ?13 <> 'pago_movil' OR NOT EXISTS (${recargaDelGerenteParecida({ conductor: '?3', monto: '?7' })}))`,
     )
     .bind(
       id,
@@ -1133,6 +1136,11 @@ export async function venderSaldo(
         409,
       );
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
+    const registrada =
+      !p.deRecarga && p.medio === 'pago_movil'
+        ? await ventaYaRegistrada(db, p.conductorId, p.monto)
+        : null;
+    if (registrada) throw registrada;
     if (a.bloqueado_en)
       throw new ErrorDatos(
         'Tu panel está bloqueado. Habla con Divoox para reactivarlo.',

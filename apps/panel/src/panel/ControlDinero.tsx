@@ -79,6 +79,10 @@ const T = {
     topeEfectivo: 'Tope de efectivo sin conciliar (vacío = sin tope)',
     recargaRecibida:
       'Recarga por pago móvil: hasta qué % de lo pedido puede confirmar un Gerente como monto que llegó (100 a 1000; 200 = el doble)',
+    sinComprobante:
+      'El Gerente puede acreditar un pago móvil cuyo comprobante no llegó (con referencia y captura)',
+    sinComprobanteMax: 'Sin comprobante: lo más por recarga, en dólares (1 a 100)',
+    sinComprobanteDia: 'Sin comprobante: lo más por Gerente en 24 horas, en dólares (1 a 500)',
     saldoBajo:
       'Avisar «te queda poco saldo» con estas carreras o pedidos (0 = solo al quedar en cero)',
     propinas: 'Propinas sugeridas en el carrito, en % separadas por comas (vacío = 0, 15, 20, 25)',
@@ -203,6 +207,10 @@ const T = {
     topeEfectivo: 'Unsettled cash cap (empty = no cap)',
     recargaRecibida:
       'Mobile payment top-up: up to what % of the requested amount a Manager can confirm as the amount that arrived (100 to 1000; 200 = double)',
+    sinComprobante:
+      'Managers can credit a mobile payment whose receipt never arrived (with reference and screenshot)',
+    sinComprobanteMax: 'Without receipt: most per top-up, in dollars (1 to 100)',
+    sinComprobanteDia: 'Without receipt: most per Manager in 24 hours, in dollars (1 to 500)',
     saldoBajo:
       'Send “your balance is low” at this many trips or orders left (0 = only when it hits zero)',
     propinas: 'Suggested tips in the cart, in % separated by commas (empty = 0, 15, 20, 25)',
@@ -347,7 +355,11 @@ type ConfigPais = {
   avisoSaldoBajo?: number;
   /** C-RECARGA-MONTO-RECIBIDO: tope de lo que llegó sobre lo pedido, en puntos base (sin escribir = 20 000). */
   recargaRecibidaMaxPb?: number;
+  /** C-RECARGA-SIN-COMPROBANTE: sin escribir = apagado. Topes en centavos de dólar. */
+  recargaSinComprobante?: { activa: boolean; maximo: number; maximoDia: number };
 };
+/** Con lo que abre la pantalla: apagado, 10 dólares por recarga y 50 al día. */
+const SIN_COMPROBANTE = { activa: false, maximo: 500, maximoDia: 2_000 };
 type Punto = {
   id: string;
   nombre: string;
@@ -899,6 +911,57 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
                 aria-label={t.recargaRecibida}
               />
             </label>
+          ) : null}
+          {usaPagoMovil(paisElegido) ? (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  data-testid="sin-comprobante-activa"
+                  checked={pais.recargaSinComprobante?.activa ?? false}
+                  onChange={(ev) =>
+                    setPais({
+                      ...pais,
+                      recargaSinComprobante: {
+                        ...(pais.recargaSinComprobante ?? SIN_COMPROBANTE),
+                        activa: ev.target.checked,
+                      },
+                    })
+                  }
+                />{' '}
+                {t.sinComprobante}
+              </label>
+              {(
+                [
+                  ['maximo', t.sinComprobanteMax, 100],
+                  ['maximoDia', t.sinComprobanteDia, 500],
+                ] as const
+              ).map(([clave, etiqueta, tope]) => {
+                const reglas = pais.recargaSinComprobante ?? SIN_COMPROBANTE;
+                const guardado = clave === 'maximo' ? reglas.maximo : reglas.maximoDia;
+                return (
+                  <label key={`${paisElegido}-${clave}`} className="campo campo-num">
+                    <span>{etiqueta}</span>
+                    <input
+                      inputMode="numeric"
+                      data-testid={`sin-comprobante-${clave}`}
+                      defaultValue={String(guardado / 100)}
+                      onBlur={(ev) => {
+                        const n = Number(ev.target.value.trim());
+                        const vale = Number.isInteger(n) && n >= 1 && n <= tope;
+                        if (!vale) ev.target.value = String(guardado / 100);
+                        else if (n * 100 !== guardado)
+                          setPais({
+                            ...pais,
+                            recargaSinComprobante: { ...reglas, [clave]: n * 100 },
+                          });
+                      }}
+                      aria-label={etiqueta}
+                    />
+                  </label>
+                );
+              })}
+            </>
           ) : null}
           <label className="campo">
             <span>{t.propinas}</span>
