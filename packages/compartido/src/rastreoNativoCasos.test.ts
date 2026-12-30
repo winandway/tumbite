@@ -97,6 +97,7 @@ type Casos = {
     desdePedidaMs: number | null;
     desdeBuenaMs: number | null;
     intentos: number;
+    modo: ModoRastreo;
     espera: boolean;
   }[];
   tocaContacto: { nombre: string; edadMs: number; desdeUltimoMs: number | null; espera: boolean }[];
@@ -260,7 +261,7 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
   );
 
   it.each(casos.tocaReponerFuente)('C-RESCATE-GPS · ¿se cambia la suscripción? $nombre', (c) => {
-    expect(tocaReponerFuente(c.desdePedidaMs, c.desdeBuenaMs, c.intentos)).toBe(c.espera);
+    expect(tocaReponerFuente(c.desdePedidaMs, c.desdeBuenaMs, c.intentos, c.modo)).toBe(c.espera);
   });
 
   it.each(casos.tocaContacto)('C-RESCATE-GPS · ¿toca el contacto? $nombre', (c) => {
@@ -280,7 +281,9 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
     expect(CONTACTO_CADA_MS).toBeGreaterThan(n('PISO_CONTACTO_S') * 1000);
     // Aunque se pierda uno, el siguiente llega antes de contar como apagado.
     expect(CONTACTO_CADA_MS * 2).toBeLessThan(n('MINUTOS_CONTACTO_VIVO') * 60_000);
-    expect(CONTACTO_EDAD_MAX_MS).toBe(n('MINUTOS_POSICION_CON_CONTACTO') * 60_000);
+    // Una hora: acota dónde se le ofrecen viajes. El servidor admite más por las versiones de antes.
+    expect(CONTACTO_EDAD_MAX_MS).toBe(3_600_000);
+    expect(CONTACTO_EDAD_MAX_MS).toBeLessThanOrEqual(n('MINUTOS_POSICION_CON_CONTACTO') * 60_000);
     expect(TOPE_LECTURA_FRESCA_MS + RESCATE_GPS_TOPE_MS).toBeLessThan(CANDADO_TOPE_MS);
   });
 

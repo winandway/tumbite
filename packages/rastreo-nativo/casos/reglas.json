@@ -1757,62 +1757,103 @@
       "desdePedidaMs": null,
       "desdeBuenaMs": 1000,
       "intentos": 0,
-      "espera": true
+      "espera": true,
+      "modo": "libre"
     },
     {
       "nombre": "dio una buena hace un momento: sana, no se toca",
       "desdePedidaMs": 9000000,
       "desdeBuenaMs": 10000,
       "intentos": 0,
-      "espera": false
+      "espera": false,
+      "modo": "libre"
     },
     {
       "nombre": "la fresca no llegó, pero la suscripción dio una buena hace minuto y medio: se conserva",
       "desdePedidaMs": 9000000,
       "desdeBuenaMs": 90000,
       "intentos": 0,
-      "espera": false
+      "espera": false,
+      "modo": "libre"
     },
     {
       "nombre": "recién pedida y todavía sin nada: se le da tiempo al GPS de fijar",
       "desdePedidaMs": 60000,
       "desdeBuenaMs": null,
       "intentos": 0,
-      "espera": false
+      "espera": false,
+      "modo": "libre"
     },
     {
       "nombre": "dos minutos pedida sin una sola buena: se cambia",
       "desdePedidaMs": 120000,
       "desdeBuenaMs": null,
       "intentos": 0,
-      "espera": true
+      "espera": true,
+      "modo": "libre"
     },
     {
       "nombre": "ya se cambió una vez: a los tres minutos se conserva",
       "desdePedidaMs": 180000,
       "desdeBuenaMs": 400000,
       "intentos": 1,
-      "espera": false
+      "espera": false,
+      "modo": "libre"
     },
     {
       "nombre": "ya se cambió una vez: a los cuatro",
       "desdePedidaMs": 240000,
       "desdeBuenaMs": 400000,
       "intentos": 1,
-      "espera": true
+      "espera": true,
+      "modo": "libre"
     },
     {
       "nombre": "muchos intentos: nunca más de quince minutos",
       "desdePedidaMs": 900000,
       "desdeBuenaMs": null,
       "intentos": 30,
-      "espera": true
+      "espera": true,
+      "modo": "libre"
     },
     {
       "nombre": "muchos intentos: antes de quince, no",
       "desdePedidaMs": 899999,
       "desdeBuenaMs": null,
       "intentos": 30,
+      "espera": false,
+      "modo": "libre"
+    },
+    {
+      "nombre": "en viaje, ya se cambió una vez: a los dos minutos, no a los cuatro",
+      "desdePedidaMs": 120000,
+      "desdeBuenaMs": 400000,
+      "intentos": 1,
+      "modo": "activo",
+      "espera": true
+    },
+    {
+      "nombre": "en viaje, muchos intentos: a los dos minutos, no a los quince",
+      "desdePedidaMs": 120000,
+      "desdeBuenaMs": null,
+      "intentos": 30,
+      "modo": "activo",
+      "espera": true
+    },
+    {
+      "nombre": "en viaje, antes de dos minutos: se le da tiempo de fijar",
+      "desdePedidaMs": 119999,
+      "desdeBuenaMs": null,
+      "intentos": 30,
+      "modo": "activo",
+      "espera": false
+    },
+    {
+      "nombre": "en viaje y sana: no se toca",
+      "desdePedidaMs": 9000000,
+      "desdeBuenaMs": 10000,
+      "intentos": 3,
+      "modo": "activo",
       "espera": false
     }
   ],
@@ -1842,14 +1883,14 @@
       "espera": true
     },
     {
-      "nombre": "seis horas justas: sale",
-      "edadMs": 21600000,
+      "nombre": "una hora justa: sale",
+      "edadMs": 3600000,
       "desdeUltimoMs": null,
       "espera": true
     },
     {
-      "nombre": "más de seis horas: ya no sirve para ofrecer",
-      "edadMs": 21600001,
+      "nombre": "más de una hora: ya no se sabe dónde ofrecerle viajes",
+      "edadMs": 3600001,
       "desdeUltimoMs": null,
       "espera": false
     },

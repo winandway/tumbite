@@ -31,6 +31,8 @@ data class Lectura(
   val leidaEn: Long,
   val recibidaEn: Long,
   val edadAlRecibirMs: Long = 0,
+  /** El reloj de arranque del teléfono al recibirla: no se atrasa ni se adelanta. Solo en memoria. */
+  val recibidaMono: Long? = null,
 )
 
 /** Lo que el servicio necesita para enviar: quién es, a dónde, en qué modo y con qué viaje. */

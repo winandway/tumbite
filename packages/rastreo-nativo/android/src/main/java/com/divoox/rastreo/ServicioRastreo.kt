@@ -190,6 +190,8 @@ class ServicioRastreo : Service() {
           if (actual?.modo == Modo.LIBRE && actual.viajeId == null) alDesconectarElServidor()
         }
       },
+      monotono = { SystemClock.elapsedRealtime() },
+      ubicacionLista = { Fuentes.lista(this) },
       alCaerRed = { if (vigente() != null) avisarRedSinRespuesta() },
     )
     val nueva = Fuentes.para(this) { sirvio -> enFila("rescate") { nuevoEnvio.alRescatar(sirvio) } }
@@ -282,6 +284,7 @@ class ServicioRastreo : Service() {
       suscritaEn?.let { ahora - it },
       suscripcionBuenaEn?.let { ahora - it },
       intentosFuente,
+      Sesion.leer(this)?.modo ?: Modo.LIBRE,
     )
   }
 

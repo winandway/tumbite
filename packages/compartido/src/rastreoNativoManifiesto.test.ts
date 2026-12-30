@@ -1223,4 +1223,14 @@ describe('C-RESCATE-GPS: cuando Google repite una posición vieja o la red no co
   it('lo del envío se llama desde su único hilo, también el aviso del rescate', () => {
     expect(servicio).toContain('enFila("rescate") { nuevoEnvio.alRescatar(sirvio) }');
   });
+
+  it('el contacto mira la ubicación y el permiso de verdad, y su edad sale del reloj de arranque', () => {
+    expect(servicio).toContain('ubicacionLista = { Fuentes.lista(this) }');
+    expect(servicio).toContain('monotono = { SystemClock.elapsedRealtime() }');
+    const lista = fuentes.slice(fuentes.indexOf('fun lista('), fuentes.indexOf('fun aLectura('));
+    expect(lista).toMatch(/conPermiso\(ctx\) &&\s*LocationManagerCompat\.isLocationEnabled\(/);
+    expect(fuentes).toContain('recibidaMono = SystemClock.elapsedRealtime()');
+    // La espera de la suscripción sabe si hay un viaje en curso.
+    expect(servicio).toContain('Sesion.leer(this)?.modo ?: Modo.LIBRE');
+  });
 });

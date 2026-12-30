@@ -78,13 +78,15 @@ export const FUENTE_SANA_MS = 120_000;
 /** La que no da posiciones buenas se cambia a los dos minutos de pedida y, si sigue igual, al doble. */
 export const FUENTE_REPONER_BASE_MS = 120_000;
 export const FUENTE_REPONER_TOPE_MS = 900_000;
+/** Con un viaje en curso el pasajero está mirando el mapa: nunca se espera más de dos minutos. */
+export const FUENTE_REPONER_TOPE_ACTIVO_MS = 120_000;
 /**
  * El contacto: «hablo, pero mi posición es vieja». Pasa del piso del servidor (`PISO_CONTACTO_S`) y cabe
- * dos veces en `MINUTOS_CONTACTO_VIVO`. El tope de edad es `MINUTOS_POSICION_CON_CONTACTO`: después no
- * sirve, y con más de un día el servidor la tomaría por fresca (`EDAD_ABSURDA_MS`).
+ * dos veces en `MINUTOS_CONTACTO_VIVO`. Una hora de edad como mucho: acota dónde se le ofrecen viajes. Con
+ * más de un día el servidor la tomaría por fresca (`EDAD_ABSURDA_MS`).
  */
 export const CONTACTO_CADA_MS = 100_000;
-export const CONTACTO_EDAD_MAX_MS = 21_600_000;
+export const CONTACTO_EDAD_MAX_MS = 3_600_000;
 /** Envíos seguidos sin ninguna respuesta para decirle a Android que revise la red, y cada cuánto. */
 export const RED_AVISO_FALLOS = 3;
 export const RED_AVISO_CADA_MS = 300_000;
@@ -127,6 +129,7 @@ export const CONSTANTES_RASTREO_NATIVO = {
   FUENTE_SANA_MS,
   FUENTE_REPONER_BASE_MS,
   FUENTE_REPONER_TOPE_MS,
+  FUENTE_REPONER_TOPE_ACTIVO_MS,
   CONTACTO_CADA_MS,
   CONTACTO_EDAD_MAX_MS,
   RED_AVISO_FALLOS,
@@ -363,10 +366,6 @@ export function proximoQuieto(
 }
 
 /**
- * Cuánto se espera antes de volver a pedir las lecturas a Android cuando la fuente no arrancó, dio error
- * o calló: cinco segundos y el doble cada vez, hasta un minuto. La primera lectura buena lo pone en cero.
- */
-/**
  * ¿Toca pedirle UNA posición al GPS del sistema? Google no dio una fresca. Si el rescate anterior
  * sirvió, enseguida; si no, dos minutos y el doble cada vez, hasta diez.
  */
@@ -379,22 +378,24 @@ export function tocaRescate(fallos: number, desdeUltimoMs: number | null): boole
 /**
  * ¿Hay que quitar la suscripción y ponerla de nuevo? Quitarla en cada fallo no deja que el GPS llegue a
  * fijar. Sin suscripción (`null`), sí. Si dio una posición buena hace poco, no. Si calla, a los dos
- * minutos de pedida y el doble cada vez, hasta quince.
+ * minutos de pedida y el doble cada vez, hasta quince. Con un viaje en curso, nunca más de dos.
  */
 export function tocaReponerFuente(
   desdePedidaMs: number | null,
   desdeBuenaMs: number | null,
   intentos: number,
+  modo: ModoRastreo,
 ): boolean {
   if (desdePedidaMs === null) return true;
   if (desdeBuenaMs !== null && desdeBuenaMs < FUENTE_SANA_MS) return false;
   const espera = FUENTE_REPONER_BASE_MS * 2 ** Math.min(Math.max(intentos, 0), 20);
-  return desdePedidaMs >= Math.min(FUENTE_REPONER_TOPE_MS, espera);
+  const tope = modo === 'activo' ? FUENTE_REPONER_TOPE_ACTIVO_MS : FUENTE_REPONER_TOPE_MS;
+  return desdePedidaMs >= Math.min(tope, espera);
 }
 
 /**
  * ¿Toca mandar el contacto? El teléfono habla, pero su posición ya es vieja para el servidor. Con más
- * de seis horas no sirve, y con más de un día el servidor la tomaría por FRESCA: nunca sale.
+ * de una hora ya no se sabe dónde está, y con más de un día el servidor la tomaría por FRESCA: nunca sale.
  * `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
  */
 export function tocaContacto(edadMs: number, desdeUltimoMs: number | null): boolean {
@@ -408,6 +409,10 @@ export function tocaAvisarRed(seguidos: number, desdeUltimoMs: number | null): b
   return desdeUltimoMs === null || desdeUltimoMs < 0 || desdeUltimoMs >= RED_AVISO_CADA_MS;
 }
 
+/**
+ * Cuánto se espera antes de volver a pedir las lecturas a Android cuando la fuente no arrancó, dio error
+ * o calló: cinco segundos y el doble cada vez, hasta un minuto. La primera lectura buena lo pone en cero.
+ */
 export function esperaFuente(intentos: number): number {
   if (intentos <= 0) return 0;
   return Math.min(

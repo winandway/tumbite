@@ -53,8 +53,9 @@ object Reglas {
   const val FUENTE_SANA_MS = 120_000L
   const val FUENTE_REPONER_BASE_MS = 120_000L
   const val FUENTE_REPONER_TOPE_MS = 900_000L
+  const val FUENTE_REPONER_TOPE_ACTIVO_MS = 120_000L
   const val CONTACTO_CADA_MS = 100_000L
-  const val CONTACTO_EDAD_MAX_MS = 21_600_000L
+  const val CONTACTO_EDAD_MAX_MS = 3_600_000L
   const val RED_AVISO_FALLOS = 3L
   const val RED_AVISO_CADA_MS = 300_000L
 
@@ -324,16 +325,20 @@ object Reglas {
    * ¿Hay que quitar la suscripción y ponerla de nuevo? (`tocaReponerFuente`, C-RESCATE-GPS). Quitarla en
    * cada fallo no deja que el GPS llegue a fijar. Sin suscripción (`desdePedidaMs` null), sí. Si dio una
    * posición buena hace poco, no. Si calla, a los dos minutos de pedida y el doble cada vez, hasta quince.
+   * Con un viaje en curso, nunca más de dos.
    */
-  fun tocaReponerFuente(desdePedidaMs: Long?, desdeBuenaMs: Long?, intentos: Int): Boolean = when {
+  fun tocaReponerFuente(desdePedidaMs: Long?, desdeBuenaMs: Long?, intentos: Int, modo: Modo): Boolean = when {
     desdePedidaMs == null -> true
     desdeBuenaMs != null && desdeBuenaMs < FUENTE_SANA_MS -> false
-    else -> desdePedidaMs >= min(FUENTE_REPONER_TOPE_MS, FUENTE_REPONER_BASE_MS shl intentos.coerceIn(0, 20))
+    else -> {
+      val tope = if (modo == Modo.ACTIVO) FUENTE_REPONER_TOPE_ACTIVO_MS else FUENTE_REPONER_TOPE_MS
+      desdePedidaMs >= min(tope, FUENTE_REPONER_BASE_MS shl intentos.coerceIn(0, 20))
+    }
   }
 
   /**
    * ¿Toca mandar el contacto? (`tocaContacto`, C-RESCATE-GPS): el teléfono habla, pero su posición ya es
-   * vieja para el servidor. Con más de seis horas no sirve, y con más de un día el servidor la tomaría
+   * vieja para el servidor. Con más de una hora ya no se sabe dónde está, y con más de un día el servidor la tomaría
    * por FRESCA: nunca sale. `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
    */
   fun tocaContacto(edadMs: Long, desdeUltimoMs: Long?): Boolean =

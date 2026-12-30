@@ -17,6 +17,9 @@ interface FuenteUbicacion {
 
   fun detener()
 
+  /** El conductor tocó «Arreglar»: el rescate siguiente no espera su turno. */
+  fun adelantarRescate() {}
+
   /** Lo más que puede tardar `unaFresca` en contestar, contando el rescate si lo tiene. */
   val topeTotalMs: Long get() = Reglas.TOPE_LECTURA_FRESCA_MS
 
@@ -57,6 +60,8 @@ internal class FuenteConRescate(
   private var ultimoEn: Long? = null
   /** Cómo cortar el pedido en curso y liberar a quien espera. */
   private var enCurso: (() -> Unit)? = null
+  /** «Arreglar»: el conductor está esperando, el próximo rescate va aunque no le toque. */
+  private var adelantado = false
 
   override val topeTotalMs: Long get() = Reglas.TOPE_LECTURA_FRESCA_MS + Reglas.RESCATE_GPS_TOPE_MS + HOLGURA_MS
 
@@ -83,29 +88,40 @@ internal class FuenteConRescate(
   }
 
   @Synchronized
+  override fun adelantarRescate() {
+    adelantado = true
+  }
+
+  @Synchronized
   private fun apartar(): Boolean {
     val ahora = monotono()
-    if (!Reglas.tocaRescate(fallos, ultimoEn?.let { ahora - it })) return false
+    if (!adelantado && !Reglas.tocaRescate(fallos, ultimoEn?.let { ahora - it })) return false
+    adelantado = false
     ultimoEn = ahora
     return true
   }
 
   private fun rescatar(deGoogle: Lectura?, alTerminar: (Lectura?) -> Unit) {
     val turno = Turno()
+    // Cortarlo puede llegar mientras `gps` todavía está pidiendo: quien llegue segundo lo suelta.
     var soltar: (() -> Unit)? = null
+    var cortado = false
     val sigue = synchronized(this) {
       // `detener` lo deja en null: si pasó justo ahora, no se enciende nada.
       (enCurso != null).also { si ->
         if (si) enCurso = {
           if (turno.tomar()) {
-            soltar?.invoke()
+            synchronized(turno) {
+              cortado = true
+              soltar
+            }?.invoke()
             alTerminar(deGoogle)
           }
         }
       }
     }
     if (!sigue) return alTerminar(null)
-    soltar = gps(Reglas.RESCATE_GPS_TOPE_MS) { l ->
+    val alSoltar = gps(Reglas.RESCATE_GPS_TOPE_MS) { l ->
       if (turno.tomar()) {
         val sirvio = sirve(l)
         synchronized(this) {
@@ -116,6 +132,11 @@ internal class FuenteConRescate(
         alTerminar(if (sirvio) l else listOfNotNull(l, deGoogle).minByOrNull { it.edadAlRecibirMs })
       }
     }
+    val tarde = synchronized(turno) {
+      soltar = alSoltar
+      cortado
+    }
+    if (tarde) alSoltar()
   }
 
   override fun detener() {
@@ -146,6 +167,7 @@ internal class SolicitudFresca(
 
   fun pedir(manual: Boolean = false): Boolean {
     if (!vigente()) return false
+    if (manual) fuente.adelantarRescate()
     val turno = synchronized(this) {
       pendiente?.let {
         if (manual) it.manual = true

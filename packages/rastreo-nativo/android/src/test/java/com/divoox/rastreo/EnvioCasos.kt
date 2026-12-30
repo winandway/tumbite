@@ -45,6 +45,10 @@ object EnvioCasos {
     val red = Doble()
     val cola = ColaEnMemoria()
     var reloj = 1_000_000_000_000L
+    /** Lo que la hora de pared se movió sola: el reloj de arranque no se entera. */
+    var movida = 0L
+    var ubicacionLista = true
+    fun moverHora(ms: Long) { reloj += ms; movida += ms }
     var sesion: DatosSesion? = DatosSesion("ficha-de-prueba", "https://servidor.invalid/", modo, viaje)
     var terminadas = 0
     var desconectadas = 0
@@ -69,10 +73,12 @@ object EnvioCasos {
       { desconectadas += 1 },
       sensor = sensor,
       alCaerRed = { avisosRed += 1 },
+      monotono = { reloj - movida },
+      ubicacionLista = { ubicacionLista },
     )
 
     fun lectura(lat: Double = 10.0, precision: Double? = 8.0, edad: Long = 400) =
-      Lectura(lat, -67.0, precision, false, reloj - edad, reloj, edad)
+      Lectura(lat, -67.0, precision, false, reloj - edad, reloj, edad, reloj - movida)
 
     /** `n` lecturas moviéndose (unos cien metros cada una), una cada 15 segundos. */
     fun rodar(n: Int, desde: Int = 0): List<Envio.Resultado> = (0 until n).map {
@@ -132,6 +138,7 @@ object EnvioCasos {
     var suscripciones = 0
     var paradas = 0
     var cancelados = 0
+    var alPedirGps: () -> Unit = {}
     val fuente = FuenteConRescate(
       principal = object : FuenteUbicacion {
         override fun iniciar(alLeer: (Lectura) -> Unit, alFallar: (String) -> Unit): Boolean {
@@ -145,7 +152,8 @@ object EnvioCasos {
       },
       gps = { tope, alTerminar ->
         topesGps.add(tope)
-        gps.add(alTerminar);
+        gps.add(alTerminar)
+        alPedirGps();
         { cancelados += 1 }
       },
       monotono = { reloj },
@@ -500,7 +508,7 @@ object EnvioCasos {
       igual(m.envio.tocaVida(), true, "la lectura llegó, pero la posición es de hace dos minutos")
       m.envio.alResponderFresca(m.lectura())
       igual(m.envio.tocaVida(), false, "ya hay una fresca")
-      m.reloj -= 600_000
+      m.moverHora(-600_000)
       m.envio.alLeer(m.lectura())
       m.reloj += 61_000
       igual(m.envio.tocaVida(), true, "atrasar la hora del teléfono no duerme el reloj de vida")
@@ -598,7 +606,7 @@ object EnvioCasos {
         val m = Mesa(viaje = viaje)
         m.red.sinRed()
         m.envio.alLeer(m.lectura(edad = 2))
-        val otro = Envio(m.red, m.cola, { m.sesion }, { m.reloj }, { _, _ -> }, {})
+        val otro = Envio(m.red, m.cola, { m.sesion }, { m.reloj }, { _, _ -> }, {}, monotono = { m.reloj }, ubicacionLista = { true })
         m.reloj += 8_716
         otro.alLeer(m.lectura(edad = 8_718))
         igual(m.cola.tamano(), 1, "un solo pendiente")
@@ -1112,7 +1120,7 @@ object EnvioCasos {
       m.red.sinRed()
       m.envio.alLeer(m.lectura())
       m.red.conRed()
-      m.reloj -= 10 * 60_000
+      m.moverHora(-10 * 60_000L)
       m.envio.alVolverLaRed()
       igual(m.red.pedidos.last().third.getLong("edadMs"), Reglas.EDAD_RELOJ_DUDOSO_MS, "edad")
     }
@@ -1186,14 +1194,14 @@ object EnvioCasos {
       igual(m.cola.tamano(), 0, "el latido no entra en la cola")
     }
 
-    caso("C-RESCATE-GPS · sin GPS una hora: el teléfono sigue diciendo que vive, espaciado, y NUNCA disfraza la posición") {
+    caso("C-RESCATE-GPS · sin GPS: el teléfono dice que vive una hora, espaciado, sin disfrazar la posición, y después calla") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura(edad = 400))
       val leida = m.reloj - 400
       val recibido = m.envio.ultimoRecibidoEn
       m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true,"guardado":false}""") }
       val horas = mutableListOf<Long>()
-      repeat(60) {
+      repeat(180) { // tres horas
         m.reloj += Reglas.RELOJ_VIDA_MS
         val n = m.red.pedidos.size
         m.envio.alResponderFresca(null)
@@ -1207,13 +1215,128 @@ object EnvioCasos {
       val huecos = horas.zipWithNext { a, b -> (b - a) / 1000 }
       // El primero es el latido de siempre, con la posición todavía buena.
       igual(huecos.drop(1).all { it in 100..240 }, true, "ni callado ni seguido: $huecos")
-      igual(horas.size in 28..33, true, "peticiones en una hora (${horas.size})")
+      igual(horas.size in 28..33, true, "peticiones (${horas.size})")
+      igual((horas.last() - leida) in 3_400_000..3_600_000, true, "el último, dentro de la hora")
       igual(m.envio.ultimoRecibidoEn, recibido, "un contacto no cuenta como posición recibida")
       igual(m.cola.tamano(), 0, "no entra en la cola")
       // Vuelve el GPS: la primera lectura sale enseguida.
       m.red.conRed()
       m.reloj += 10_000
       igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "al volver el GPS")
+    }
+
+    for (viaje in listOf(null, "viaje-de-prueba-1")) {
+      caso("C-RESCATE-GPS · diez puntos DISTINTOS que Android entrega tarde y juntos: no se pierde ninguno (viaje=$viaje)") {
+        val m = Mesa(if (viaje == null) Modo.LIBRE else Modo.ACTIVO, viaje)
+        // Libre, lo de siempre: solo cuenta moverse 250 m. Separados más que eso, en los dos modos salen todos.
+        val paso = if (viaje == null) 0.003 else 0.0005
+        repeat(10) { i -> m.envio.alLeer(m.lectura(lat = 10.0 + i * paso, edad = 200_000L - i * 5_000)) }
+        igual(m.red.pedidos.map { it.third.getDouble("lat") }, (0 until 10).map { 10.0 + it * paso }, "los diez, en orden")
+        igual(m.red.pedidos.none { it.third.has("latido") }, true, "como puntos")
+      }
+    }
+
+    for (viaje in listOf(null, "viaje-de-prueba-1")) {
+      caso("C-RESCATE-GPS · ubicación apagada o sin permiso: ni un contacto; al encenderla, sigue (viaje=$viaje)") {
+        val m = Mesa(if (viaje == null) Modo.LIBRE else Modo.ACTIVO, viaje)
+        m.envio.alLeer(m.lectura(edad = 400))
+        val leida = m.reloj - 400
+        m.ubicacionLista = false
+        m.reloj += 600_000
+        val n = m.red.pedidos.size
+        repeat(20) {
+          m.reloj += 60_000
+          m.envio.alResponderFresca(null)
+          m.envio.alLeer(m.lectura(edad = m.reloj - leida))
+        }
+        igual(m.red.pedidos.size, n, "peticiones con la ubicación apagada")
+        m.ubicacionLista = true
+        m.reloj += 60_000
+        igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "al encenderla")
+      }
+    }
+
+    caso("C-RESCATE-GPS · el teléfono atrasa su hora una hora con una posición de tres: no se rejuvenece, no sale") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura(edad = 400))
+      val n = m.red.pedidos.size
+      m.reloj += 3 * 3_600_000L
+      m.moverHora(-3_600_000L)
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "tres horas son tres horas")
+      igual(m.red.pedidos.size, n, "peticiones")
+    }
+
+    caso("C-RESCATE-GPS · la hora retrocede media hora con una posición de cincuenta minutos: sale con cincuenta") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura(edad = 400))
+      m.reloj += 50 * 60_000L
+      m.moverHora(-30 * 60_000L)
+      igual(m.envio.tocaVida(), true, "el reloj de vida sigue pidiendo")
+      m.envio.alResponderFresca(null)
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 50 * 60_000L + 400, "edad")
+    }
+
+    caso("C-RESCATE-GPS · la hora retrocede MÁS de lo transcurrido: edad verdadera, y el reloj de vida no se duerme") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura(edad = 400))
+      m.reloj += 20 * 60_000L
+      m.moverHora(-5 * 3_600_000L)
+      igual(m.envio.tocaVida(), true, "el reloj de vida sigue pidiendo")
+      m.envio.alResponderFresca(null)
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 20 * 60_000L + 400, "edad")
+    }
+
+    caso("C-RESCATE-GPS · proceso recién nacido: sin lectura no dice nada; con una que ya venía vieja, cuenta desde su edad") {
+      val m = Mesa(Modo.LIBRE, null)
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "sin lectura")
+      igual(m.red.pedidos.size, 0, "peticiones sin lectura")
+      m.envio.alLeer(m.lectura(edad = 30 * 60_000L))
+      m.reloj += 10 * 60_000L
+      m.moverHora(-3_600_000L)
+      m.envio.alResponderFresca(null)
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 40 * 60_000L, "edad")
+      m.reloj += 21 * 60_000L
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "pasada la hora")
+    }
+
+    caso("C-RESCATE-GPS · la lectura esperó en la fila del envío mientras se movía la hora: la espera también cuenta") {
+      val m = Mesa(Modo.LIBRE, null)
+      val l = m.lectura(edad = 400)
+      m.reloj += 30_000
+      m.moverHora(-3_600_000L)
+      m.envio.alLeer(l)
+      m.reloj += 10 * 60_000L
+      m.envio.alResponderFresca(null)
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 10 * 60_000L + 30_400, "edad")
+    }
+
+    caso("C-RESCATE-GPS · «Arreglar» no espera el turno del rescate; el reloj de vida, sí") {
+      with(PruebaRescate()) {
+        val solicitud = SolicitudFresca(fuente, { true }, {}, { _, _ -> }, { l, _ -> salidas.add(l) }, {}, {})
+        solicitud.pedir()
+        google.last()(null); gps.last()(null)
+        reloj += 60_000
+        solicitud.pedir()
+        google.last()(null)
+        igual(gps.size, 1, "el reloj de vida, al minuto")
+        solicitud.pedir(manual = true)
+        google.last()(null)
+        igual(gps.size, 2, "«Arreglar», enseguida")
+        gps.last()(null)
+        solicitud.pedir()
+        google.last()(null)
+        igual(gps.size, 2, "y solo esa vez")
+      }
+    }
+
+    caso("C-RESCATE-GPS · se detiene justo mientras se pide el GPS: se suelta igual, no queda encendido") {
+      with(PruebaRescate()) {
+        alPedirGps = { fuente.detener() }
+        pedir()
+        google.single()(null)
+        igual(cancelados, 1, "GPS soltado")
+        igual(salidas, listOf<Lectura?>(null), "turno libre")
+      }
     }
 
     caso("C-RESCATE-GPS · Google repite la misma posición vieja cada diez segundos: un contacto cada tanto, no una petición por lectura") {
@@ -1252,15 +1375,15 @@ object EnvioCasos {
       igual(m.red.pedidos.last().third.getDouble("lat"), 10.2, "el latido lleva la más nueva")
     }
 
-    caso("C-RESCATE-GPS · con la posición de más de seis horas no sale nada: con un día, el servidor la tomaría por fresca") {
+    caso("C-RESCATE-GPS · con la posición de más de una hora no sale nada: con un día, el servidor la tomaría por fresca") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura(edad = 400))
       val n = m.red.pedidos.size
-      m.reloj += 21_700_000
-      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "seis horas")
+      m.reloj += 3_700_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "una hora")
       m.reloj += 86_400_000
       igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "un día")
-      igual(m.envio.alLeer(m.lectura(edad = 108_100_400)), Envio.Resultado.OMITIDO, "ni repetida por Google")
+      igual(m.envio.alLeer(m.lectura(edad = 90_100_400)), Envio.Resultado.OMITIDO, "ni repetida por Google")
       igual(m.red.pedidos.size, n, "peticiones")
     }
 

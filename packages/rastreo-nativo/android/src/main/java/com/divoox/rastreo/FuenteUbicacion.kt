@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.location.CurrentLocationRequest
@@ -50,6 +51,14 @@ internal object Fuentes {
       ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
       PackageManager.PERMISSION_GRANTED
 
+  /** ¿El teléfono tiene la ubicación encendida y Driver, permiso? Si no se puede saber, no se afirma. */
+  fun lista(ctx: Context): Boolean = try {
+    conPermiso(ctx) &&
+      LocationManagerCompat.isLocationEnabled(ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager)
+  } catch (e: RuntimeException) {
+    false
+  }
+
   fun aLectura(l: Location): Lectura {
     val edad = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
     @Suppress("DEPRECATION")
@@ -62,6 +71,7 @@ internal object Fuentes {
       leidaEn = l.time,
       recibidaEn = System.currentTimeMillis(),
       edadAlRecibirMs = edad.coerceAtLeast(0),
+      recibidaMono = SystemClock.elapsedRealtime(),
     )
   }
 }
@@ -259,6 +269,8 @@ internal class FuenteSistema(private val ctx: Context) : FuenteUbicacion {
     }
   }
 
+  // Con candado, igual que `detener`: si llegan a la vez, el que para siempre encuentra cómo soltarla.
+  @Synchronized
   override fun unaFresca(topeMs: Long, alTerminar: (Lectura?) -> Unit) {
     soltarFresca = GpsUnaVez(ctx).pedir(topeMs, alTerminar)
   }

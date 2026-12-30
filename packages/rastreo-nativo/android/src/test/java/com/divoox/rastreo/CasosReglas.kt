@@ -153,7 +153,7 @@ object CasosReglas {
       comparar("tocaRescate", c, dio, c.getBoolean("espera"))
     }
     for (c in doc.getJSONArray("tocaReponerFuente").objetos()) {
-      val dio = Reglas.tocaReponerFuente(c.largoONulo("desdePedidaMs"), c.largoONulo("desdeBuenaMs"), c.getInt("intentos"))
+      val dio = Reglas.tocaReponerFuente(c.largoONulo("desdePedidaMs"), c.largoONulo("desdeBuenaMs"), c.getInt("intentos"), Modo.de(c.getString("modo")))
       comparar("tocaReponerFuente", c, dio, c.getBoolean("espera"))
     }
     for (c in doc.getJSONArray("tocaContacto").objetos()) {
