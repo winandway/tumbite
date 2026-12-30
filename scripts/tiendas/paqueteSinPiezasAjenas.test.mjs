@@ -191,5 +191,6 @@ describe('C-PAQUETE-SIN-PIEZAS-AJENAS: el revisor va por lista permitida', () =>
     writeFileSync(join(app, 'main.jsbundle'), 'portada-viajes');
     expect(() => faltasDeEntrada(app)).toThrow(/parte nativa/);
     expect(() => faltasDeEntrada(`${app}/`)).toThrow(/parte nativa/);
+    expect(() => faltasDeEntrada(`${app}/.`)).toThrow(/parte nativa/);
   });
 });
