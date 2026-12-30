@@ -78,8 +78,21 @@ object RastreoRevivir {
     Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
       ctx.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+  /**
+   * C-MOTOR-UNICO: con el motor nativo en marcha no hay tarea de ubicación registrada, así que el pulso le
+   * pregunta a él. true = manda el nativo (y, si estaba caído, se pidió levantarlo). Nunca lanza.
+   */
+  private fun revisarNativo(ctx: Context): Boolean = try {
+    val vigia = Class.forName("com.divoox.rastreo.Vigia")
+    vigia.getMethod("alPulso", Context::class.java).invoke(vigia.getField("INSTANCE").get(null), ctx) == true
+  } catch (e: Exception) {
+    Log.w(TAG, "no se pudo preguntar al motor nativo", e)
+    false
+  }
+
   fun revivir(ctx: Context, motivo: String) {
     val app = ctx.applicationContext
+    if (revisarNativo(app)) return
     if (!enLinea(app)) return
     Log.i(TAG, "revivir: " + motivo)
     // 1) La tarea otra vez registrada en este proceso (si murió): pide las lecturas de nuevo.

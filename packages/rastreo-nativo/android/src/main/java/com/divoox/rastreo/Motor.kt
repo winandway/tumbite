@@ -4,22 +4,21 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 /**
- * C-RASTREO-NATIVO: quién usa el motor nativo. Dos llaves, y hacen falta las dos:
+ * C-MOTOR-UNICO (30 dic 2026, orden de Richard): el motor nativo es EL motor de Driver en Android, para
+ * todos y en la misma versión que revisa Google. No hay interruptor en el servidor ni una copia de
+ * pruebas que se porte distinto.
  *
- *  1. LA DE COMPILACIÓN: una marca en el manifiesto de la APP, que pone el interruptor de compilación
- *     (`plugins/rastreo-nativo-android.js`) junto con el servicio y los receptores. Sin la marca, el motor
- *     no está en el paquete: esto contesta siempre que no y nada de este módulo arranca.
- *  2. LA DEL SERVIDOR: con la marca «servidor», solo lo usa el conductor que el servidor eligió
- *     (`elegir`, que JavaScript llama al conectarse o al abrir Driver). SALE SIN ELEGIR. Con la marca
- *     «pruebas» (la copia de pruebas) lo usa siempre.
+ *  1. La marca del manifiesto dice si el motor está en el paquete (`plugins/rastreo-nativo-android.js`).
+ *  2. «Tomado»: Driver lo toma al conectarse o al abrirse, con la app delante y sin viaje en curso
+ *     (`elegir`). Hasta ese momento sigue el de siempre: quien recibió la actualización con la app cerrada
+ *     no se queda sin rastreo mientras no la abre.
  *
  * Nunca corren los dos motores a la vez: quien enciende este apaga antes el de siempre, y al revés.
  */
 object Motor {
   const val MARCA = "com.divoox.rastreo.MOTOR"
   const val MARCA_CUADRO = "com.divoox.rastreo.CUADRO_BATERIA"
-  const val SOLO_PRUEBAS = "pruebas"
-  const val POR_SERVIDOR = "servidor"
+  const val INCLUIDO = "si"
   private const val ARCHIVO = "divoox.rastreo-motor"
   private const val ELEGIDO = "elegido"
   private const val SIN_MARCA = ""
@@ -48,17 +47,13 @@ object Motor {
   private fun elegido(ctx: Context): Boolean =
     elegidoLeido ?: archivo(ctx).getBoolean(ELEGIDO, false).also { elegidoLeido = it }
 
-  /** ¿El motor está en este paquete? (la llave de compilación) */
-  fun presente(ctx: Context): Boolean = marca(ctx) == SOLO_PRUEBAS || marca(ctx) == POR_SERVIDOR
+  /** ¿El motor está en este paquete? */
+  fun presente(ctx: Context): Boolean = marca(ctx) == INCLUIDO
 
-  /** ¿Lo usa este conductor? Las dos llaves. */
-  fun encendido(ctx: Context): Boolean = when (marca(ctx)) {
-    SOLO_PRUEBAS -> true
-    POR_SERVIDOR -> elegido(ctx)
-    else -> false
-  }
+  /** ¿Ya lo tomó Driver en este teléfono? */
+  fun encendido(ctx: Context): Boolean = presente(ctx) && elegido(ctx)
 
-  /** Lo que dijo el servidor para este conductor. Sin el motor en el paquete no guarda nada. */
+  /** Driver toma (o suelta) este motor. Sin el motor en el paquete no guarda nada. */
   fun elegir(ctx: Context, si: Boolean) {
     if (!presente(ctx)) return
     if (elegido(ctx) == si) return

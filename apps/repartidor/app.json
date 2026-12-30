@@ -122,7 +122,7 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": false,
-            "extraProguardRules": "-keep class com.facebook.** { *; }\n-keep class expo.modules.taskManager.TaskService { *; }\n-keep class expo.modules.location.services.LocationTaskService { *; }\n-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { *; }"
+            "extraProguardRules": "-keep class com.facebook.** { *; }\n-keep class com.divoox.rastreo.Vigia { *; }\n-keep class expo.modules.taskManager.TaskService { *; }\n-keep class expo.modules.location.services.LocationTaskService { *; }\n-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { *; }"
           }
         }
       ],

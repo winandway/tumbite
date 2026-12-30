@@ -36,14 +36,9 @@ const versionDeCompilacion = (version) => {
 
 // C-RASTREO-NATIVO (28 dic 2026): el interruptor de compilación del motor nativo de rastreo. Con
 // «motor» en false (motor-nativo.json o DIVOOX_MOTOR_NATIVO=0) el paquete sale sin servicio, sin
-// receptores, sin marca y sin permisos nuevos. Con el motor dentro, la copia de pruebas lo usa siempre
-// y las demás solo para el conductor que el servidor eligió.
+// receptores, sin marca y sin permisos nuevos. Con el motor dentro lo usan todos (C-MOTOR-UNICO).
 const conMotorNativo = require('../../plugins/rastreo-nativo-android.js');
-const motorNativo = conMotorNativo.opcionesMotor(
-  process.env,
-  require('./motor-nativo.json'),
-  esPruebas,
-);
+const motorNativo = conMotorNativo.opcionesMotor(process.env, require('./motor-nativo.json'));
 // C-CAMIONES-FUERA-DE-TIENDA: con DIVOOX_CAMIONES=0 el paquete sale sin la sección Camiones.
 const {
   conCamionesSegunElInterruptor,

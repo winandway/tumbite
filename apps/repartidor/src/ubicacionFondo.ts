@@ -4,8 +4,6 @@ import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  acordarMotorConServidor,
-  colaNativaVacia,
   anotarParadaDeSiempre,
   detenerMotorNativo,
   iniciarMotorNativo,
@@ -17,6 +15,7 @@ import {
   motorNativoDesconectadoPorServidor,
   ponerViajeNativo,
   alPerderViajeNativo,
+  tomarMotorNativo,
 } from './motorNativo';
 import {
   URL_SERVIDOR,
@@ -134,7 +133,6 @@ let cuenta: string | null | undefined;
 type Relevo = {
   turno: number;
   cuenta: typeof cuenta;
-  desbloquear?: () => void;
   acuse?: { token: string; lectura: LecturaConfirmada };
 };
 // Solo durante la elección de motor de una conexión explícita en primer plano.
@@ -145,12 +143,10 @@ let conexionPendiente: TextosRastreo | null = null;
 function cancelarRelevo() {
   seleccion = null;
   conexionPendiente = null;
-  relevoPendiente?.desbloquear?.();
   relevoPendiente = null;
 }
 function terminarTrabajoExpo() {
   trabajosExpo--;
-  if (trabajosExpo === 0) relevoPendiente?.desbloquear?.();
   intentarRelevoPendiente();
 }
 let escrituras = Promise.resolve();
@@ -1148,19 +1144,23 @@ function terminarArranque() {
 }
 
 // C-RELEVO-TRAS-LECTURA: al conectarse, el GPS de pantalla puede ganar la carrera al selector.
-// Expo sigue trabajando hasta que se desocupen tanto el arranque como las lecturas. Confirmamos
-// el selector una sola vez más para respetar el freno. Sin sondeo ni otro pedido de permisos.
+// Expo sigue trabajando hasta que se desocupen el arranque, las lecturas y la cola sin señal, y entonces se
+// toma el nativo. Sin sondeo ni otro pedido de permisos.
 function intentarRelevoPendiente() {
   const relevo = relevoPendiente;
-  // Si la lectura terminó detrás, la siguiente vuelta al frente reconfirma el selector.
-  if (!relevo || iniciando || trabajosExpo > 0 || AppState.currentState !== 'active') return;
+  // Si la lectura terminó detrás, se toma en la siguiente vuelta al frente.
+  if (!relevo || iniciando || AppState.currentState !== 'active') return;
+  if (trabajosExpo > 0 || cola.tamano() > 0) return;
   iniciando = confirmarRelevo(relevo)
     .catch((e: unknown) => {
       console.warn('ubicación: no se pudo confirmar el relevo', e);
       return false;
     })
     .finally(() => {
-      if (AppState.currentState === 'active' || mandaElNativo()) relevoPendiente = null;
+      // Con una lectura o la cola todavía saliendo, se intenta otra vez cuando terminen.
+      const ocupado = trabajosExpo > 0 || cola.tamano() > 0;
+      if (mandaElNativo() || (AppState.currentState === 'active' && !ocupado))
+        relevoPendiente = null;
       terminarArranque();
     });
 }
@@ -1179,27 +1179,7 @@ async function confirmarRelevo(relevo: Relevo) {
   if (!seguro()) return false;
   const token = await leerTokenGuardado();
   if (!token || !seguro()) return false;
-  await acordarMotorConServidor({
-    token,
-    servidor: URL_SERVIDOR,
-    enViaje: false,
-    preparar: async (nativo) => {
-      if (!nativo || !vigente()) return false;
-      // Otra lectura pudo empezar mientras el servidor contestaba. Se espera su fin una vez,
-      // sin retener el arranque más que el plazo de un envío. La comprobación final decide.
-      if (trabajosExpo > 0) {
-        await new Promise<void>((resolve) => {
-          const tope = setTimeout(resolve, TOPE_ENVIO_MS);
-          relevo.desbloquear = () => {
-            clearTimeout(tope);
-            resolve();
-          };
-        });
-      }
-      return seguro();
-    },
-    vigente: (nativo) => nativo && seguro(),
-  });
+  await tomarMotorNativo({ enViaje: false, vigente: seguro });
   if (relevo.turno !== generacion || relevo.cuenta !== cuenta || !mandaElNativo()) return false;
   return iniciarConMotorNativo('conectar', relevo);
 }
@@ -1401,51 +1381,31 @@ async function iniciarInterno(
     }
     // C-RASTREO-NO-SE-APAGA: al conectarse (la llamada con explicación), «Permitir todo el tiempo».
     if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
-    // C-RASTREO-NATIVO: una consulta al conectar. Solo se reconfirma si Expo estaba ocupado al
-    // recibir el sí. Nunca en viaje. Si no contesta, se conserva el servicio que esté vivo.
+    // C-MOTOR-UNICO: al conectarse o abrir Driver se toma el motor nativo. Si Expo estaba ocupado, apenas
+    // termine. Nunca en viaje.
     if (!vigente()) return false;
     if (textos.explicacion) {
       // Una conexión explícita reemplaza el relevo que quedó esperando en segundo plano.
       relevoPendiente = null;
-      let reemplazoVivo = false;
       nativoNoArranco = false;
       void bitacoraMotorCaido(false);
-      await acordarMotorConServidor({
-        token: await leerTokenGuardado(),
-        servidor: URL_SERVIDOR,
+      await tomarMotorNativo({
         enViaje: viajeRastreado != null || modoActual === 'activo',
-        preparar: async (nativo) => {
+        preparar: async () => {
           if (!libre()) return false;
-          if (nativo) {
-            // No basta mirar la cola en memoria cuando el proceso acaba de renacer.
-            await leerCola();
-            return colaLegible;
-          }
-          if (!motorNativoEncendido()) return true;
-          reemplazoVivo = await prepararRelevoExpo(textos, libre, vigente);
-          return reemplazoVivo;
+          // No basta mirar la cola en memoria cuando el proceso acaba de renacer.
+          await leerCola();
+          return colaLegible;
         },
-        vigente: (nativo) => {
+        vigente: () => {
           if (!libre()) return false;
-          if (!nativo)
-            return (
-              !motorNativoEncendido() ||
-              (reemplazoVivo && colaNativaVacia() && estadoDelServicio()?.vivo === true)
-            );
-          if (trabajosExpo > 0 && !mandaElNativo())
-            relevoPendiente = seleccion ?? { turno, cuenta };
-          return trabajosExpo === 0 && cola.tamano() === 0;
+          const ocupado = trabajosExpo > 0 || cola.tamano() > 0;
+          // Se toma apenas termine lo que está mandando o guardó sin señal.
+          if (ocupado) relevoPendiente = seleccion ?? { turno, cuenta };
+          return !ocupado;
         },
       });
       if (!vigente()) return false;
-      if (reemplazoVivo && !motorNativoEncendido()) {
-        dejarDeOirNativo?.();
-        dejarDeOirNativo = null;
-        armadaEnEsteProceso = reemplazoVivo;
-        ultimaLecturaTarea = Date.now();
-        void bitacoraMotorCaido(false);
-        return true;
-      }
     }
     // Manda uno solo: con el nativo elegido y arrancado, el de siempre no se arma. Si el nativo no
     // arranca, se sigue abajo con el de siempre: el conductor nunca queda sin rastreo.
@@ -1549,40 +1509,6 @@ async function iniciarInterno(
   }
 }
 
-/**
- * Al volver, la tarea puede arrancar antes de que el nativo suelte el turno.
- * Las lecturas de Expo no se envían mientras siga seleccionado el nativo.
- */
-async function prepararRelevoExpo(
-  textos: TextosRastreo,
-  libre: () => boolean,
-  vigente: () => boolean,
-) {
-  if (!colaNativaVacia() || AppState.currentState !== 'active') return false;
-  try {
-    const registrada = await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION);
-    if (!libre() || AppState.currentState !== 'active') return false;
-    if (registrada && estadoDelServicio()?.vivo) return true;
-    if (registrada) {
-      await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
-      if (!libre() || AppState.currentState !== 'active') return false;
-    }
-    const intento = Date.now();
-    await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
-    if (!vigente()) {
-      await detenerTareaDeSiempre('desconectado');
-      return false;
-    }
-    return (
-      (await confirmarServicio(intento, await permisoDeFondo())) &&
-      estadoDelServicio()?.vivo === true
-    );
-  } catch (e) {
-    console.warn('ubicación: se conserva el nativo porque Expo no confirmó el relevo', e);
-    return false;
-  }
-}
-
 /** Lo más que se espera a que el servicio nativo quede en primer plano, y cada cuánto se mira. */
 const ESPERA_NATIVO_VIVO_MS = 2_500;
 const PASO_NATIVO_VIVO_MS = 250;
@@ -1658,8 +1584,7 @@ async function iniciarConMotorNativo(
     detenerMotorNativo('no_arranco');
     return false;
   }
-  // La elección del servidor llega después de abrir la conexión. Cambiar el motor de
-  // la sesión recién cuando se confirmó el servicio, incluso sin ningún envío JS.
+  // Cambiar el motor de la sesión recién cuando se confirmó el servicio, incluso sin ningún envío JS.
   // La hora del último envío de Expo deja de ser una referencia mientras otro motor cubre el turno.
   void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch((e: unknown) =>
     console.warn('ubicación: no se pudo cerrar el reloj de Expo', e),

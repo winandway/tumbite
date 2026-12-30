@@ -46,6 +46,7 @@ class ServicioRastreo : Service() {
   private val manejador = Handler(Looper.getMainLooper())
   private var alLeer: ((Lectura) -> Unit)? = null
   private var reintento: Runnable? = null
+  @Volatile private var tocarRelojes: (() -> Unit)? = null
 
   @Volatile
   private var intentosFuente = 0
@@ -212,6 +213,12 @@ class ServicioRastreo : Service() {
       alTocarEnvio = { enFila("reloj_envio") { nuevoEnvio.tocaEnvio() } },
       alTocarVida = { enFila("reloj_vida") { if (nuevoEnvio.tocaVida()) fresca.pedir() } },
     )
+    tocarRelojes = {
+      enFila("pulso") {
+        nuevoEnvio.tocaEnvio()
+        if (nuevoEnvio.tocaVida()) fresca.pedir()
+      }
+    }
     fuente = nueva
     hiloEnvio = hilo
     envio = nuevoEnvio
@@ -229,6 +236,7 @@ class ServicioRastreo : Service() {
   private fun desarmarNucleo() {
     conexion = null
     solicitudFresca = null
+    tocarRelojes = null
     cancelarReintento()
     manejador.removeCallbacksAndMessages(null)
     latido?.parar()
@@ -440,6 +448,11 @@ class ServicioRastreo : Service() {
 
     /** ¿El servicio corre en este proceso y Android lo tiene, de verdad, en primer plano? */
     fun vivo(): Boolean = instancia?.let { Telefono.enPrimerPlano(it, ServicioRastreo::class.java) } == true
+
+    /** El pulso de Android: los dos relojes tocan ahora. Las reglas de envío deciden si sale algo. */
+    fun empujar() {
+      instancia?.tocarRelojes?.invoke()
+    }
 
     /** «Arreglar» nunca abre otra suscripción ni cambia de motor. */
     fun solicitarUbicacionAhora(): Boolean = vivo() && instancia?.solicitudFresca?.pedir(manual = true) == true

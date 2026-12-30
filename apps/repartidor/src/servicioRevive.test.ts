@@ -936,34 +936,32 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.servicio.vivo).toBe(true);
   });
 
-  it('al conectarse le pregunta al servidor UNA vez qué motor usa; con un viaje en curso no pregunta ni cambia', async () => {
+  it('C-MOTOR-UNICO · al conectarse toma el nativo sin preguntarle a nadie; con un viaje en curso no cambia', async () => {
     const CON_EXPLICACION = {
       ...TEXTOS,
       explicacion: { titulo: 'x', cuerpo: 'x', seguir: 'x', ahoraNo: 'x' },
     };
-    const preguntas = () => envios.filter((e) => e.url.endsWith('/datos/repartidor/motor-rastreo'));
+    const elegidos = () => tel.pasos.filter((x) => x.startsWith('nativo:elegir'));
     tel.nativo.enPaquete = true;
     tel.app = 'active';
     tel.registrada = false;
     const { fondo } = await abrir();
-    // En viaje: ni una pregunta, ni una elección.
+    // En viaje, ni una elección.
     fondo.fijarViajeRastreado('viaje-de-prueba-1');
     await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
-    expect(preguntas()).toHaveLength(0);
-    expect(tel.pasos.filter((x) => x.startsWith('nativo:elegir'))).toEqual([]);
+    expect(elegidos()).toEqual([]);
     // Con trabajo activo y sin viaje fijado, tampoco.
     fondo.fijarViajeRastreado(null);
     fondo.fijarModoRastreo('activo');
     await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
-    expect(preguntas()).toHaveLength(0);
-    // Libre: pregunta una vez y elige lo que dijo el servidor (aquí la respuesta no trae «nativo»: no).
+    expect(elegidos()).toEqual([]);
+    // Libre: lo toma, una sola vez, y sin la red.
     fondo.fijarModoRastreo('libre');
     await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
-    expect(preguntas()).toHaveLength(1);
-    expect(tel.pasos.filter((x) => x.startsWith('nativo:elegir'))).toEqual(['nativo:elegir:false']);
-    // Y sin la llamada de conectarse (la vuelta al frente) no pregunta otra vez.
-    await fondo.iniciarUbicacionFondo(TEXTOS);
-    expect(preguntas()).toHaveLength(1);
+    await fondo.iniciarUbicacionFondo(CON_EXPLICACION);
+    expect(elegidos()).toEqual(['nativo:elegir:true']);
+    expect(tel.nativo.vivo).toBe(true);
+    expect(envios.filter((e) => e.url.endsWith('/motor-rastreo'))).toEqual([]);
   });
 
   it('con la marca: desconectarse borra la sesión nativa y apaga el servicio', async () => {
@@ -1102,64 +1100,47 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     expect(await fondo.ultimoEnvioAceptado()).toBeNull();
   });
 
-  it('para volver a Expo exige que sea visible antes de parar el nativo', async () => {
+  it('C-MOTOR-UNICO · con el nativo en marcha, un «no» del servidor ya no lo apaga ni se consulta', async () => {
     const fondo = await arrancar();
     tel.pasos.length = 0;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":false}'));
+    const servidor = vi.fn<typeof fetch>(async () => new Response('{"nativo":false}'));
+    vi.stubGlobal('fetch', servidor);
     await fondo.iniciarUbicacionFondo(conectar);
-    expect(tel.pasos).toContain('armar');
-    expect(tel.pasos).toContain('nativo:elegir:false');
-    expect(tel.pasos.indexOf('armar')).toBeLessThan(tel.pasos.indexOf('nativo:elegir:false'));
-  });
-
-  it('con la app detrás y el reemplazo no disponible conserva el motor vivo', async () => {
-    const fondo = await arrancar();
-    tel.app = 'background';
-    tel.pasos.length = 0;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":false}'));
-    await fondo.iniciarUbicacionFondo(conectar);
-    expect(tel.pasos).not.toContain('nativo:elegir:false');
+    await asentar();
     expect(tel.nativo.marca).toBe(true);
+    expect(tel.nativo.vivo).toBe(true);
+    expect(tel.pasos).not.toContain('armar');
+    expect(servidor.mock.calls.some(([u]) => String(u).endsWith('/motor-rastreo'))).toBe(false);
   });
 
-  it('no traspasa al nativo si quedan puntos sin enviar en la cola de Expo', async () => {
+  it('con puntos sin enviar en la cola espera, y toma el nativo apenas la cola sale, sin tocar nada', async () => {
     tel.app = 'active';
     tel.nativo.enPaquete = true;
     const { fondo } = await abrir();
     red = false;
     await fondo.enviarUbicacionConCola(punto, 'libre', true);
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":true}'));
     await fondo.iniciarUbicacionFondo(conectar);
+    await asentar();
     expect(tel.nativo.marca).toBe(false);
     expect(tel.disco['divoox.cola-gps']).toContain('"lat":8');
+    // Volver al frente todavía sin internet no gasta el relevo.
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await asentar();
+    expect(tel.nativo.marca).toBe(false);
+    // Vuelve la red: se manda lo guardado y entra el nativo.
+    red = true;
+    await fondo.vaciarColaGps();
+    await fondo.iniciarUbicacionFondo(TEXTOS);
+    await vi.waitFor(() => expect(tel.nativo.vivo).toBe(true));
+    expect(tel.disco['divoox.cola-gps'] ?? '[]').toBe('[]');
   });
-  it('al cerrar sesión no permite que un sí atrasado vuelva a iniciar un motor', async () => {
-    tel.app = 'active';
-    tel.nativo.enPaquete = true;
-    const { fondo } = await abrir();
-    const espera = Promise.withResolvers<Response>();
-    const pidio = Promise.withResolvers<void>();
-    vi.stubGlobal('fetch', () => {
-      pidio.resolve();
-      return espera.promise;
-    });
-    const intento = fondo.iniciarUbicacionFondo(conectar);
-    await pidio.promise;
+  it('al cerrar sesión mientras espera la última lectura no arranca ningún motor', async () => {
+    const { fondo, confirmar } = await conectarConLecturaEnCurso();
     await fondo.detenerUbicacionFondo();
-    espera.resolve(new Response('{"nativo":true}'));
-    await intento;
+    tel.pasos.length = 0;
+    await confirmar();
     expect(tel.nativo.marca).toBe(false);
     expect(tel.pasos).not.toContain('armar');
-  });
-
-  it('con puntos nativos pendientes pospone la vuelta a Expo', async () => {
-    const fondo = await arrancar();
-    tel.nativo.enCola = 1;
-    tel.pasos.length = 0;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":false}'));
-    await fondo.iniciarUbicacionFondo(conectar);
-    expect(tel.pasos).not.toContain('armar');
-    expect(tel.nativo.marca).toBe(true);
   });
 
   it('una cuenta nueva no recibe la cola de la anterior', async () => {
@@ -1186,10 +1167,8 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     await fondo.cuentaDeRastreo('cuenta-a');
     const lectura = Promise.withResolvers<Response>();
     const enviada = Promise.withResolvers<void>();
-    const selector = vi.fn(async () => new Response('{"nativo":true}'));
     const previo = globalThis.fetch;
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
-      if (url.endsWith('/motor-rastreo')) return selector();
       if (url.endsWith('/repartidor/ubicacion')) {
         enviada.resolve();
         return lectura.promise;
@@ -1199,14 +1178,13 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     const envio = fondo.enviarUbicacionConCola(primera, 'libre', true);
     await enviada.promise;
     await fondo.iniciarUbicacionFondo(conectar);
-    expect(selector).toHaveBeenCalledTimes(1);
     expect(tel.nativo.marca).toBe(false);
     const confirmar = async (acuse: unknown = { ok: true, guardado: true }) => {
       lectura.resolve(Response.json(acuse));
       await envio;
       await asentar();
     };
-    return { fondo, selector, confirmar };
+    return { fondo, confirmar };
   }
 
   describe('C-AUDITORIA-234', () => {
@@ -1216,7 +1194,7 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
       expect(tel.nativo.vivo).toBe(true);
     });
     it('reactivar A+B al regresar de segundo plano después del primer punto', async () => {
-      const { confirmar, fondo, selector } = await conectarConLecturaEnCurso();
+      const { confirmar, fondo } = await conectarConLecturaEnCurso();
       tel.app = 'background';
       await confirmar();
       expect(tel.nativo.vivo).toBe(false);
@@ -1224,7 +1202,6 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
       await fondo.iniciarUbicacionFondo(TEXTOS);
       await asentar();
       expect(tel.nativo.vivo).toBe(true);
-      expect(selector).toHaveBeenCalledTimes(2);
     });
     it.each([
       ['salto', { salto: true }],
@@ -1260,34 +1237,6 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
       await fondo.detenerUbicacionFondo();
       await confirmar();
       expect(tel.nativo.vivo).toBe(false);
-    });
-    it('freno global se aplica al reconectar sin viaje', async () => {
-      const fondo = await arrancar();
-      expect(tel.nativo.vivo).toBe(true);
-      vi.stubGlobal('fetch', async () => Response.json({ nativo: false }));
-      await fondo.iniciarUbicacionFondo(conectar);
-      await asentar();
-      expect(tel.nativo.marca).toBe(false);
-      expect(tel.servicio.vivo).toBe(true);
-    });
-    it('freno global no corta el motor a mitad de un viaje', async () => {
-      const fondo = await arrancar();
-      fondo.fijarModoRastreo('activo');
-      fondo.fijarViajeRastreado('viaje-en-curso');
-      vi.stubGlobal('fetch', async () => Response.json({ nativo: false }));
-      await fondo.iniciarUbicacionFondo(conectar);
-      await asentar();
-      expect(tel.nativo.vivo).toBe(true);
-      expect(tel.nativo.marca).toBe(true);
-    });
-    it('freno global conserva el motor en servicio si quedan lecturas nativas', async () => {
-      const fondo = await arrancar();
-      tel.nativo.enCola = 2;
-      vi.stubGlobal('fetch', async () => Response.json({ nativo: false }));
-      await fondo.iniciarUbicacionFondo(conectar);
-      await asentar();
-      expect(tel.nativo.marca).toBe(true);
-      expect(tel.nativo.enCola).toBe(2);
     });
     it('el servicio de respaldo no debe reenviar dos veces el mismo lote al vaciar en paralelo', async () => {
       const { fondo } = await abrir();
@@ -1769,11 +1718,10 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
   });
 
   it('C-RELEVO-TRAS-LECTURA · el primer punto confirmado libera el relevo a A+B en la misma conexión', async () => {
-    const { confirmar, selector } = await conectarConLecturaEnCurso();
+    const { confirmar } = await conectarConLecturaEnCurso();
     tel.pasos.length = 0;
     await confirmar();
     expect(tel.nativo.vivo).toBe(true);
-    expect(selector).toHaveBeenCalledTimes(2);
     expect(tel.pasos.filter((p) => p.startsWith('nativo:iniciar:'))).toHaveLength(1);
     expect(tel.pasos.at(-1)).toBe('DETENER');
     expect(tel.paradas.at(-1)).toMatch(/^cambio_a_nativo@/);
@@ -1782,7 +1730,7 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
   it.each(['viaje', 'trabajo', 'apagado', 'cuenta', 'desconexión', 'segundo plano'])(
     'C-RELEVO-TRAS-LECTURA · invalida el relevo por %s mientras espera el punto',
     async (causa) => {
-      const { fondo, selector, confirmar } = await conectarConLecturaEnCurso();
+      const { fondo, confirmar } = await conectarConLecturaEnCurso();
       if (causa === 'viaje') {
         fondo.fijarViajeRastreado('viaje-de-prueba');
         fondo.fijarViajeRastreado(null);
@@ -1793,48 +1741,17 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
       if (causa === 'desconexión') await fondo.detenerUbicacionFondo();
       if (causa === 'segundo plano') tel.app = 'background';
       await confirmar();
-      expect(selector).toHaveBeenCalledTimes(1);
       expect(tel.nativo.marca).toBe(false);
     },
   );
 
-  it.each(['freno', 'sin red', 'respuesta inválida'])(
-    'C-RELEVO-TRAS-LECTURA · con %s en la reconfirmación mantiene Expo y no insiste',
-    async (causa) => {
-      const { fondo, selector, confirmar } = await conectarConLecturaEnCurso();
-      if (causa === 'sin red') selector.mockRejectedValueOnce(new Error('sin red'));
-      else
-        selector.mockResolvedValueOnce(new Response(causa === 'freno' ? '{"nativo":false}' : '{}'));
-      tel.pasos.length = 0;
-      await confirmar();
-      await fondo.vaciarColaGps();
-      await fondo.iniciarUbicacionFondo(TEXTOS);
-      expect(selector).toHaveBeenCalledTimes(2);
-      expect(tel.nativo.marca).toBe(false);
-      expect(tel.pasos).not.toContain('DETENER');
-    },
-  );
-
-  it('C-RELEVO-TRAS-LECTURA · ignora la reconfirmación si ya entró un viaje', async () => {
-    const { fondo, selector, confirmar } = await conectarConLecturaEnCurso();
-    const segunda = Promise.withResolvers<Response>();
-    selector.mockImplementationOnce(() => segunda.promise);
-    await confirmar();
-    expect(selector).toHaveBeenCalledTimes(2);
-    fondo.fijarViajeRastreado('viaje-de-prueba');
-    segunda.resolve(new Response('{"nativo":true}'));
-    await asentar();
-    expect(tel.nativo.marca).toBe(false);
-  });
-
-  it('C-RELEVO-TRAS-LECTURA · sin sesión no reconfirma ni entrega la ubicación al nativo', async () => {
-    const { selector, confirmar } = await conectarConLecturaEnCurso();
+  it('C-RELEVO-TRAS-LECTURA · sin sesión no entrega la ubicación al nativo', async () => {
+    const { confirmar } = await conectarConLecturaEnCurso();
     const token = vi
       .spyOn(await import('@tumbite/movil'), 'leerTokenGuardado')
       .mockResolvedValue(null);
     try {
       await confirmar();
-      expect(selector).toHaveBeenCalledTimes(1);
       expect(tel.nativo.marca).toBe(false);
       expect(tel.nativo.sesion).toBeNull();
     } finally {
@@ -1842,33 +1759,8 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     }
   });
 
-  it.each([200, 503])(
-    'C-RELEVO-TRAS-LECTURA · si llega otro punto durante la reconfirmación también espera su respuesta %s',
-    async (status) => {
-      const { fondo, selector, confirmar } = await conectarConLecturaEnCurso();
-      const segunda = Promise.withResolvers<Response>();
-      selector.mockImplementationOnce(() => segunda.promise);
-      await confirmar();
-      const lectura = Promise.withResolvers<Response>();
-      const previo = globalThis.fetch;
-      vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-        url.endsWith('/repartidor/ubicacion') ? lectura.promise : previo(url, init),
-      );
-      const envio = fondo.enviarUbicacionConCola(punto, 'libre', true);
-      segunda.resolve(new Response('{"nativo":true}'));
-      await asentar();
-      expect(tel.nativo.marca).toBe(false);
-      lectura.resolve(Response.json({ ok: status === 200, guardado: status === 200 }, { status }));
-      await envio;
-      await asentar();
-      expect(tel.nativo.vivo).toBe(status === 200);
-      if (status === 503) expect(tel.disco['divoox.cola-gps']).toContain('"lat":8');
-      expect(selector).toHaveBeenCalledTimes(2);
-    },
-  );
-
   it('C-RELEVO-TRAS-LECTURA · si Android rechaza A+B conserva el servicio y los envíos de Expo', async () => {
-    const { fondo, selector, confirmar } = await conectarConLecturaEnCurso();
+    const { fondo, confirmar } = await conectarConLecturaEnCurso();
     tel.nativo.noArranca = true;
     tel.pasos.length = 0;
     await confirmar();
@@ -1887,24 +1779,17 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     expect(envio.mock.calls.some(([url]) => String(url).endsWith('/repartidor/ubicacion'))).toBe(
       true,
     );
-    expect(selector).toHaveBeenCalledTimes(2);
   });
 
-  it('C-RELEVO-TRAS-LECTURA · volver al frente no absorbe la conexión que pide el selector', async () => {
+  it('C-RELEVO-TRAS-LECTURA · volver al frente no absorbe la conexión que toma el nativo', async () => {
     tel.app = 'active';
     tel.nativo.enPaquete = true;
     const { fondo } = await abrir();
-    const selector = vi.fn(async () => new Response('{"nativo":true}'));
-    const previo = globalThis.fetch;
-    vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-      url.endsWith('/motor-rastreo') ? selector() : previo(url, init),
-    );
     const frente = fondo.iniciarUbicacionFondo(TEXTOS);
     expect(fondo.iniciarUbicacionFondo(conectar)).toBe(frente);
     expect(fondo.iniciarUbicacionFondo(conectar)).toBe(frente);
     await frente;
     expect(tel.pasos.filter((p) => p === 'armar')).toHaveLength(1);
-    expect(selector).toHaveBeenCalledTimes(1);
     expect(tel.nativo.vivo).toBe(true);
     expect(tel.pasos.filter((p) => p.startsWith('nativo:iniciar:'))).toHaveLength(1);
   });
@@ -1921,7 +1806,6 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     });
     const envio = fondo.enviarUbicacionConCola(punto, 'libre', true);
     await pidio.promise;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":true}'));
     await fondo.iniciarUbicacionFondo(conectar);
     espera.resolve(new Response('{}', { status: 503 }));
     await envio;
@@ -1933,13 +1817,10 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
     tel.app = 'active';
     tel.nativo.enPaquete = true;
     const { fondo } = await abrir();
-    const previo = globalThis.fetch;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":true}'));
     await fondo.iniciarUbicacionFondo(conectar);
     await asentar();
     expect(tel.nativo.vivo).toBe(true);
     expect(JSON.parse(tel.disco['divoox.bitacora-cortes']!).sesion.motor).toBe('nuevo');
-    vi.stubGlobal('fetch', previo);
     fondo.fijarModoRastreo('apagado');
     await asentar();
     const sesiones = envios.flatMap((e) => e.cuerpo.sesiones ?? []);
@@ -1947,38 +1828,5 @@ describe('C-UN-EMISOR-GPS · traspaso entre motores', () => {
       expect.objectContaining({ motor: 'nuevo', cierre: 'desconectado' }),
     );
     expect(posiciones()).toHaveLength(0);
-  });
-
-  it('al volver a Expo no cuenta el tiempo cubierto por el nativo como un corte', async () => {
-    tel.disco['divoox.rastreo-ultimo-exito'] = String(Date.now() - 600_000);
-    const fondo = await arrancar();
-    const previo = globalThis.fetch;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":false}'));
-    await fondo.iniciarUbicacionFondo(conectar);
-    vi.stubGlobal('fetch', previo);
-    await fondo.enviarUbicacionConCola(punto, 'libre', true);
-    expect(tel.nativo.marca).toBe(false);
-    expect(tel.corte).toBeNull();
-  });
-
-  it('si Android detecta puntos en disco antes de hidratar el contador rechaza el relevo', async () => {
-    const fondo = await arrancar();
-    tel.nativo.discoPendiente = true;
-    tel.pasos.length = 0;
-    vi.stubGlobal('fetch', async () => new Response('{"nativo":false}'));
-    await fondo.iniciarUbicacionFondo(conectar);
-    expect(tel.pasos).toContain('nativo:elegir:false');
-    expect(tel.nativo.vivo).toBe(true);
-    expect(tel.nativo.marca).toBe(true);
-    const puente = readFileSync(
-      join(
-        __dirname,
-        '../../../packages/rastreo-nativo/android/src/main/java/com/divoox/rastreo/Puente.kt',
-      ),
-      'utf8',
-    );
-    expect(
-      puente.slice(puente.indexOf('fun elegirMotor('), puente.indexOf('Motor.elegir(ctx, si)')),
-    ).toContain('ColaSqlite(ctx).vaciaConfirmada()');
   });
 });

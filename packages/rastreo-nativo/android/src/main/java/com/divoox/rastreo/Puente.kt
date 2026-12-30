@@ -60,8 +60,7 @@ object Puente {
   }
 
   /**
-   * Lo que dijo el servidor para este conductor: usa o no usa este motor. Se llama al conectarse o al
-   * abrir Driver. NUNCA cambia con un pedido, viaje o ruta en curso: contesta lo que ya había. Al
+   * Driver toma este motor (o lo suelta). Se llama al conectarse o al abrir Driver. NUNCA cambia con un pedido, viaje o ruta en curso: contesta lo que ya había. Al
    * apagarlo, si este motor estaba rastreando, se para limpio; el de siempre lo arranca JavaScript
    * después: nunca los dos a la vez. Devuelve si el motor queda encendido.
    */

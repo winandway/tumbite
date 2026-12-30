@@ -15,11 +15,10 @@ import android.os.SystemClock
  *     disparo en reposo: no pide permiso. Android puede atrasarla o, sin exención de batería, no dejar
  *     arrancar el servicio al dispararse: por eso se MIDE (una línea al programarla y otra al
  *     dispararse) y, si Android se niega, el conductor ve «Toca para seguir recibiendo viajes».
- *  2. Auto-revisión: «debería estar rastreando y no lo estoy» (`revisar`).
+ *  2. Auto-revisión: «debería estar rastreando y no lo estoy» (`revisar`), cada quince minutos (`alPulso`).
  *
  * El camino exacto queda preparado detrás de `ALARMA_EXACTA`, apagada. Solo se usaría si Android ya lo
  * permite para esta app (sin declarar permiso nuevo); si no, cae a la inexacta. Todo va atrapado.
- * El trabajo periódico de quince minutos sigue sin hacerse.
  */
 object Vigia {
   const val ACCION_REVIVIR = "com.divoox.rastreo.REVIVIR"
@@ -55,6 +54,17 @@ object Vigia {
     if (ServicioRastreo.vivo()) return true
     ServicioRastreo.arrancar(ctx, "vigia")
     return false
+  }
+
+  /**
+   * El pulso de quince minutos (`plugins/rastreo-fondo-android.js`, lo llama por su nombre). true = manda
+   * este motor y ya se ocupó: si el servicio no estaba, se pidió; si vive, se le da un toque para que
+   * mande lo pendiente aunque su reloj esté dormido. false = no manda, le toca al motor de siempre.
+   */
+  fun alPulso(ctx: Context): Boolean {
+    if (!Sesion.debeRastrear(ctx)) return false
+    if (revisar(ctx)) ServicioRastreo.empujar()
+    return true
   }
 
   /** La alarma se disparó (`RevivirReceiver`). Queda dicho cómo encontró al servicio y qué pasó. */

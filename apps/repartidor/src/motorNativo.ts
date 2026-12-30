@@ -16,7 +16,7 @@ import {
  * C-RASTREO-NATIVO (28 dic 2026) — todos los países · Driver Android. El ÚNICO archivo de Driver que
  * habla con el motor nativo de rastreo (`packages/rastreo-nativo`).
  *
- * En Android el servidor elige el motor si el paquete lo incluye. En iPhone y en la web manda Expo.
+ * En Android el motor nativo es para todos (C-MOTOR-UNICO). En iPhone y en la web manda Expo.
  * El relevo y el respaldo al fallar el arranque se coordinan en `ubicacionFondo.ts`.
  */
 export function motorNativoEncendido(): boolean {
@@ -143,8 +143,7 @@ export function detenerMotorNativo(motivo: string): void {
 }
 
 /**
- * Lo que dijo el servidor para este conductor: usa o no el motor nativo. Se llama SOLO al conectarse o
- * al abrir Driver, nunca en medio de un viaje (el módulo, además, no cambia nada con un viaje en curso).
+ * Driver toma el motor nativo (o lo suelta). Se llama SOLO al conectarse o al abrir Driver, nunca en medio de un viaje (el módulo, además, no cambia nada con un viaje en curso).
  * Devuelve si el motor nativo queda encendido. Sin el motor en el paquete, siempre false.
  */
 export function elegirMotorNativo(si: boolean): boolean {
@@ -157,68 +156,30 @@ export function elegirMotorNativo(si: boolean): boolean {
   }
 }
 
-/** Una cola desconocida tampoco da permiso para apagar el servicio. */
-export function colaNativaVacia(): boolean {
-  try {
-    return RastreoNativo?.estado()?.enCola === 0;
-  } catch (e) {
-    console.warn('motor nativo: no se pudo comprobar su cola', e);
-    return false;
-  }
-}
-
-/** Lo más que se espera al servidor antes de quedarse con el motor de siempre. */
-export const ESPERA_MOTOR_MS = 3_000;
-
 /**
- * Driver le pregunta al servidor, UNA vez al conectarse, si este conductor usa el motor nativo, y elige.
- * Si la ruta no existe, falla, contesta otra cosa o tarda, la respuesta es «no»: sigue el motor de
- * siempre, sin ningún aviso (salvo que el nativo ya esté corriendo: entonces no se toca). En viaje no pregunta ni cambia nada. Sin el motor en el paquete no gasta
- * la petición. Nunca lanza.
+ * C-MOTOR-UNICO (30 dic 2026, orden de Richard): en Android el motor nativo es para todos y lo que Google
+ * revisa es lo que se usa. Driver lo toma al conectarse o al abrirse, sin preguntarle a ningún servidor.
+ * En viaje no cambia nada: se toma al terminarlo. Sin el motor en el paquete (iPhone, web) no hace nada.
+ * Si el servicio no arranca, `ubicacionFondo.ts` sigue con el de siempre. Nunca lanza.
  */
-export async function acordarMotorConServidor(d: {
-  token: string | null;
-  servidor: string;
+export async function tomarMotorNativo(d: {
   enViaje: boolean;
-  /** Prepara el reemplazo sin desactivar todavía al dueño de los envíos. */
-  preparar?: (nativo: boolean) => Promise<boolean>;
+  /** Espera a que el motor anterior termine lo suyo. */
+  preparar?: () => Promise<boolean>;
   /** Última comprobación síncrona. Ni la sesión ni el viaje pueden cambiar durante la espera. */
-  vigente?: (nativo: boolean) => boolean;
+  vigente?: () => boolean;
 }): Promise<void> {
   if (Platform.OS !== 'android' || !RastreoNativo || d.enViaje) return;
   try {
-    if (RastreoNativo.estado()?.enElPaquete !== true) return;
+    const estado = RastreoNativo.estado();
+    if (estado?.enElPaquete !== true || estado.motor === 'nativo') return;
   } catch (e) {
     console.warn('motor nativo: no se pudo leer su estado', e);
     return;
   }
-  // `null` = el servidor no dijo nada claro (sin red, tardó, error, respuesta ilegible).
-  let dicho: boolean | null = null;
-  if (d.token) {
-    const corte = new AbortController();
-    const reloj = setTimeout(() => corte.abort(), ESPERA_MOTOR_MS);
-    try {
-      const r = await fetch(`${d.servidor.replace(/\/+$/, '')}/datos/repartidor/motor-rastreo`, {
-        headers: { Authorization: `Bearer ${d.token}` },
-        signal: corte.signal,
-      });
-      if (r.ok) {
-        const nativo = ((await r.json()) as { nativo?: unknown }).nativo;
-        if (typeof nativo === 'boolean') dicho = nativo;
-      }
-    } catch {
-      // Sin red, cortado por tardar o respuesta ilegible: «no».
-    } finally {
-      clearTimeout(reloj);
-    }
-  }
-  // Driver se reabre con el nativo YA corriendo: solo un «no» claro del servidor lo cambia. Una
-  // respuesta que no dice nada no apaga un motor que anda (se vuelve a preguntar al conectarse).
-  if (dicho === null && motorNativoVivo() === true) return;
-  const si = dicho === true;
-  if (d.preparar && !(await d.preparar(si))) return;
-  if (d.vigente && !d.vigente(si)) return;
-  elegirMotorNativo(si);
+  if (d.preparar && !(await d.preparar())) return;
+  if (d.vigente && !d.vigente()) return;
+  elegirMotorNativo(true);
 }
 
 /** Deja escrito en el registro del motor nativo que se detuvo el motor de siempre, con su motivo. */

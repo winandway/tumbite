@@ -6,8 +6,9 @@ import android.content.Intent
 
 /**
  * C-RASTREO-NATIVO: al encender el teléfono o actualizar Driver, si el conductor estaba en línea CON ESTE
- * MOTOR, sale el aviso «Toca para seguir recibiendo viajes». NO levanta el servicio desde atrás: tocar el
- * aviso abre Driver, y Driver rearma el rastreo al abrirse.
+ * MOTOR, el servicio vuelve solo (C-MOTOR-UNICO): son las dos excepciones con que Android deja arrancar un
+ * servicio en primer plano desde atrás, y lo mismo que hacía el motor de siempre. Hace falta «Permitir todo
+ * el tiempo»; sin ese permiso, o si Android se niega, sale el aviso «Toca para seguir recibiendo viajes».
  *
  * Un solo receptor actúa. El paquete trae otro, el del motor de siempre, que solo actúa si su tarea de
  * ubicación sigue registrada. Este solo actúa si el motor nativo está encendido, tiene sesión y esa tarea
@@ -23,8 +24,8 @@ class ArranqueReceiver : BroadcastReceiver() {
         return
       }
       Bitacora.anotar(Bitacora.TELEFONO_ENCENDIDO, intent.action)
-      Sesion.pedirReanudar(context, true)
-      Avisos.abreDriver(context)
+      // Si no se puede, `arrancar` deja la marca de reanudar y saca el aviso.
+      ServicioRastreo.arrancar(context, "encendido")
     } catch (e: RuntimeException) {
       // Un receptor que lanza tumba el proceso: aquí no pasa.
       Bitacora.anotar(Bitacora.ENCENDIDO_OMITIDO, "${e.javaClass.simpleName}: ${e.message}")

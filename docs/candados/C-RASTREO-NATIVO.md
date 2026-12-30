@@ -1,5 +1,7 @@
 ## C-RASTREO-NATIVO · El servicio nativo de rastreo de Driver: núcleo, apagado en la tienda (28 dic 2026, Gerencia por orden de Richard) — todos los países · Driver Android
 
+> **Desde el 30 dic 2026 manda [C-MOTOR-UNICO](C-MOTOR-UNICO.md):** el motor es para todos, el servidor ya no lo elige, y tras reiniciar o actualizar el servicio vuelve solo. Lo de abajo que diga otra cosa es historia.
+
 ### Protección del viaje y de la sesión en Android · 28 dic 2026
 
 Corrección local en `4ba4fdb1f5a`, rama `fase-driver-version-b-28dic`. El paquete apartado de la 234 conserva el código previo. [Registro de los ensayos](../AUDITORIA-DRIVER-AB-28DIC.md).

@@ -13,8 +13,8 @@
 //                    (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). En «no» queda el camino de hoy, por la
 //                    lista de ajustes. Sin motor no hay cuadro.
 //
-// Con el motor dentro, quién lo usa lo dice la marca: en la copia de pruebas («pruebas») siempre; en
-// cualquier otra («servidor») solo el conductor que el servidor eligió (`Motor.elegir`).
+// Con el motor dentro lo usan TODOS (C-MOTOR-UNICO): la copia de pruebas y la de la tienda hacen lo mismo,
+// y ningún servidor lo enciende ni lo apaga después.
 //
 // NO va en la lista de plugins de app.json: lo aplica apps/repartidor/app.config.js.
 const { withAndroidManifest } = require('expo/config-plugins');
@@ -22,8 +22,7 @@ const { withAndroidManifest } = require('expo/config-plugins');
 const PAQUETE = 'com.divoox.rastreo';
 const MARCA = `${PAQUETE}.MOTOR`;
 const MARCA_CUADRO = `${PAQUETE}.CUADRO_BATERIA`;
-const SOLO_PRUEBAS = 'pruebas';
-const POR_SERVIDOR = 'servidor';
+const INCLUIDO = 'si';
 const SERVICIO = `${PAQUETE}.ServicioRastreo`;
 const RECEPTOR_ARRANQUE = `${PAQUETE}.ArranqueReceiver`;
 const RECEPTOR_REVIVIR = `${PAQUETE}.RevivirReceiver`;
@@ -39,10 +38,10 @@ const siONo = (texto, porDefecto) =>
   texto === '1' ? true : texto === '0' ? false : Boolean(porDefecto);
 
 /** Lo que dice el interruptor para esta compilación. Sin motor no hay cuadro. */
-function opcionesMotor(entorno, archivo, esPruebas) {
+function opcionesMotor(entorno, archivo) {
   const motor = siONo(entorno.DIVOOX_MOTOR_NATIVO, archivo?.motor);
   const cuadro = motor && siONo(entorno.DIVOOX_CUADRO_BATERIA, archivo?.cuadroBateria);
-  return { motor, cuadro, valor: esPruebas ? SOLO_PRUEBAS : POR_SERVIDOR };
+  return { motor, cuadro, valor: INCLUIDO };
 }
 
 const sin = (lista, nombres) =>
@@ -108,6 +107,5 @@ module.exports.opcionesMotor = opcionesMotor;
 module.exports.ponerMotor = ponerMotor;
 module.exports.MARCA = MARCA;
 module.exports.MARCA_CUADRO = MARCA_CUADRO;
-module.exports.SOLO_PRUEBAS = SOLO_PRUEBAS;
-module.exports.POR_SERVIDOR = POR_SERVIDOR;
+module.exports.INCLUIDO = INCLUIDO;
 module.exports.PERMISO_CUADRO = PERMISO_CUADRO;
