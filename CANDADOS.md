@@ -307,9 +307,11 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CELDA-LA-DECIDE-EL-SERVIDOR](docs/candados/C-CELDA-LA-DECIDE-EL-SERVIDOR.md) · C-CELDA-LA-DECIDE-EL-SERVIDOR · la base de una cuenta nueva la elige el servidor, nunca el teléfono (16 dic 2026, Richard por Gerencia: «la base de datos debe ser por estado… uno falla, quedan otros trabajando») — Venezuela · servidor
 - [C-CELULAR-CON-PAIS](docs/candados/C-CELULAR-CON-PAIS.md) · C-CELULAR-CON-PAIS · El celular de los guiones lleva su «+1» escrito (25 nov 2026) — todos los países · pruebas
 - [C-CELULAR-HONESTO](docs/candados/C-CELULAR-HONESTO.md) · C-CELULAR-HONESTO — un celular nunca confirmado no sale «Celular confirmado» (29 nov 2026, orden de Richard por Gerencia) — todos los países
+- [C-CELULAR-PAIS-DE-LA-CIUDAD](docs/candados/C-CELULAR-PAIS-DE-LA-CIUDAD.md) · C-CELULAR-PAIS-DE-LA-CIUDAD · El código de país del celular sale de la ciudad elegida (30 dic 2026, encontrado al ensayar el registro para Apple) — todos los países · Divoox y Driver
 - [C-CELULAR-REINTENTO](docs/candados/C-CELULAR-REINTENTO.md) · C-CELULAR-REINTENTO · confirmar el celular dos veces (respuesta perdida) es un sí, no «venció» (3 dic 2026, corrida 47049581484) — todos los países · servidor
 - [C-CELULAR-VERIFICADO](docs/candados/C-CELULAR-VERIFICADO.md) · C-CELULAR-VERIFICADO · chulito verde o «Sin verificar» junto al celular y el correo de cada persona en el panel (1 dic 2026, orden de Richard) — todos los países
 - [C-CENTRO-MARCA](docs/candados/C-CENTRO-MARCA.md) · C-CENTRO-MARCA — el centro de marca en /brand y /es/brand (30 nov 2026, orden de Richard por Gerencia, roadmap 0.49) — todos los países
+- [C-CHAT-ENVIA-LO-ESCRITO](docs/candados/C-CHAT-ENVIA-LO-ESCRITO.md) · C-CHAT-ENVIA-LO-ESCRITO · El chat manda lo último que se escribió (30 dic 2026, encontrado al ensayar el chat para Apple) — todos los países · Divoox, Driver y Merchant
 - [C-CHAT-FOTOS](docs/candados/C-CHAT-FOTOS.md) · C-CHAT-FOTOS (30 oct 2026) — todos los países
 - [C-CHAT-SIN-DOBLES](docs/candados/C-CHAT-SIN-DOBLES.md) · C-CHAT-SIN-DOBLES — un mensaje del chat nunca se ve dos veces (1 nov 2026, todos los países)
 - [C-CHAT-VIAJE-LLEGA](docs/candados/C-CHAT-VIAJE-LLEGA.md) · C-CHAT-VIAJE-LLEGA · Los mensajes del viaje se ven sin abrir nada (prueba real, Gerencia, 24 nov 2026) — todos los países · servidor (sale al publicar) y apps de clientes y Driver (necesitan app nueva)
@@ -1273,6 +1275,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PUBLICAR-VERSION-EXACTA](docs/candados/C-PUBLICAR-VERSION-EXACTA.md) · C-PUBLICAR-VERSION-EXACTA (29 oct 2026) — todos los países
 - [C-PUEBLOS-OFICIALES](docs/candados/C-PUEBLOS-OFICIALES.md) · C-PUEBLOS-OFICIALES: los centros poblados de Venezuela con su parroquia (21 nov 2026, pedido de Richard vía Gerencia) — Venezuela
 - [C-PUENTE-PANEL](docs/candados/C-PUENTE-PANEL.md) · C-PUENTE-PANEL — el panel web se abre dentro de la app con la sesión (2 nov 2026) — todos los países
+- [C-PUERTA-SE-ABRE-SOLA](docs/candados/C-PUERTA-SE-ABRE-SOLA.md) · C-PUERTA-SE-ABRE-SOLA · Si el código no puede salir, la persona entra sin reiniciar la app (30 dic 2026, encontrado al ensayar el registro para Apple) — todos los países · Divoox, Driver y Merchant
 - [C-PUNTA-CON-EL-MAPA](docs/candados/C-PUNTA-CON-EL-MAPA.md) · C-PUNTA-CON-EL-MAPA · La punta del conductor mira hacia donde va, también con el mapa girado (20 dic 2026) — todos los países · app Driver (Android) · necesita compilación
 - [C-PUNTO-VENTA-PANEL](docs/candados/C-PUNTO-VENTA-PANEL.md) · C-PUNTO-VENTA-PANEL — el punto de recarga emite sus códigos desde el panel (16 nov 2026, todos los países)
 - [C-PUNTOS-POR-COMISION](docs/candados/C-PUNTOS-POR-COMISION.md) · C-PUNTOS-POR-COMISION — los puntos salen de la comisión pagada con saldo, en todos los servicios (6 dic 2026)

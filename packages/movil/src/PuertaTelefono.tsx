@@ -58,6 +58,7 @@ const T = {
     porSms: 'Enviármelo por SMS',
     pasoASms: 'No llegó por WhatsApp: te lo mandamos por SMS.',
     porSmsEn: (s: number) => `Puedes pedirlo por SMS en ${s} s`,
+    terminaEn: 'Tu número termina en',
     enviando: 'Mandando el código…',
     escribe: 'Escribe tu número de celular. Te mandamos un código por SMS para confirmarlo.',
     codigo: 'Código de 6 números',
@@ -97,6 +98,7 @@ const T = {
     porSms: 'Text it to me instead',
     pasoASms: 'It didn’t arrive on WhatsApp, so we texted it to you.',
     porSmsEn: (s: number) => `You can get it by text in ${s}s`,
+    terminaEn: 'Your number ends in',
     enviando: 'Sending the code…',
     escribe: 'Enter your cell phone number. We’ll text you a code to confirm it.',
     codigo: '6-digit code',
@@ -339,6 +341,13 @@ export function PuertaTelefono({
         if (usuario) recordado.set(usuario.id, null);
         setEstado('listo');
       }}
+      alSinCanal={() => {
+        setAbiertaPorFranja(false);
+        setPuertaAplazada(false);
+        setPuerta(null);
+        if (usuario) recordado.set(usuario.id, null);
+        setEstado('dentro');
+      }}
     />
   );
   // Antes de mostrar la app por primera vez: la ruedita, la puerta o «listo», sin montar la app.
@@ -518,6 +527,7 @@ function ConfirmaTuCelular({
   waInicial,
   opcional,
   alConfirmar,
+  alSinCanal,
   alAhoraNo,
 }: {
   ultimosInicial: string | null;
@@ -529,6 +539,8 @@ function ConfirmaTuCelular({
   waInicial: boolean;
   opcional: boolean;
   alConfirmar: () => void;
+  /** C-PUERTA-SE-ABRE-SOLA: hoy no hay por dónde mandar el código; se entra sin decir «confirmado». */
+  alSinCanal: () => void;
   alAhoraNo: () => void;
 }) {
   const { api, idioma, salir, usuario } = useSesion();
@@ -623,6 +635,13 @@ function ConfirmaTuCelular({
     return () => clearTimeout(r);
   }, [espera]);
 
+  // C-PUERTA-SE-ABRE-SOLA (30 dic 2026): cuando el código no salió por ningún canal, el servidor ya abrió
+  // la puerta (C-TELEFONO-SIN-CANAL). Se le pregunta ahí mismo: antes la persona quedaba parada en esta
+  // pantalla hasta cerrar y volver a abrir la app.
+  const alSinCanalRef = useRef(alSinCanal);
+  useEffect(() => {
+    alSinCanalRef.current = alSinCanal;
+  }, [alSinCanal]);
   const enviar = useCallback(
     async (porSms = false) => {
       setError('');
@@ -641,6 +660,16 @@ function ConfirmaTuCelular({
         setCodigo('');
         setEspera(Math.max(0, r.proximoEnSegundos));
       } catch (x) {
+        if (x instanceof ErrorApi && x.estado === 503) {
+          const abierta = await api
+            .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
+            .then((r) => r.puerta === null)
+            .catch(() => false);
+          if (abierta) {
+            alSinCanalRef.current();
+            return;
+          }
+        }
         setError(x instanceof ErrorApi ? x.message : String(x));
         // Si el servidor pide esperar, la cuenta atrás sale de su mensaje («Espera 60 segundos…»).
         const s = /(\d+)/.exec(x instanceof Error ? x.message : '');
@@ -688,7 +717,7 @@ function ConfirmaTuCelular({
       setCambiando(false);
       // En un país donde hoy no sale el SMS, ya no hay nada que confirmar: se entra.
       if (!r.puerta) {
-        alConfirmar();
+        alSinCanal();
         return;
       }
       setUltimos(r.puerta.ultimos);
@@ -726,7 +755,7 @@ function ConfirmaTuCelular({
           <Text style={{ fontSize: 16, color: '#666B73' }}>
             {ocupado === 'enviar' && !enviado
               ? t.enviando
-              : `${canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
+              : `${!enviado ? t.terminaEn : canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
           </Text>
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
@@ -916,6 +945,7 @@ export function ConfirmarCelularAhora({
         if (usuario) recordado.set(usuario.id, null);
         alTerminar(true);
       }}
+      alSinCanal={() => alTerminar(false)}
     />
   );
 }

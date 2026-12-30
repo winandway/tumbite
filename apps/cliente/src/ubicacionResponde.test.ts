@@ -41,6 +41,12 @@ describe('C-UBICACION-RESPONDE', () => {
     }
   });
 
+  it('al volver de los ajustes con el permiso dado, el aviso se quita', () => {
+    const p = leer('useUbicacionAMano.tsx');
+    expect(p).toContain("AppState.addEventListener('change'");
+    expect(p).toMatch(/x === 'concedido'\) setEstado\(''\)/);
+  });
+
   it('la pieza distingue sin permiso de sin señal y ofrece los ajustes', () => {
     const p = leer('useUbicacionAMano.tsx');
     expect(p).toContain("permiso === 'concedido' ? 'sinSenal'");

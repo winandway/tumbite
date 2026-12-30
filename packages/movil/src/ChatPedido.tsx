@@ -118,6 +118,12 @@ export function ChatPedido({
   const tipoMensaje = esPaquete ? 'mensaje_flex' : esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;
   const [texto, setTexto] = useState('');
+  // C-CHAT-ENVIA-LO-ESCRITO: lo último que se escribió, aunque la pantalla todavía no se haya repintado.
+  const escrito = useRef('');
+  const escribir = (x: string) => {
+    escrito.current = x;
+    setTexto(x);
+  };
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const ultimo = useRef(0);
@@ -160,13 +166,19 @@ export function ChatPedido({
   useSondeo(cargar, 4000);
 
   async function enviar() {
-    const limpio = texto.trim();
+    const mandado = escrito.current;
+    const limpio = mandado.trim();
     if (!limpio || enviando) return;
     setEnviando(true);
     setError('');
     try {
       await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio });
-      setTexto('');
+      // Lo que se siguió escribiendo mientras salía el mensaje no se borra.
+      escribir(
+        escrito.current.startsWith(mandado)
+          ? escrito.current.slice(mandado.length)
+          : escrito.current,
+      );
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -269,7 +281,7 @@ export function ChatPedido({
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
             value={texto}
-            onChangeText={setTexto}
+            onChangeText={escribir}
             placeholder={t.escribe}
             accessibilityLabel={t.escribe}
             style={[e.input, CASILLA_EN_FILA]}

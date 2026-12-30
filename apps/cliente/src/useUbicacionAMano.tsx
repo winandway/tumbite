@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { COLOR, Text } from '@tumbite/movil';
 import { BotonAjustes } from './BotonAjustes';
@@ -48,6 +48,19 @@ export function useUbicacionAMano(idioma: Idioma) {
     );
     return null;
   }
+
+  // Al volver de los ajustes con el permiso ya dado, el aviso viejo se quita solo.
+  const esperaPermiso = estado === 'bloqueado' || estado === 'sinPermiso';
+  useEffect(() => {
+    if (!esperaPermiso) return;
+    const s = AppState.addEventListener('change', (a) => {
+      if (a !== 'active') return;
+      void permisoUbicacion().then((x) => {
+        if (x === 'concedido') setEstado('');
+      });
+    });
+    return () => s.remove();
+  }, [esperaPermiso]);
 
   const fallo = estado !== '' && estado !== 'buscando';
   const aviso = estado ? (
