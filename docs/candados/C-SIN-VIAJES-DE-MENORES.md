@@ -1,0 +1,7 @@
+## C-SIN-VIAJES-DE-MENORES · Divoox no ofrece viajes para un menor que va solo, en ninguna app ni versión (30 dic 2026, orden de Richard: «Quitarlo en todas») — todos los países · servidor, Divoox (Android, iPhone y web) y Docs
+
+- **Qué pasaba:** «Viajes fijos» ofrecía «Es para un menor» en Android y en la web, también en moto y sin preguntar la edad. En el iPhone ya no salía (C-MENORES-SIN-IPHONE).
+- **Qué se hizo:** el servidor rechaza crear un viaje fijo de un menor y convertir en uno el de un adulto (`sinMenorNuevo`, `apps/servidor/src/rutas/viajesFijos.ts`), así que una app vieja tampoco puede. El formulario ya no tiene el interruptor en ninguna plataforma y un borrador viejo no lo cuela. Las guías de Docs no lo ofrecen y sus capturas no llevan a un menor.
+- **Los que ya existían no se tocaron:** siguen naciendo cada día, con su PIN, sus avisos y solo con conductores que aceptan menores; el adulto puede editarlos, cambiar el PIN, pausarlos o borrarlos. Por eso Driver conserva «Acepto llevar menores» y el aviso «Recoges a un menor».
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/rutas/viajesFijos.test.ts apps/cliente/src/viajes/pantallasFijos.test.ts`.
+- **Qué NO tocar:** no volver a ofrecerlo sin orden escrita de Richard. Al editar uno que ya existía manda lo guardado en el servidor: quitar esa lectura le borraría el PIN. La política de privacidad (C-PRIVACIDAD-MENORES) dice esto mismo: se cambian juntas.

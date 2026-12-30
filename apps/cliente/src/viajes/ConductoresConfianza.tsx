@@ -140,11 +140,7 @@ function TarjetaConductor({ c, alOpciones }: { c: ConductorConfianza; alOpciones
             {c.conectado ? t.conectado : t.desconectado}
           </Text>
         </View>
-        <Text style={[LETRA.pequeno, { color: col.textoSuave }]}>
-          {[t.viajesJuntos(c.viajes), c.aceptaMenores ? t.llevaMenores : '']
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+        <Text style={[LETRA.pequeno, { color: col.textoSuave }]}>{t.viajesJuntos(c.viajes)}</Text>
       </View>
       <Pressable
         onPress={alOpciones}

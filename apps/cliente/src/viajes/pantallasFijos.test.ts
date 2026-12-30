@@ -25,11 +25,16 @@ describe('formulario del viaje fijo', () => {
     expect(f).toContain('<AvisoBorrador');
     expect(f).toContain('b.limpiar()');
   });
-  it('C-MENORES-SIN-IPHONE: la app de viajes no ofrece viajes para un menor ni lo borra al editar', () => {
-    expect(f).toContain('const conMenor = !SOLO_VIAJES || (id != null && v.esMenor);');
+  it('C-SIN-VIAJES-DE-MENORES: ninguna app lo ofrece; el que ya existía se edita sin perder su PIN', () => {
+    expect(f).not.toMatch(/cambiar\('esMenor'|fijo-es-menor/);
+    // Uno nuevo nunca es de un menor; en uno que ya existía manda lo guardado en el servidor.
+    expect(f).toContain('const conMenor = id != null && (menorGuardado ?? v.esMenor);');
+    expect(f.match(/setMenorGuardado\(/g)).toHaveLength(1);
+    expect(f).toContain('setMenorGuardado(f.esMenor);');
     expect(f).toMatch(/\) : conMenor \? \(/);
-    expect(f).toMatch(/\{SOLO_VIAJES \? null : \(\s*<Interruptor\s+texto=\{t\.esMenor\}/);
-    expect(f).toMatch(/conMenor \? v : \{ \.\.\.v, esMenor: false \}/);
+    expect(f).toContain('cuerpoRutina({ ...v, esMenor: conMenor }');
+    const textos = leer('textosFijos.ts');
+    expect(textos).not.toMatch(/Es para un menor|It’s for a minor|escuela|school/i);
   });
   it('el PIN del menor nunca va al borrador', () => {
     expect(f).toMatch(/sensibles:\s*SENSIBLES_RUTINA/);

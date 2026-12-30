@@ -98,7 +98,7 @@ function Interruptor({
  * C-VIAJES-FIJOS (16 nov 2026) — todos los países. Crear y editar un viaje fijo: nombre, servicio,
  * de dónde a dónde (siempre con sugerencias de direcciones reales, C-DIRECCION-SUGERENCIAS), días,
  * hora de ida y, si hay, de vuelta, forma de pago de la ciudad (sale de la cotización de esa ruta),
- * conductor de confianza, «Es para un menor» con su PIN, y en Envíos el paquete como un envío normal.
+ * conductor de confianza y, en Envíos, el paquete como un envío normal.
  * Lo escrito no se pierde (borrador), salvo el PIN, que nunca se guarda en el teléfono.
  */
 export function FormularioViajeFijo({
@@ -142,9 +142,11 @@ export function FormularioViajeFijo({
   const [cargando, setCargando] = useState(id != null);
   const pinBase = useRef('');
   const envio = !SOLO_VIAJES && v.servicio === 'envios';
-  // C-MENORES-SIN-IPHONE: la app de viajes del iPhone no ofrece viajes para un menor. Uno que ya se
-  // creó en otra app de Divoox se sigue viendo y editando aquí con su nombre y su PIN.
-  const conMenor = !SOLO_VIAJES || (id != null && v.esMenor);
+  // C-SIN-VIAJES-DE-MENORES: ninguna app ofrece viajes para un menor. El que ya estaba guardado se sigue
+  // viendo y editando con su nombre y su PIN: lo decide lo guardado en el servidor. Si no se pudo leer,
+  // vale el borrador de ese mismo viaje, para no guardarlo sin su PIN; uno nuevo nunca es de un menor.
+  const [menorGuardado, setMenorGuardado] = useState<boolean | null>(null);
+  const conMenor = id != null && (menorGuardado ?? v.esMenor);
 
   useEffect(() => {
     let vivo = true;
@@ -161,6 +163,7 @@ export function FormularioViajeFijo({
           if (!rutina) return setError(t.falta.nombre ?? '');
           const f = formularioDe(rutina);
           pinBase.current = f.pin;
+          setMenorGuardado(f.esMenor);
           b.cargarBase(f);
         })
         .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)))
@@ -174,8 +177,8 @@ export function FormularioViajeFijo({
 
   // Un borrador recuperado no trae el PIN (nunca se guarda): vuelve el que ya estaba guardado.
   useEffect(() => {
-    if (b.recuperado && v.esMenor && !v.pin && pinBase.current) cambiar('pin', pinBase.current);
-  }, [b.recuperado, v.esMenor, v.pin, cambiar]);
+    if (b.recuperado && conMenor && !v.pin && pinBase.current) cambiar('pin', pinBase.current);
+  }, [b.recuperado, conMenor, v.pin, cambiar]);
 
   // Las formas de pago y el tipo de carro salen de la cotización de esa ruta en esa ciudad.
   const claveRuta =
@@ -232,7 +235,7 @@ export function FormularioViajeFijo({
 
   async function guardar() {
     setError('');
-    const r = cuerpoRutina(conMenor ? v : { ...v, esMenor: false }, cotizacion?.moneda ?? 'USD');
+    const r = cuerpoRutina({ ...v, esMenor: conMenor }, cotizacion?.moneda ?? 'USD');
     if (!r.ok) return setError(new Map(Object.entries(t.falta)).get(r.falta) ?? '');
     setGuardando(true);
     try {
@@ -560,53 +563,40 @@ export function FormularioViajeFijo({
             padding: ESPACIO.l,
           }}
         >
-          {SOLO_VIAJES ? null : (
-            <Interruptor
-              texto={t.esMenor}
-              ayuda={t.esMenorAyuda}
-              valor={v.esMenor}
-              cambiar={(x) => cambiar('esMenor', x)}
-              testID="fijo-es-menor"
+          <Campo
+            tipo="nombre"
+            etiqueta={t.menorNombre}
+            value={v.menorNombre}
+            onChangeText={(x) => cambiar('menorNombre', x)}
+            placeholder={t.menorNombreAyuda}
+            maxLength={40}
+            testID="fijo-menor-nombre"
+          />
+          <View style={{ gap: ESPACIO.s }}>
+            <Etiqueta texto={t.pin} ayuda={t.pinAyuda} />
+            <TextInput
+              value={v.pin}
+              onChangeText={(x) => cambiar('pin', x.replace(/\D/g, '').slice(0, 4))}
+              keyboardType="number-pad"
+              maxLength={4}
+              autoComplete="off"
+              placeholder={t.pinPlaceholder}
+              placeholderTextColor={COLOR.textoTenue}
+              accessibilityLabel={t.pin}
+              testID="fijo-pin"
+              style={{
+                borderWidth: 1,
+                borderColor: col.bordeFuerte,
+                borderRadius: RADIO.m,
+                height: 56,
+                fontSize: 24,
+                letterSpacing: 12,
+                textAlign: 'center',
+                color: col.texto,
+              }}
             />
-          )}
-          {v.esMenor ? (
-            <>
-              <Campo
-                tipo="nombre"
-                etiqueta={t.menorNombre}
-                value={v.menorNombre}
-                onChangeText={(x) => cambiar('menorNombre', x)}
-                placeholder={t.menorNombreAyuda}
-                maxLength={40}
-                testID="fijo-menor-nombre"
-              />
-              <View style={{ gap: ESPACIO.s }}>
-                <Etiqueta texto={t.pin} ayuda={t.pinAyuda} />
-                <TextInput
-                  value={v.pin}
-                  onChangeText={(x) => cambiar('pin', x.replace(/\D/g, '').slice(0, 4))}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  autoComplete="off"
-                  placeholder={t.pinPlaceholder}
-                  placeholderTextColor={COLOR.textoTenue}
-                  accessibilityLabel={t.pin}
-                  testID="fijo-pin"
-                  style={{
-                    borderWidth: 1,
-                    borderColor: col.bordeFuerte,
-                    borderRadius: RADIO.m,
-                    height: 56,
-                    fontSize: 24,
-                    letterSpacing: 12,
-                    textAlign: 'center',
-                    color: col.texto,
-                  }}
-                />
-              </View>
-              <Text style={[LETRA.pequeno, { color: col.textoSuave }]}>{t.menorSoloConfianza}</Text>
-            </>
-          ) : null}
+          </View>
+          <Text style={[LETRA.pequeno, { color: col.textoSuave }]}>{t.menorSoloConfianza}</Text>
         </View>
       ) : null}
 

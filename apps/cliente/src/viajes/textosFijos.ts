@@ -64,7 +64,6 @@ export const TEXTOS_FIJOS = {
     conectado: 'Conectado ahora',
     desconectado: 'Sin conexión',
     viajesJuntos: (n: number) => (n === 1 ? '1 viaje juntos' : `${n} viajes juntos`),
-    llevaMenores: 'Acepta llevar menores',
     masOpcionesConductor: (n: string) => `Más opciones de ${n}`,
     quitar: 'Quitar de mis conductores de confianza',
     confirmarQuitar: (n: string) => `¿Quitar a ${n}?`,
@@ -85,7 +84,7 @@ export const TEXTOS_FIJOS = {
       'Tus viajes de siempre, solos: cada salida se reserva un día antes con precio fijo y le llega primero a tu conductor de confianza.',
     fijosVacio: SOLO_VIAJES
       ? ''
-      : 'Todavía no tienes viajes fijos. Crea uno para la escuela, el trabajo o el envío de cada semana.',
+      : 'Todavía no tienes viajes fijos. Crea uno para el trabajo, el gimnasio o el envío de cada semana.',
     nuevo: 'Nuevo viaje fijo',
     editar: 'Editar viaje fijo',
     hastaFijos: (n: number) => `Puedes tener hasta ${n} viajes fijos.`,
@@ -135,7 +134,7 @@ export const TEXTOS_FIJOS = {
     guardarPin: 'Guardar el PIN',
     // Formulario
     nombre: 'Nombre',
-    nombreAyuda: 'Cómo lo reconoces: la escuela, el trabajo…',
+    nombreAyuda: 'Cómo lo reconoces: el trabajo, el gimnasio…',
     servicio: 'Servicio',
     servicios: {
       moto: 'Moto',
@@ -169,8 +168,6 @@ export const TEXTOS_FIJOS = {
     conductorFijoAyuda:
       'El viaje le llega primero a él; si no puede, pasa a otros conductores y te avisamos.',
     sinConductores: 'Cuando tengas conductores de confianza podrás elegirlo aquí.',
-    esMenor: 'Es para un menor',
-    esMenorAyuda: 'Un niño o niña que viaja sin un adulto.',
     menorNombre: 'Nombre del menor',
     menorNombreAyuda: 'Nombre de pila',
     pin: 'PIN de 4 números',
@@ -194,8 +191,8 @@ export const TEXTOS_FIJOS = {
       pin: 'El PIN lleva 4 números.',
       ...(SOLO_VIAJES ? {} : DE_ENVIO.es.falta),
     } as Record<string, string>,
-    entradaFijosDetalle: SOLO_VIAJES ? '' : 'La escuela, el trabajo, el envío de cada semana',
-    fijosVacioSoloViajes: 'Todavía no tienes viajes fijos. Crea uno para la escuela o el trabajo.',
+    entradaFijosDetalle: SOLO_VIAJES ? '' : 'El trabajo, el gimnasio, el envío de cada semana',
+    fijosVacioSoloViajes: 'Todavía no tienes viajes fijos. Crea uno para el trabajo o el gimnasio.',
     entradaConfianzaDetalle: 'Tus viajes les llegan primero a ellos',
     // Programados
     viajeFijo: 'Viaje fijo',
@@ -217,7 +214,6 @@ export const TEXTOS_FIJOS = {
     conectado: 'Online now',
     desconectado: 'Offline',
     viajesJuntos: (n: number) => (n === 1 ? '1 ride together' : `${n} rides together`),
-    llevaMenores: 'Accepts minors',
     masOpcionesConductor: (n: string) => `More options for ${n}`,
     quitar: 'Remove from my trusted drivers',
     confirmarQuitar: (n: string) => `Remove ${n}?`,
@@ -236,7 +232,7 @@ export const TEXTOS_FIJOS = {
       'Your usual rides, on their own: each trip is booked a day ahead at a fixed price and goes to your trusted driver first.',
     fijosVacio: SOLO_VIAJES
       ? ''
-      : 'You don’t have regular rides yet. Create one for school, work, or your weekly delivery.',
+      : 'You don’t have regular rides yet. Create one for work, the gym, or your weekly delivery.',
     nuevo: 'New regular ride',
     editar: 'Edit regular ride',
     hastaFijos: (n: number) => `You can have up to ${n} regular rides.`,
@@ -285,7 +281,7 @@ export const TEXTOS_FIJOS = {
     pinGuardado: 'PIN changed. Teach it to the minor before the next ride.',
     guardarPin: 'Save the PIN',
     nombre: 'Name',
-    nombreAyuda: 'How you’ll recognize it: school, work…',
+    nombreAyuda: 'How you’ll recognize it: work, the gym…',
     servicio: 'Service',
     servicios: {
       moto: 'Moto',
@@ -319,8 +315,6 @@ export const TEXTOS_FIJOS = {
     conductorFijoAyuda:
       'The ride goes to them first; if they can’t make it, it goes to other drivers and we let you know.',
     sinConductores: 'Once you have trusted drivers, you can choose one here.',
-    esMenor: 'It’s for a minor',
-    esMenorAyuda: 'A child traveling without an adult.',
     menorNombre: 'Minor’s name',
     menorNombreAyuda: 'First name',
     pin: '4-digit PIN',
@@ -344,8 +338,8 @@ export const TEXTOS_FIJOS = {
       pin: 'The PIN has 4 digits.',
       ...(SOLO_VIAJES ? {} : DE_ENVIO.en.falta),
     } as Record<string, string>,
-    entradaFijosDetalle: SOLO_VIAJES ? '' : 'School, work, your weekly delivery',
-    fijosVacioSoloViajes: 'You don’t have regular rides yet. Create one for school or work.',
+    entradaFijosDetalle: SOLO_VIAJES ? '' : 'Work, the gym, your weekly delivery',
+    fijosVacioSoloViajes: 'You don’t have regular rides yet. Create one for work or the gym.',
     entradaConfianzaDetalle: 'Your rides go to them first',
     viajeFijo: 'Regular ride',
   },

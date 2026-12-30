@@ -2393,6 +2393,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Falta menos de una hora para ese viaje: cancélalo desde la pantalla del viaje.',
     'That ride is less than an hour away: cancel it from the ride screen.',
   ],
+  [
+    'Divoox ya no ofrece viajes para un menor que va solo. Los que ya tenías siguen igual.',
+    'Divoox no longer offers rides for a minor traveling alone. The ones you already had stay the same.',
+  ],
   ['Este viaje fijo no lleva a un menor.', 'This regular ride isn’t for a minor.'],
   ['Ese viaje fijo ya no es tuyo.', 'That regular ride is no longer yours.'],
   [
