@@ -429,6 +429,25 @@ describe('C-IPHONE-SOLO-VIAJES: la variante se elige al compilar, nunca por apar
     ]);
   });
 
+  it('los permisos dicen todo su uso y no prometen esconder el número (auditor, 30 dic 2026)', () => {
+    const es = JSON.parse(leer(join(CLIENTE, 'idiomas', 'es-viajes.json'))).ios;
+    const { ubicacion, microfono } = viajes.PERMISOS_VIAJES;
+    expect(ubicacion).toMatch(/ride credit or Divoox balance/);
+    expect(ubicacion).toMatch(/emergency button/);
+    expect(es.NSLocationWhenInUseUsageDescription).toMatch(/crédito de viaje o saldo Divoox/);
+    expect(es.NSLocationWhenInUseUsageDescription).toMatch(/botón de emergencia/);
+    expect(`${microfono} ${es.NSMicrophoneUsageDescription}`).not.toMatch(/number|número/i);
+  });
+
+  it('no viaja nada que se encienda desde el servidor sin compilar ni la fecha de nacimiento (auditor, 30 dic 2026)', () => {
+    const { vivos } = poda.analizar('ios');
+    const usado = [...vivos].filter(([, n]) => n.size).map(([f]) => f);
+    const hay = (nombre: string) => usado.some((f) => f.endsWith(nombre));
+    expect(hay('packages/movil/src/Acceso.tsx')).toBe(true);
+    for (const f of ['VerVideo.tsx', 'CampoFecha.tsx'])
+      expect(hay(`packages/movil/src/${f}`), f).toBe(false);
+  });
+
   it('ningún permiso de la variante habla de otro servicio, en ningún complemento, y el dictado no va', () => {
     const base = JSON.parse(leer(join(CLIENTE, 'app.json'))).expo as Record<string, unknown>;
     const c = viajes.aplicarVarianteViajes(base, { EXPO_PUBLIC_DIVOOX_VARIANTE: 'viajes' });

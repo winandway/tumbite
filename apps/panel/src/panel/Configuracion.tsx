@@ -151,12 +151,15 @@ export function Configuracion({
   alCambiar,
   alBorrar,
   alSalir,
+  sinCumple = false,
 }: {
   usuario: Usuario;
   idioma: Idioma;
   alCambiar: (u: Usuario) => void;
   alBorrar: () => Promise<void>;
   alSalir?: () => Promise<void>;
+  /** La vista de app (C-IPHONE-SOLO-VIAJES) no pide la fecha: su regalo no existe en esa app. */
+  sinCumple?: boolean;
 }) {
   const t = enIdioma(T, idioma);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
@@ -423,13 +426,15 @@ export function Configuracion({
           />
         )}
         <CasillaSms idioma={idioma} marcada={Boolean(v.sms)} cambiar={(x) => b.cambiar('sms', x)} />
-        <Campo
-          etiqueta={t.fecha}
-          tipo="date"
-          valor={v.fecha}
-          cambiar={(x) => b.cambiar('fecha', x)}
-          error={errorDe('fechaNacimiento')}
-        />
+        {sinCumple ? null : (
+          <Campo
+            etiqueta={t.fecha}
+            tipo="date"
+            valor={v.fecha}
+            cambiar={(x) => b.cambiar('fecha', x)}
+            error={errorDe('fechaNacimiento')}
+          />
+        )}
         <label className="campo">
           <span>{t.idioma}</span>
           <select value={v.idioma} onChange={(e) => b.cambiar('idioma', e.target.value)}>

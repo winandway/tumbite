@@ -30,3 +30,14 @@
 ### Divoox One no va en el iPhone · 30 de diciembre de 2026
 
 Entre el 22 y el 30 de diciembre la variante llevó la pantalla de Divoox One. Ya no: ni la pantalla, ni el botón, ni el dictado, ni su permiso de voz (C-PAQUETE-SIN-PIEZAS-AJENAS). `one-entrada` y `one-pantalla` son marcas prohibidas del paquete. El registro de compilaciones revisadas empieza otro, `ios-cliente-solo-viajes-v3`; no copiar números entre registros.
+
+### Dictamen de la compilación 76 · 30 de diciembre de 2026
+
+El auditor de tiendas la dio por NO APTA. Corregido, solo para el iPhone de clientes (todos los países); Android, la web, Driver y Merchant no cambian:
+
+- **«Ver video»** se encendía desde el servidor sin compilar: ya no viaja (`FotosPuerta.tsx`). Una pieza que el servidor pueda encender y que no esté en las notas para Apple no entra en esta variante.
+- **Permiso de ubicación:** dice también que confirma los viajes pagados con crédito o saldo y que avisa al equipo en una emergencia.
+- **Permiso de micrófono:** ya no promete hablar «sin compartir sus números» (en Venezuela la app muestra el celular del otro).
+- **Fecha de nacimiento:** no se pide al registrarse ni en la configuración sin menú (`sinCumple`); su regalo no existe en esta app. Si ya estaba guardada, se conserva.
+- **Borrar la cuenta** habla de viajes, no de pedidos; la pista de «app de pruebas» no viaja.
+- **Pruebas vistas en ROJO:** dos nuevas en `varianteViajes.test.ts` y la de `vistaApp.test.tsx`, que ahora dibuja el formulario de verdad (antes el perfil respondía 404 y no lo miraba).

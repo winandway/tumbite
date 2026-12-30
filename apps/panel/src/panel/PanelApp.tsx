@@ -561,6 +561,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const configuracion = usuario ? (
     <Configuracion
       usuario={usuario}
+      sinCumple={vistaApp}
       idioma={idioma}
       alCambiar={(u) => setEstado({ cargando: false, usuario: u })}
       alBorrar={

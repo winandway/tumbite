@@ -2,7 +2,7 @@ import { Modal } from './Hoja';
 import { useEffect, useState } from 'react';
 import { Text } from './diseno';
 import { Pressable, TextInput, View } from 'react-native';
-import { enIdioma, formatearMonto } from '@tumbite/compartido';
+import { SOLO_VIAJES, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { useSesion } from './sesion';
 import { Boton, C, e } from './ui';
 import { PreferenciaSms } from './CasillaSms';
@@ -15,8 +15,9 @@ const T = {
     mas: 'Más opciones de la cuenta',
     salir: 'Cerrar sesión',
     borrar: 'Borrar la cuenta',
-    explicacion:
-      'Se borran tu cuenta y tus datos personales. Los importes de pedidos ya hechos se guardan sin tu nombre, porque la ley lo exige. No se puede deshacer.',
+    explicacion: SOLO_VIAJES
+      ? 'Se borran tu cuenta y tus datos personales. Los importes de viajes ya hechos se guardan sin tu nombre, porque la ley lo exige. No se puede deshacer.'
+      : 'Se borran tu cuenta y tus datos personales. Los importes de pedidos ya hechos se guardan sin tu nombre, porque la ley lo exige. No se puede deshacer.',
     escribe: 'Escribe BORRAR para confirmar',
     palabra: 'BORRAR',
     confirmar: 'Borrar mi cuenta',
@@ -34,8 +35,9 @@ const T = {
     mas: 'More account options',
     salir: 'Sign out',
     borrar: 'Delete account',
-    explicacion:
-      'Your account and personal data are deleted. Amounts of past orders are kept without your name, as the law requires. This can’t be undone.',
+    explicacion: SOLO_VIAJES
+      ? 'Your account and personal data are deleted. Amounts of past rides are kept without your name, as the law requires. This can’t be undone.'
+      : 'Your account and personal data are deleted. Amounts of past orders are kept without your name, as the law requires. This can’t be undone.',
     escribe: 'Type DELETE to confirm',
     palabra: 'DELETE',
     confirmar: 'Delete my account',
