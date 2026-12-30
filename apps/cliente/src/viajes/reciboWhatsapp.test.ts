@@ -16,8 +16,8 @@ const antesDe = (testID: string, largo = 420) => {
 
 describe('C-RECIBO-VIAJE: la opción «Por WhatsApp» en la app del pasajero', () => {
   it('los dos botones salen solo con el «disponible» del servidor', () => {
-    expect(antesDe('recibo-por-whatsapp')).toContain('{conWhatsapp ? (');
-    expect(antesDe('recibo-enviar-whatsapp')).toContain('{conWhatsapp ? (');
+    expect(antesDe('recibo-por-whatsapp')).toContain('conWhatsapp ? (');
+    expect(antesDe('recibo-enviar-whatsapp')).toContain('conWhatsapp ? (');
     expect(pantalla).toContain('Boolean(e.whatsapp?.disponible) && !sinWhatsapp');
     expect(pantalla).toContain('setConWhatsapp(Boolean(x.whatsapp?.disponible))');
     expect(pantalla).toContain('const [conWhatsapp, setConWhatsapp] = useState(false)');

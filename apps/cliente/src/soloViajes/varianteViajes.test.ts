@@ -455,6 +455,11 @@ describe('C-IPHONE-SOLO-VIAJES: la variante se elige al compilar, nunca por apar
       'tap «Add balance»',
       'I’d like to add to my Divoox Balance',
       'This is the TEST app',
+      'Test price (test site)',
+      'We sent your receipt on WhatsApp',
+      'Send to my WhatsApp',
+      'Get it on WhatsApp',
+      'Your treated first ride is waiting',
       'Test accounts only work',
       'Amounts of past orders',
     ])
