@@ -15,6 +15,7 @@ import {
   PURGA_FILAS_POR_PASADA,
   sqlPurgaBitacora,
 } from './bitacoraCortes';
+import { COLUMNAS } from './esquema';
 
 /**
  * C-BITACORA-CORTES (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor.
@@ -202,6 +203,13 @@ describe('C-BITACORA-CORTES · una fila por corte, con su causa', () => {
     const cero = { f_vieja: 0, f_acuse: 0, f_sesion: 0 };
     expect(await filas('ubicacion_cortes')).toMatchObject([guardado, cero, cero]);
     expect(await filas('conexion_sesiones')).toMatchObject([guardado, cero]);
+  });
+
+  it('las columnas de esos contadores llegan a una base que ya existía', () => {
+    const migradas = new Set(COLUMNAS.map(([t, c]) => `${t}.${c}`));
+    for (const tabla of ['ubicacion_cortes', 'conexion_sesiones'])
+      for (const c of ['f_vieja', 'f_acuse', 'f_sesion'])
+        expect(migradas).toContain(`${tabla}.${c}`);
   });
 
   it('lo que el teléfono no pudo leer queda vacío, no inventado', async () => {
