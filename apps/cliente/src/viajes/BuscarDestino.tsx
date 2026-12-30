@@ -161,6 +161,9 @@ export function BuscarDestino({
               sug.buscar(x);
             }}
             autoFocus
+            // C-DESTINO-SIN-CORRECTOR: el iPhone en inglés cambiaba «Sambil» por «Symbol».
+            autoCorrect={false}
+            spellCheck={false}
             placeholder={modo === 'destino' ? t.escribe : t.escribeRecogida}
             placeholderTextColor={COLOR.textoSuave}
             accessibilityLabel={modo === 'destino' ? t.escribe : t.escribeRecogida}
