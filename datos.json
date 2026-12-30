@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-28T17:48:00Z",
+  "actualizado": "2026-12-30T07:41:25Z",
   "version": "3e6bf90",
-  "ahora": "En vivo hoy: el camionero ya ve «Enviar el acuerdo» y «Recargar saldo» en Driver, el pago del camión muestra el monto en bolívares y los avisos de recargas sin confirmar llegan a los Gerentes de Operaciones. La versión nueva de Driver espera la revisión de Google.",
-  "proximo": "Cuando Google apruebe Driver, medir en la calle si a más conductores les suenan y les llegan las ofertas. Después, la versión siguiente: el parón de la conexión y el motor nuevo de ubicación.",
+  "ahora": "Emergencia de conexión de los conductores: Driver 0.1.239, con el motor nuevo de ubicación para todos, está en Google Play esperando la revisión. Al aprobarse sale sola para todos los teléfonos Android.",
+  "proximo": "Cuando Google la apruebe, medir con todos los conductores si bajan los cortes de ubicación frente a la versión anterior, a la misma hora.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Driver 0.1.239: motor nuevo de ubicación, para todos y sin interruptores",
+      "texto": "Todos los países, Android. Probado en un teléfono simulado con un viaje completo: tras un corte de internet vuelve en unos 3 segundos (antes, más de 80), y regresa solo si el teléfono se reinicia. Enviado a Google Play. Todavía sin medir en teléfonos reales."
+    },
     {
       "fecha": "2026-12-28",
       "titulo": "Camiones: «Enviar el acuerdo» y «Recargar saldo» siempre a la vista",
@@ -2565,6 +2570,12 @@
     }
   ],
   "incidencias": [
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Conductores que pierden la ubicación estando conectados",
+      "estado": "en-curso",
+      "texto": "Pasa en todas las marcas de teléfono. La versión nueva de Driver cambia por completo la forma de leer y enviar la ubicación. Se cierra cuando la medición con todos los conductores confirme la mejora."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "El buscador de direcciones estuvo caído unos siete minutos",
