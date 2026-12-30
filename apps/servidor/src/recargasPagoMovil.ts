@@ -30,7 +30,7 @@ import {
   avisoRecargas,
 } from './recargasAvisos';
 import { tasaVigente } from './rutas/tasasReferencia';
-import { saldoPrepago } from './saldoPrepagoGerente';
+import { reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 import { cerrarConVenta, rechazarSinVenta, ventaDeRecarga } from './ventaDeRecarga';
 
@@ -186,7 +186,7 @@ async function limitesDe(db: D1Database, a: Agente) {
   const ciudad = await ciudadAgentes(db, a.zona_id);
   const cfg = await leerConfigPais(db, ciudad.pais);
   const minimo = ventaMinimaDe(ciudad, cfg);
-  const prepago = saldoPrepago(ciudad.pagaEn);
+  const { prepago } = await reglasSaldoDe(db, a.id);
   const saldo = prepago ? Math.max(0, await saldoAgente(db, a.id, 'fondo')) : null;
   const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax, saldo ?? Number.MAX_SAFE_INTEGER);
   return { ciudad, minimo, maximo, prepago, saldo };

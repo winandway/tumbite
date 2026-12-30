@@ -24,7 +24,12 @@ import {
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 import { esCorreoInterno } from './agentesEntrada';
-import { filasVentaPrepagada, modoComision, saldoPrepago } from './saldoPrepagoGerente';
+import {
+  filasVentaPrepagada,
+  modoComision,
+  reglasSaldoDe,
+  saldoPrepago,
+} from './saldoPrepagoGerente';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
@@ -518,7 +523,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     topeVenta: Math.min(Number(a.tope_venta), cfg.recargaMax),
     ventaMinima: ventaMinimaDe(ciudad, cfg),
     // C-VENTA-MOTIVO: donde el saldo para vender es prepago, la casilla del monto no deja pasar de él.
-    saldoParaVender: saldoPrepago(ciudad.pagaEn) ? Math.max(0, fondo) : null,
+    saldoParaVender: (await reglasSaldoDe(db, a.id)).prepago ? Math.max(0, fondo) : null,
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
     // C-PALANCA-KYC: sin el permiso, el panel no muestra «Registrar conductor» ni la verificación.
@@ -1073,7 +1078,9 @@ export async function venderSaldo(
       : await enMano(db, ciudad.pais, cobradoEn, p.monto);
   // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
   // que le alcance y, en la MISMA tanda, lo baja (y cancela la deuda que sube el disparador).
-  const prepago = saldoPrepago(ciudad.pagaEn);
+  // C-RECARGA-VARIAS-CIUDADES: la regla es de la CAJA (la ciudad del panel), la misma que usa la
+  // liquidación; con la de la ciudad donde vende, dos ciudades con ajustes distintos la descuadran.
+  const { prepago } = await reglasSaldoDe(db, a.id);
   const venta = db
     .prepare(
       `INSERT OR IGNORE INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, ref_tasa, ref_fecha, ref_monto, medio)

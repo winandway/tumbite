@@ -279,8 +279,8 @@ describe('C-RECARGA-PAGO-MOVIL: de punta a punta', () => {
  */
 describe('C-RECARGA-VARIAS-CIUDADES: la caja del Gerente sirve en todas sus ciudades', () => {
   const OTRA = 'VE-PRU-ZONADOS';
-  async function dosCiudades() {
-    const p = await listo({ fondo: 20_000 });
+  async function dosCiudades(o: Parameters<typeof listo>[0] = {}) {
+    const p = await listo({ fondo: 20_000, ...o });
     const cols = (
       await p.m.DB.prepare('PRAGMA table_info(zonas)').all<{ name: string }>()
     ).results.map((x) => x.name);
@@ -335,6 +335,40 @@ describe('C-RECARGA-VARIAS-CIUDADES: la caja del Gerente sirve en todas sus ciud
     const h = await p.m.admin('POST', `recargas-pago-movil/${r.datos.recarga.id}/aprobar`, {});
     expect(h.estado, JSON.stringify(h.datos)).toBe(200);
     expect(await p.saldo()).toBe(500);
+  });
+
+  // La liquidación semanal mira la ciudad del panel: la venta tiene que usar la MISMA regla, o sale saldo
+  // sin respaldo (o se cobra dos veces) cuando las dos ciudades no tienen el mismo ajuste.
+  it.each([
+    { panel: 'VES', otra: 'USD', fondo: -500, deuda: 0 },
+    { panel: 'VES', otra: 'VES', fondo: -500, deuda: 0 },
+    { panel: 'USD', otra: 'VES', fondo: 0, deuda: 500 },
+    { panel: 'USD', otra: 'USD', fondo: 0, deuda: 500 },
+  ] as const)(
+    'la caja manda: panel en $panel y la otra ciudad en $otra cuadran igual',
+    async ({ panel, otra, fondo, deuda }) => {
+      const p = await dosCiudades({ pagaEn: panel });
+      await p.dirigir();
+      expect((await p.m.ciudad({ pagaEn: otra }, OTRA)).estado).toBe(200);
+      const caja = async () => [
+        await saldoAgente(p.m.DB, p.a.id, 'fondo'),
+        await saldoAgente(p.m.DB, p.a.id, 'deuda'),
+      ];
+      const [f0 = 0, d0 = 0] = await caja();
+      const r = await p.yaPague();
+      const h = await p.aprobar(r.datos.recarga.id);
+      expect(h.estado, JSON.stringify(h.datos)).toBe(200);
+      const [f1 = 0, d1 = 0] = await caja();
+      expect([f1 - f0, d1 - d0]).toEqual([fondo, deuda]);
+      expect(await p.saldo()).toBe(500);
+    },
+  );
+
+  it('con la caja prepago en cero, la otra ciudad tampoco puede recargar', async () => {
+    const p = await dosCiudades({ pagaEn: 'VES', fondo: 0 });
+    await p.dirigir();
+    await p.m.ciudad({ pagaEn: 'USD' }, OTRA);
+    expect((await p.estado()).datos.motivo).toBe('sin_saldo');
   });
 
   it('una ciudad que no dirige, o que ya dejó, no usa su caja', async () => {
