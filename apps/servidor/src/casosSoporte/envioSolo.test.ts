@@ -522,6 +522,14 @@ describe('C-CASOS-SOPORTE-SOLO: lo que se contesta solo y lo que no', () => {
     'sale fuera de línea',
     'keeps going offline',
     'necesito que alguien me llame',
+    'He is missing from home since last night',
+    'My driver missing since last night',
+    'He went missing on a trip',
+    'el conductor llegó tomado',
+    'no me ha caído lo mío',
+    'no le cayó lo del viaje',
+    'hizo 2 PM y no le aparecen',
+    'su PM no se refleja',
   ])('dicho como habla la gente también espera: %s', (escrito) => {
     const caso = { resumen: '', tipo: 'otro', urgencia: 'normal' } as unknown as CasoPublico;
     const nada = { publico: '', falta: '', capturas: '', sinLeer: false, otraDireccion: false };
@@ -538,6 +546,7 @@ describe('C-CASOS-SOPORTE-SOLO: lo que se contesta solo y lo que no', () => {
     'no suena desde las 3 pm',
     'he tomado captura',
     'the Go online button is missing from the screen',
+    'The Go online button is missing',
   ])('lo sencillo no se frena por una palabra suelta: %s', (t) => {
     expect(delicados(t)).toEqual([]);
   });
