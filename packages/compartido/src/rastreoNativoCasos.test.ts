@@ -281,9 +281,8 @@ describe('C-RASTREO-NATIVO: la lista de casos, contra TypeScript', () => {
     expect(CONTACTO_CADA_MS).toBeGreaterThan(n('PISO_CONTACTO_S') * 1000);
     // Aunque se pierda uno, el siguiente llega antes de contar como apagado.
     expect(CONTACTO_CADA_MS * 2).toBeLessThan(n('MINUTOS_CONTACTO_VIVO') * 60_000);
-    // Una hora: acota dónde se le ofrecen viajes. El servidor admite más por las versiones de antes.
-    expect(CONTACTO_EDAD_MAX_MS).toBe(3_600_000);
-    expect(CONTACTO_EDAD_MAX_MS).toBeLessThanOrEqual(n('MINUTOS_POSICION_CON_CONTACTO') * 60_000);
+    // Lo mismo que admite el servidor (C-TELEFONO-VIVO): con menos, el quieto bajo techo pierde viajes.
+    expect(CONTACTO_EDAD_MAX_MS).toBe(n('MINUTOS_POSICION_CON_CONTACTO') * 60_000);
     expect(TOPE_LECTURA_FRESCA_MS + RESCATE_GPS_TOPE_MS).toBeLessThan(CANDADO_TOPE_MS);
   });
 

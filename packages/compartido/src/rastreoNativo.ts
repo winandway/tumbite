@@ -82,11 +82,11 @@ export const FUENTE_REPONER_TOPE_MS = 900_000;
 export const FUENTE_REPONER_TOPE_ACTIVO_MS = 120_000;
 /**
  * El contacto: «hablo, pero mi posición es vieja». Pasa del piso del servidor (`PISO_CONTACTO_S`) y cabe
- * dos veces en `MINUTOS_CONTACTO_VIVO`. Una hora de edad como mucho: acota dónde se le ofrecen viajes. Con
- * más de un día el servidor la tomaría por fresca (`EDAD_ABSURDA_MS`).
+ * dos veces en `MINUTOS_CONTACTO_VIVO`. Seis horas de edad como mucho, las del
+ * servidor (`MINUTOS_POSICION_CON_CONTACTO`). Con más de un día el servidor la tomaría por fresca (`EDAD_ABSURDA_MS`).
  */
 export const CONTACTO_CADA_MS = 100_000;
-export const CONTACTO_EDAD_MAX_MS = 3_600_000;
+export const CONTACTO_EDAD_MAX_MS = 21_600_000;
 /** Envíos seguidos sin ninguna respuesta para decirle a Android que revise la red, y cada cuánto. */
 export const RED_AVISO_FALLOS = 3;
 export const RED_AVISO_CADA_MS = 300_000;
@@ -395,7 +395,7 @@ export function tocaReponerFuente(
 
 /**
  * ¿Toca mandar el contacto? El teléfono habla, pero su posición ya es vieja para el servidor. Con más
- * de una hora ya no se sabe dónde está, y con más de un día el servidor la tomaría por FRESCA: nunca sale.
+ * de seis horas no sirve para ofrecer, y con más de un día el servidor la tomaría por FRESCA: nunca sale.
  * `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
  */
 export function tocaContacto(edadMs: number, desdeUltimoMs: number | null): boolean {

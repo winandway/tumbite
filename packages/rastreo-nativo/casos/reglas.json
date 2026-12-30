@@ -1883,14 +1883,14 @@
       "espera": true
     },
     {
-      "nombre": "una hora justa: sale",
-      "edadMs": 3600000,
+      "nombre": "seis horas justas: sale",
+      "edadMs": 21600000,
       "desdeUltimoMs": null,
       "espera": true
     },
     {
-      "nombre": "más de una hora: ya no se sabe dónde ofrecerle viajes",
-      "edadMs": 3600001,
+      "nombre": "más de seis horas: el servidor ya no le ofrece viajes",
+      "edadMs": 21600001,
       "desdeUltimoMs": null,
       "espera": false
     },

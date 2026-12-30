@@ -19,7 +19,7 @@ Quedan cortes con el servicio vivo y con red cuya fuente de Google repite una po
 
 ## Riesgo y consecuencias
 
-Es el motor por el que se ubica a todos los conductores con Android. Más gasto de batería solo en teléfonos sin posición: hasta quince segundos de GPS por pedido, espaciado si no sirve. Si la suscripción de Google se rompe sin decirlo, ahora se cambia a los dos minutos y no enseguida; mientras tanto el rescate cubre. Quien pase más de una hora sin una posición nueva deja de recibir viajes y se desconecta a las dos horas: hoy, con la versión anterior, aguanta seis. No se ha probado en ningún teléfono ni emulador: va antes de compilar para la tienda.
+Es el motor por el que se ubica a todos los conductores con Android. Más gasto de batería solo en teléfonos sin posición: hasta quince segundos de GPS por pedido, espaciado si no sirve. Si la suscripción de Google se rompe sin decirlo, ahora se cambia a los dos minutos y no enseguida; mientras tanto el rescate cubre. El teléfono con la posición vieja sigue contando como vivo hasta seis horas, igual que con la versión anterior. No se ha probado en ningún teléfono ni emulador: va antes de compilar para la tienda.
 
 ## Cómo se vuelve atrás
 

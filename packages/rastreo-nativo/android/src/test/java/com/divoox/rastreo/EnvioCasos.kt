@@ -1194,14 +1194,14 @@ object EnvioCasos {
       igual(m.cola.tamano(), 0, "el latido no entra en la cola")
     }
 
-    caso("C-RESCATE-GPS · sin GPS: el teléfono dice que vive una hora, espaciado, sin disfrazar la posición, y después calla") {
+    caso("C-RESCATE-GPS · sin GPS: el teléfono dice que vive seis horas, espaciado, sin disfrazar la posición, y después calla") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura(edad = 400))
       val leida = m.reloj - 400
       val recibido = m.envio.ultimoRecibidoEn
       m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true,"guardado":false}""") }
       val horas = mutableListOf<Long>()
-      repeat(180) { // tres horas
+      repeat(480) { // ocho horas
         m.reloj += Reglas.RELOJ_VIDA_MS
         val n = m.red.pedidos.size
         m.envio.alResponderFresca(null)
@@ -1215,8 +1215,8 @@ object EnvioCasos {
       val huecos = horas.zipWithNext { a, b -> (b - a) / 1000 }
       // El primero es el latido de siempre, con la posición todavía buena.
       igual(huecos.drop(1).all { it in 100..240 }, true, "ni callado ni seguido: $huecos")
-      igual(horas.size in 28..33, true, "peticiones (${horas.size})")
-      igual((horas.last() - leida) in 3_400_000..3_600_000, true, "el último, dentro de la hora")
+      igual(horas.size in 175..185, true, "peticiones (${horas.size})")
+      igual((horas.last() - leida) in 21_400_000..21_600_000, true, "el último, dentro de las seis horas")
       igual(m.envio.ultimoRecibidoEn, recibido, "un contacto no cuenta como posición recibida")
       igual(m.cola.tamano(), 0, "no entra en la cola")
       // Vuelve el GPS: la primera lectura sale enseguida.
@@ -1256,14 +1256,13 @@ object EnvioCasos {
       }
     }
 
-    caso("C-RESCATE-GPS · el teléfono atrasa su hora una hora con una posición de tres: no se rejuvenece, no sale") {
+    caso("C-RESCATE-GPS · el teléfono atrasa su hora una hora con una posición de tres: sale con tres, no con dos") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura(edad = 400))
-      val n = m.red.pedidos.size
       m.reloj += 3 * 3_600_000L
       m.moverHora(-3_600_000L)
-      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "tres horas son tres horas")
-      igual(m.red.pedidos.size, n, "peticiones")
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "sale")
+      igual(m.red.pedidos.last().third.getLong("edadMs"), 3 * 3_600_000L + 400, "tres horas son tres horas")
     }
 
     caso("C-RESCATE-GPS · la hora retrocede media hora con una posición de cincuenta minutos: sale con cincuenta") {
@@ -1295,8 +1294,8 @@ object EnvioCasos {
       m.moverHora(-3_600_000L)
       m.envio.alResponderFresca(null)
       igual(m.red.pedidos.last().third.getLong("edadMs"), 40 * 60_000L, "edad")
-      m.reloj += 21 * 60_000L
-      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "pasada la hora")
+      m.reloj += 321 * 60_000L
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "pasadas las seis horas")
     }
 
     caso("C-RESCATE-GPS · la lectura esperó en la fila del envío mientras se movía la hora: la espera también cuenta") {
@@ -1375,15 +1374,15 @@ object EnvioCasos {
       igual(m.red.pedidos.last().third.getDouble("lat"), 10.2, "el latido lleva la más nueva")
     }
 
-    caso("C-RESCATE-GPS · con la posición de más de una hora no sale nada: con un día, el servidor la tomaría por fresca") {
+    caso("C-RESCATE-GPS · con la posición de más de seis horas no sale nada: con un día, el servidor la tomaría por fresca") {
       val m = Mesa(Modo.LIBRE, null)
       m.envio.alLeer(m.lectura(edad = 400))
       val n = m.red.pedidos.size
-      m.reloj += 3_700_000
-      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "una hora")
+      m.reloj += 21_700_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "seis horas")
       m.reloj += 86_400_000
       igual(m.envio.alResponderFresca(null), Envio.Resultado.NADA, "un día")
-      igual(m.envio.alLeer(m.lectura(edad = 90_100_400)), Envio.Resultado.OMITIDO, "ni repetida por Google")
+      igual(m.envio.alLeer(m.lectura(edad = 108_100_400)), Envio.Resultado.OMITIDO, "ni repetida por Google")
       igual(m.red.pedidos.size, n, "peticiones")
     }
 

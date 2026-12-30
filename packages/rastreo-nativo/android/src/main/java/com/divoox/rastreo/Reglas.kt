@@ -55,7 +55,7 @@ object Reglas {
   const val FUENTE_REPONER_TOPE_MS = 900_000L
   const val FUENTE_REPONER_TOPE_ACTIVO_MS = 120_000L
   const val CONTACTO_CADA_MS = 100_000L
-  const val CONTACTO_EDAD_MAX_MS = 3_600_000L
+  const val CONTACTO_EDAD_MAX_MS = 21_600_000L
   const val RED_AVISO_FALLOS = 3L
   const val RED_AVISO_CADA_MS = 300_000L
 
@@ -338,7 +338,7 @@ object Reglas {
 
   /**
    * ¿Toca mandar el contacto? (`tocaContacto`, C-RESCATE-GPS): el teléfono habla, pero su posición ya es
-   * vieja para el servidor. Con más de una hora ya no se sabe dónde está, y con más de un día el servidor la tomaría
+   * vieja para el servidor. Con más de seis horas no sirve para ofrecer, y con más de un día el servidor la tomaría
    * por FRESCA: nunca sale. `desdeUltimoMs` negativo = el reloj del teléfono se atrasó.
    */
   fun tocaContacto(edadMs: Long, desdeUltimoMs: Long?): Boolean =
