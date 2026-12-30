@@ -1216,6 +1216,126 @@ function cotizacionEjemplo() {
   };
 }
 
+/**
+ * C-CERCA-ANTES-DE-PEDIR (30 dic 2026, diseño aprobado por Richard): las cuatro pantallas de «Motos y
+ * carros cerca de ti», con la ubicación, los libres y los precios fijos. El mapa va tapado: lo que dice
+ * su píldora se comprueba con palabras.
+ */
+test.describe('C-CANDADO-VISUAL · Motos y carros cerca de ti (C-CERCA-ANTES-DE-PEDIR)', () => {
+  const PUNTO = { latitude: 25.7617, longitude: -80.1918 };
+  const libres = (motos: number) => ({
+    activo: true,
+    moto: {
+      abierto: true,
+      cuantos: motos,
+      minutos: motos ? 2 : null,
+      puntos: motos ? [{ lat: 25.76325, lng: -80.19065 }] : [],
+    },
+    carro: {
+      abierto: true,
+      cuantos: 1,
+      minutos: 5,
+      puntos: [{ lat: 25.76975, lng: -80.18565 }],
+    },
+  });
+  const precio = (servicio: string) => {
+    const total = servicio === 'carro' ? 280 : 150;
+    const e = cotizacionEjemplo();
+    return {
+      ...e,
+      id: `cotizacion-ejemplo-${servicio}`,
+      servicio,
+      total,
+      desglose: { ...e.desglose, distancia: 0, tiempo: 0, base: total, total },
+      opciones: [{ categoria: 'estandar', total }],
+    };
+  };
+  /** La cuenta, la ubicación y las respuestas fijas; con `destino`, el viaje ya escrito. */
+  async function abrir(
+    page: Page,
+    request: import('@playwright/test').APIRequestContext,
+    p: { motos: number; destino: boolean; ruta: string },
+  ) {
+    const c = await cuenta(request, 'cliente');
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation(PUNTO);
+    await preparar(page, c);
+    await page.addInitScript(
+      ([id, borrador]) => localStorage.setItem(`tumbite.borrador.moto.${id}`, borrador),
+      [
+        c.id,
+        JSON.stringify({
+          recogida: lugar('Calle Ejemplo 100', '100 Sample Street'),
+          recogidaLat: '25.7617',
+          recogidaLng: '-80.1918',
+          recogidaOrigen: 'manual',
+          ...(p.destino
+            ? {
+                destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+                destinoLat: '25.79',
+                destinoLng: '-80.13',
+              }
+            : {}),
+          metodo: 'efectivo',
+        }),
+      ] as const,
+    );
+    await page.route('**/datos/viajes/cerca**', (r) => r.fulfill({ json: libres(p.motos) }));
+    await page.route('**/datos/viajes/cotizar', (r) =>
+      r.fulfill({
+        json: { cotizacion: precio((r.request().postDataJSON() as { servicio: string }).servicio) },
+      }),
+    );
+    await page.goto(p.ruta);
+  }
+
+  test('cliente-cerca-portada', async ({ page, request }) => {
+    await abrir(page, request, { motos: 4, destino: false, ruta: '/app' });
+    const bloque = page.getByTestId('cerca-inicio');
+    await expect(bloque).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('cerca-inicio-libres')).toContainText(
+      lugar('4 motos y 1 carro', '4 motos and 1 car'),
+    );
+    await expect(page.getByTestId('mapa-cerca')).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(bloque).toHaveScreenshot('cliente-cerca-portada.png', {
+      mask: [...taparCliente(page), page.getByTestId('mapa-cerca')],
+    });
+  });
+
+  test('cliente-cerca-moto', async ({ page, request }) => {
+    await abrir(page, request, { motos: 4, destino: false, ruta: '/app/ride?servicio=moto' });
+    await expect(page.getByTestId('cerca-pastilla')).toContainText('2 min', { timeout: 45_000 });
+    await expect(page.getByTestId('cerca-selector')).toBeVisible();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-cerca-moto.png', {
+      mask: [...taparCliente(page), page.getByTestId('mapa-cerca')],
+    });
+  });
+
+  test('cliente-cerca-elige', async ({ page, request }) => {
+    await abrir(page, request, { motos: 4, destino: true, ruta: '/app/ride?servicio=moto' });
+    await expect(page.getByTestId('como-ir-moto-precio')).toContainText('1', { timeout: 45_000 });
+    await expect(page.getByTestId('como-ir-carro-precio')).toContainText('2', { timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-cerca-elige.png', {
+      mask: [...taparCliente(page), page.getByTestId('mapa-cerca')],
+    });
+  });
+
+  test('cliente-cerca-sin-motos', async ({ page, request }) => {
+    await abrir(page, request, { motos: 0, destino: true, ruta: '/app/ride?servicio=moto' });
+    await expect(page.getByTestId('cerca-ver-otro')).toContainText('2', { timeout: 45_000 });
+    await expect(page.getByTestId('cerca-avisame')).toBeVisible();
+    // Nunca cambia solo de servicio.
+    await expect(page.getByTestId('como-ir-moto')).toHaveAttribute('aria-checked', 'true');
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-cerca-sin-motos.png', {
+      mask: [...taparCliente(page), page.getByTestId('mapa-cerca')],
+    });
+  });
+});
+
 test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', () => {
   test('cliente-tercero-elegir', async ({ page, request }) => {
     const c = await cuenta(request, 'cliente');
