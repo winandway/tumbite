@@ -29,3 +29,9 @@ Contesta: tesorero
 Qué gana: la alarma del libro deja de marcar error por el crédito permitido y vuelve a distinguir fallos reales.
 Qué puede romper: no mueve dinero. Puede callar un negativo de prepago que no venga de comisión, hasta el límite de la ciudad o el tope de flota. Puede volver a rojo si el límite baja después de tomada la deuda.
 ¿Puede esperar a la 1.0?: no. Con la alarma siempre en rojo no se ven los fallos de verdad.
+
+## Firma
+
+Firma: Richard, el 30 de diciembre de 2026 (UTC), en el chat de esta sesión.
+Cita: «Firmo la alarma», en respuesta a la pregunta que explicaba qué cambia, que no mueve dinero, que se puede volver atrás y el riesgo de que un cobro doble dentro del crédito no dé aviso.
+Condición: verificación completa de la nube en verde sobre la punta final.

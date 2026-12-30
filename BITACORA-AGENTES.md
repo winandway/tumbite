@@ -1,3 +1,4 @@
+2026-12-29 · revisor de calidad · APROBADO C-LIBRO-CREDITO-PERMITIDO; Richard firmó el módulo billetera el 30 · ok, falta la verificación de la nube · 2b0eb2f03d3 (revisado hasta d77137297d1; 8ceb0dcd251 suma una prueba)
 2026-12-28 · Gerencia · C-TABULADOR-OPERACIONES. Richard autorizó publicar solo este cambio tras las pruebas. Calidad aprobó el servidor b5a5b3a0972 y panel edf64b8b7b1. Verificar en la nube y validar permisos individuales antes de comunicar el acceso.
 2026-12-28 · desarrollador · C-TABULADOR-OPERACIONES, autorización individual por zona y actualización de precios existentes con firma. Pruebas locales en rojo y verde · a medias, falta revisión y publicación.
 2026-12-28 · desarrollador · Los cuatro arreglos de la devolución de C-RECARGA-AVISO-OPERACIONES, cada uno visto en rojo, y el papel sin nombres de pila · a medias (falta nueva revisión, respuesta del dueño y nube) · e8641ca0499
