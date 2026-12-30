@@ -39,6 +39,10 @@ import {
   nombreMotocarro,
   paraQueMotocarro,
   paraQueMotocarga,
+  cercaDe,
+  otroServicioCerca,
+  type ServicioCerca,
+  textosCerca,
   paisDelCodigoZona,
   textoDistancia,
 } from '@tumbite/compartido';
@@ -72,6 +76,11 @@ import { PedirDirecto } from './PedirDirecto';
 import { PedirPrimeroA } from './ConductoresConfianza';
 import { marcarRelleno, tomarRelleno } from './relleno';
 import { AvisoSinConductores } from './AvisoSinConductores';
+import { CabeceraCerca, LibresCerca } from '../cerca/CabeceraCerca';
+import { BotonAvisame, ElegirComoIr } from '../cerca/ElegirComoIr';
+import { aPagar, pasarAlOtro } from '../cerca/logicaCerca';
+import { useCerca } from '../cerca/useCerca';
+import { guardarPrecio, precioGuardado, useOtroPrecio } from '../cerca/useOtroPrecio';
 import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar';
 import { IMG_VIAJE } from './recursosViaje';
 import { BotonGrande } from './BotonGrande';
@@ -115,7 +124,13 @@ export function PedirMoto({
   extras,
   arriba,
   conductorInicial,
+  buscarAlAbrir = false,
+  alElegirComoIr,
 }: {
+  /** C-CERCA-ANTES-DE-PEDIR: viene de «¿A dónde vas?» en la portada: abre el buscador de una vez. */
+  buscarAlAbrir?: boolean;
+  /** C-CERCA-ANTES-DE-PEDIR: con destino puesto, la pantalla pasa a llamarse «Elige cómo ir». */
+  alElegirComoIr?: (si: boolean) => void;
   /** C-VIAJE-DIRECTO: el código del conductor que trajo su QR (se busca al llegar a pagar). */
   conductorInicial?: string;
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
@@ -282,11 +297,16 @@ export function PedirMoto({
       metodo: v.metodo,
       categoria: 'estandar',
       cuando: v.cuando,
+      // C-CERCA-ANTES-DE-PEDIR: ir y volver entre Moto y Carro no pierde para quién es ni de dónde salió.
+      tercero: v.tercero,
+      recogidaOrigen: v.recogidaOrigen,
     };
     await Promise.resolve(
       almacenTelefono.guardar(llaveBorrador(otro, usuario?.id), JSON.stringify(escrito)),
     ).catch((e: unknown) => console.warn('probar otro servicio: no se pudo dejar escrito', e));
     marcarRelleno(otro);
+    // C-CERCA-ANTES-DE-PEDIR: entre Moto y Carro se cambia en la misma pantalla, sin animación.
+    if (otro !== 'motocarro') return router.setParams({ servicio: otro, buscar: '' });
     router.replace({ pathname: '/ride', params: { servicio: otro } });
   }
   // C-PRECIO-ZONA: el trayecto (clave de la ruta) para el que el pasajero eligió ida y vuelta. Si
@@ -408,6 +428,29 @@ export function PedirMoto({
     ],
   );
   const claveRutaRef = useRef('');
+  /** Lo que se manda a cotizar de este trayecto, para el servicio que sea (el elegido o el otro). */
+  const cuerpoCotizar = useCallback(
+    (
+      deServicio: string,
+      deCategoria: CategoriaViaje,
+      intermedias: NonNullable<ReturnType<typeof paradasListas>>,
+    ) => ({
+      servicio: deServicio,
+      categoria: deCategoria,
+      origen: { ...recogida, direccion: textoRecogida, referencia: v.recogidaRef },
+      ...(intermedias.length ? { paradas: intermedias } : {}),
+      destino: {
+        ...destino,
+        direccion: v.destino.trim(),
+        referencia: [v.destinoApto, v.destinoRef].filter((x) => x.trim()).join(' · '),
+      },
+      // C-QUIEN-PAGA-VIAJES: esta app muestra la tarifa de servicio de Divoox en su línea.
+      tarifaServicio: true,
+      // C-ESPERA-PUNTOS: esta app muestra «Tus puntos pagan el servicio».
+      puntosEspera: true,
+    }),
+    [recogida, destino, textoRecogida, v.recogidaRef, v.destino, v.destinoApto, v.destinoRef],
+  );
   const cotizar = useCallback(
     async (otraCategoria?: CategoriaViaje, conVuelta?: boolean) => {
       setError('');
@@ -425,23 +468,11 @@ export function PedirMoto({
           'POST',
           '/datos/viajes/cotizar',
           {
-            servicio,
-            categoria: servicio === 'carro' ? (otraCategoria ?? categoria) : 'estandar',
-            origen: {
-              ...recogida,
-              direccion: textoRecogida,
-              referencia: v.recogidaRef,
-            },
-            ...(intermedias.length ? { paradas: intermedias } : {}),
-            destino: {
-              ...destino,
-              direccion: v.destino.trim(),
-              referencia: [v.destinoApto, v.destinoRef].filter((x) => x.trim()).join(' · '),
-            },
-            // C-QUIEN-PAGA-VIAJES: esta app muestra la tarifa de servicio de Divoox en su línea.
-            tarifaServicio: true,
-            // C-ESPERA-PUNTOS: esta app muestra «Tus puntos pagan el servicio».
-            puntosEspera: true,
+            ...cuerpoCotizar(
+              servicio,
+              servicio === 'carro' ? (otraCategoria ?? categoria) : 'estandar',
+              intermedias,
+            ),
             ...(vuelta ? { idaVuelta: true } : {}),
             // C-RECARGO-NOCHE: una reserva se cotiza con SU hora (la tarifa nocturna depende de ella).
             ...(cuando ? { programadoPara: cuando } : {}),
@@ -473,11 +504,8 @@ export function PedirMoto({
       api,
       recogida,
       destino,
-      textoRecogida,
-      v.recogidaRef,
+      cuerpoCotizar,
       v.destino,
-      v.destinoApto,
-      v.destinoRef,
       t,
       servicio,
       categoria,
@@ -676,7 +704,9 @@ export function PedirMoto({
   // y el precio se pide solo apenas hay destino (Moto en 3 toques: Moto → Casa → Solicitar).
   const tn = textosPedirNuevo(idioma, servicio);
   const lugares = useLugares(api, Boolean(usuario));
-  const [buscando, setBuscando] = useState<'destino' | 'recogida' | null>(null);
+  const [buscando, setBuscando] = useState<'destino' | 'recogida' | null>(
+    buscarAlAbrir ? 'destino' : null,
+  );
   const [claveDestino, setClaveDestino] = useState<string | null>(null);
   const ponerPunto = (
     de: 'recogida' | 'destino',
@@ -723,6 +753,83 @@ export function PedirMoto({
     intentado.current = claveRuta;
     void cotizar();
   }, [recogida, destino, cotizacion, trabajando, cobro, cotizar, claveRuta, leyendoCalle]);
+  // C-CERCA-ANTES-DE-PEDIR (30 dic 2026, diseño aprobado por Richard) — todos los países: los libres cerca
+  // de la recogida. Solo Moto y Carro para AHORA; sin datos (sin cobertura, apagado, sin red) todo
+  // queda como siempre, y pedir nunca depende de esto.
+  const servicioCerca: ServicioCerca | null =
+    servicio === 'moto' || servicio === 'carro' ? servicio : null;
+  const cerca = useCerca(recogida, servicioCerca != null && !cuando);
+  const datosCerca = cerca.datos;
+  const conCerca =
+    servicioCerca != null &&
+    recogida != null &&
+    cerca.estado !== 'no' &&
+    (!datosCerca || cercaDe(datosCerca, servicioCerca).abierto);
+  const eligiendo = conCerca && datosCerca != null && destinoFijado;
+  const otroCerca = servicioCerca ? otroServicioCerca(servicioCerca) : 'carro';
+  const trayecto = `${v.recogidaLat},${v.recogidaLng}>${v.destinoLat},${v.destinoLng}|${v.paradas}`;
+  const precioDelOtro = useOtroPrecio({
+    activo:
+      eligiendo &&
+      cotizacion != null &&
+      datosCerca != null &&
+      cercaDe(datosCerca, otroCerca).abierto,
+    servicio: otroCerca,
+    trayecto,
+    cotizar: async () => {
+      const r = await api.pedir<{ cotizacion: CotizacionViaje }>(
+        'POST',
+        '/datos/viajes/cotizar',
+        cuerpoCotizar(otroCerca, 'estandar', paradasListas(paradas) ?? []),
+      );
+      return r.cotizacion;
+    },
+  });
+  // El precio del elegido, a mano para cuando vuelva a él (solo el del carro de siempre o la moto).
+  useEffect(() => {
+    if (cotizacion && servicioCerca && categoria === 'estandar' && !cotizacion.idaVuelta)
+      guardarPrecio(servicioCerca, trayecto, cotizacion);
+    // Solo cuando llega un precio nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cotizacion]);
+  const precioDelElegido =
+    cotizacion ??
+    (servicioCerca ? (precioGuardado(servicioCerca, trayecto)?.cotizacion ?? null) : null);
+  // Pantalla 4: sin nadie libre de lo que eligió y con libres del otro, queda elegido el otro (una vez).
+  const cambioSolo = useRef(false);
+  const alOtro =
+    eligiendo && servicioCerca
+      ? pasarAlOtro({
+          servicio: servicioCerca,
+          datos: datosCerca,
+          precioDelOtro: precioDelOtro != null && precioDelOtro !== 'no',
+          elegido: rellenado,
+          conConductor: Boolean(conductorInicial || directo || v.confianza),
+        })
+      : null;
+  useEffect(() => {
+    if (!alOtro || cambioSolo.current || verPago || marcando) return;
+    cambioSolo.current = true;
+    void probarOtroServicio(alOtro);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alOtro, verPago, marcando]);
+  useEffect(() => {
+    alElegirComoIr?.(eligiendo);
+    if (eligiendo) scrollRef.current?.scrollTo({ y: 0, animated: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eligiendo]);
+  // De quién ofrecer «Avísame»: del que no tiene a nadie libre (primero, del que está elegido).
+  const sinNadie =
+    eligiendo && servicioCerca && datosCerca
+      ? ([servicioCerca, otroCerca] as const).find(
+          (s) =>
+            cercaDe(datosCerca, s).abierto &&
+            cercaDe(datosCerca, s).cuantos === 0 &&
+            // Del otro, solo si venía de ese (no se ofrece un carro a quien pidió moto y hay motos).
+            (s === servicioCerca || rellenado),
+        )
+      : undefined;
+  const conCategorias = servicio === 'carro' && (cotizacion?.opciones?.length ?? 0) > 1;
   const imagenServicio = esCarga
     ? (DIBUJO_CARGA.get(vehiculoCarga) ?? 0)
     : esMotocarga
@@ -766,10 +873,18 @@ export function PedirMoto({
             : servicio === 'carro'
               ? textoPedirViaje
               : tn.solicitar(categoria);
+  // C-CERCA-ANTES-DE-PEDIR: «Pedir moto · $1.50» (el pin y el pago se confirman después, como siempre).
+  const textoCerca =
+    eligiendo && servicioCerca && cotizacion && !persona
+      ? textosCerca(idioma).pedir(
+          servicioCerca,
+          formatearMonto(aPagar(cotizacion, v.metodo), cotizacion.moneda, idioma),
+        )
+      : null;
   const textoBoton = sinDestino
     ? tn.eligeDestino
     : estadoBoton === 'pedir'
-      ? tn.continuar
+      ? (textoCerca ?? tn.continuar)
       : textoSolicitar;
   const alBoton = () => {
     if (estadoBoton === 'elegir_destino') return setBuscando('destino');
@@ -782,6 +897,11 @@ export function PedirMoto({
     }
     setVerPago(true);
   };
+
+  const elegirCuando =
+    ver('ruta') && !persona ? (
+      <ElegirCuando valor={cuando} cambiar={(iso) => cambiar('cuando', iso)} />
+    ) : null;
 
   return (
     <View style={{ flex: 1 }}>
@@ -800,6 +920,30 @@ export function PedirMoto({
         }}
         testID="pedir-viaje"
       >
+        {conCerca && servicioCerca && recogida ? (
+          <CabeceraCerca
+            servicio={servicioCerca}
+            datos={datosCerca}
+            recogida={recogida}
+            destino={eligiendo ? destino : null}
+            alElegir={(s) => void probarOtroServicio(s)}
+          />
+        ) : null}
+        {eligiendo && servicioCerca && datosCerca ? (
+          <ElegirComoIr
+            servicio={servicioCerca}
+            datos={datosCerca}
+            precios={
+              servicioCerca === 'moto'
+                ? { moto: precioDelElegido, carro: precioDelOtro }
+                : { moto: precioDelOtro, carro: precioDelElegido }
+            }
+            metodo={v.metodo}
+            usarSaldo={v.usarSaldo !== false}
+            alElegir={(s) => void probarOtroServicio(s)}
+            alCambiarPago={alBoton}
+          />
+        ) : null}
         <AvisoBorrador
           // Solo si lo recuperado es algo que la persona escribió (un destino); la recogida sola es
           // la ubicación de siempre y no se avisa.
@@ -847,7 +991,7 @@ export function PedirMoto({
           <ChipParaQuien persona={persona} idioma={idioma} alTocar={() => setVerParaQuien(true)} />
         ) : null}
         {/* El encabezado del servicio: dibujo, titular y una frase. */}
-        {ver('ruta') ? (
+        {ver('ruta') && !conCerca ? (
           <View
             style={{
               backgroundColor: COLOR.superficie,
@@ -878,7 +1022,7 @@ export function PedirMoto({
             </View>
           </View>
         ) : null}
-        {ver('ruta') && arriba ? arriba : null}
+        {ver('ruta') && !conCerca ? arriba : null}
         {esEnvios && ver('ruta') ? (
           // C-ENVIOS-DOS-TIPOS: A → B (Express) aquí mismo; Multipaquete (Flex) es para empresas
           // (C-BLOQUE-EN-LA-APP: se explica y se registra dentro de la app).
@@ -894,9 +1038,7 @@ export function PedirMoto({
             testID="envios-tipos"
           />
         ) : null}
-        {ver('ruta') && !persona ? (
-          <ElegirCuando valor={cuando} cambiar={(iso) => cambiar('cuando', iso)} />
-        ) : null}
+        {conCerca ? null : elegirCuando}
         {reservado ? (
           <Tarjeta>
             <View testID="viaje-reservado" style={{ gap: 4 }}>
@@ -1049,6 +1191,12 @@ export function PedirMoto({
             />
           </>
         ) : null}
+        {/* C-CERCA-ANTES-DE-PEDIR: con el mapa arriba, la ruta va de primera y esto queda debajo. */}
+        {conCerca && servicioCerca && datosCerca && !eligiendo ? (
+          <LibresCerca servicio={servicioCerca} datos={datosCerca} />
+        ) : null}
+        {conCerca ? elegirCuando : null}
+        {conCerca && !eligiendo ? arriba : null}
         {/* C-VIAJE-PARADAS: paradas intermedias, antes de ver el precio (Moto y Carro). */}
         {!esEnvio && destinoFijado ? (
           <EditorParadas
@@ -1153,7 +1301,7 @@ export function PedirMoto({
 
         {/* «Tipo de viaje»: Moto, o las categorías de Carro que ofrece la ciudad con su precio
             (C-CARRO-CATEGORIAS); en Envíos, el tamaño del paquete (C-ENVIO-TAMANO). */}
-        {ver('paquete') ? (
+        {ver('paquete') && (!eligiendo || conCategorias) ? (
           <Text style={{ fontSize: 18, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
             {servicio === 'carro'
               ? tn.tipoCarro
@@ -1166,7 +1314,7 @@ export function PedirMoto({
                     : tn.tipoViaje}
           </Text>
         ) : null}
-        {servicio === 'carro' && cotizacion && (cotizacion.opciones?.length ?? 0) > 1 ? (
+        {conCategorias && cotizacion ? (
           <View style={{ gap: 8 }} accessibilityRole="radiogroup" testID="carro-categorias">
             {(cotizacion.opciones ?? []).map((o) => {
               const elegida = (cotizacion.categoria ?? 'estandar') === o.categoria;
@@ -1250,7 +1398,7 @@ export function PedirMoto({
               </Text>
             </View>
           ) : null
-        ) : (
+        ) : eligiendo ? null : (
           <TarjetaTipo
             imagen={imagenServicio}
             titulo={
@@ -1285,7 +1433,7 @@ export function PedirMoto({
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
         {!SOLO_VIAJES && !esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
 
-        {cotizacion && recogida && destino && ver('pagar') ? (
+        {cotizacion && recogida && destino && ver('pagar') && !eligiendo ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
           // precio. El precio no lo espera: el mapa se dibuja solo, aparte.
           <View testID="moto-precio-mapa">
@@ -1510,6 +1658,7 @@ export function PedirMoto({
             ANTES de pedir, con la sugerencia del otro servicio (si de ese sí hay) y «Avísame». */}
         {cotizacion?.conductoresCerca &&
         !cotizacion.conductoresCerca.hay &&
+        !eligiendo &&
         (servicio === 'moto' || servicio === 'carro') ? (
           <AvisoSinConductores
             servicio={servicio}
@@ -1768,6 +1917,9 @@ export function PedirMoto({
               <Text accessibilityRole="alert" style={{ color: C.acento, fontWeight: '700' }}>
                 {error}
               </Text>
+            ) : null}
+            {sinNadie && recogida ? (
+              <BotonAvisame key={sinNadie} servicio={sinNadie} origen={recogida} />
             ) : null}
             {enPasos ? (
               // C-FORMULARIO-POR-PASOS: «Atrás» y «Siguiente»; en el último paso, el botón de pedir.

@@ -1267,6 +1267,8 @@ const CATALOGO_POR_PUNTO = new Set([
   '/datos/restaurantes',
   '/datos/tiendas',
   '/datos/tiendas-buscar',
+  // C-CERCA-ANTES-DE-PEDIR: los conductores libres viven en la base del lugar que se mira.
+  '/datos/viajes/cerca',
 ]);
 const CATALOGO_POR_COMERCIO = [
   /^\/datos\/restaurantes\/([^/]+)(?:\/(?:resenas|franjas))?$/,

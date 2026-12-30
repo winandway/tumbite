@@ -290,6 +290,8 @@ export type PuntoMapaWeb = {
   isotipo?: boolean;
   /** Sin señal reciente: el isotipo se ve apagado (no se presenta una ubicación vieja como viva). */
   apagado?: boolean;
+  /** C-CERCA-ANTES-DE-PEDIR: la marca es este dibujo centrado en el punto (una moto o un carro libre). */
+  imagen?: { url: string; lado: number };
   alTocar?: () => void;
 };
 
@@ -402,9 +404,23 @@ function contenidoIsotipo(p: PuntoMapaWeb): HTMLElement {
   return d;
 }
 
+/** C-CERCA-ANTES-DE-PEDIR: el dibujo de una moto o un carro libre, centrado en su punto. */
+function contenidoImagen(imagen: { url: string; lado: number }): HTMLElement {
+  const img = document.createElement('img');
+  img.src = imagen.url;
+  img.alt = '';
+  img.width = imagen.lado;
+  img.height = imagen.lado;
+  img.style.display = 'block';
+  // La marca avanzada se ancla abajo al centro: se baja media altura para centrarla en el punto.
+  img.style.transform = 'translateY(50%)';
+  return img;
+}
+
 /** El círculo de color con borde blanco (y su texto) de las marcas avanzadas. */
 function contenidoMarca(p: PuntoMapaWeb): HTMLElement {
   if (p.isotipo) return contenidoIsotipo(p);
+  if (p.imagen) return contenidoImagen(p.imagen);
   const d = document.createElement('div');
   const lado = (p.radio ?? 9) * 2;
   Object.assign(d.style, {
@@ -446,6 +462,9 @@ function dibujarMarca(g: GoogleMapsApi, m: MapaG, p: PuntoMapaWeb, avanzadas: bo
       mover: (q) => (marca.position = { lat: q.lat, lng: q.lng }),
     };
   }
+  const dibujo = p.isotipo
+    ? { url: urlMarcaIsotipo(p.apagado), lado: LADO_MARCA_ISOTIPO }
+    : p.imagen;
   const marca = new g.Marker({
     map: m,
     position: { lat: p.lat, lng: p.lng },
@@ -454,11 +473,11 @@ function dibujarMarca(g: GoogleMapsApi, m: MapaG, p: PuntoMapaWeb, avanzadas: bo
       p.texto && !p.isotipo
         ? { text: p.texto, color: '#FFFFFF', fontWeight: '800', fontSize: '12px' }
         : undefined,
-    icon: p.isotipo
+    icon: dibujo
       ? {
-          url: urlMarcaIsotipo(p.apagado),
-          scaledSize: g.Size ? new g.Size(LADO_MARCA_ISOTIPO, LADO_MARCA_ISOTIPO) : undefined,
-          anchor: g.Point ? new g.Point(LADO_MARCA_ISOTIPO / 2, LADO_MARCA_ISOTIPO / 2) : undefined,
+          url: dibujo.url,
+          scaledSize: g.Size ? new g.Size(dibujo.lado, dibujo.lado) : undefined,
+          anchor: g.Point ? new g.Point(dibujo.lado / 2, dibujo.lado / 2) : undefined,
         }
       : {
           path: g.SymbolPath.CIRCLE,
@@ -589,7 +608,7 @@ export function firmaFija(
   return [
     ...puntos.map(
       (p) =>
-        `${p.id}:${p.color}:${p.radio ?? ''}:${p.texto ?? ''}:${p.isotipo ? 'i' : ''}${p.apagado ? 'a' : ''}`,
+        `${p.id}:${p.color}:${p.radio ?? ''}:${p.texto ?? ''}:${p.isotipo ? 'i' : ''}${p.apagado ? 'a' : ''}${p.imagen ? 'd' : ''}`,
     ),
     ...lineasFijas(lineas).map(
       (l) => `${l.id}:${l.puntos.map((p) => `${p.lat},${p.lng}`).join(';')}`,

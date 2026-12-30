@@ -10,6 +10,7 @@ import {
   nombreMotocarga,
   nombreMotocarro,
   type RespuestaPreguntaCorta,
+  textosCerca,
   crearPreguntaCorta,
 } from '@tumbite/compartido';
 import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
@@ -57,6 +58,8 @@ function PantallaMoto() {
     conductor?: string;
     chat?: string;
     vehiculo?: string;
+    /** C-CERCA-ANTES-DE-PEDIR: «¿A dónde vas?» de la portada abre el buscador de una vez. */
+    buscar?: string;
   }>();
   const pedido = params.servicio;
   const delAviso =
@@ -95,6 +98,8 @@ function PantallaMoto() {
   // C-MISMA-RUTA: «Cambiar algo» deja Pedir viaje escrito; se vuelve a montar para leerlo.
   const [vueltaPedir, setVueltaPedir] = useState(0);
   const lista = useRef<ScrollView>(null);
+  // C-CERCA-ANTES-DE-PEDIR: con destino puesto, la pantalla se llama «Elige cómo ir».
+  const [eligiendo, setEligiendo] = useState(false);
 
   // C-PREGUNTA-CORTA (F0-8, 16 dic 2026): con un viaje abierto, cada vuelta pregunta primero «¿hay
   // algo nuevo en mi viaje?» (una llamada a la base; también mueve el despacho, como antes). El viaje
@@ -192,19 +197,21 @@ function PantallaMoto() {
     >
       <Encabezado
         titulo={
-          servicio === 'carro'
-            ? t.tituloCarro
-            : !SOLO_VIAJES && servicio === 'envios'
-              ? t.tituloEnvios
-              : !SOLO_VIAJES && servicio === 'carga'
-                ? idioma === 'en'
-                  ? 'Cargo and moving'
-                  : 'Carga y mudanzas'
-                : !SOLO_VIAJES && servicio === 'motocarga'
-                  ? nombreMotocarga(idioma)
-                  : !SOLO_VIAJES && servicio === 'motocarro'
-                    ? nombreMotocarro(idioma)
-                    : t.titulo
+          eligiendo && !viaje
+            ? textosCerca(idioma).eligeComoIr
+            : servicio === 'carro'
+              ? t.tituloCarro
+              : !SOLO_VIAJES && servicio === 'envios'
+                ? t.tituloEnvios
+                : !SOLO_VIAJES && servicio === 'carga'
+                  ? idioma === 'en'
+                    ? 'Cargo and moving'
+                    : 'Carga y mudanzas'
+                  : !SOLO_VIAJES && servicio === 'motocarga'
+                    ? nombreMotocarga(idioma)
+                    : !SOLO_VIAJES && servicio === 'motocarro'
+                      ? nombreMotocarro(idioma)
+                      : t.titulo
         }
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}
@@ -272,7 +279,10 @@ function PantallaMoto() {
         // C-INICIO-NUEVO (borrador aprobado): el formulario tiene su propio scroll y el botón fijo
         // abajo. Viajes fijos y Conductores de confianza viven en «Más servicios» del inicio.
         <PedirMoto
-          key={vueltaPedir}
+          // Al pasar de Moto a Carro en la misma pantalla, el formulario es otro (con su borrador).
+          key={`${servicio}-${vueltaPedir}`}
+          buscarAlAbrir={params.buscar === '1' && vueltaPedir === 0}
+          alElegirComoIr={setEligiendo}
           servicio={servicio}
           vehiculoInicial={vehiculoInicial}
           conductorInicial={

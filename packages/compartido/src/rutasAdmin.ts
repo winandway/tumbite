@@ -862,6 +862,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/emergencia-en-curso': 'config.editar',
   'GET /admin/oferta-radio': 'config.ver',
   'PUT /admin/oferta-radio': 'config.editar',
+  // C-CERCA-ANTES-DE-PEDIR: el interruptor de «Motos y carros cerca de ti».
+  'GET /admin/cerca-antes-de-pedir': 'config.ver',
+  'PUT /admin/cerca-antes-de-pedir': 'config.editar',
   // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
   'GET /admin/ambulancias': 'config.ver',
   'PUT /admin/ambulancias/zonas/:zona': 'config.editar',
@@ -1765,6 +1768,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/emergencia-en-curso': CONFIG,
   'GET /admin/oferta-radio': CONFIG,
   'PUT /admin/oferta-radio': CONFIG,
+  'GET /admin/cerca-antes-de-pedir': CONFIG,
+  'PUT /admin/cerca-antes-de-pedir': CONFIG,
   'GET /admin/ambulancias': CONFIG,
   'PUT /admin/ambulancias/zonas/:zona': CONFIG,
   'GET /admin/camiones': CONFIG,

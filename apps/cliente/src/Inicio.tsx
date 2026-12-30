@@ -59,6 +59,8 @@ import { Buscador } from './inicio/Buscador';
 import { ElegirDireccion } from './inicio/ElegirDireccion';
 import type { PromoReal } from './inicio/Ofertas';
 import { IMG_NUEVO } from './inicio/recursosNuevo';
+import { CercaInicio } from './cerca/CercaInicio';
+import { useCerca } from './cerca/useCerca';
 import { useServicios } from './inicio/useServicios';
 import { useAvisos } from './inicio/useAvisos';
 import { useFavoritos } from './inicio/useFavoritos';
@@ -211,6 +213,7 @@ export function Inicio() {
   const punto = catalogo.punto;
   const servicios = useServicios(api, punto);
   const zona = servicios?.zona?.id ?? null;
+  const libres = useCerca(punto);
   const campana = useAvisos(api, punto, Boolean(usuario));
   const avisos = campana.datos;
   // C-CAMPANA-SE-VACIA: al volver al inicio (por ejemplo, después de abrir la campana) se vuelve a
@@ -633,6 +636,8 @@ export function Inicio() {
                     }),
                   }}
                 />
+                {/* C-CERCA-ANTES-DE-PEDIR: cuántas motos y carros libres hay cerca y en cuánto llegan. */}
+                <CercaInicio cerca={libres} punto={punto} />
                 <AvisoPago
                   idioma={idioma}
                   centavos={carritoCentavos}

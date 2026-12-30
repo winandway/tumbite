@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { cercaDe, textosCerca } from '@tumbite/compartido';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -18,6 +19,8 @@ import {
 import { BarraDeArribaClara } from '../BarraDeArribaClara';
 import logoOscuro from '../../assets/inicio-nuevo/logo-oscuro.png';
 import heroeCarro from '../../assets/inicio-nuevo/heroe-carro.webp';
+import { CercaInicio } from '../cerca/CercaInicio';
+import { useCerca } from '../cerca/useCerca';
 import { EntrarViajes } from './EntrarViajes';
 import { RepetirUltimoViaje } from '../inicio/RepetirUltimoViaje';
 import { useAvisos } from '../inicio/useAvisos';
@@ -58,6 +61,12 @@ export function InicioViajes() {
   // declarado que el catálogo conoce; mientras carga, lo declarado.
   const { punto, listo } = usePuntoConocido();
   const catalogo = useServicios(api, punto);
+  // C-CERCA-ANTES-DE-PEDIR: en unos cuántos minutos llega una moto o un carro, antes de pedir.
+  const libres = useCerca(punto);
+  const minutosDe = (id: string) => {
+    const c = libres.datos ? cercaDe(libres.datos, id === 'carro' ? 'carro' : 'moto') : null;
+    return c?.abierto ? c.minutos : null;
+  };
   const sabemosDonde = listo && Boolean(punto || (usuario && catalogo?.zona));
   const { aviso } = useLocalSearchParams<{ aviso?: string }>();
   const servicios = useMemo(() => {
@@ -168,7 +177,13 @@ export function InicioViajes() {
               const estado = servicioEnZona(catalogo, id, sabemosDonde);
               const sin = estado === 'en_pausa' ? t.enPausa : t.sinServicio;
               const boton = estado === 'abierto' ? t.pedir(nombre) : sin.boton;
-              const debajo = estado === 'abierto' ? detalle : sin.detalle;
+              const minutos = estado === 'abierto' ? minutosDe(id) : null;
+              const debajo =
+                minutos != null
+                  ? textosCerca(idioma).aMinutos(minutos)
+                  : estado === 'abierto'
+                    ? detalle
+                    : sin.detalle;
               return (
                 <Pressable
                   key={id}
@@ -193,7 +208,10 @@ export function InicioViajes() {
                   <Text style={e.servicioNombre} maxFontSizeMultiplier={1.3}>
                     {nombre}
                   </Text>
-                  <Text style={e.servicioDetalle} maxFontSizeMultiplier={1.3}>
+                  <Text
+                    style={[e.servicioDetalle, minutos != null && e.servicioMinutos]}
+                    maxFontSizeMultiplier={1.3}
+                  >
                     {debajo}
                   </Text>
                   <View
@@ -215,6 +233,7 @@ export function InicioViajes() {
             })}
           </View>
 
+          <CercaInicio cerca={libres} punto={punto} conTarjetas={false} />
           <View style={{ paddingHorizontal: 16 }}>
             {/* C-AVISOS-PARA-TODOS: sin avisos no se entera de que su conductor llegó. */}
             <AvisoActivarAvisos app="cliente" estilo={{ marginTop: 14 }} />
@@ -308,6 +327,7 @@ const e = StyleSheet.create({
   },
   servicioNombre: { fontSize: 20, fontWeight: '700', color: C.secundario, marginTop: 8 },
   servicioDetalle: { fontSize: 13, color: COLOR.textoSuave, textAlign: 'center', marginTop: 2 },
+  servicioMinutos: { color: C.exito, fontWeight: '700' },
   servicioBoton: {
     alignSelf: 'stretch',
     minHeight: 44,

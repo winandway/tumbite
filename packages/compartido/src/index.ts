@@ -249,3 +249,6 @@ export * from './conCorte';
 export * from './subidas';
 // C-PAQUETE-SIN-PIEZAS-AJENAS: la bandera que quita al compilar lo que la app de solo viajes no lleva.
 export * from './variante';
+// C-CERCA-ANTES-DE-PEDIR: motos y carros libres cerca, antes de pedir.
+export * from './cerca';
+export * from './marcaCerca';

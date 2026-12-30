@@ -25,6 +25,7 @@ import { EstadosPausaConfig } from './EstadosPausaConfig';
 import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
+import { CercaConfig } from './CercaConfig';
 import { AgenteOfertaConfig } from './AgenteOfertaConfig';
 import { RecordatorioFotoVehiculo } from './RecordatorioFotoVehiculo';
 import { LlamadaAppConfig } from './LlamadaAppConfig';
@@ -253,6 +254,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <OfertaSegundos idioma={idioma} /> : null}
       {/* C-RADIO-OFERTA-PRECIO: hasta qué distancia se ofrece un viaje, junto a sus segundos. */}
       {base && puedeVer('config.ver') ? <OfertaRadio idioma={idioma} /> : null}
+      {/* C-CERCA-ANTES-DE-PEDIR: cuántas motos y carros libres ve el cliente antes de pedir. */}
+      {base && puedeVer('config.ver') ? <CercaConfig idioma={idioma} /> : null}
       {/* C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: hasta cuándo un viaje terminado cuenta como en curso. */}
       {base && puedeVer('config.ver') ? <EmergenciaEnCurso idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}
