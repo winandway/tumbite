@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-30T18:57:56Z",
+  "actualizado": "2026-12-30T19:03:26Z",
   "version": "3e6bf90",
-  "ahora": "Las recargas con el Gerente ya están encendidas en Guacara; falta ver entrar la primera. La versión siguiente de Driver, contra los cortes de ubicación, ya está compilada y en manos del auditor de tiendas; no se ha enviado a Google.",
-  "proximo": "Con el visto bueno del auditor, enviar Driver a Google. Después, medir con todos los conductores si bajan los cortes.",
+  "ahora": "Driver 0.1.248, contra los cortes de ubicación, ya se envió a Google Play para todos los conductores. Google hace sus verificaciones. Las recargas con el Gerente están encendidas en Guacara; falta ver entrar la primera.",
+  "proximo": "Cuando Google apruebe Driver 0.1.248, medir con todos los conductores si bajan los cortes frente a la 0.1.245.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -747,8 +747,8 @@
   "bitacora": [
     {
       "fecha": "2026-12-30",
-      "titulo": "Driver: el teléfono no se pierde aunque el GPS se quede mudo",
-      "texto": "Todos los países, Android. Con el GPS mudo y la pantalla apagada, el conductor siguió conectado los tres minutos y algo de la prueba. Al volver el GPS o internet, la posición entró en menos de ocho segundos. También hizo un viaje completo. Todo en un teléfono simulado; falta un teléfono real y no se ha enviado a Google."
+      "titulo": "Driver 0.1.248: el teléfono no se pierde aunque el GPS se quede mudo",
+      "texto": "Todos los países, Android. Con el GPS mudo y la pantalla apagada, el conductor siguió conectado los tres minutos y algo de la prueba. Al volver el GPS o internet, la posición entró en menos de ocho segundos. También hizo un viaje completo. Todo en un teléfono simulado; todavía sin probar en un teléfono real. Enviada a Google Play para todos."
     },
     {
       "fecha": "2026-12-30",
