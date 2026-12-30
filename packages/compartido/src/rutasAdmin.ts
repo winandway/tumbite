@@ -384,6 +384,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/casos-soporte/:ref/capturas/:adjunto': 'tickets.ver',
   'POST /admin/casos-soporte/:ref/paso': 'tickets.responder',
   'POST /admin/casos-soporte/:ref/cerrar': 'tickets.responder',
+  'POST /admin/casos-soporte/:ref/borrador': 'tickets.responder',
+  'PUT /admin/casos-soporte/borradores': 'tickets.plantillas',
   'POST /admin/casos-soporte/:ref/escrito-en-la-app': 'tickets.responder',
   // C-CAMILA-AUDITOR
   'GET /admin/camila/auditor': 'tickets.ver',
@@ -1371,6 +1373,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/casos-soporte/:ref/capturas/:adjunto': CONSULTA,
   'POST /admin/casos-soporte/:ref/paso': CONSULTA,
   'POST /admin/casos-soporte/:ref/cerrar': CONSULTA,
+  'POST /admin/casos-soporte/:ref/borrador': CONSULTA,
+  'PUT /admin/casos-soporte/borradores': CONSULTA,
   'POST /admin/casos-soporte/:ref/escrito-en-la-app': CONSULTA,
   // C-CAMILA-AUDITOR
   'GET /admin/camila/auditor': CONSULTA,

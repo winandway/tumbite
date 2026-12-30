@@ -17,6 +17,7 @@ import {
 } from './armazon/Piezas';
 import { AbrirCaso, AnotarPaso, CerrarCaso, errorEnPalabras } from './CasosFormularios';
 import { DatosSolucion, LoAprendido } from './CasosAprendido';
+import { RespuestaPreparada } from './CasosBorrador';
 import { NotasDelCaso } from './CasosNotas';
 import { avisarCambioDeCasos } from './casosPendientes';
 import { fechaSuper } from './horario';
@@ -24,7 +25,9 @@ import { usePermisos } from './permisosPanel';
 import {
   type AdjuntoCaso,
   type CasoDeEquipo,
+  type BorradorCaso,
   type EstadoCaso,
+  GRUPOS,
   type NotaInterna,
   type NotaPublica,
   PALABRAS_CASO,
@@ -32,6 +35,7 @@ import {
   type Solucion,
   TONO_ESTADO,
   enAlarma,
+  grupoDe,
   horasQuieto,
   numeroCaso,
   temaEnPalabras,
@@ -81,7 +85,13 @@ const T = {
     sinResultados: (q: string) => `No encontramos casos ni soluciones para «${q}».`,
     parecidas: 'No hay un caso así, pero esto se parece a lo ya aprendido:',
     alta: 'Urgente',
-    alarma: 'Más de 24 h sin moverse',
+    alarma: 'Nos toca y pasó el plazo',
+    grupos: {
+      sin_responder: 'Sin responder',
+      nuestro: 'Lo tenemos nosotros',
+      esperando: 'Esperando al Gerente',
+      cerrado: 'Cerrados',
+    },
     quieto: (h: number) => (h < 1 ? 'Se movió hace menos de una hora' : `Lleva ${h} h sin moverse`),
     sobre: (tipo: string, nombre: string) => (nombre ? `${tipo}: ${nombre}` : tipo),
     lleva: (q: string) => `Lo lleva: ${q}`,
@@ -150,7 +160,13 @@ const T = {
     sinResultados: (q: string) => `We found no cases or solutions for “${q}”.`,
     parecidas: 'There’s no case like that, but it looks like something we already learned:',
     alta: 'Urgent',
-    alarma: 'Over 24 h without moving',
+    alarma: 'It’s on us and past due',
+    grupos: {
+      sin_responder: 'Not answered yet',
+      nuestro: 'On our side',
+      esperando: 'Waiting for the Manager',
+      cerrado: 'Closed',
+    },
     quieto: (h: number) => (h < 1 ? 'Moved less than an hour ago' : `${h} h without moving`),
     sobre: (tipo: string, nombre: string) => (nombre ? `${tipo}: ${nombre}` : tipo),
     lleva: (q: string) => `Handled by: ${q}`,
@@ -539,45 +555,59 @@ export function SuperCasos({
               <EsqueletoTabla filas={5} etiqueta={t.cargando} />
             )
           ) : visibles.length ? (
-            <ListaCasos testId="casos-lista">
-              {visibles.map((c) => {
-                const nombre = nombreDe(c);
-                const quien = nombre || c.codigo;
+            <div data-testid="casos-lista">
+              {GRUPOS.map((g) => {
+                const suyos = visibles.filter((c) => grupoDe(c) === g);
+                if (!suyos.length) return null;
                 return (
-                  <TarjetaCaso
-                    key={c.id}
-                    quien={[nombre, c.codigo].filter(Boolean).join(' · ')}
-                    ciudad={c.ciudad}
-                    testId={`caso-${numeroCaso(c.numero)}`}
-                    acciones={
-                      <>
-                        <button
-                          type="button"
-                          className="boton chico"
-                          onClick={() => abrirCaso(c, false)}
-                        >
-                          {puedeResponder && c.estado !== 'resuelto'
-                            ? t.ver(quien)
-                            : t.soloVer(quien)}
-                        </button>
-                        {puedeResponder && c.estado !== 'resuelto' ? (
-                          <button
-                            type="button"
-                            className="boton secundario chico"
-                            onClick={() => abrirCaso(c, true)}
+                  <section key={g} className="casos-grupo" data-testid={`casos-grupo-${g}`}>
+                    <h2>
+                      {/* eslint-disable-next-line security/detect-object-injection -- lista cerrada */}
+                      {t.grupos[g]} <span className="casos-suave">({suyos.length})</span>
+                    </h2>
+                    <ListaCasos>
+                      {suyos.map((c) => {
+                        const nombre = nombreDe(c);
+                        const quien = nombre || c.codigo;
+                        return (
+                          <TarjetaCaso
+                            key={c.id}
+                            quien={[nombre, c.codigo].filter(Boolean).join(' · ')}
+                            ciudad={c.ciudad}
+                            testId={`caso-${numeroCaso(c.numero)}`}
+                            acciones={
+                              <>
+                                <button
+                                  type="button"
+                                  className="boton chico"
+                                  onClick={() => abrirCaso(c, false)}
+                                >
+                                  {puedeResponder && c.estado !== 'resuelto'
+                                    ? t.ver(quien)
+                                    : t.soloVer(quien)}
+                                </button>
+                                {puedeResponder && c.estado !== 'resuelto' ? (
+                                  <button
+                                    type="button"
+                                    className="boton secundario chico"
+                                    onClick={() => abrirCaso(c, true)}
+                                  >
+                                    {t.cerrar(quien)}
+                                  </button>
+                                ) : null}
+                              </>
+                            }
                           >
-                            {t.cerrar(quien)}
-                          </button>
-                        ) : null}
-                      </>
-                    }
-                  >
-                    <Marcas c={c} idioma={idioma} />
-                    <Datos c={c} idioma={idioma} />
-                  </TarjetaCaso>
+                            <Marcas c={c} idioma={idioma} />
+                            <Datos c={c} idioma={idioma} />
+                          </TarjetaCaso>
+                        );
+                      })}
+                    </ListaCasos>
+                  </section>
                 );
               })}
-            </ListaCasos>
+            </div>
           ) : hallado?.soluciones.length ? (
             <div data-testid="casos-parecidas">
               <p>{t.parecidas}</p>
@@ -614,6 +644,7 @@ type Detalle = {
   publico: NotaPublica[];
   interno: NotaInterna[];
   adjuntos?: AdjuntoCaso[];
+  borrador?: BorradorCaso | null;
 };
 const FICHA_DE = { conductor: 'drivers', cliente: 'customers' } as const;
 
@@ -637,6 +668,8 @@ function DetalleCaso({
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState(avisoInicial);
   const [cerrando, setCerrando] = useState(cerrarYa);
+  /** La respuesta preparada que se pasó al formulario para corregirla. */
+  const [porCorregir, setPorCorregir] = useState<BorradorCaso | null>(null);
   const leer = useCallback(() => {
     pedir<Detalle>('GET', `/datos/admin/casos-soporte/${encodeURIComponent(id)}`)
       .then((r) => {
@@ -672,6 +705,7 @@ function DetalleCaso({
   const alMover = (texto: string) => {
     setAviso(texto);
     setCerrando(false);
+    setPorCorregir(null);
     leer();
     avisarCambioDeCasos();
     window.scrollTo(0, 0);
@@ -734,6 +768,19 @@ function DetalleCaso({
             ) : null,
           )}
         </div>
+      ) : null}
+      {d.borrador && c.estado !== 'resuelto' && puedeResponder && !cerrando ? (
+        <RespuestaPreparada
+          caso={c}
+          borrador={d.borrador}
+          nombre={quien}
+          idioma={idioma}
+          corrigiendo={porCorregir?.id === d.borrador.id}
+          alCorregir={setPorCorregir}
+          alDecidir={(texto, correo) =>
+            alMover([texto, correoEnPalabras(t, correo)].filter(Boolean).join(' '))
+          }
+        />
       ) : null}
       <div className="casos-capas">
         <div className="casos-panel" data-testid="caso-publico">
@@ -800,6 +847,7 @@ function DetalleCaso({
           )}
           <AnotarPaso
             caso={c}
+            propuesta={porCorregir}
             nombre={quien}
             idioma={idioma}
             alGuardar={(r) =>

@@ -9489,6 +9489,36 @@ CREATE TABLE IF NOT EXISTS casos_soporte_soluciones (
   UNIQUE (tema, pais)
 );
 CREATE INDEX IF NOT EXISTS casos_soporte_soluciones_vivas ON casos_soporte_soluciones(estado, pais);
+-- C-CASOS-SOPORTE-BORRADOR (30 dic 2026): la respuesta que la IA deja preparada para un mensaje de la
+-- gerencia. Nunca sale sola: la aprueba, la corrige o la descarta el equipo. Una por mensaje.
+CREATE TABLE IF NOT EXISTS casos_soporte_borradores (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  -- La nota de la gerencia que contesta ('' = la apertura del caso).
+  nota_id TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL CHECK (estado IN ('listo', 'usado', 'corregido', 'descartado', 'fallo')),
+  intentos INTEGER NOT NULL DEFAULT 0,
+  entendimos TEXT NOT NULL DEFAULT '',
+  hicimos TEXT NOT NULL DEFAULT '',
+  falta TEXT NOT NULL DEFAULT '',
+  te_toca TEXT NOT NULL DEFAULT '',
+  -- Solo para el equipo: la causa probable y lo que hay que comprobar antes de enviar.
+  analisis TEXT NOT NULL DEFAULT '',
+  avisos TEXT NOT NULL DEFAULT '',
+  -- Lo que el equipo mandó en su lugar: con eso aprende.
+  final TEXT NOT NULL DEFAULT '',
+  quien TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT,
+  UNIQUE (caso_id, nota_id)
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_borradores_estado ON casos_soporte_borradores(estado, resuelto_en);
+-- El gasto de IA de esos borradores por día, aparte del de Camila y con su tope fijo en código.
+CREATE TABLE IF NOT EXISTS casos_soporte_gasto (
+  dia TEXT PRIMARY KEY,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  llamadas INTEGER NOT NULL DEFAULT 0
+);
 -- C-CAMILA-AUDITOR (26 dic 2026) — todos los países. El auditor que mide si lo que se le contestó a una
 -- persona sirvió (docs/CAMILA-AUDITOR.md). Solo escribe `apps/servidor/src/auditor/`; Camila no puede.
 -- Un asunto por fila, con su estado de hoy. La evidencia es clase de señal, tabla y hora: nunca el

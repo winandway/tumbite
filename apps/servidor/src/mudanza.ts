@@ -59,6 +59,7 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'tarifas_especiales', // Las órdenes nacionales y de zona siguen en la central.
   'camila_gasto',
   'one_gasto',
+  'casos_soporte_gasto',
   'verificacion_ia_gasto',
   'contadores',
 ]);
@@ -106,6 +107,8 @@ export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
   casos_dinero: 'Bandeja del equipo de finanzas.',
   casos_soporte: 'Casos de soporte de las gerencias: número único de toda la empresa.',
   casos_soporte_adjuntos: 'Capturas de los casos de soporte; van con su caso.',
+  casos_soporte_borradores:
+    'Respuestas preparadas por la IA; van con su caso y las decide el equipo.',
   casos_soporte_interno: 'Bitácora interna de los casos de soporte; la lleva el equipo.',
   casos_soporte_publico: 'Bitácora pública de los casos de soporte; va con su caso.',
   casos_soporte_soluciones: 'Lo aprendido al cerrar casos de soporte; catálogo del equipo.',

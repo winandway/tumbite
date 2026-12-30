@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import {
   ErrorApi,
@@ -13,6 +13,7 @@ import { SesionArmazon } from './armazon/Armazon';
 import {
   AFECTADOS,
   type AfectadoCaso,
+  type BorradorCaso,
   type Caso,
   type CasoDeEquipo,
   type EstadoCaso,
@@ -354,11 +355,14 @@ export type RespuestaPaso = { caso: Caso; correo: string };
 
 export function AnotarPaso({
   caso,
+  propuesta,
   nombre,
   idioma,
   alGuardar,
 }: {
   caso: CasoDeEquipo;
+  /** La respuesta que preparó la IA, para corregirla aquí antes de enviarla. */
+  propuesta?: BorradorCaso | null;
   nombre: string;
   idioma: Idioma;
   alGuardar: (r: RespuestaPaso) => void;
@@ -394,9 +398,25 @@ export function AnotarPaso({
       setEnviando(false);
     }
   }
+  const formulario = useRef<HTMLFormElement>(null);
+  const { cambiar } = b;
+  useEffect(() => {
+    if (!propuesta) return;
+    cambiar('entendimos', propuesta.entendimos);
+    cambiar('hicimos', propuesta.hicimos);
+    cambiar('falta', propuesta.falta);
+    cambiar('teToca', propuesta.te_toca);
+    cambiar('estado', propuesta.te_toca ? 'esperando_gerente' : 'en_proceso');
+    formulario.current?.scrollIntoView?.({ block: 'start' });
+  }, [propuesta, cambiar]);
   const estados: EstadoCaso[] = ['recibido', 'en_proceso', 'esperando_gerente'];
   return (
-    <form className="casos-panel" onSubmit={(e) => void guardar(e)} data-testid="caso-anotar">
+    <form
+      ref={formulario}
+      className="casos-panel"
+      onSubmit={(e) => void guardar(e)}
+      data-testid="caso-anotar"
+    >
       <h3>{t.paso}</h3>
       <AvisoBorrador
         visible={b.recuperado}

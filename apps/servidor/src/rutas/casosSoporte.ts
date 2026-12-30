@@ -30,6 +30,13 @@ import {
   personaPorReferencia,
   quienValido,
 } from '../casosSoporte/casos';
+import {
+  borradorVivo,
+  cerrarBorrador,
+  decidirBorrador,
+  encenderBorradores,
+  medidaDeBorradores,
+} from '../casosSoporte/borrador';
 import { cerrarConTodo } from '../casosSoporte/cierre';
 import {
   type PersonaSoporte,
@@ -243,15 +250,22 @@ async function abrir(c: Ctx, quien: string) {
 async function verCaso(c: Ctx) {
   const caso = await casoParaLeer(c);
   const db = base(c);
-  const [notas, interno, archivos] = await Promise.all([
+  const [notas, interno, archivos, borrador] = await Promise.all([
     notasPublicas(db, caso.id),
     bitacoraInterna(db, caso.id),
     adjuntosDeCaso(db, caso.id),
+    borradorVivo(db, caso.id),
   ]);
   const publico = porLaPuerta(c) ? await notasSinMarcados(db, notas) : notas;
   const quitadas = new Set(notas.filter((n) => !publico.includes(n)).map((n) => n.id));
   const adjuntos = archivos.filter((a) => !quitadas.has(a.nota_id));
-  return c.json({ caso: (await casoDeEquipo(db, caso.id)) ?? caso, publico, interno, adjuntos });
+  return c.json({
+    caso: (await casoDeEquipo(db, caso.id)) ?? caso,
+    publico,
+    interno,
+    adjuntos,
+    borrador,
+  });
 }
 
 /** Una captura: nunca pública ni en caché; solo con la sesión de quien puede ver ese caso. */
@@ -279,6 +293,7 @@ async function anotar(c: Ctx, quien: string) {
     noEscribirle(marca?.pidio);
     noContestarLoDeLaApp(marca?.enLaApp);
   }
+  const preparada = Object.keys(paso(d)).length ? await borradorVivo(base(c), caso.id) : null;
   const r = await anotarPaso(c.env, base(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
@@ -286,7 +301,19 @@ async function anotar(c: Ctx, quien: string) {
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.lleva ? { lleva: d.lleva } : {}),
   });
+  await cerrarBorrador(base(c), preparada, paso(d), quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
+}
+
+/** La respuesta que preparó la IA: se manda tal cual o se descarta (C-CASOS-SOPORTE-BORRADOR). */
+async function borrador(c: Ctx, quien: string) {
+  const caso = await casoDe(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ id: texto(60).min(1), accion: z.enum(['enviar', 'descartar']) }),
+  );
+  const r = await decidirBorrador(c.env, base(c), caso, { ...d, quien });
+  return c.json({ ok: true, ...(r ? await resultado(c, r) : {}) });
 }
 
 async function cerrar(c: Ctx, quien: string) {
@@ -298,19 +325,22 @@ async function cerrar(c: Ctx, quien: string) {
     noEscribirle(marca?.pidio || (marca?.afectado && Boolean(d.avisoAlAfectado)));
     noContestarLoDeLaApp(marca?.enLaApp);
   }
+  const preparada = await borradorVivo(base(c), caso.id);
+  const final = {
+    hicimos: d.hicimos,
+    ...(d.falta ? { falta: d.falta } : {}),
+    ...(d.teToca ? { teToca: d.teToca } : {}),
+  };
   const r = await cerrarConTodo(c.env, base(c), caso.id, {
     quien,
-    paso: {
-      hicimos: d.hicimos,
-      ...(d.falta ? { falta: d.falta } : {}),
-      ...(d.teToca ? { teToca: d.teToca } : {}),
-    },
+    paso: final,
     aprendido: { problema: d.problema, causa: d.causa, solucion: d.solucion },
     tema: d.tema,
     ...(d.frases ? { frases: d.frases } : {}),
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.avisoAlAfectado ? { avisoAlAfectado: d.avisoAlAfectado } : {}),
   });
+  await cerrarBorrador(base(c), preparada, final, quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
@@ -339,6 +369,7 @@ async function lista(c: Ctx) {
     resumen: {
       abiertos: suyas.reduce((n, x) => n + Number(x.abiertos), 0),
       alarma: suyas.reduce((n, x) => n + Number(x.alarma), 0),
+      sin_responder: suyas.reduce((n, x) => n + Number(x.sin_responder), 0),
     },
   });
 }
@@ -415,7 +446,8 @@ async function ponerCorreo(c: Ctx) {
 }
 
 async function soluciones(c: Ctx) {
-  return c.json({ soluciones: await listaDeSoluciones(base(c)) });
+  const [lista, ia] = await Promise.all([listaDeSoluciones(base(c)), medidaDeBorradores(base(c))]);
+  return c.json({ soluciones: lista, ia });
 }
 
 async function tocarSolucion(c: Ctx, quien: string) {
@@ -525,6 +557,14 @@ casosSoporte.post('/admin/casos-soporte/soluciones/:id', (c) => {
   exigirAlcanceTotal(c);
   return tocarSolucion(c, quien);
 });
+/** El interruptor de las respuestas preparadas: es de toda la empresa. */
+casosSoporte.put('/admin/casos-soporte/borradores', async (c) => {
+  delEquipo(c);
+  exigirAlcanceTotal(c);
+  const { encendida } = await leerCuerpo(c, z.object({ encendida: z.boolean() }));
+  await encenderBorradores(base(c), encendida);
+  return c.json({ ok: true, ia: await medidaDeBorradores(base(c)) });
+});
 casosSoporte.post('/admin/casos-soporte', (c) => abrir(c, delEquipo(c)));
 /** Los casos que ha tenido una cuenta, para su ficha. */
 casosSoporte.get('/admin/casos-soporte/de/:usuario', async (c) => {
@@ -552,6 +592,7 @@ casosSoporte.get('/admin/casos-soporte/:ref/capturas/:adjunto', async (c) => {
   return verCaptura(c, (await casoDe(c)).id);
 });
 casosSoporte.post('/admin/casos-soporte/:ref/paso', (c) => anotar(c, delEquipo(c)));
+casosSoporte.post('/admin/casos-soporte/:ref/borrador', (c) => borrador(c, delEquipo(c)));
 casosSoporte.post('/admin/casos-soporte/:ref/cerrar', (c) => cerrar(c, delEquipo(c)));
 /** «Escrito en la app», puesto o quitado a mano: con la marca, el caso no sale por la puerta de las sesiones. */
 casosSoporte.post('/admin/casos-soporte/:ref/escrito-en-la-app', async (c) => {

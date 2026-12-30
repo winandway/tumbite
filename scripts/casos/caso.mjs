@@ -13,6 +13,7 @@
  *        [--falta "…"] [--te-toca "…"] [--interna "…"] [--lleva "…"]
  *   node scripts/casos/caso.mjs anotar C-214 [--estado en_proceso|esperando_gerente|recibido]
  *        [--entendimos "…"] [--hicimos "…"] [--falta "…"] [--te-toca "…"] [--interna "…"] [--lleva "…"]
+ *   «ver» muestra la respuesta que preparó la IA; se manda (igual o corregida) con «anotar».
  *   node scripts/casos/caso.mjs cerrar C-214 --hicimos "…" --problema "…" --causa "…" --solucion "…"
  *        --tema "…" [--frases "…"] [--aviso-afectado "…"] [--interna "…"]
  *   node scripts/casos/caso.mjs correo VAL-2 persona@ejemplo.com  (a dónde le llegan sus casos)
@@ -178,12 +179,23 @@ function pintar(orden, d) {
       '',
       'LO QUE VE QUIEN LO PIDIÓ',
       ...d.publico.map(nota),
+      ...(d.borrador
+        ? [
+            '',
+            `RESPUESTA PREPARADA POR LA IA (no se ha enviado) · id ${d.borrador.id}`,
+            nota({ ...d.borrador, autor: 'borrador', estado: '' }),
+            `    Análisis: ${d.borrador.analisis}`,
+            d.borrador.avisos && `    OJO: ${d.borrador.avisos}`,
+          ]
+        : []),
       '',
       'NOTA INTERNA (nunca sale)',
       ...(d.interno.length
         ? d.interno.map((n) => `  [${n.creado_en}] ${n.quien}: ${n.texto}`)
         : ['  (vacía)']),
-    ].join('\n');
+    ]
+      .filter((x) => typeof x === 'string')
+      .join('\n');
   }
   if (orden === 'abrir' || orden === 'anotar' || orden === 'cerrar')
     return [

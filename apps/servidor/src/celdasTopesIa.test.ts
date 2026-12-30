@@ -28,7 +28,13 @@ describe('C-TOPES-IA-EN-LA-CENTRAL', () => {
     expect(await contarDelDia(enCarabobo, 'casos', 1)).toBe(false);
     expect((await gastoDeHoy(enCarabobo)).llamadas).toBe((await gastoDeHoy(central)).llamadas);
     // La base de Carabobo no guarda ninguna copia del tope.
-    for (const t of ['camila_gasto', 'one_gasto', 'verificacion_ia_gasto', 'catalogo_ia_gasto'])
+    for (const t of [
+      'camila_gasto',
+      'one_gasto',
+      'casos_soporte_gasto',
+      'verificacion_ia_gasto',
+      'catalogo_ia_gasto',
+    ])
       expect(await car.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first(), t).toEqual({ n: 0 });
   });
 

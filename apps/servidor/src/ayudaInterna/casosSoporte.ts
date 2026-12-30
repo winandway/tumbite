@@ -3,7 +3,7 @@ import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
 /**
  * C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») —
  * todos los países; arranca en Venezuela. Cómo lleva el equipo los casos de las gerencias: abrir,
- * anotar un paso en dos capas, cerrar con lo aprendido, y la alarma de 24 horas. Ayuda INTERNA (nunca
+ * anotar un paso en dos capas, cerrar con lo aprendido, los cuatro grupos y la respuesta que prepara la IA. Ayuda INTERNA (nunca
  * va a Docs públicos).
  *
  * Capturas en la carpeta privada (~/Divoox-privado/ayuda-interna/capturas), con datos neutros. Las
@@ -23,8 +23,14 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Todo lo que pide un Gerente de Zona, un Gerente de Operaciones o un Fleet Partner es un caso con número. Aquí se abre, se anota cada paso y se cierra. Lo que escribes arriba le llega a la persona; la nota interna nunca sale.',
     explicacion: [
       'Cada gerencia tiene su código por ciudad: las letras de la ciudad y un número. Se asigna solo y nunca se repite. Cada caso tiene su número, que tampoco se repite y va en el asunto de cada correo. Con el código o con el número encuentras todo en el buscador de arriba.',
-      'La lista muestra primero los casos abiertos, y entre ellos el que lleva más tiempo sin moverse. Cada tarjeta dice la ciudad, quién lo pidió, de quién se trata, quién lo lleva y cuánto lleva quieto. Arriba puedes filtrar por ciudad y por estado.',
-      'Un caso que lleva más de 24 horas sin moverse sale marcado «Más de 24 h sin moverse» y sube el contador rojo del menú. El equipo recibe además un correo, una sola vez por caso.',
+      'La lista muestra los casos abiertos, y en cada grupo va primero el que lleva más tiempo sin moverse. Cada tarjeta dice la ciudad, quién lo pidió, de quién se trata, quién lo lleva y cuánto lleva quieto. Arriba puedes filtrar por ciudad y por estado.',
+      'La lista va en grupos. «Sin responder»: la gerencia escribió y todavía nadie del equipo le contestó. «Lo tenemos nosotros»: ya le contestamos y falta algo de nuestro lado. «Esperando al Gerente»: le toca a él. «Cerrados»: resueltos.',
+      'Un caso sale marcado «Nos toca y pasó el plazo» y sube el contador rojo del menú solo cuando nos toca a nosotros. El plazo para contestar es de 15 minutos si es urgente, una recarga o un retiro, y de 2 horas lo demás. El de los que ya contestamos es de 24 horas sin moverse. El que espera al Gerente nunca sale en rojo.',
+      'Cuando una gerencia abre un caso, el equipo recibe un correo en el momento. Si un caso pasa su plazo, recibe otro, una sola vez.',
+      'Un Gerente con varias ciudades puede abrir su caso por correo. Si nombra una de sus ciudades, el caso va a esa. Si no la nombra, el caso se abre igual, se le pregunta cuál es y, cuando responde, pasa solo a esa ciudad.',
+      'La IA prepara la respuesta de los casos que están en «Sin responder». Mira las cuentas de la ciudad de quien pide y deja escrito lo que entendió, lo que revisó y lo que falta. La ves al abrir el caso, en «Respuesta preparada por la IA». Nunca se envía sola.',
+      'Con esa respuesta puedes hacer tres cosas: enviarla tal cual, corregirla antes de enviarla o descartarla. Lo que corriges le enseña para los casos siguientes. Si trae un aviso en rojo, compruébalo antes de enviar. La IA no puede acreditar, aprobar ni cambiar nada: eso lo haces tú.',
+      'En la pestaña «Lo aprendido» ves cuántas respuestas de la IA salieron iguales, cuántas se corrigieron y cuánto gastó hoy. Ahí mismo se apaga y se enciende.',
       'Para abrir un caso toca «Abrir caso», elige a la persona que lo pide y escribe un resumen corto. Si se trata de un conductor, un cliente o un comercio, escribe su nombre o su celular: el caso queda enlazado a su cuenta y aparece también en su ficha.',
       'Al anotar un paso hay dos partes y es lo más importante de esta pantalla. La de arriba, «Esto sí lo ve quien lo pidió», sale en su correo y en su panel: lo que entendimos, lo que hicimos, lo que falta y lo que le toca hacer. Escríbela en palabras simples, sin tablas ni términos técnicos.',
       'La de abajo, «Nota interna», es solo para el equipo y no se envía nunca. Ahí va lo técnico: qué se revisó, qué consulta se hizo, qué cambio se subió.',
@@ -43,8 +49,8 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'lista',
         'es',
-        'La pantalla «Casos» del panel de operaciones: el buscador, el filtro por estado (y por ciudad cuando hay más de una), el botón «Abrir caso» y las tarjetas de los casos abiertos, una de ellas marcada «Más de 24 h sin moverse».',
-        'Los casos abiertos, con el que lleva más tiempo quieto arriba.',
+        'La pantalla «Casos» del panel de operaciones: el buscador, el filtro por estado (y por ciudad cuando hay más de una), el botón «Abrir caso» y las tarjetas de los casos abiertos, una de ellas marcada «Nos toca y pasó el plazo».',
+        'Los casos abiertos, en grupos según a quién le toca.',
       ),
       cap(
         'detalle',
@@ -116,8 +122,14 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Everything a Zone Manager, an Operations Manager or a Fleet Partner asks for is a numbered case. Here you open it, write down each step and close it. What you write on top reaches the person; the internal note never leaves.',
     explicacion: [
       'Each manager has a code by city: the city’s letters and a number. It is assigned automatically and never repeats. Each case has its own number, which never repeats either and is in the subject of every email. With the code or the number you find everything in the search box at the top.',
-      'The list shows open cases first, and among them the one that has gone the longest without moving. Each card shows the city, who asked, who it is about, who is handling it and how long it has been idle. At the top you can filter by city and by status.',
-      'A case that goes more than 24 hours without moving is marked “Over 24 h without moving” and raises the red counter in the menu. The team also gets an email, once per case.',
+      'The list shows open cases, and in each group the one that has gone the longest without moving comes first. Each card shows the city, who asked, who it is about, who is handling it and how long it has been idle. At the top you can filter by city and by status.',
+      'The list is split into groups. “Not answered yet”: the manager wrote and nobody on the team has replied. “On our side”: we replied and something is still on us. “Waiting for the Manager”: it is their turn. “Closed”: resolved.',
+      'A case is marked “It’s on us and past due” and raises the red counter in the menu only when it is on us. The time to reply is 15 minutes if it is urgent, a top-up or a payout, and 2 hours for the rest. For cases we already replied to, it is 24 hours without moving. A case waiting for the Manager never turns red.',
+      'When a manager opens a case, the team gets an email right away. If a case goes past due, it gets another one, only once.',
+      'A Manager with several cities can open a case by email. If they name one of their cities, the case goes there. If they don’t, the case is opened anyway, they are asked which one it is and, when they reply, it moves to that city on its own.',
+      'AI prepares the reply for cases in “Not answered yet.” It looks at accounts in the city of the person asking and writes down what it understood, what it checked and what is left. You see it when you open the case, in “Reply prepared by AI.” It is never sent on its own.',
+      'You can do three things with that reply: send it as is, edit it before sending it, or discard it. What you edit teaches it for the next cases. If it shows a red notice, check it before sending. AI can’t credit, approve or change anything: you do that.',
+      'In the “What we learned” tab you see how many AI replies were sent as is, how many were edited and how much it spent today. You also turn it off and on there.',
       'To open a case click “Open case,” choose the person asking and write a short summary. If it is about a driver, a customer or a business, enter their name or phone number: the case is linked to their account and also shows on their profile.',
       'Writing down a step has two parts, and this is the most important thing on this screen. The top one, “The person who asked sees this,” goes to their email and their panel: what we understood, what we did, what is left and what they need to do. Write it in plain words, with no tables or technical terms.',
       'The bottom one, “Internal note,” is for the team only and is never sent. That is where the technical part goes: what was checked, what query was run, what change was shipped.',
@@ -136,8 +148,8 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'lista',
         'en',
-        'The “Cases” screen of the operations panel: the search box, the filter by status (and by city when there is more than one), the “Open case” button and the cards of open cases, one of them marked “Over 24 h without moving.”',
-        'Open cases, with the one idle the longest on top.',
+        'The “Cases” screen of the operations panel: the search box, the filter by status (and by city when there is more than one), the “Open case” button and the cards of open cases, one of them marked “It’s on us and past due.”',
+        'Open cases, in groups by whose turn it is.',
       ),
       cap(
         'detalle',

@@ -569,7 +569,7 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect(caso.publico.some((n) => n.autor === 'camila')).toBe(false);
   });
 
-  it('un Gerente de Zona con dos ciudades no abre por correo en la del panel: lo decide el equipo; y con el correo sin confirmar no se abre nada', async () => {
+  it('con el correo de la cuenta sin confirmar no se abre ni se reabre nada por correo', async () => {
     const e = await escenario();
     const g = await e.gerente('Ana Gerente');
     await e.abrir(g.codigo);
@@ -654,7 +654,7 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
       yaConfirmado: true,
     });
     expect(e.enviados).toHaveLength(0);
-    // Además dirige otra ciudad: el correo no dice de cuál habla.
+    // Además dirige otra ciudad: el correo no dice de cuál habla (C-CASOS-SOPORTE-VARIAS-CIUDADES lo mira).
     const otra = await e.otraCiudad();
     await e.m.DB.prepare(
       `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en)
@@ -662,8 +662,6 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     )
       .bind(g.usuarioId, otra)
       .run();
-    expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte_equipo');
-    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
     // Con una sola ciudad otra vez, abre su caso.
     await e.m.DB.prepare("DELETE FROM gerentes_zona WHERE id = 'gz-segunda'").run();
     expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte');
@@ -756,7 +754,8 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     });
     expect(JSON.stringify(caso.datos.publico)).toContain('no le llega ningún viaje');
     // La respuesta es el correo del caso, con su número y su dirección para contestar.
-    expect(e.enviados).toHaveLength(1);
+    // Uno para ella y el resto, el aviso al equipo (C-CASOS-SOPORTE-AVISO-AL-ABRIR).
+    expect(e.enviados.filter((x) => x.responderA.includes('+s'))).toHaveLength(1);
     expect(e.enviados[0]?.asunto).toContain('[C-2]');
     expect(e.enviados[0]?.responderA).toMatch(/\+s[0-9a-f]{20}@/);
     // El proveedor entrega el mismo correo otra vez: no hay C-3.
@@ -1301,7 +1300,7 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect(todo.casos).toHaveLength(1);
     // Cada caso dice quién lo pidió por su nombre, y el contador del menú sale del alcance de quien mira.
     expect(todo.casos[0]).toMatchObject({ persona_nombre: 'Ana Gerente', codigo: g.codigo });
-    expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0 });
+    expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0, sin_responder: 1 });
     expect((await ver(admin, '/C-1')).datos.caso).toMatchObject({ persona_nombre: 'Ana Gerente' });
     // La ficha de la cuenta de una gerencia dice su código de soporte y los casos que pidió; quien
     // trabaja otra ciudad no ve ni el código.
@@ -1317,8 +1316,16 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     await e.m.DB.prepare(
       "UPDATE casos_soporte SET movido_en = datetime('now', '-30 hours') WHERE numero = 1",
     ).run();
-    expect((await ver(deAqui)).datos.resumen).toEqual({ abiertos: 1, alarma: 1 });
-    expect((await ver(deOtra)).datos.resumen).toEqual({ abiertos: 0, alarma: 0 });
+    expect((await ver(deAqui)).datos.resumen).toEqual({
+      abiertos: 1,
+      alarma: 1,
+      sin_responder: 1,
+    });
+    expect((await ver(deOtra)).datos.resumen).toEqual({
+      abiertos: 0,
+      alarma: 0,
+      sin_responder: 0,
+    });
     expect((await ver(deAqui)).datos.casos).toHaveLength(1);
     expect((await ver(deAqui, '/C-1')).estado).toBe(200);
     expect((await ver(deOtra)).datos.casos).toEqual([]);
@@ -1436,5 +1443,129 @@ describe('C-CASOS-SOPORTE-ALARMA: un caso quieto 24 horas avisa una sola vez', (
         }[]
       ).find((c) => c.numero === 1)?.alarma,
     ).toBe(false);
+  });
+});
+
+describe('C-CASOS-SOPORTE-VARIAS-CIUDADES: el correo de un Gerente con varias ciudades abre su caso y le pregunta cuál es', () => {
+  const conDos = async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const suCorreo = e.enviados[0]?.para ?? '';
+    const otra = await e.otraCiudad('VE-OTRA', 'Santa Rosa');
+    await e.m.DB.prepare(
+      `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en)
+       VALUES ('gz-segunda', ?, ?, 'eq-x', date('now'))`,
+    )
+      .bind(g.usuarioId, otra)
+      .run();
+    e.enviados.length = 0;
+    return { ...e, g, suCorreo, otra };
+  };
+  const pedido = (de: string, texto: string) => ({
+    de,
+    para: 'support@divoox.com',
+    asunto: 'Conductor sin viajes desde ayer',
+    texto,
+  });
+
+  it('si no dice la ciudad: abre el caso, le pregunta cuál y, con su respuesta, lo pasa a esa ciudad', async () => {
+    const e = await conDos();
+    const r = await e.llega(pedido(e.suCorreo, 'Un conductor está conectado y no le llega nada.'));
+    expect(r.datos.motivo).toBe('caso_soporte');
+    const caso = (await e.puerta('GET', '/casos/C-2')).datos.caso;
+    expect(caso.estado).toBe('esperando_gerente');
+    const correo = e.enviados.find((x) => x.para === e.suCorreo);
+    expect(correo?.texto).toContain('Santa Rosa');
+    expect(correo?.texto).toMatch(/de qué ciudad/i);
+    // Responde con la ciudad: el caso pasa a ella, con su código.
+    await e.llega({
+      de: e.suCorreo,
+      para: correo?.responderA,
+      texto: 'Es de Santa Rosa, gracias.',
+    });
+    const movido = (await e.puerta('GET', '/casos/C-2')).datos.caso;
+    expect(movido.zona_id).toBe(e.otra);
+    expect(movido.estado).toBe('en_proceso');
+    expect(movido.codigo).not.toBe(caso.codigo);
+    // Ya con ciudad, nombrar otra en un correo no lo mueve más.
+    await e.llega({ de: e.suCorreo, para: correo?.responderA, texto: 'En El Vigía pasa igual.' });
+    expect((await e.puerta('GET', '/casos/C-2')).datos.caso.zona_id).toBe(e.otra);
+  });
+
+  it('si nombra una sola de sus ciudades, abre en esa sin preguntar', async () => {
+    const e = await conDos();
+    await e.llega(pedido(e.suCorreo, 'Un conductor de santa rosa no recibe ningún viaje.'));
+    const caso = (await e.puerta('GET', '/casos/C-2')).datos.caso;
+    expect(caso).toMatchObject({ zona_id: e.otra, estado: 'recibido' });
+    expect(e.enviados.find((x) => x.para === e.suCorreo)?.texto).not.toMatch(/de qué ciudad/i);
+  });
+});
+
+describe('C-CASOS-SOPORTE-AVISO-AL-ABRIR: el equipo se entera en el momento', () => {
+  it('un caso que abre la gerencia le avisa al equipo; uno que abre el equipo, no', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const suCorreo = e.enviados[0]?.para ?? '';
+    expect(e.enviados.every((x) => x.para === suCorreo)).toBe(true);
+    e.enviados.length = 0;
+    await e.llega({
+      de: suCorreo,
+      para: 'support@divoox.com',
+      asunto: 'Conductor sin viajes desde ayer',
+      texto: 'Un conductor está conectado y no le llega nada.',
+    });
+    const alEquipo = e.enviados.filter((x) => x.para !== suCorreo);
+    expect(alEquipo.length).toBeGreaterThan(0);
+    expect(alEquipo[0]?.asunto).toContain('C-2');
+    expect(alEquipo[0]?.texto).toContain('Conductor sin viajes desde ayer');
+  });
+});
+
+describe('C-CASOS-SOPORTE-GRUPOS: a quién le toca cada caso, y rojo solo si nos toca y pasó el plazo', () => {
+  it('sin responder, nuestro, esperando al Gerente; esperar al Gerente nunca se pone rojo', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo, { tipo: 'otro' });
+    const suCorreo = e.enviados[0]?.para ?? '';
+    const responderA = e.enviados[0]?.responderA;
+    const uno = async () =>
+      ((await e.puerta('GET', '/casos')).datos.casos as Record<string, unknown>[])[0];
+    const atras = (horas: number) =>
+      e.m.DB.batch([
+        e.m.DB.prepare('UPDATE casos_soporte SET movido_en = ?').bind(hace(horas)),
+        e.m.DB.prepare('UPDATE casos_soporte_publico SET creado_en = ?').bind(hace(horas)),
+      ]);
+    const hace = (h: number) =>
+      new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+    expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: false });
+    await atras(3);
+    expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: true });
+    // Ya le contestamos y falta algo nuestro.
+    await e.puerta('POST', '/casos/C-1/paso', { hicimos: 'Revisamos la cuenta del conductor.' });
+    await atras(3);
+    expect(await uno()).toMatchObject({ grupo: 'nuestro', alarma: false });
+    await atras(30);
+    expect(await uno()).toMatchObject({ grupo: 'nuestro', alarma: true });
+    // Le toca a él: ni rojo, ni en el contador, ni en el correo del equipo.
+    await e.puerta('POST', '/casos/C-1/paso', {
+      estado: 'esperando_gerente',
+      teToca: 'Mandar la captura del pago.',
+    });
+    await atras(30);
+    expect(await uno()).toMatchObject({ grupo: 'esperando', alarma: false });
+    expect((await e.puerta('GET', '/casos')).datos.resumen).toMatchObject({
+      abiertos: 1,
+      alarma: 0,
+      sin_responder: 0,
+    });
+    e.enviados.length = 0;
+    await pasadaDeCasos(e.env(), e.m.DB);
+    expect(e.enviados).toHaveLength(0);
+    // Contestó: vuelve a tocarnos, y la respuesta sola de Camila no cuenta como contestado.
+    await e.llega({ de: suCorreo, para: responderA, texto: 'Aquí va la captura.' });
+    expect(await uno()).toMatchObject({ grupo: 'sin_responder', alarma: false });
+    expect((await e.puerta('GET', '/casos')).datos.resumen.sin_responder).toBe(1);
   });
 });
