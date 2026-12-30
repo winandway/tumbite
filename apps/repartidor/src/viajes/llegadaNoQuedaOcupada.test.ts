@@ -69,7 +69,18 @@ vi.mock('@tumbite/movil', () => ({
   COLOR: {},
   DK: {},
   ChatPedido: nada,
-  MontoEnMano: nada,
+  MontoEnMano: (p: {
+    testID?: string;
+    etiqueta?: string;
+    monto?: { monto: number; local?: { monto: number } | null } | null;
+  }) =>
+    p.monto
+      ? [
+          p.etiqueta ?? p.testID,
+          `US$${(p.monto.monto / 100).toFixed(2)}`,
+          ...(p.monto.local ? [`Bs ${(p.monto.local.monto / 100).toFixed(2)}`] : []),
+        ].join(' ')
+      : null,
   AnchoDriver: pieza,
   BarraPasosDriver: nada,
   BotonDriver: nada,
@@ -93,7 +104,8 @@ vi.mock('../piezas/AccionFija', () => ({
   ZonaAccionFija: pieza,
   useRegistroAccionFija: () => ({ activa: null, registrar: () => () => undefined }),
 }));
-vi.mock('./CuentaTarifa', () => ({ CuentaTarifa: nada }));
+vi.mock('./EntregarRecibo', () => ({ EntregarRecibo: nada }));
+
 vi.mock('../comoLlegar', () => ({ comoLlegar: nada }));
 vi.mock('../estadoRed', () => ({ useSinRed: () => false }));
 vi.mock('./AvisoDestinoCambiado', () => ({ AvisoDestinoCambiado: nada }));
@@ -196,6 +208,206 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it.each(['es', 'en'])(
+    'C-CIERRE-SIN-PROMESA · no aparece la oferta anterior al cerrar (%s)',
+    async (idioma) => {
+      const { ViajeActivo } = await import('./ViajeActivo');
+      const v = {
+        ...viaje,
+        estado: 'en_curso',
+        metodo_pago: 'saldo',
+        saldo_divoox: 800,
+        tarifa_servicio: 50,
+        cobrar_en_mano: 0,
+      };
+      const pantalla = (respuesta: unknown) =>
+        createElement(ViajeActivo as never, {
+          viaje: v,
+          idioma,
+          api: { pedir: nada },
+          alCambiar: nada,
+          cierre: {
+            viaje: v,
+            final: 'terminado',
+            respondido: respuesta !== null,
+            respuesta,
+            estrellas: 0,
+          },
+          sinSenal: { pendientes: 1, tomarLectura: h.tomarLectura, alGuardar: nada },
+        });
+      const r = render(pantalla(null));
+      expect(r.container.textContent).toContain(
+        idioma === 'es' ? 'Confirmando el viaje' : 'Confirming the trip',
+      );
+      for (const respuesta of [
+        { sinSenal: true },
+        { totalFinal: 0, cobrarEnMano: 0 },
+        { totalFinal: 800, cobrarEnMano: 0, saldoDivoox: 800, saldoEnRevision: true },
+      ]) {
+        r.rerender(pantalla(respuesta));
+        expect(r.container.textContent).not.toMatch(
+          /Divoox te paga|lo paga Divoox|Divoox pays|\$8/,
+        );
+      }
+      r.rerender(
+        pantalla({
+          totalFinal: 850,
+          cobrarEnMano: 50,
+          saldoDivoox: 800,
+          saldoEnRevision: true,
+          deudaAnterior: 100,
+        }),
+      );
+      expect(r.container.textContent).not.toMatch(/La verás en Ganancias|see it in Earnings/);
+      r.rerender(pantalla({ totalFinal: 850, cobrarEnMano: 850, deudaAnterior: 100 }));
+      expect(r.container.textContent).toMatch(/La verás en Ganancias|see it in Earnings/);
+      r.rerender(pantalla({ totalFinal: 800, cobrarEnMano: 0, saldoDivoox: 800 }));
+      expect(r.container.textContent).toMatch(/Divoox te paga|Divoox pays/);
+      expect(r.container.textContent).not.toMatch(/Cobras|You collect/);
+      r.rerender(pantalla({ totalFinal: 850, cobrarEnMano: 50, saldoDivoox: 800 }));
+      expect(r.container.textContent).not.toMatch(/Cobras|You collect/);
+      r.rerender(pantalla({ totalFinal: 800, cobrarEnMano: 800, saldoDivoox: 0 }));
+      expect(r.container.textContent).toMatch(/Cobras|You collect/);
+    },
+  );
+
+  /** La pantalla del viaje con el cierre que se le dé. */
+  async function pintarCierre(extra: Record<string, unknown>, cierre: unknown, idioma = 'es') {
+    const { ViajeActivo } = await import('./ViajeActivo');
+    const v = { ...viaje, estado: 'en_curso', ...extra };
+    return render(
+      createElement(ViajeActivo as never, {
+        viaje: v,
+        idioma,
+        api: { pedir: nada },
+        alCambiar: nada,
+        cierre: cierre
+          ? { viaje: v, final: 'terminado', respondido: true, respuesta: cierre, estrellas: 0 }
+          : null,
+        sinSenal: { pendientes: 1, tomarLectura: h.tomarLectura, alGuardar: nada },
+      }),
+    ).container.textContent;
+  }
+  describe('C-CIERRE-SIN-PROMESA · sin señal, el conductor sabe cuánto cobrar', () => {
+    const SIN_SENAL = { sinSenal: true };
+    it.each([
+      ['es', 'Por confirmar', 'Cobra en efectivo US$8.00', 'Cobra este monto'],
+      ['en', 'To be confirmed', 'Collect in cash US$8.00', 'Collect this amount'],
+    ])('efectivo sin saldo ni regalo: el monto, por confirmar (%s)', async (idioma, ...dice) => {
+      const texto = await pintarCierre({}, SIN_SENAL, idioma);
+      for (const d of dice) expect(texto).toContain(d);
+    });
+    it('la app se reabrió sin señal y el cierre ya no está: el monto sigue a la vista', async () => {
+      const texto = await pintarCierre({ estado: 'terminado' }, null);
+      expect(texto).toContain('Cobra en efectivo US$8.00');
+      expect(texto).toContain('Por confirmar');
+    });
+    it.each([
+      ['saldo', { saldo_divoox: 250 }],
+      ['regalo', { regalo_divoox: 250 }],
+      ['invitación', { invitada_fundador: 250 }],
+    ])(
+      'con %s: solo la parte en mano, por confirmar, y qué hacer con el resto',
+      async (_q, extra) => {
+        const texto = await pintarCierre({ ...extra, cobrar_en_mano: 550 }, SIN_SENAL);
+        expect(texto).toContain('Por confirmar');
+        expect(texto).toContain('Cobra al pasajero US$5.50');
+        expect(texto).toContain('Cobra solo esta parte');
+        expect(texto).not.toMatch(/8\.00|Divoox te paga|2\.50/);
+      },
+    );
+    it('el saldo cubre todo: no promete nada y dice que no cobre por ahora', async () => {
+      const texto = await pintarCierre(
+        { metodo_pago: 'saldo', saldo_divoox: 800, cobrar_en_mano: 0 },
+        SIN_SENAL,
+      );
+      expect(texto).toContain('No cobres en mano por ahora');
+      expect(texto).not.toMatch(/US\$|Divoox te paga/);
+    });
+    it('con saldo y sin saber la parte en mano, no enseña el total: pide buscar señal', async () => {
+      const texto = await pintarCierre({ saldo_divoox: 250 }, SIN_SENAL);
+      expect(texto).toContain('Busca señal antes de cobrar');
+      expect(texto).not.toContain('US$');
+    });
+    it.each([
+      ['efectivo', { metodo_pago: 'efectivo', efectivo_cobrado: true }, true],
+      ['pago móvil', { metodo_pago: 'pago_movil', pago_movil_estado: 'recibido' }, false],
+    ])(
+      'en un viaje para otra persona ya cobrado en %s, no pide cobrar otra vez',
+      async (_q, extra, cobrarEfectivo) => {
+        const texto = await pintarCierre(
+          { ...extra, paraOtro: { nombre: 'Luis', cobrarEfectivo } },
+          SIN_SENAL,
+        );
+        expect(texto).toContain('Ya cobraste este viaje');
+        expect(texto).not.toMatch(/US\$|Cobra este monto/);
+      },
+    );
+    it('con tarjeta no hay nada que cobrar en mano', async () => {
+      expect(await pintarCierre({ metodo_pago: 'tarjeta' }, SIN_SENAL)).not.toMatch(
+        /US\$|Por confirmar/,
+      );
+    });
+  });
+  describe('C-BS-EN-MANO · el pago móvil dice los bolívares antes y después de cerrar', () => {
+    const bs = (monto: number) => ({ moneda: 'VES', monto, tasa: 50, fecha: '2026-12-30' });
+    const movil = { metodo_pago: 'pago_movil', cobrar_en_mano: 800 };
+    it.each([
+      [
+        'servidor de ahora',
+        { en_mano: { monto: 800, moneda: 'USD', local: bs(40000), sinTasa: false } },
+      ],
+      ['servidor anterior', { referencia: bs(40000) }],
+    ])('durante el viaje, sin cierre: %s', async (_q, extra) => {
+      const texto = await pintarCierre({ ...movil, ...extra }, null);
+      expect(texto).toContain('viaje-pago-movil-monto US$8.00 Bs 400.00');
+    });
+    it('tras el cierre manda lo que contestó el servidor, no la promesa', async () => {
+      const promesa = { monto: 800, moneda: 'USD', local: bs(40000), sinTasa: false };
+      const texto = await pintarCierre(
+        { ...movil, en_mano: promesa, referencia: bs(40000) },
+        {
+          totalFinal: 950,
+          cobrarEnMano: 950,
+          enMano: { monto: 950, moneda: 'USD', local: bs(47500), sinTasa: false },
+        },
+      );
+      expect(texto).toMatch(/Bs\.?\s*475[.,]00/);
+      expect(texto).not.toMatch(/400[.,]00|8[.,]00/);
+      const sinBs = await pintarCierre(
+        { ...movil, en_mano: promesa, referencia: bs(40000) },
+        { totalFinal: 950, cobrarEnMano: 950 },
+      );
+      expect(sinBs).toContain('9.50');
+      expect(sinBs).not.toMatch(/400[.,]00/);
+    });
+  });
+  describe('C-CIERRE-REPETIDO-COMPLETO · el cierre se confirma por un reintento', () => {
+    const mixto = { saldo_divoox: 250, cobrar_en_mano: 550 };
+    const reintento = { ok: true, cobrarEnMano: 550, enMano: { monto: 550, moneda: 'USD' } };
+    it('con lo que paga Divoox en la respuesta, se muestra como en el primer cierre', async () => {
+      const texto = await pintarCierre(mixto, {
+        ...reintento,
+        pagoDivoox: { totalFinal: 800, saldoDivoox: 250, regaloDivoox: 0 },
+      });
+      expect(texto).toContain('US$5.50');
+      expect(texto).toMatch(/Divoox te paga.*2[.,]50/);
+    });
+    it('si quedó en revisión, lo dice y no lo promete', async () => {
+      const texto = await pintarCierre(mixto, {
+        ...reintento,
+        pagoDivoox: { totalFinal: 800, saldoDivoox: 250, regaloDivoox: 0, saldoEnRevision: true },
+      });
+      expect(texto).not.toMatch(/Divoox te paga/);
+      expect(texto).toMatch(/revis/i);
+    });
+    it('un servidor que no lo dice: lo conocido, por confirmar, nunca como pago hecho', async () => {
+      const texto = await pintarCierre(mixto, reintento);
+      expect(texto).toMatch(/Parte de Divoox: .*2[.,]50 · por confirmar/);
+      expect(texto).not.toMatch(/Divoox te paga/);
+    });
   });
 
   it('ambos botones ajustan la cámara sin perder seguimiento y se restablece a los 10 s del último toque', async () => {

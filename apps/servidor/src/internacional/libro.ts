@@ -1,3 +1,4 @@
+import { sqlNegativoPermitido } from '../deudaPermitida';
 import { ErrorDatos } from '../validar';
 import { baseReal } from '../agrupador';
 import { sentenciaVencerRegaloConductor } from '../regaloConductorVence';
@@ -453,7 +454,8 @@ const libroOkHasta = new WeakMap<D1Database, number>();
 export const LIBRO_CONCILIACION_VIGENTE_MS = 2 * 3_600_000;
 
 /**
- * Pieza «libro» de la salud: ningún prepago ni fondo de punto en negativo.
+ * Pieza «libro» de la salud: ningún prepago ni fondo de punto en negativo, salvo el crédito que el
+ * conductor tiene permitido para la comisión (C-LIBRO-CREDITO-PERMITIDO, `deudaPermitida.ts`).
  * C-LECTURAS-SALUD: el libro solo crece (no se edita ni se borra), así que sumarlo entero en cada
  * llamada al canario era leerlo todo cada pocos minutos. Con el reloj andando, la conciliación de
  * finanzas ya lo suma cada minuto y guarda el resultado (solo si cambió, o una vez por hora): se
@@ -478,7 +480,8 @@ export async function saludLibro(db: D1Database): Promise<'ok' | 'error'> {
   if (recordado && recordado > Date.now()) return 'ok';
   const f = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM (SELECT cuenta_id, bolsillo, pais, moneda, SUM(monto) AS s FROM libro WHERE bolsillo IN ('prepago','punto','reservado') GROUP BY 1,2,3,4) WHERE s < 0",
+      `SELECT COUNT(*) AS n FROM (SELECT cuenta_id, bolsillo, pais, moneda, SUM(monto) AS s FROM libro WHERE bolsillo IN ('prepago','punto','reservado') GROUP BY 1,2,3,4) neg
+        WHERE neg.s < 0 AND NOT ${sqlNegativoPermitido('neg')}`,
     )
     .first<{ n: number }>();
   if (Number(f?.n ?? 0) > 0) {

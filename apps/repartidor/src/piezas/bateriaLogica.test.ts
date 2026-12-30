@@ -5,6 +5,8 @@ import {
   AHORA_NO_BATERIA_MS,
   INICIO_AUTOMATICO,
   TEXTOS_BATERIA,
+  RESTRICCION,
+  alRevisarRestriccion,
   debePedirBateria,
   despuesDeYaLoHice,
   marcaDelTelefono,
@@ -20,6 +22,38 @@ import {
  * pasos son los de la marca del teléfono. Rojo comprobado: con la regla de un día y sin marcas, fallan.
  */
 const AHORA = Date.parse('2026-12-07T12:00:00Z');
+
+describe('C-BATERIA-EN-VIAJE: aviso voluntario', () => {
+  it('solo Android restringido da aviso y «Después» dura hasta una recuperación real', () => {
+    const libre = { restringida: false, pospuesta: false };
+    expect(alRevisarRestriccion(libre, false)).toEqual(libre);
+    expect(alRevisarRestriccion(libre, null)).toEqual(libre);
+    const aviso = alRevisarRestriccion(libre, true);
+    expect(aviso).toEqual({ restringida: true, pospuesta: false });
+    const pospuesta = { ...aviso, pospuesta: true };
+    expect(alRevisarRestriccion(pospuesta, true)).toEqual(pospuesta);
+    const sinDato = alRevisarRestriccion(pospuesta, null);
+    expect(sinDato.restringida).toBe(false);
+    expect(alRevisarRestriccion(sinDato, true)).toEqual(pospuesta);
+    expect(alRevisarRestriccion(alRevisarRestriccion(pospuesta, false), true)).toEqual(aviso);
+  });
+  it('la advertencia es bilingüe, queda en la zona desplazable y solo abre la ficha a petición', () => {
+    expect(RESTRICCION.es.cuerpo).toContain('detenido');
+    expect(RESTRICCION.en.cuerpo).toContain('parked');
+    const hoja = readFileSync(join(__dirname, 'PedirBateria.tsx'), 'utf8');
+    const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
+    const viaje = readFileSync(join(__dirname, '..', 'viajes', 'ViajeActivo.tsx'), 'utf8');
+    const franja = hoja.slice(hoja.indexOf('export function AvisoRestriccion('));
+    expect(franja).toContain('Linking.openSettings()');
+    expect(franja).toContain('onPress={alPosponer}');
+    expect(franja).not.toMatch(/<Modal|position: 'absolute'|pedirExencion|requestPermissions/);
+    expect(inicio).toContain('avisoBateria={avisoBateria}');
+    expect(inicio).toContain('observarRestriccionBateria(');
+    expect(inicio).toContain('clearInterval(revisionBateria)');
+    expect(viaje).toMatch(/resumen=\{[\s\S]*!hojaAbierta \? avisoBateria : null/);
+    expect(viaje).toContain('{hojaAbierta ? avisoBateria : null}');
+  });
+});
 
 describe('C-BATERIA-AL-CONECTAR', () => {
   it('en Android con ahorro de batería, se pide al conectarse', () => {

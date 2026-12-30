@@ -15,6 +15,7 @@ import {
   PURGA_FILAS_POR_PASADA,
   sqlPurgaBitacora,
 } from './bitacoraCortes';
+import { COLUMNAS } from './esquema';
 
 /**
  * C-BITACORA-CORTES (28 dic 2026, Gerencia por orden de Richard) — todos los países · servidor.
@@ -184,6 +185,31 @@ describe('C-BITACORA-CORTES · una fila por corte, con su causa', () => {
       'bateria',
       null,
     ]);
+  });
+
+  it('anota lo que antes se perdía en silencio: lectura vieja, acuse inválido y sesión ilegible', async () => {
+    const { mandar, filas } = await conductor();
+    const mudos = { vieja: 7, acuse: 2, sesion: 3 };
+    const r = await mandar({
+      cortes: [
+        corte(1, { tramo: { ...EN_CERO, ...mudos } }),
+        corte(2),
+        corte(3, { tramo: { ...EN_CERO, vieja: -4 } }),
+      ],
+      sesiones: [sesion(1, { total: { ...EN_CERO, ...mudos } }), sesion(2)],
+    });
+    expect(r.datos.descartados ?? []).toEqual([]);
+    const guardado = { f_vieja: 7, f_acuse: 2, f_sesion: 3 };
+    const cero = { f_vieja: 0, f_acuse: 0, f_sesion: 0 };
+    expect(await filas('ubicacion_cortes')).toMatchObject([guardado, cero, cero]);
+    expect(await filas('conexion_sesiones')).toMatchObject([guardado, cero]);
+  });
+
+  it('las columnas de esos contadores llegan a una base que ya existía', () => {
+    const migradas = new Set(COLUMNAS.map(([t, c]) => `${t}.${c}`));
+    for (const tabla of ['ubicacion_cortes', 'conexion_sesiones'])
+      for (const c of ['f_vieja', 'f_acuse', 'f_sesion'])
+        expect(migradas).toContain(`${tabla}.${c}`);
   });
 
   it('lo que el teléfono no pudo leer queda vacío, no inventado', async () => {

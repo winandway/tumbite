@@ -137,6 +137,7 @@ describe('C-RASTREO-NO-SE-APAGA: el servicio siempre en primer plano, con su not
     expect(cuerpo).toMatch(/timeInterval: 15_000/);
     expect(src).not.toMatch(/killServiceOnDestroy:\s*true/);
     // Las dos vías (app delante y despertar desde atrás) usan la misma pieza.
+    expect(src.match(/startLocationUpdatesAsync\(/g)).toHaveLength(2);
     expect(
       src.match(/startLocationUpdatesAsync\(TAREA_UBICACION, opcionesRastreo\(textos\)\)/g),
     ).toHaveLength(2);

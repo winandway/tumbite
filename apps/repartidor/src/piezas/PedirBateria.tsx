@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
@@ -7,9 +7,13 @@ import type { Idioma } from '@tumbite/compartido';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, FUENTE, Modal, Text, margenAbajoEnHoja } from '@tumbite/movil';
 import { alCambiarDivulgacion, divulgacionAbierta } from '../divulgacionFondo';
+import { pedirExencionBateriaNativa } from '../motorNativo';
+import { bateriaRestringida } from '../servicioUbicacion';
 import {
   LLAVE_BATERIA,
   TEXTOS_BATERIA,
+  RESTRICCION,
+  alRevisarRestriccion,
   debePedirBateria,
   despuesDeYaLoHice,
   inicioAutomatico,
@@ -32,9 +36,11 @@ const PAQUETE = Constants.expoConfig?.android?.package ?? 'com.windoce.tumbite.d
  * si hace falta. Si el conductor fue a los ajustes desde la hoja, al volver se comprueba sola y, si
  * Driver sigue bajo el ahorro de batería, la hoja vuelve con «Todavía falta».
  */
-export function usePedirBateria() {
+export function usePedirBateria(enViaje: boolean) {
+  const viajeActual = useRef(enViaje);
   const [ver, setVer] = useState(false);
   const [falta, setFalta] = useState(false);
+  const [aviso, setAviso] = useState({ restringida: false, pospuesta: false });
   const fueAAjustes = useRef(false);
   // C-CONEXION-CON-PERMISOS: la hoja como condición para conectarse; quien la pidió espera el resultado.
   const [obligatorio, setObligatorio] = useState(false);
@@ -44,8 +50,29 @@ export function usePedirBateria() {
     pendiente.current = null;
     setObligatorio(false);
   }, []);
+  useEffect(() => {
+    viajeActual.current = enViaje;
+  }, [enViaje]);
+  const actualizar = useCallback(
+    (lectura: boolean | null) => {
+      setAviso((anterior) => alRevisarRestriccion(anterior, lectura));
+      if (viajeActual.current) {
+        fueAAjustes.current = false;
+        setVer(false);
+        responder(false);
+      }
+    },
+    [responder],
+  );
+  const medir = useCallback(() => {
+    const lectura = bateriaRestringida();
+    actualizar(lectura);
+    return lectura;
+  }, [actualizar]);
   const exigir = useCallback(async (): Promise<boolean> => {
+    medir();
     if (!(await optimizada())) return true;
+    if (viajeActual.current) return false;
     pendiente.current?.(false);
     setObligatorio(true);
     setFalta(false);
@@ -53,33 +80,37 @@ export function usePedirBateria() {
     return new Promise<boolean>((ok) => {
       pendiente.current = ok;
     });
-  }, []);
+  }, [medir]);
   const revisar = useCallback(async () => {
     try {
+      if (medir() === true || viajeActual.current) return;
       const [opt, ahoraNoEn] = await Promise.all([
         optimizada(),
         AsyncStorage.getItem(LLAVE_BATERIA).catch(() => null),
       ]);
       if (
+        !viajeActual.current &&
         debePedirBateria({ plataforma: Platform.OS, optimizada: opt, ahoraNoEn, ahora: Date.now() })
       )
         setVer(true);
     } catch (e) {
       console.warn('batería: no se pudo revisar', e);
     }
-  }, []);
+  }, [medir]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (e) => {
       if (e !== 'active' || !fueAAjustes.current) return;
       fueAAjustes.current = false;
+      medir();
       void optimizada().then((opt) => {
+        if (viajeActual.current) return;
         setFalta(opt);
         setVer(opt);
         if (!opt) responder(true);
       });
     });
     return () => sub.remove();
-  }, [responder]);
+  }, [responder, medir]);
   /**
    * «Ya lo hice»: se comprueba en el momento; si sigue bajo el ahorro, «Todavía falta». Si lo vuelve
    * a tocar con ese aviso a la vista y sigue igual, la hoja se cierra y se calla una hora, igual que
@@ -104,7 +135,11 @@ export function usePedirBateria() {
     });
   }, [falta, responder]);
   return {
-    ver,
+    ver: ver && !enViaje && (obligatorio || !aviso.restringida),
+    actualizar,
+    restringida: aviso.restringida,
+    mostrar: aviso.restringida && !aviso.pospuesta,
+    posponer: () => setAviso((anterior) => ({ ...anterior, pospuesta: true })),
     falta,
     revisar,
     comprobar,
@@ -121,6 +156,10 @@ export function usePedirBateria() {
 }
 
 async function abrirBateriaDeDriver() {
+  // C-RASTREO-NATIVO: si esta compilación lleva el cuadro directo de Android («¿Permitir que Driver se
+  // ejecute siempre en segundo plano?»), va ese: un toque. Si no lo lleva o Android no lo abre, el
+  // camino de siempre, por los ajustes.
+  if (pedirExencionBateriaNativa() === 'pedido') return;
   const IL = await import('expo-intent-launcher');
   try {
     // La ficha de Driver en los ajustes: ahí está «Batería» → «Sin restricciones» (Android 12+).
@@ -154,6 +193,7 @@ export function PedirBateria({
   alCerrar,
   falta = false,
   obligatorio = false,
+  restringida = false,
   alIrAAjustes,
   alListo,
 }: {
@@ -163,11 +203,13 @@ export function PedirBateria({
   falta?: boolean;
   /** C-CONEXION-CON-PERMISOS: es condición para conectarse (cambia el texto y «Ahora no» es «Después»). */
   obligatorio?: boolean;
+  restringida?: boolean;
   alIrAAjustes?: () => void;
   alListo?: () => void;
 }) {
   const lengua = idioma === 'en' ? 'en' : 'es';
   const t = lengua === 'en' ? TEXTOS_BATERIA.en : TEXTOS_BATERIA.es;
+  const restriccion = lengua === 'en' ? RESTRICCION.en : RESTRICCION.es;
   const marca = marcaDelTelefono(Device.manufacturer, Device.brand);
   const botonInicio = textoBotonInicio(marca, lengua);
   // C-RASTREO-NO-SE-APAGA: mientras está la divulgación de la ubicación, esta hoja espera.
@@ -218,7 +260,7 @@ export function PedirBateria({
               accessibilityRole="header"
               style={{ fontFamily: FUENTE.titulo, fontSize: 20, color: C.secundario }}
             >
-              {t.titulo}
+              {restringida ? restriccion.titulo : t.titulo}
             </Text>
             <Text
               testID={falta ? 'pedir-bateria-falta' : 'pedir-bateria-cuerpo'}
@@ -245,7 +287,7 @@ export function PedirBateria({
             <Pressable
               testID="pedir-bateria-abrir"
               accessibilityRole="button"
-              onPress={() => ir(abrirBateriaDeDriver)}
+              onPress={() => ir(restringida ? () => Linking.openSettings() : abrirBateriaDeDriver)}
               style={{
                 backgroundColor: C.primario,
                 borderRadius: 999,
@@ -255,7 +297,7 @@ export function PedirBateria({
               }}
             >
               <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 16 }}>
-                {t.bateria}
+                {restringida ? restriccion.revisar : t.bateria}
               </Text>
             </Pressable>
             {botonInicio ? (
@@ -322,5 +364,70 @@ export function PedirBateria({
         </View>
       </View>
     </Modal>
+  );
+}
+
+// Dentro del contenido desplazable. Nunca tapa las acciones fijas del viaje.
+export function AvisoRestriccion({
+  idioma,
+  alPosponer,
+}: {
+  idioma: Idioma;
+  alPosponer: () => void;
+}) {
+  const lengua = idioma === 'en' ? 'en' : 'es';
+  const t = lengua === 'en' ? RESTRICCION.en : RESTRICCION.es;
+  const [error, setError] = useState(false);
+  return (
+    <View
+      testID="driver-restriccion-bateria"
+      style={{
+        gap: 4,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E3E6EB',
+        borderRadius: 12,
+      }}
+    >
+      <Text
+        accessibilityRole="alert"
+        style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 15 }}
+      >
+        {t.titulo}
+      </Text>
+      <Text style={{ color: C.secundario, fontSize: 14, lineHeight: 19 }}>
+        {error ? t.error : t.cuerpo}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        <Pressable
+          accessibilityRole="button"
+          testID="driver-revisar-bateria"
+          onPress={() => void Linking.openSettings().catch(() => setError(true))}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text
+            style={{
+              fontFamily: FUENTE.textoFuerte,
+              color: C.secundario,
+              textDecorationLine: 'underline',
+            }}
+          >
+            {t.revisar}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          testID="driver-bateria-despues"
+          onPress={alPosponer}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={{ fontFamily: FUENTE.textoFuerte, color: C.secundario }}>
+            {lengua === 'en' ? TEXTOS_BATERIA.en.despues : TEXTOS_BATERIA.es.despues}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }

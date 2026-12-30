@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -68,6 +69,18 @@ object EstadoBloqueo {
 class OfertaBloqueoModule : Module() {
   private val contexto: Context?
     get() = appContext.reactContext?.applicationContext
+
+  private fun servicioDeUbicacion() =
+    Class.forName("expo.modules.location.services.LocationTaskService")
+
+  /** null = no se pudo saber: ahí manda la nota del servicio. */
+  private fun enPrimerPlano(): Boolean? = try {
+    servicioDeUbicacion().getMethod("divooxEnPrimerPlano", Context::class.java)
+      .invoke(null, contexto) as? Boolean
+  } catch (e: Exception) {
+    android.util.Log.w("OfertaBloqueo", "no se pudo mirar el servicio de ubicación", e)
+    null
+  }
 
   override fun definition() = ModuleDefinition {
     Name("OfertaBloqueo")
@@ -146,7 +159,7 @@ class OfertaBloqueoModule : Module() {
         .setFullScreenIntent(pendiente, true)
         .setGroup("${EstadoBloqueo.TAG}-$id")
         .setAutoCancel(true)
-        .setTimeoutAfter(segundos.coerceIn(5, 600) * 1000L)
+        .setTimeoutAfter(segundos.coerceIn(1, 600) * 1000L)
         .build()
       try {
         NotificationManagerCompat.from(c).notify(EstadoBloqueo.TAG, id.hashCode(), aviso)
@@ -168,6 +181,28 @@ class OfertaBloqueoModule : Module() {
       null
     }
 
+    // C-OFERTA-CON-VOLUMEN-EN-CERO (27 dic 2026): la alarma propia sale por el volumen multimedia y el
+    // aviso por el de notificaciones. Los dos, de 0 a 1; solo se leen, nunca se suben.
+    Function("volumenes") {
+      val am = contexto?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        ?: return@Function null
+      fun parte(canal: Int): Double {
+        if (am.isStreamMute(canal)) return 0.0
+        return am.getStreamVolume(canal).toDouble() / am.getStreamMaxVolume(canal).coerceAtLeast(1)
+      }
+      mapOf(
+        "multimedia" to parte(AudioManager.STREAM_MUSIC),
+        "avisos" to parte(AudioManager.STREAM_NOTIFICATION),
+      )
+    }
+
+    // ¿El aviso de ESTA oferta sigue puesto?
+    Function("avisoPuesto") { id: String ->
+      val c = contexto ?: return@Function false
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      nm.activeNotifications.any { it.tag == EstadoBloqueo.TAG && it.id == id.hashCode() }
+    }
+
     // ¿Driver está abierto ahora mismo encima del bloqueo por una oferta?
     Function("sobreBloqueo") { EstadoBloqueo.sobreBloqueo }
 
@@ -181,6 +216,69 @@ class OfertaBloqueoModule : Module() {
     Function("soltar") {
       if (!EstadoBloqueo.desbloqueando) EstadoBloqueo.actividad?.get()?.let { EstadoBloqueo.soltar(it) }
       null
+    }
+
+    // C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026): mientras el chat de ayuda está abierto, el teclado no
+    // sube la ventana; al salir vuelve ADJUST_PAN, el modo de app.json. No toca nada de la oferta.
+    Function("ventanaQuietaConTeclado") { quieta: Boolean ->
+      val a = appContext.currentActivity ?: return@Function false
+      @Suppress("DEPRECATION")
+      val ajuste = if (quieta) {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+      } else {
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+      }
+      a.runOnUiThread { a.window.setSoftInputMode(ajuste) }
+      true
+    }
+
+    // C-SERVICIO-NO-TUMBA (28 dic 2026): ¿vive el servicio de ubicación en ESTE proceso, y si no, por qué
+    // lo negó Android? Lo deja escrito el servicio (scripts/parches/expoServicioNoTumba.cjs). Solo se lee.
+    Function("servicioUbicacion") {
+      val prefs = contexto?.getSharedPreferences("divoox.servicio-ubicacion", Context.MODE_PRIVATE)
+        ?: return@Function null
+      if (!prefs.contains("en")) return@Function null
+      val deEsteProceso = prefs.getInt("pid", -1) == android.os.Process.myPid()
+      mapOf(
+        // C-SERVICIO-REVIVE: además de la nota, lo que dice Android ahora mismo.
+        "vivo" to (deEsteProceso && prefs.getBoolean("vivo", false) && enPrimerPlano() != false),
+        "motivo" to prefs.getString("motivo", null),
+        "detalle" to prefs.getString("detalle", null),
+        "en" to prefs.getLong("en", 0L).toDouble(),
+        "levantadoPor" to prefs.getString("levantadoPor", null),
+        "levantadoEn" to prefs.getLong("levantadoEn", 0L).toDouble(),
+      )
+    }
+
+    // C-SERVICIO-REVIVE (28 dic 2026): ¿el servicio de ubicación está en primer plano AHORA? Lo dice
+    // Android, no una nota. null = no se pudo saber.
+    Function("servicioEnPrimerPlano") { enPrimerPlano() }
+
+    // C-SERVICIO-REVIVE (28 dic 2026): la batería de Driver en «Restringida». No es lo mismo que
+    // «optimizada»: así Android le quita el primer plano al servicio. null = no se pudo saber.
+    Function("bateriaRestringida") {
+      val c = contexto ?: return@Function null
+      try {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+          (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+      } catch (e: RuntimeException) {
+        android.util.Log.w("OfertaBloqueo", "no se pudo mirar la batería", e)
+        null
+      }
+    }
+
+    // C-SERVICIO-REVIVE (28 dic 2026): levanta el servicio de ubicación si está muerto. Nunca toca uno
+    // vivo. Lo hace el parche de expo-location (scripts/parches/expoServicioRevive.cjs).
+    Function("levantarServicioUbicacion") { causa: String ->
+      val c = contexto ?: return@Function null
+      try {
+        servicioDeUbicacion()
+          .getMethod("divooxLevantar", Context::class.java, String::class.java)
+          .invoke(null, c, causa) as? String
+      } catch (e: Exception) {
+        android.util.Log.w("OfertaBloqueo", "no se pudo levantar el servicio de ubicación", e)
+        null
+      }
     }
 
     // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.

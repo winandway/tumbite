@@ -49,6 +49,8 @@ vi.mock('../sonidoOferta', () => ({ avisoCorto: vi.fn(), callarAvisoCorto: vi.fn
 vi.mock('../divulgacionFondo', () => ({ pedirDivulgacion: vi.fn() }));
 vi.mock('../permisosDeTrabajo', () => ({ informarEstadoTelefono: vi.fn() }));
 vi.mock('../estadoRed', () => ({ marcarRed: vi.fn() }));
+vi.mock('@tumbite/oferta-bloqueo', () => ({ OfertaBloqueo: null }));
+vi.mock('@tumbite/rastreo-nativo', () => ({ RastreoNativo: null }));
 vi.mock('../ofertaBloqueo', () => ({ ofertaDesdeFondo: vi.fn() }));
 vi.mock('./pasosSinSenal', () => ({
   fijarAntesDeLosPasos: vi.fn(),
@@ -89,7 +91,10 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · la tarea de fondo termina siempre', (
     tel.programar = [];
     tel.disco = { 'divoox.modo-rastreo': 'activo' };
     vi.stubGlobal('fetch', async (url: string) => {
-      if (url.endsWith('/datos/repartidor/ubicacion')) enviadas++;
+      if (url.endsWith('/datos/repartidor/ubicacion')) {
+        enviadas++;
+        return Response.json({ ok: true, guardado: true });
+      }
       return Response.json({ operacion: { id: 'v1', estado: 'conductor_llego' } });
     });
     await import('../ubicacionFondo');

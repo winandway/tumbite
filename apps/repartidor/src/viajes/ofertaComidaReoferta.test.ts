@@ -22,9 +22,9 @@ describe('la reoferta del mismo pedido de comida se muestra', () => {
   });
   it('el inicio usa la clave con la hora de la oferta (tarjeta, vencimiento y alarma)', () => {
     const f = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
-    expect(f).toContain('ofertaComidaParaMostrar(ofertas, vencidasAqui)');
+    expect(f).toMatch(/comidaALaVista\(\s*aceptando,\s*ofertas,\s*vencidasAqui,/);
     expect(f).toContain('key={claveOfertaComida(ofertaComida)}');
-    expect(f).toContain('vencer(claveOfertaComida(ofertaComida))');
+    expect(f).toContain('vencerHoja(claveOfertaComida(ofertaComida))');
     expect(f).not.toMatch(/comida@\$\{o(fertaComida)?\.id\}`/);
   });
 });

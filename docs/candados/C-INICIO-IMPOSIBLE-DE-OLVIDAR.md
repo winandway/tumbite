@@ -43,3 +43,13 @@
   - **Millas en Estados Unidos:** «¿Ya vas en el viaje?», «Llegué» lejos, el precio desde el punto real, los avisos al pasajero y al conductor y los errores del inicio lejos dicen la unidad del país del viaje (C-DISTANCIA-POR-PAIS).
   - **El mapa grande no se reabre solo:** la pregunta solo lo escondía y al contestar volvía a salir encima. Ahora la pregunta lo cierra (`ViajeEnCurso`).
   - Pruebas vistas en rojo: `cobroEnRevision.test.ts`, `pinMataMapa.test.ts`, `llegueLejosHonesto.test.ts`, `viajeSinPin.test.ts` (cliente), `distanciaPorPais.test.ts` (Driver) y `llegadaLejos.test.ts`.
+
+## Llegada por confirmar · cambio local coordinado el 29 dic 2026
+
+En el contrato anterior una marca lejana podía mostrar un contador aunque faltara la confirmación. Driver conserva los pasos y la cola existentes. Si llegada.lejos está activa y enPunto sigue falso, muestra la pausa, oculta la ausencia y permite soltar la asignación. El pasajero puede confirmar por su cuenta. Cuando el servidor manda acuerdo, cada parte puede solicitar el cierre y retirar su solicitud. El plazo lo valida el servidor. Sin ese campo no aparece el cierre por acuerdo.
+
+Probar con «Llegué» cerca, lejos, GPS perdido y al volver la conexión. Ejecutar las pruebas llegueLejosPregunta, inicioImposibleDeOlvidar, llegadaNoQuedaOcupada y viajeSinSenal. Falta la validación conjunta en teléfonos. No modificar el motor ni el envío de lotes. Base de Driver c9d11738251, rama codex/driver-llegada-segura-29. Sin publicación.
+
+### Integración de GPS y llegada · 29 dic 2026
+
+En la copia conjunta desde ed58f54d646 y 40d79f3257a, si el servidor devuelve segundos_esperando nulo en un viaje de pasajeros, el gesto guardado sigue disponible para salir. El reloj de cobro se pausa y no se ofrece declarar una ausencia. Si la llegada estaba confirmada se conserva el inicio manual. Con una marca lejana sigue siendo necesaria la confirmación o la proximidad. No usar la hora del gesto para reactivar la espera. Prueba de regresión en llegueLejosPregunta.test.ts, roja antes de ajustar la pantalla. Localizar con git log -S 'La espera está pausada por falta de ubicación' -- apps/repartidor/src/viajes/ViajeActivo.tsx. Validación local, sin publicación.

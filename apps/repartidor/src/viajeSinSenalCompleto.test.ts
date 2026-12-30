@@ -28,8 +28,11 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
 
   it('la tarea de ubicación marca sin red cuando el envío no llega y con red con cualquier respuesta', () => {
     const f = leer('ubicacionFondo.ts');
-    expect(f).toMatch(/\} catch \{\s*marcarRed\(false\);/);
-    expect(f).toContain('marcarRed(true);');
+    // Una respuesta de otra sesión no puede cambiar la señal que ve el conductor de ahora.
+    expect(f).toMatch(
+      /\} catch \(e\) \{\s*if \(turno !== generacion\) return;\s*marcarRed\(false\);/,
+    );
+    expect(f).toMatch(/if \(turno !== generacion\) return;\s*marcarRed\(true\);/);
   });
 
   it('los puntos guardados salen ANTES que los pasos guardados', () => {
@@ -44,7 +47,10 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
     const f = leer('ubicacionFondo.ts');
     // El único `fetch` del archivo es el de la pieza con tope.
     expect(f.match(/\bfetch\(/g)).toHaveLength(1);
-    expect(f).toContain('conCorte((signal) => fetch(url, { ...init, signal }), tope)');
+    // C-UBICACION-NO-ENMUDECE: el tope cubre también el cuerpo de la respuesta.
+    expect(f).toContain(
+      'conCorte(async (signal) => leer(await fetch(url, { ...init, signal })), tope, cancelar)',
+    );
     expect(f).toContain('tope = TOPE_ENVIO_MS');
   });
 

@@ -155,22 +155,23 @@ const CAMBIOS_SERVICE = [
   },
 ];
 
-function aplicarA(archivo, cambios) {
+/** Aplica unos cambios a un archivo de una librería (la usan también los demás parches). */
+function aplicarA(archivo, cambios, marca = MARCA, libreria = 'expo-location') {
   const original = fs.readFileSync(archivo, 'utf8');
-  if (original.includes(MARCA)) {
+  if (original.includes(marca)) {
     // Ya parchado: se comprueba que estén TODOS los cambios (un parche a medias no vale).
     const faltan = cambios.filter((c) => !original.includes(c.nuevo));
     if (faltan.length)
-      throw new Error(`${path.basename(archivo)}: el parche ${MARCA} está incompleto`);
+      throw new Error(`${path.basename(archivo)}: el parche ${marca} está incompleto`);
     return false;
   }
   let texto = original;
   for (const c of cambios) {
     if (!texto.includes(c.ancla))
       throw new Error(
-        `${path.basename(archivo)}: no se encontró el ancla del parche ${MARCA} (¿cambió expo-location?)`,
+        `${path.basename(archivo)}: no se encontró el ancla del parche ${marca} (¿cambió ${libreria}?)`,
       );
-    texto = texto.replace(c.ancla, c.nuevo);
+    texto = texto.replace(c.ancla, () => c.nuevo);
   }
   fs.writeFileSync(archivo, texto);
   return true;

@@ -134,7 +134,7 @@ import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
-import { esConductorOcupado, repartirConElReloj } from '../operaciones';
+import { RONDAS_UBICACION, esConductorOcupado, repartirConElReloj } from '../operaciones';
 import {
   CLAVE_REPARTO_TURNOS,
   type EnEspera,
@@ -171,7 +171,7 @@ import {
 import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
-import { zNombreOpcional } from '@tumbite/compartido';
+import { CODIGO_NO_SE_TOMO, zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -271,6 +271,14 @@ import {
   guardarBitacoraCortes,
   PURGA_BITACORA_CORTES,
 } from '../bitacoraCortes';
+import {
+  CLAVE_DESPERTAR_RASTREO,
+  VERSION_DESPERTAR,
+  despertarSinSenal,
+  esquemaDespertar,
+  leerDespertarRastreo,
+  valorDespertar,
+} from '../despertarSinSenal';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -1698,6 +1706,49 @@ operacion.post('/admin/correo/perdidos/reenviar', async (c) => {
   return c.json({ ...r, ...(await contarPerdidos(db)) });
 });
 
+// C-DESPERTAR-NO-APAGA: el aviso silencioso que revive el rastreo (ver despertarSinSenal.ts). Sin pantalla.
+operacion.get('/admin/despertar-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ...(await leerDespertarRastreo(base(c))), version: VERSION_DESPERTAR });
+});
+
+operacion.put('/admin/despertar-rastreo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const nuevo = await leerCuerpo(c, esquemaDespertar);
+  if (nuevo.modo === 'zonas') {
+    // Una zona mal escrita dejaría la ciudad sin encender y sin que nadie lo note.
+    const { results } = await db
+      .prepare(`SELECT id FROM zonas WHERE id IN (${nuevo.zonas.map(() => '?').join(', ')})`)
+      .bind(...nuevo.zonas)
+      .all<{ id: string }>();
+    const hay = new Set(results.map((f) => f.id));
+    const faltan = nuevo.zonas.filter((id) => !hay.has(id));
+    if (faltan.length) throw new ErrorDatos(`No existe la zona: ${faltan.join(', ')}.`);
+  }
+  const antes = await leerDespertarRastreo(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_DESPERTAR_RASTREO, valorDespertar(nuevo)),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'despertar_rastreo.cambiar',
+        `config:${CLAVE_DESPERTAR_RASTREO}`,
+        JSON.stringify(antes),
+        JSON.stringify(nuevo),
+      ),
+  ]);
+  return c.json({ ...nuevo, version: VERSION_DESPERTAR });
+});
+
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
   exigir(c, 'admin');
   return c.json(await leerPorTiempo(base(c)));
@@ -2661,6 +2712,78 @@ export function recorridoDeMas(
   return Math.max(0, Math.round(camino - (recta >= MOVIDO_MIN_M ? recta : 0)));
 }
 
+/**
+ * C-UBICACION-TARDIA (30 dic 2026, emergencia de Venezuela) — todos los países. Con la app detrás, Android
+ * puede entregar la lectura minutos después. Antes, con más de 90 segundos se descartaba y el conductor
+ * quedaba «sin señal» con el teléfono hablando con el servidor. Ahora, si está conectado y LIBRE, se guarda
+ * con su hora VERDADERA (nunca «ahora»): el reparto ya sabe qué hacer con cada edad (RONDAS_UBICACION).
+ *
+ * Tope: la edad más vieja que el reparto acepta. Con trabajo en curso no cambia nada: el cliente no puede
+ * ver como actual un punto atrasado. Escrituras: el mismo piso del conductor libre (REFRESCO_LIBRE_S),
+ * contado entre la hora guardada y la de esta lectura; si no toca, tampoco consulta.
+ */
+const tardiaMaximaMs = () => Math.max(...RONDAS_UBICACION.map((r) => r.ubicacionMin)) * 60_000;
+
+async function guardarTardia(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+  ficha: Record<string, unknown>,
+  d: { lat: number; lng: number; precision?: number | null },
+  edad: number,
+): Promise<boolean> {
+  if (Number(ficha.conectado) !== 1 || edad > tardiaMaximaMs()) return false;
+  const leida = Date.now() - edad;
+  const antes = msDeBase(ficha.ubicacion_en);
+  if (antes != null && leida - antes < REFRESCO_LIBRE_S * 1000) return false;
+  const punto = (p: { lat: number; lng: number }, en: number): Muestra => ({
+    lat: p.lat,
+    lng: p.lng,
+    precisionM: null,
+    en,
+  });
+  if (
+    antes != null &&
+    ficha.lat != null &&
+    ficha.lng != null &&
+    saltoImposible(
+      punto({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, antes),
+      punto(d, leida),
+    )
+  )
+    return false;
+  if ((await trabajoDelConductor(db, conductorId)).ocupado) return false;
+  const aqui = await coberturaParaCuenta(db, conductorId, d.lat, d.lng);
+  const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
+  const area = aqui.area?.id ?? null;
+  const celda = geohash(d.lat, d.lng);
+  const desfase = `-${Math.floor(edad / 1000)} seconds`;
+  // Se vuelve a mirar el trabajo DENTRO de la escritura: si aceptó un viaje en ese instante, el cliente
+  // no recibe el punto atrasado. C-ESCRITURAS-GPS: los índices se tocan solo si cambian.
+  const donde = `WHERE usuario_id = ?3 AND conectado = 1
+          AND (ubicacion_en IS NULL OR ubicacion_en < datetime('now', ?4))
+          AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion o WHERE o.conductor_id = ?3)`;
+  const r = await (
+    soloPosicion(ficha, zona, area, celda)
+      ? db
+          .prepare(
+            `UPDATE repartidores SET lat = ?1, lng = ?2, ubicacion_en = datetime('now', ?4) ${donde}`,
+          )
+          .bind(d.lat, d.lng, conductorId, desfase)
+      : db
+          .prepare(
+            `UPDATE repartidores SET lat = ?1, lng = ?2, ubicacion_en = datetime('now', ?4),
+              zona_id = COALESCE(?5, zona_id), area_id = COALESCE(?6, area_id), geohash = ?7 ${donde}`,
+          )
+          .bind(d.lat, d.lng, conductorId, desfase, zona, area, celda)
+  ).run();
+  const guardado = (r.meta?.changes ?? 0) > 0;
+  // C-DESPACHO-VISITANTE: igual que la lectura fresca, la visita a otro estado se pone al día.
+  if (guardado && zona)
+    await anotarVisita(env, conductorId, { conectado: true, zonaId: zona, nueva: false });
+  return guardado;
+}
+
 async function recibirUbicacion(
   c: Ctx,
   uid: string,
@@ -2688,8 +2811,11 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS)
-    return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
+  if (edad > LECTURA_VIEJA_MS) {
+    const guardado = await guardarTardia(c.env, db, u.id, ficha, d, edad);
+    // Sigue diciendo `lecturaVieja`: la app no la toma por señal fresca y vuelve a intentar enseguida.
+    return { ok: true, lecturaVieja: true, guardado, ...decirConectado(ficha, null) };
+  }
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
@@ -3486,13 +3612,29 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     )
     .bind(id, u.id)
     .first();
-  if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  if (!oferta)
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // C-RESERVA-POR-VUELTA: si otro ya lo tomó (o dejó de estar para recoger), se le dice sin tocar su
   // saldo ni sus ganancias.
   if (pedido?.repartidor_id && pedido.repartidor_id !== u.id)
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   if (!['aceptado', 'listo'].includes(String(pedido?.estado)))
-    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+    throw new ErrorDatos(
+      'Esta oferta ya no está disponible.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.cerrada,
+    );
   // Fase 2 · cobro directo: sin saldo para la comisión (o pasado el tope de efectivo) no se acepta.
   const directo = await puedeTomarDirecto(db, id, u.id);
   if (!directo.ok)
@@ -3502,6 +3644,7 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
         : 'Llegaste al tope de efectivo del día. Concilia o recarga para seguir con pedidos en efectivo.',
       undefined,
       409,
+      directo.motivo === 'saldo' ? CODIGO_NO_SE_TOMO.saldo : undefined,
     );
   const activa = await entregaActiva(db, u.id);
   let grupo: string | null = null;
@@ -3516,7 +3659,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       ['aceptado', 'listo'].includes(String(activa.estado)) &&
       !activa.grupo_id;
     if (!puede)
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     grupo = nuevoId();
   }
   // C-RESERVA-POR-VUELTA: la comisión se aparta en el libro ANTES de tomar el pedido (como en los
@@ -3532,7 +3680,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   } catch (e) {
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (esConductorOcupado(e))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     throw e;
   }
   if (!r.meta.changes) {
@@ -3543,10 +3696,25 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     if (tomado?.repartidor_id === u.id) return c.json({ ok: true }); // doble toque: ya es tuyo
     if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (tomado && !tomado.repartidor_id && ['aceptado', 'listo'].includes(tomado.estado))
-      throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+      throw new ErrorDatos(
+        'Termina tu entrega actual antes de aceptar otra.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.ocupado,
+      );
     if (tomado && !tomado.repartidor_id)
-      throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
-    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+      throw new ErrorDatos(
+        'Esta oferta ya no está disponible.',
+        undefined,
+        409,
+        CODIGO_NO_SE_TOMO.cerrada,
+      );
+    throw new ErrorDatos(
+      'Otro repartidor ya tomó este pedido.',
+      undefined,
+      409,
+      CODIGO_NO_SE_TOMO.otro,
+    );
   }
   // C-CUPON-DIVOOX: un pedido con regalo de Divoox no lo toma quien lo pidió (su cuenta, teléfono o
   // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila (y su comisión, a su saldo).
@@ -3625,7 +3793,7 @@ operacion.post('/repartidor/ofertas/:id/rechazar', async (c) => {
   const { u, db } = await miFicha(c);
   await db
     .prepare(
-      "UPDATE ofertas SET estado = 'rechazada' WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
+      "UPDATE ofertas SET estado = 'rechazada', respondida_en = datetime('now') WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
     )
     .bind(c.req.param('id'), u.id)
     .run();
@@ -5082,14 +5250,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
   // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
-  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
-  // lectura por el índice parcial de los conectados; no escribe nada.
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Apagado
+  // de fábrica (C-DESPERTAR-NO-APAGA); encendido, dos lecturas por vuelta; no escribe nada.
   {
     nombre: 'despertar_sin_senal',
     critica: false,
     escriturasEsperadas: 0,
     correr: async (env, db) => {
-      const { despertarSinSenal } = await import('../despertarSinSenal');
       await despertarSinSenal(env, db);
     },
   },

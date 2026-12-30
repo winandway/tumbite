@@ -1,5 +1,7 @@
 # Reconciliación de la Fase 2 — registro único y vigente (19 oct 2026)
 
+> 🔴 29 dic 2026 · Driver, rama local. [Cierre y avisos de cobro](candados/C-CIERRE-SIN-PROMESA.md) probado con respuestas ficticias y componentes en memoria. Sin cobro real, compilación, prueba física ni publicación. Falta verificar el circuito de extremo a extremo.
+
 > **Este es el ÚNICO registro vigente del estado de los fallos F5–F20 y de los puntos 1–67 de la auditoría final.** El plan maestro (`docs/PLAN-MAESTRO-FASE-2.md`), el informe final (`docs/INFORME-FINAL-FASE-2.md`), `PENDIENTES.md`, `VERIFICAR-PAGOS.md` y `docs/DECISIONES-RICHARD-FASE-2.md` remiten aquí para el estado; si alguno dice otra cosa, manda este. Reemplaza la versión del 18–19 oct, que tenía errores (sección 8).
 
 ## 1. Método y versión de referencia

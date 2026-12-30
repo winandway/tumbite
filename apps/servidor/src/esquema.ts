@@ -161,6 +161,16 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ofertas_operacion', 'fuente', 'TEXT'],
   ['ofertas_operacion', 'aviso_estado', 'TEXT'],
   ['ofertas_operacion', 'vista_en', 'TEXT'],
+  // C-TIEMPO-RESPUESTA-OFERTA (28 dic 2026, todos los países): la hora del toque según el teléfono, lo que
+  // tardó la respuesta y cuándo lo recibió el servidor. Sin estas líneas la base que ya existe no las tiene.
+  ['ofertas_operacion', 'toco_en', 'TEXT'],
+  ['ofertas_operacion', 'respuesta_tardo_ms', 'INTEGER'],
+  ['ofertas_operacion', 'toque_recibido_en', 'TEXT'],
+  ['ofertas_operacion', 'toque_resultado', 'TEXT'],
+  ['ofertas', 'toco_en', 'TEXT'],
+  ['ofertas', 'respuesta_tardo_ms', 'INTEGER'],
+  ['ofertas', 'toque_recibido_en', 'TEXT'],
+  ['ofertas', 'toque_resultado', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
@@ -711,6 +721,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['dispositivos', 'app', 'TEXT'],
   // C-VERSION-SOLA (22 dic 2026): la versión de antes, para contar solo a quien actualizó.
   ['dispositivos', 'version_anterior', 'TEXT'],
+  // C-BITACORA-CORTES (30 dic 2026): lo que antes se perdía en silencio (lectura vieja, respuesta sin acuse
+  // válido y sesión ilegible en segundo plano).
+  ['ubicacion_cortes', 'f_vieja', 'INTEGER NOT NULL DEFAULT 0'],
+  ['ubicacion_cortes', 'f_acuse', 'INTEGER NOT NULL DEFAULT 0'],
+  ['ubicacion_cortes', 'f_sesion', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_vieja', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_acuse', 'INTEGER NOT NULL DEFAULT 0'],
+  ['conexion_sesiones', 'f_sesion', 'INTEGER NOT NULL DEFAULT 0'],
   // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
   ['dispositivos', 'version', 'TEXT'],
   ['dispositivos', 'aviso_version', 'TEXT'],

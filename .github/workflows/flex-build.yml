@@ -44,7 +44,7 @@ jobs:
             node_modules
             apps/*/node_modules
             packages/*/node_modules
-          key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+          key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json', 'scripts/parches/**') }}
       - if: ${{ steps.guardadas.outputs.cache-hit != 'true' }}
         run: npm ci
       # Arma y revisa el paquete: si lleva algo del equipo o no apunta a divoox.com, sale en rojo.

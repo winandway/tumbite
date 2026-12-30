@@ -14,7 +14,7 @@ const leer = (f: string) => readFileSync(join(__dirname, f), 'utf8');
 describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no vayas»', () => {
   it('la pantalla roja va a pantalla completa, antes que cualquier otra pantalla del inicio', () => {
     const inicio = leer('../Inicio.tsx');
-    const roja = inicio.indexOf('if (perdidoVista.mostrar && viajePerdido)');
+    const roja = inicio.indexOf('<ViajePerdidoConOfertas');
     expect(roja).toBeGreaterThan(0);
     // Antes del aviso de IA, del viaje en curso y del inicio: nada la tapa.
     expect(roja).toBeLessThan(inicio.indexOf('hayQueMostrarAvisoIa(papeles.v) &&'));
@@ -33,7 +33,7 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no va
   it('llega por los tres caminos: el viaje actual, el aviso de la cola al volver la señal y el rechazo de un paso', () => {
     const inicio = leer('../Inicio.tsx');
     expect(inicio).toContain(
-      'setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes))',
+      'setViajePerdido((antes) => perdidoTrasLectura(antes, v, perdidoLeido))',
     );
     expect(inicio).toContain('alPerderViaje((p) =>');
     expect(inicio).toMatch(/if \(esViajeNoEsTuyo\(x\)\) \{\s*setViajePerdido\(/);

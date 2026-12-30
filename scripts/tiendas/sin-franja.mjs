@@ -3,8 +3,9 @@
 // cliente, la 42 de Driver y la 18 de Restaurants se publicaron pintando la franja «PRUEBAS».
 // Sin salida de emergencia: si el emulador no está, se enciende; no se salta.
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { DIRECCION_TIENDA, exigirDireccion } from './direccionesDelPaquete.mjs';
-import { faltasDelPaquete } from './guardia-nube.mjs';
+import { archivoSinSonidos, faltasDelPaquete } from './guardia-nube.mjs';
 
 export const APP_DE_PAQUETE = {
   'com.windoce.tumbite': 'cliente',
@@ -37,6 +38,15 @@ export function exigirSinFranja(paquete, aab) {
             '(C-MERCHANT-SIN-LIVEKIT). Revisa apps/restaurante/react-native.config.js y recompila.'
         : `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
             'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
+    );
+    process.exit(4);
+  }
+  // C-SONIDOS-EN-EL-PAQUETE: ninguna app sube sin sus sonidos, venga de donde venga la compilación.
+  const sinSonido = archivoSinSonidos(app, aab, join(import.meta.dirname, '../..'));
+  if (sinSonido.length > 0) {
+    console.error(
+      `NO SE SUBE ${paquete}: el paquete no lleva estos sonidos: ${sinSonido.join(', ')}. ` +
+        'Revisa que enableShrinkResourcesInReleaseBuilds esté en false y recompila.',
     );
     process.exit(4);
   }

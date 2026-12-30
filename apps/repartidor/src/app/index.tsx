@@ -12,6 +12,7 @@ import {
   Text,
 } from '@tumbite/movil';
 import { rutasArranqueDriver, versionAvisoIa } from '@tumbite/compartido';
+import { bitacoraDueno } from '../bitacoraCortes';
 import { Inicio } from '../Inicio';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 import { IMG } from '../piezas/recursos';
@@ -56,6 +57,12 @@ export default function Entrada() {
   useEffect(() => {
     if (!cargando && !usuario) limpiarRecarga();
   }, [cargando, usuario]);
+  // C-BITACORA-CORTES: la bitácora sabe de quién es lo que anota. Al entrar otra cuenta se descarta lo
+  // pendiente que no es suyo; al cerrar sesión (sin usuario y sin una sesión por confirmar) no sale nada.
+  const cuenta = usuario?.id ?? null;
+  useEffect(() => {
+    if (!cargando && (cuenta || !sinConfirmar)) void bitacoraDueno(cuenta);
+  }, [cargando, cuenta, sinConfirmar]);
   // C-ARRANQUE-CON-MARCA: la pantalla de carga con la marca de la app mientras se lee la sesión.
   if (cargando) return <PantallaCarga />;
   // T2 (23 dic 2026): sin señal, una sesión guardada por una versión anterior no se pudo confirmar. No

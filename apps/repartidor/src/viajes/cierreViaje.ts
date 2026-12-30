@@ -1,3 +1,5 @@
+import type { MontoEnMano } from '@tumbite/compartido';
+
 /**
  * C-CIERRE-VIAJE-QUEDA (paquete 13, 19 nov 2026; segunda vuelta tras el revisor) — todos los países.
  * El cierre de un viaje o envío («Viaje terminado» / «Envío entregado»: el cobro en mano y la
@@ -91,4 +93,58 @@ export function ofertasEncimaDelCierre<V extends { id: string }, R>(
   cierre: CierreViaje<V, R> | null,
 ): boolean {
   return pantallaViaje(enCurso, cierre)?.modo === 'cierre';
+}
+
+// C-CIERRE-SIN-PROMESA. El contrato es 409. Reconocer el mismo código en otros rechazos definitivos.
+// Los demás (p. ej., confirmar fuera de destino) conservan su flujo.
+export function esCobroDevuelto(paso: string, error: unknown): boolean {
+  const x = error as { estado?: unknown; datos?: { codigo?: unknown } } | null;
+  const codigo = x?.datos?.codigo;
+  return (
+    paso === 'terminar' &&
+    typeof x?.estado === 'number' &&
+    [400, 403, 409, 410, 422].includes(x.estado) &&
+    (codigo === 'COBRO_VIAJE_RECHAZADO' ||
+      codigo === 'SALDO_VIAJE_RECHAZADO' ||
+      codigo === 'COBRO_VIAJE_EN_REVISION')
+  );
+}
+
+export function sinImporteConfirmado(c: CierreViaje<{ id: string }> | null, id: string): boolean {
+  if (c?.viaje.id !== id || c.final !== 'terminado') return false;
+  const r = c.respuesta as {
+    sinSenal?: boolean;
+    cobrarEnMano?: number | null;
+    totalFinal?: number | null;
+    enMano?: { monto?: number } | null;
+    ok?: boolean;
+    error?: string;
+  } | null;
+  return (
+    !c.respondido ||
+    !r ||
+    r.sinSenal === true ||
+    r.ok === false ||
+    !!r.error ||
+    r.cobrarEnMano == null ||
+    !Number.isSafeInteger(r.cobrarEnMano) ||
+    r.cobrarEnMano < 0 ||
+    (r.enMano != null && r.enMano.monto !== r.cobrarEnMano) ||
+    (r.cobrarEnMano === 0 &&
+      !(r.totalFinal && r.totalFinal > 0) &&
+      !(r.ok === true && r.totalFinal === undefined && r.enMano?.monto === 0))
+  );
+}
+
+/**
+ * C-RECHAZO-CIERRE: con SOLO el saldo rechazado, lo que el pasajero sí paga en mano, como lo dijo el
+ * servidor. Sin un monto bueno, null: no se inventa (un servidor anterior no lo manda).
+ */
+export function efectivoDelRechazo(error: unknown): MontoEnMano | null {
+  const datos = (error as { datos?: { codigo?: unknown; enMano?: unknown } } | null)?.datos;
+  if (datos?.codigo !== 'SALDO_VIAJE_RECHAZADO') return null;
+  const m = datos.enMano as Partial<MontoEnMano> | null | undefined;
+  return m && Number.isSafeInteger(m.monto) && Number(m.monto) >= 0 && typeof m.moneda === 'string'
+    ? (m as MontoEnMano)
+    : null;
 }

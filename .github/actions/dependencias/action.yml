@@ -4,7 +4,9 @@ description: >
   máquinas y cada una corría «npm ci» entero (de 48 a 81 segundos medidos). Aquí la carpeta de
   dependencias ya instalada se guarda una vez por archivo de candados (package-lock.json) y las demás
   máquinas la bajan lista. Si el archivo de candados cambia, la llave cambia y se instala desde cero:
-  nunca se usa una carpeta de otro archivo de candados (sin llaves parecidas de respaldo).
+  nunca se usa una carpeta de otro archivo de candados (sin llaves parecidas de respaldo). La llave
+  también mira nuestros parches (28 dic 2026): se aplican al instalar, y una carpeta guardada antes de
+  un parche nuevo llegaba sin él.
 runs:
   using: composite
   steps:
@@ -17,7 +19,7 @@ runs:
           node_modules
           apps/*/node_modules
           packages/*/node_modules
-        key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+        key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json', 'scripts/parches/**') }}
     - if: ${{ steps.guardadas.outputs.cache-hit != 'true' }}
       shell: bash
       run: npm ci

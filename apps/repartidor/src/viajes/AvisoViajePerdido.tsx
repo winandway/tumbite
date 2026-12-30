@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Idioma, enIdioma, formatearMonto, textoDistancia } from '@tumbite/compartido';
@@ -143,6 +143,9 @@ function guardarVisto(id: string) {
   ).catch(() => undefined);
 }
 
+/** ¿Ya tocó «Entendido» en ese viaje? */
+export const perdidoLeido = (id: string) => vistos.has(id);
+
 /** Si hay que poner la pantalla roja ahora, y cómo se da por vista. */
 export function useViajePerdidoPorMostrar(perdido: ViajePerdido | null | undefined) {
   const [listo, setListo] = useState(leido);
@@ -155,6 +158,22 @@ export function useViajePerdidoPorMostrar(perdido: ViajePerdido | null | undefin
     refrescar((n) => n + 1);
   }, [perdido]);
   return { mostrar: Boolean(listo && perdido && !vistos.has(perdido.id)), entendido };
+}
+
+/**
+ * C-OFERTA-SOBRE-PERDIDA: la oferta sale y suena encima de esta pantalla (su sonido vive en su hoja). Al
+ * responder o vencer, la pantalla sigue debajo hasta «Entendido».
+ */
+export function ViajePerdidoConOfertas({
+  ofertas,
+  ...pantalla
+}: Parameters<typeof PantallaViajePerdido>[0] & { ofertas: ReactNode }) {
+  return (
+    <>
+      <PantallaViajePerdido {...pantalla} />
+      {ofertas}
+    </>
+  );
 }
 
 export function PantallaViajePerdido({

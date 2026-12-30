@@ -19,7 +19,12 @@ describe('ubicacionParaConectar', () => {
       leer,
       ultimaConocida: nunca,
     });
-    expect(r).toEqual({ lat: 8.62, lng: -71.65, edadMs: 20000 });
+    expect(r).toEqual({
+      lat: 8.62,
+      lng: -71.65,
+      edadMs: 20000,
+      lectura: { ...punto, timestamp: 980000, recibidaEn: 980000 },
+    });
     expect(leer).not.toHaveBeenCalled();
   });
 
@@ -33,7 +38,12 @@ describe('ubicacionParaConectar', () => {
         ultimaConocida: async () => ({ ...punto, timestamp: Date.now() }),
       });
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(await p).toEqual({ lat: 8.62, lng: -71.65, edadMs: 0 });
+      expect(await p).toEqual({
+        lat: 8.62,
+        lng: -71.65,
+        edadMs: 0,
+        lectura: { ...punto, timestamp: Date.now() },
+      });
     } finally {
       vi.useRealTimers();
     }
@@ -63,7 +73,12 @@ describe('ubicacionParaConectar', () => {
       reloj: () => 600000,
       ultimaConocida: nunca,
     });
-    expect(r).toEqual({ lat: 8.62, lng: -71.65, edadMs: 0 });
+    expect(r).toEqual({
+      lat: 8.62,
+      lng: -71.65,
+      edadMs: 0,
+      lectura: { ...punto, timestamp: 600000 },
+    });
   });
 });
 it('GPS: una ubicación de hace diez minutos recibida ahora no sirve ni como respaldo', async () => {

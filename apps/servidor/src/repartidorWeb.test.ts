@@ -18,7 +18,7 @@ describe('app del repartidor en la web', () => {
   it('«Conectarme» tiene tope de tiempo, atrapa errores y no los borra la recarga', () => {
     const inicio = leer('repartidor', 'src', 'Inicio.tsx');
     expect(inicio).toMatch(/ubicacionConLimite/);
-    expect(inicio).toMatch(/async function alternar\(\) \{[\s\S]*try \{[\s\S]*catch/);
+    expect(inicio).toMatch(/async function mandarConexion\([^)]*\) \{[\s\S]*try \{[\s\S]*catch/);
     expect(inicio).toMatch(/setErrorCarga\(''\)/);
   });
 
@@ -36,6 +36,12 @@ describe('app del repartidor en la web', () => {
       ['grandes', 'Oferta.tsx'],
       ['viajes', 'OfertaViaje.tsx'],
     ])
-      expect(leer('repartidor', 'src', ...r)).toMatch(/^\s+const callar = useAlarmaOferta\(/m);
+      expect(leer('repartidor', 'src', ...r)).toMatch(
+        /^\s+const \{ enCurso, tocoEn, aceptar, rechazar \} = useRespuestaOferta\(/m,
+      );
+    // Las dos hojas responden por la misma pieza, y ella enciende la alarma.
+    expect(leer('repartidor', 'src', 'viajes', 'respuestaOferta.ts')).toMatch(
+      /^\s+const callar = useAlarmaOferta\(/m,
+    );
   });
 });

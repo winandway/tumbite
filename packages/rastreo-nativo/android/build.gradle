@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.windoce.divoox'
+version = '0.1.0'
+
+android {
+  namespace "com.divoox.rastreo"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+  testOptions {
+    unitTests.all {
+      // C-RASTREO-NATIVO: la lista de casos compartida con TypeScript (ReglasCasosTest).
+      systemProperty 'divoox.casos', "${projectDir}/../casos/reglas.json"
+    }
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.13.1'
+  // Las dos ya vienen en el paquete de Driver, en estas mismas versiones (expo-location y React Native):
+  // no entra ninguna librería nueva. Ninguna declara permisos en su manifiesto (prueba del manifiesto).
+  implementation 'com.google.android.gms:play-services-location:21.0.1'
+  implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+  testImplementation 'junit:junit:4.13.2'
+  // En las pruebas de la máquina, el org.json de Android viene vacío: se usa el de verdad.
+  testImplementation 'org.json:json:20231013'
+}

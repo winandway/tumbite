@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- C-RASTREO-NATIVO (28 dic 2026): VACÍO A PROPÓSITO. El módulo no declara servicio, receptores,
+       marcas ni permisos: los pone en el manifiesto de la app el interruptor de compilación
+       (plugins/rastreo-nativo-android.js, según apps/repartidor/motor-nativo.json). Con el interruptor
+       apagado el paquete sale sin el motor. No se agrega nada aquí: lo que se ponga aquí viaja siempre
+       (docs/candados/C-RASTREO-NATIVO.md). -->
+</manifest>

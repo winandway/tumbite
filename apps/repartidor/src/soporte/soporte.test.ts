@@ -43,13 +43,16 @@ describe('C-CAMILA-CHAT en Driver', () => {
   /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones de la línea, leídas del código. */
   it('en Android la línea va entera junto a la casilla, con su enlace y sin botón de pedir una persona, y solo si algo suyo va al proveedor', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
-    // Encima de la casilla y después de la captura y los avisos: con teclado o captura lista sigue a la vista.
+    // Lo último de la conversación, después de la captura y los avisos, y encima de la casilla.
     const linea = chat.indexOf('<LineaIaApp');
     expect(linea).toBeGreaterThan(chat.indexOf('testID="chat-captura-lista"'));
     expect(linea).toBeLessThan(chat.indexOf('testID="chat-soporte-casilla"'));
-    // Nada entre la línea y la fila de «Enviar».
-    expect(chat.slice(linea, chat.indexOf('testID="chat-soporte-casilla"'))).toMatch(
-      /^<LineaIaApp idioma=\{idioma\} \/> : null\}\s*<FilaConBoton>\s*<TextInput/,
+    // Nada entre la línea y la fila de «Enviar»: se cierra la conversación y viene la casilla.
+    const hastaLaCasilla = chat
+      .slice(linea, chat.indexOf('testID="chat-soporte-casilla"'))
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    expect(hastaLaCasilla).toMatch(
+      /^<LineaIaApp\s+idioma=\{idioma\}\s+alMedir=\{medirRenglones\('linea', enIdioma\(CORTE_LINEA, idioma\)\)\}\s*\/>\s*\) : null\}\s*<\/View>\s*\) : null\}\s*<\/ScrollView>\s*\{CHAT_FIJO \? null : extras\}\s*<FilaConBoton[^>]*>\s*<TextInput/,
     );
     // Entera: sin recortar, sin «Leer más» y sin quitarle la letra grande del teléfono.
     const pieza = chat.slice(
@@ -63,9 +66,7 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(pieza).toContain('abrirPagina(enlacePrivacidad(idioma))');
     // Un «no» de antes ya no esconde la línea; de quien pidió que no usen sus datos con IA no sale nada.
     expect(chat).toContain('MARCA_LINEA !== null && !hilo?.soloPersonas');
-    expect(chat).toContain(
-      '...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {})',
-    );
+    expect(chat).toContain('...(marca ? { avisoIa: marca } : {})');
     // Al adjuntar una captura: en el iPhone el texto del permiso; en Android, el que dice lo de la línea, y a
     // quien pidió que no se usen sus datos con IA, el que no nombra al proveedor.
     expect(chat).toMatch(
@@ -77,11 +78,13 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(chat).not.toMatch(/chat-linea-ia-persona|prefieroPersona|pidePersona|directo/);
   });
 
-  it('el aviso de arriba sale solo a quien el servidor dice, fuera del iPhone, y no tiene nada que tocar', () => {
+  it('el aviso de quien había dicho «no» va justo encima de la línea, sale solo a quien el servidor dice, fuera del iPhone, y no tiene nada que tocar', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     expect(chat).toContain('const conAviso = conLinea && hilo?.avisoDelNo === true;');
     expect(chat).toContain('avisoDelNo: r.avisoDelNo,');
-    const aviso = chat.slice(chat.indexOf('{conAviso ? ('), chat.indexOf('<ScrollView\n'));
+    const aviso = chat.slice(chat.indexOf('{conAviso ? ('), chat.indexOf('<LineaIaApp'));
+    expect(aviso.match(/<Text\b/g)).toHaveLength(1);
+    expect(aviso).toContain("onTextLayout={medirRenglones('aviso')}");
     expect(aviso).toContain('{enIdioma(AVISO_DEL_NO, idioma)}');
     expect(aviso).not.toMatch(/onPress|Boton|Pressable|numberOfLines|allowFontScaling/);
   });

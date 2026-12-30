@@ -86,6 +86,8 @@ export default tseslint.config(
       'scripts/parches/*.cjs',
       'plugins/rastreo-fondo-android.js',
       'plugins/red-no-se-cuelga-android.js',
+      // C-AVISO-CON-GRUPO: el plugin que aplica el parche de expo-notifications.
+      'plugins/avisos-con-grupo-android.js',
     ],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: {

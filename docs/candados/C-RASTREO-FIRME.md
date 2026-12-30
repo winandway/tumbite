@@ -14,4 +14,4 @@
   - C-COLA-NO-SE-TRANCA: el lote también se suelta con 400 y 413.
 - **Cómo comprobar:** `npx vitest run apps/repartidor/src/rastreoFirme.test.ts packages/compartido/src/latidoUbicacion.test.ts`. En rojo: sin los cambios, la prueba no carga.
 - **Falta (no cerrado):** prueba en teléfono real (adelantar el reloj tres minutos; cambiar de app durante el arranque), y la versión de tienda. Llega al conductor solo con una versión nueva de Driver.
-- **Qué NO tocar:** no volver a usar `leerTokenGuardado` para decidir si se detiene el rastreo; no poner un `await` entre la mirada de `AppState` y `stopLocationUpdatesAsync`; C-LATIDO-UBICACION sigue igual en el servidor (una lectura de verdad vieja no refresca la señal).
+- **Qué NO tocar:** no volver a usar `leerTokenGuardado` para decidir si se detiene el rastreo; no poner un `await` entre la mirada de `AppState` y `stopLocationUpdatesAsync`; C-LATIDO-UBICACION sigue en el servidor (una lectura vieja nunca cuenta como «ahora»; desde el 30 dic 2026, la de un conductor conectado y libre se guarda con su hora verdadera: C-UBICACION-TARDIA).

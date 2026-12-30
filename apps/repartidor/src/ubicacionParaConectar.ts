@@ -12,8 +12,44 @@ type Lectura = {
 };
 
 export const VIGENCIA_LECTURA_MS = 60_000;
+/** El reloj del teléfono puede ir un poco por detrás del GPS: hasta aquí la lectura es de ahora. */
+export const ADELANTO_TOLERADO_MS = 5_000;
 export const TOPE_GPS_MS = 10_000;
 export const TOPE_ULTIMA_MS = 3_000;
+
+/** C-UBICACION-DEL-PASO. La lectura conserva su identidad al reintentar o al pasar al motor de fondo. */
+export function ubicacionPuntual(
+  l: Lectura | null,
+  viajeId: string | null,
+  enviadaEn = Date.now(),
+) {
+  if (!l || l.timestamp == null || !Number.isFinite(l.timestamp)) return null;
+  const { latitude: lat, longitude: lng, accuracy } = l.coords;
+  const leidaEn = Math.round(l.timestamp);
+  const edadMs = Math.max(0, enviadaEn - leidaEn);
+  if (
+    !Number.isSafeInteger(leidaEn) ||
+    leidaEn <= 0 ||
+    l.timestamp > enviadaEn + ADELANTO_TOLERADO_MS ||
+    edadMs >= VIGENCIA_LECTURA_MS ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lng) > 180 ||
+    (accuracy != null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100_000))
+  )
+    return null;
+  return {
+    lat,
+    lng,
+    precision: accuracy ?? null,
+    simulada: l.mocked === true,
+    leidaEn,
+    enviadaEn,
+    edadMs,
+    ...(viajeId ? { viajeId } : {}),
+  };
+}
 
 const conTope = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
   Promise.race([
@@ -29,7 +65,7 @@ export async function ubicacionParaConectar(o: {
   reloj?: () => number;
   leer: () => Promise<Lectura | null>;
   ultimaConocida: () => Promise<Lectura | null>;
-}): Promise<{ lat: number; lng: number; edadMs: number } | null> {
+}): Promise<{ lat: number; lng: number; edadMs: number; lectura: Lectura } | null> {
   const punto = (l: Lectura | null, ahora: number) => {
     if (!l || l.mocked || !Number.isFinite(l.timestamp) || !l.timestamp) return null;
     const { latitude: lat, longitude: lng, accuracy } = l.coords;
@@ -39,12 +75,12 @@ export async function ubicacionParaConectar(o: {
       !Number.isFinite(lng) ||
       Math.abs(lat) > 90 ||
       Math.abs(lng) > 180 ||
-      edadMs < -5000 ||
+      edadMs < -ADELANTO_TOLERADO_MS ||
       edadMs >= VIGENCIA_LECTURA_MS ||
       (accuracy != null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100))
     )
       return null;
-    return { lat, lng, edadMs: Math.max(0, edadMs) };
+    return { lat, lng, edadMs: Math.max(0, edadMs), lectura: l };
   };
   const reciente = punto(o.reciente, o.ahora);
   if (reciente) return reciente;

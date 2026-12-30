@@ -3,7 +3,8 @@
 // se definen al cargar el código, las ubicaciones llegan y nadie las procesa («No task registered»).
 import '../ubicacionFondo';
 import { type ErrorBoundaryProps, Stack, router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { cuentaDeRastreo } from '../ubicacionFondo';
 import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
@@ -29,6 +30,7 @@ import { MetaEventos } from '@tumbite/meta-eventos';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
 import { cargaDeEnlace, situacionSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
+import { ConTapaBloqueo } from '../TapaBloqueo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -82,6 +84,15 @@ const PERMISOS = {
   ],
 };
 
+function SesionRastreo() {
+  const { usuario, cargando, sinConfirmar } = useSesion();
+  const id = usuario?.id ?? null;
+  useEffect(() => {
+    if (!cargando && (id || !sinConfirmar)) void cuentaDeRastreo(id);
+  }, [id, cargando, sinConfirmar]);
+  return null;
+}
+
 function Permisos() {
   const { permisosPorExplicar, aceptarPermisos, idioma } = useSesion();
   // C-CAMIONES-AVISO-DICE-DONDE: quien llega a la web por el enlace de una carga viene a poner su precio, y
@@ -132,19 +143,24 @@ export default function Raiz() {
     <SafeAreaProvider>
       <TemaApp acento="marca">
         <SesionProvider roles={['repartidor']} explicarPermisos>
+          <SesionRastreo />
           <StatusBar style="dark" />
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>
-            <Stack screenOptions={{ headerShown: false }} />
-            {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
-            <AvisoVersionDriver />
-            {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
-            <RegionNoDisponible />
-            {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
-            <HojaFoto />
-            <Permisos />
-            {/* C-RASTREO-NO-SE-APAGA: la divulgación de Google antes de «Permitir todo el tiempo». */}
-            <DivulgacionFondo />
+            {/* C-OFERTA-SOBRE-BLOQUEO: envuelve TODO, también estas ventanas: encima del bloqueo ninguna
+              se abre sobre la tapa; la que lo pida espera y sale cuando la tapa se quita. */}
+            <ConTapaBloqueo>
+              <Stack screenOptions={{ headerShown: false }} />
+              {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
+              <AvisoVersionDriver />
+              {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
+              <RegionNoDisponible />
+              {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
+              <HojaFoto />
+              <Permisos />
+              {/* C-RASTREO-NO-SE-APAGA: la divulgación de Google antes de «Permitir todo el tiempo». */}
+              <DivulgacionFondo />
+            </ConTapaBloqueo>
           </SobreLosBotones>
         </SesionProvider>
       </TemaApp>

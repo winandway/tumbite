@@ -61,7 +61,12 @@ describe('C-SERVICIO-SE-REARMA: Driver vuelve a levantar el servicio de ubicaci�
   it('al volver a la app el inicio pide rearmar (sin eso la regla nunca corre)', () => {
     const inicio = fuente('Inicio.tsx');
     expect(inicio).toMatch(
-      /AppState\.addEventListener\('change', \(e\) => \{\s*if \(e !== 'active' \|\| !vivo\) return;\s*void iniciarUbicacionFondo\(/,
+      /AppState\.addEventListener\('change', \(e\) => \{\s*if \(e !== 'active' \|\| !vivo\) \{\s*clearInterval\(revisionBateria\);\s*revisionBateria = undefined;\s*return;\s*\}\s*if \(vigilarBateria\(\)\) return;\s*void iniciarUbicacionFondo\(/,
+    );
+    // La recuperación protegida usa el mismo arranque único. No se lanza otro al volver.
+    expect(inicio).toContain('return mirarBateria();');
+    expect(fuente('ubicacionFondo.ts')).toMatch(
+      /servicioEnPrimerPlano\(\) !== true\)\s*await iniciarUbicacionFondo\(\s*\{ titulo: textos.titulo, cuerpo: textos.cuerpo \},\s*\{ vigente, token \}/,
     );
   });
 });

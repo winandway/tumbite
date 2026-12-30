@@ -46,3 +46,15 @@ describe('Driver: «Llegué» lejos pregunta y el mapa no saca de la app', () =>
     expect(mapa).not.toMatch(/comoLlegar|Linking/);
   });
 });
+
+it('la espera sin confirmar ofrece salir y no permite denunciar una ausencia', () => {
+  expect(pantalla).toContain('!pendienteLlegada &&');
+  expect(pantalla).toContain('pendienteLlegada || quedaGratis <= 0');
+  expect(pantalla).toContain('La espera está pausada');
+  expect(pantalla).toContain('asignacion: a.asignacion');
+});
+
+it('la hora del gesto no reanuda la espera cuando el servidor pierde la señal', () => {
+  expect(pantalla).toContain('viaje.segundos_esperando === null');
+  expect(pantalla).toContain('La espera está pausada por falta de ubicación');
+});

@@ -8,7 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  archivoSinCamiones,
   archivoSinSdkMeta,
+  archivoSinSonidos,
   autorizarCompilacion,
   entornoLocal,
   faltasDelPaquete,
@@ -21,6 +23,7 @@ import {
 } from './direccionesDelPaquete.mjs';
 import { entornoNumeroCompilacion } from './numero-compilacion.mjs';
 import { entornoDeVariante } from './variante.mjs';
+import { sinCamiones } from '../../packages/compartido/camionesEnPaquete.cjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
 const [app, plataforma, perfil] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -56,6 +59,12 @@ const extension =
 const salida = join(raiz, 'apks-pruebas', `${app}-${perfil}.${extension}`);
 mkdirSync(join(raiz, 'apks-pruebas'), { recursive: true });
 const nube = pidioNube();
+// C-CAMIONES-FUERA-DE-TIENDA: solo Driver de Android, y solo aquí: a la nube de Expo la variable no llega.
+const pideSinCamiones = sinCamiones();
+if (pideSinCamiones && (app !== 'repartidor' || plataforma !== 'android' || nube)) {
+  console.error('DIVOOX_CAMIONES=0 es solo para Driver de Android compilada en esta Mac.');
+  process.exit(2);
+}
 autorizarCompilacion({ donde: nube ? 'nube' : 'local', app, plataforma, perfil });
 // iPhone para teléfonos reales, aquí: el complemento firma-ios-local fija el certificado por huella.
 const base = {
@@ -128,6 +137,27 @@ if (!nube && plataforma === 'android') {
     process.exit(1);
   }
   if (app !== 'restaurante') console.log('Comprobado: el archivo lleva el SDK de Meta.');
+  // C-SONIDOS-EN-EL-PAQUETE: todos los sonidos que declara la app van adentro.
+  const sinSonido = archivoSinSonidos(app, salida, raiz);
+  if (sinSonido.length > 0) {
+    renameSync(salida, `${salida}.SIN-SONIDOS`);
+    console.error(
+      `\nLa compilación salió SIN estos sonidos: ${sinSonido.join(', ')}. Quedó apartada: ${salida}.SIN-SONIDOS`,
+    );
+    process.exit(1);
+  }
+  console.log('Comprobado: el archivo lleva todos los sonidos de la app.');
+  // C-CAMIONES-FUERA-DE-TIENDA: lo que se pidió es lo que salió.
+  if (app === 'repartidor') {
+    if (archivoSinCamiones(salida) !== pideSinCamiones) {
+      renameSync(salida, `${salida}.CAMIONES-AL-REVES`);
+      console.error(
+        `\nLa compilación no salió ${pideSinCamiones ? 'SIN' : 'CON'} Camiones, como se pidió. Quedó apartada: ${salida}.CAMIONES-AL-REVES`,
+      );
+      process.exit(1);
+    }
+    console.log(`Comprobado: el archivo va ${pideSinCamiones ? 'SIN' : 'CON'} Camiones.`);
+  }
 }
 // C-PAQUETE-A-SU-SERVIDOR: la tienda nunca hacia pruebas, pruebas nunca hacia producción. Las que
 // llevan el cliente de desarrollo no traen el código adentro: no hay nada que mirar.

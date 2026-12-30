@@ -29,12 +29,23 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
 
   it('se pintan en un solo sitio por pantalla (dos hojas = dos alarmas)', () => {
     expect(inicio.match(/\{hojasDeOferta\}/g) ?? []).toHaveLength(0);
-    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(3);
+    expect(inicio.match(/\{hojasVisibles\}/g) ?? []).toHaveLength(5);
   });
 
   it('las pantallas completas sin cabecera (asistente de papeles) también las llevan', () => {
     const papeles = inicio.slice(inicio.indexOf("if (vista === 'papeles' && papeles.v)"));
     expect(papeles.slice(0, papeles.indexOf("if (vista === 'alta')"))).toMatch(/\{hojasVisibles\}/);
+  });
+
+  it('el aviso de IA también las lleva, sin cambiar cuándo sale', () => {
+    const [antes = '', resto = ''] = inicio.split('<AvisoIa\n');
+    // En la misma pantalla que el aviso, no en la siguiente.
+    expect(resto.slice(0, resto.indexOf('\n    );'))).toMatch(
+      /^\s+\/>\s*\{\/\*[^*]*\*\/\}\s*\{hojasVisibles\}\s*<\/>$/m,
+    );
+    expect(antes.slice(antes.lastIndexOf('  if ('))).toMatch(
+      /^ {2}if \(\s*hayQueMostrarAvisoIa\(papeles\.v\) &&\s*hojaLugar === 'cerrada' &&\s*!estado\?\.activo &&\s*!viajeActivo &&\s*vista !== 'ayuda' &&\s*vista !== 'papeles'\s*\)/,
+    );
   });
 
   it('con un viaje en curso no salen (solo sobre el cierre «Viaje terminado»)', () => {
@@ -56,13 +67,20 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
       expect(a).toBeGreaterThan(0);
       return inicio.slice(a, inicio.indexOf('\n  }\n', a));
     };
-    for (const f of ['async function accionViaje(', 'async function accion(']) {
-      const cuerpo = trozo(f);
-      // Después de recargar: antes, la hoja se mudaría de sitio y la alarma volvería a sonar.
-      expect(cuerpo.lastIndexOf('irAlTrabajoAceptado(ruta)'), f).toBeGreaterThan(
-        cuerpo.lastIndexOf('await cargar()'),
-      );
+    // C-ACEPTAR-NO-SE-PEGA (28 dic 2026): ya no se espera a recargar todo. La hoja se quita y la pantalla
+    // cambia en el MISMO cuadro (sin ninguna espera de por medio): con ella abierta, mudarse haría sonar
+    // la alarma otra vez.
+    const cuerpo = trozo('async function aceptarOferta(');
+    const mudanzas = [...cuerpo.matchAll(/irAlInicio\(\);/g)].map((m) => m.index);
+    expect(mudanzas).toHaveLength(2);
+    for (const en of mudanzas) {
+      const quita = cuerpo.lastIndexOf('setAceptando(', en);
+      expect(quita).toBeGreaterThan(-1);
+      expect(cuerpo.slice(quita, en)).toContain('vencer(clave);');
+      expect(cuerpo.slice(quita, en)).not.toContain('await');
     }
-    expect(trozo('function irAlTrabajoAceptado(')).toContain("setVista('inicio')");
+    const ir = inicio.indexOf('const irAlInicio = useCallback(');
+    expect(ir).toBeGreaterThan(0);
+    expect(inicio.slice(ir, inicio.indexOf('}, []);', ir))).toContain("setVista('inicio')");
   });
 });

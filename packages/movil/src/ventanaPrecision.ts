@@ -16,6 +16,11 @@ export function conVentanaPrecision<T extends object>(
   return { ...opciones, mayShowUserSettingsDialog: puede };
 }
 
+/** Una lectura que nadie pidió con el dedo (la tarea de fondo): nunca abre la ventana ni gasta la pregunta. */
+export function sinVentanaPrecision<T extends object>(opciones: T) {
+  return { ...opciones, mayShowUserSettingsDialog: false };
+}
+
 /** Solo para las pruebas. */
 export function olvidarVentanaPrecision() {
   preguntada = false;

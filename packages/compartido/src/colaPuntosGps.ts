@@ -44,31 +44,69 @@ export function adelgazarPuntos<T>(lista: T[], max: number): T[] {
   return l;
 }
 
+// El formato anterior, sin viajeId, sigue siendo válido. Un punto sin viaje nunca
+// hereda el que esté en pantalla cuando vuelva la red.
+// `libre`: se guardó esperando, sin viaje, pedido ni ruta. Nunca viaja al servidor.
+type PuntoEnCola = CuerpoUbicacion & { viajeId?: string; libre?: boolean };
+const viajeDe = (p?: PuntoEnCola) =>
+  typeof p?.viajeId === 'string' && p.viajeId.length > 0 ? p.viajeId : null;
+
 /** Cola de puntos con tope. `cargar`/`serializar` la guardan en el teléfono. */
 export function colaPuntos(max = MAX_PUNTOS_GUARDADOS) {
-  let puntos: CuerpoUbicacion[] = [];
+  let puntos: PuntoEnCola[] = [];
+  // Se conserva el orden, incluso si después de otro viaje vuelve el primero.
+  function grupos(n: number) {
+    const resultado: PuntoEnCola[][] = [];
+    for (const punto of puntos.slice(0, n)) {
+      const ultimo = resultado.at(-1);
+      if (ultimo && viajeDe(ultimo[0]) === viajeDe(punto)) ultimo.push(punto);
+      else resultado.push([punto]);
+    }
+    return resultado;
+  }
+  function preparar(grupo: PuntoEnCola[], ahora: number) {
+    const van = new Set(grupo);
+    return {
+      viajeId: viajeDe(grupo[0]),
+      puntos: [...van].map(({ viajeId: _viaje, libre: _libre, ...p }) => {
+        void _viaje;
+        void _libre;
+        return paraEnviarUbicacion(p, ahora);
+      }),
+      soltar: () => {
+        puntos = puntos.filter((p) => !van.has(p));
+      },
+    };
+  }
   return {
-    agregar(p: CuerpoUbicacion) {
+    agregar(p: PuntoEnCola) {
       puntos.push(p);
       if (puntos.length > max) puntos = adelgazarPuntos(puntos, max);
     },
+    /**
+     * C-UBICACION-NO-ENMUDECE: esperando, solo importa dónde está AHORA. Suelta los puntos guardados
+     * esperando, menos el último de la cola. Los de un viaje, un pedido o una ruta no se tocan: de ahí
+     * sale el recorrido que se cobra.
+     */
+    soloUltimaLibre() {
+      const ultimo = puntos.at(-1);
+      puntos = puntos.filter((p) => p === ultimo || !p.libre || viajeDe(p) !== null);
+    },
     tamano: () => puntos.length,
-    /** Los primeros `n` (del más viejo al más nuevo), listos para viajar con su edad. */
+    /** Hasta `n` del primer grupo (del más viejo al más nuevo), listos para viajar con su edad. */
     lote(n = PUNTOS_POR_LOTE, ahora = Date.now()) {
-      return puntos.slice(0, n).map((p) => paraEnviarUbicacion(p, ahora));
+      return preparar(grupos(n)[0] ?? [], ahora).puntos;
     },
     /**
      * C-PASO-GUARDADO-ANTES: un lote y cómo soltarlo cuando el servidor lo reciba. Suelta ESOS puntos,
      * no «los primeros n»: con dos envíos cruzados (uno que contesta tarde) no se lleva los que faltan.
      */
     tomarLote(n = PUNTOS_POR_LOTE, ahora = Date.now()) {
-      const van = new Set(puntos.slice(0, n));
-      return {
-        puntos: [...van].map((p) => paraEnviarUbicacion(p, ahora)),
-        soltar: () => {
-          puntos = puntos.filter((p) => !van.has(p));
-        },
-      };
+      return preparar(grupos(n)[0] ?? [], ahora);
+    },
+    /** Congela los grupos al comenzar a enviar, pero calcula la edad al salir cada grupo. */
+    *tomarLotes(n = PUNTOS_POR_LOTE) {
+      for (const grupo of grupos(n)) yield preparar(grupo, Date.now());
     },
     /** El servidor recibió los primeros `n`: se sueltan. */
     confirmar(n: number) {
@@ -80,7 +118,7 @@ export function colaPuntos(max = MAX_PUNTOS_GUARDADOS) {
         const lista: unknown = texto ? JSON.parse(texto) : [];
         if (!Array.isArray(lista)) return;
         const buenos = lista.filter(
-          (p): p is CuerpoUbicacion =>
+          (p): p is PuntoEnCola =>
             typeof p === 'object' &&
             p !== null &&
             Number.isFinite((p as CuerpoUbicacion).lat) &&

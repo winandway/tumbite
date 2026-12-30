@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/rastreo-nativo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C-RASTREO-NATIVO: el servicio nativo de rastreo de Driver (solo Android). Captura, guarda y envía la ubicación dentro de un servicio en primer plano, sin pasar por JavaScript. Sale apagado.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

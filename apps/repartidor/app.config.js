@@ -34,28 +34,42 @@ const versionDeCompilacion = (version) => {
     : version;
 };
 
+// C-RASTREO-NATIVO (28 dic 2026): el interruptor de compilación del motor nativo de rastreo. Con
+// «motor» en false (motor-nativo.json o DIVOOX_MOTOR_NATIVO=0) el paquete sale sin servicio, sin
+// receptores, sin marca y sin permisos nuevos. Con el motor dentro lo usan todos (C-MOTOR-UNICO).
+const conMotorNativo = require('../../plugins/rastreo-nativo-android.js');
+const motorNativo = conMotorNativo.opcionesMotor(process.env, require('./motor-nativo.json'));
+// C-CAMIONES-FUERA-DE-TIENDA: con DIVOOX_CAMIONES=0 el paquete sale sin la sección Camiones.
+const {
+  conCamionesSegunElInterruptor,
+} = require('../../packages/compartido/camionesEnPaquete.cjs');
+const segunElInterruptor = (config) =>
+  conCamionesSegunElInterruptor(motorNativo.motor ? conMotorNativo(config, motorNativo) : config);
+
 module.exports = ({ config }) =>
-  conMapaGoogleEnIphone(
-    exigirLlaveMapaReal({
-      ...config,
-      version: versionDeCompilacion(config.version),
-      name: esPruebas ? `${config.name} PRUEBAS` : config.name,
-      ios: {
-        ...config.ios,
-        associatedDomains: enlaces.associatedDomains,
-      },
-      android: {
-        ...config.android,
-        intentFilters: enlaces.intentFilters,
-        ...(process.env.GOOGLE_SERVICES_JSON
-          ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
-          : {}),
-        config: {
-          ...config.android?.config,
-          ...(process.env.GOOGLE_MAPS_ANDROID_KEY
-            ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
-            : {}),
+  segunElInterruptor(
+    conMapaGoogleEnIphone(
+      exigirLlaveMapaReal({
+        ...config,
+        version: versionDeCompilacion(config.version),
+        name: esPruebas ? `${config.name} PRUEBAS` : config.name,
+        ios: {
+          ...config.ios,
+          associatedDomains: enlaces.associatedDomains,
         },
-      },
-    }),
+        android: {
+          ...config.android,
+          intentFilters: enlaces.intentFilters,
+          ...(process.env.GOOGLE_SERVICES_JSON
+            ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+            : {}),
+          config: {
+            ...config.android?.config,
+            ...(process.env.GOOGLE_MAPS_ANDROID_KEY
+              ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
+              : {}),
+          },
+        },
+      }),
+    ),
   );

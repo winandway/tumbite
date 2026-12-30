@@ -57,3 +57,43 @@ export function totalDeLaOferta(o: { segundosTotales?: number; deConfianza?: boo
   if (o.segundosTotales && o.segundosTotales > 0) return o.segundosTotales;
   return o.deConfianza ? 60 : 30;
 }
+
+type Aceptando<V, P> = { de: 'viaje'; oferta: V } | { de: 'pedido'; oferta: P } | null;
+
+/**
+ * C-ACEPTAR-NO-SE-PEGA (28 dic 2026): qué hoja de oferta se ve. La que se está aceptando se queda, aunque
+ * una carga ya no la traiga o llegue otra: si se quitara, la espera se quedaría muda. Si no hay ninguna, la
+ * primera que este teléfono no vio vencer.
+ */
+export function viajeALaVista<V extends { operacionId: string; expiraEn: string }>(
+  aceptando: Aceptando<V, unknown>,
+  ofertas: readonly V[],
+  vencidas: ReadonlySet<string>,
+): V | null {
+  return aceptando?.de === 'viaje' ? aceptando.oferta : ofertaParaMostrar(ofertas, vencidas);
+}
+
+/** La de comida va delante de la de viaje, menos mientras se acepta un viaje. */
+export function comidaALaVista<P extends { id: string; ofertaEn?: string }>(
+  aceptando: Aceptando<unknown, P>,
+  ofertas: readonly P[],
+  vencidas: ReadonlySet<string>,
+  /** Los pedidos que ya son suyos: su hoja sobra. */
+  suyos: readonly string[],
+): P | null {
+  if (aceptando?.de === 'viaje') return null;
+  if (aceptando && !suyos.includes(aceptando.oferta.id)) return aceptando.oferta;
+  return ofertaComidaParaMostrar(ofertas, vencidas);
+}
+
+/** Al vencer, la hoja que se estaba aceptando se suelta, menos si el servidor ya dijo que es suya. */
+export function soltarAlVencer<
+  A extends
+    | { de: 'viaje'; oferta: { operacionId: string; expiraEn: string }; confirmada: boolean }
+    | { de: 'pedido'; oferta: { id: string; ofertaEn?: string }; confirmada: boolean },
+>(aceptando: A | null, clave: string): A | null {
+  if (!aceptando || aceptando.confirmada) return aceptando;
+  const suya =
+    aceptando.de === 'viaje' ? claveOferta(aceptando.oferta) : claveOfertaComida(aceptando.oferta);
+  return suya === clave ? null : aceptando;
+}

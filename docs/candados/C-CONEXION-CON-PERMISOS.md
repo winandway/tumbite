@@ -19,3 +19,9 @@
 - **App final en el emulador (25 dic 2026, Driver de pruebas 0.1.195 con el código de main):** el botón del motivo solo resuelve el permiso; la conexión llegó al deslizar, y el sitio de pruebas guardó el estado del teléfono (Android 36, ubicación de fondo sí, sin ahorro).
 - **Tienda (25 dic 2026):** Driver 0.1.196 (código 196), compilado desde main 9ba1900c148, con APTO del auditor de tiendas (dictamen del 25 dic, sin condiciones; la política ya estaba en vivo), subido a la pista de producción de Google Play al 100 %. En la consola: «Cambios en la etapa de revisión · Producción 0.1.196 · Iniciar lanzamiento completo». La 0.1.194 se compiló y no se subió (salió de un main anterior al cambio de celular).
 - **Falta (no cerrado):** prueba en teléfono real y versión de tienda.
+
+### Acuse y registro del corte · control de regresión del 29 dic 2026
+
+La base intacta `22a1fd0aac4` fallaba en `conexionConPermisos.test.ts`. El candado exigía menos de 160 caracteres entre el contador de lecturas viejas y la constancia de envío. El relevo de motores ya introducía 1349 caracteres, aunque el guardado real sí funcionaba.
+
+El control delimita la respuesta individual, exige la rama de guardado y una única constancia dentro de ella. En `servicioRevive.test.ts`, el caso `C-ESTADO-DEL-TELEFONO · un acuse` verifica la hora persistida y el informe de corte para guardado verdadero y falso. En copias locales de prueba del código original se eliminó por separado la confirmación, la escritura de la hora y la comprobación de guardado. Cada variante hizo fallar el control de comportamiento correspondiente. El flujo de envío sigue intacto. No sustituir esta prueba por un límite de longitud. Se incluye junto a `C-BATERIA-EN-VIAJE`.

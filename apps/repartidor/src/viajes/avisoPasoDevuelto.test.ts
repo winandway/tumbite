@@ -93,3 +93,50 @@ describe('C-RECHAZO-NO-SE-PIERDE: el aviso en pantalla', () => {
     expect(h.alert).toHaveBeenCalledTimes(2);
   });
 });
+it.each([
+  ['es', 'Pago del viaje', 'Entendido'],
+  ['en', 'Trip payment', 'Got it'],
+])('el rechazo terminal permanece hasta leerlo (%s)', (idioma, titulo, boton) => {
+  const d = { ...uno, cobroTerminal: true };
+  const leido = vi.fn();
+  renderHook(() => useAvisoPasoDevuelto(d, leido, idioma));
+  expect(h.alert).toHaveBeenCalledWith(
+    titulo,
+    d.mensaje,
+    [expect.objectContaining({ text: boton })],
+    expect.objectContaining({ cancelable: false }),
+  );
+  act(() => puesto().opciones.onDismiss());
+  expect(leido).not.toHaveBeenCalled();
+  act(() => h.alVolver?.('active'));
+  puesto().entendido();
+  expect(leido).toHaveBeenCalledTimes(1);
+});
+
+describe('C-RECHAZO-CIERRE: el aviso del pago dice cuánto sí cobrar', () => {
+  const d = {
+    paso: 'terminar' as const,
+    operacionId: 'op-1',
+    mensaje: 'No cobres esa parte.',
+    cobroTerminal: true,
+  };
+  const local = { monto: 50602, moneda: 'VES', tasa: 236.4567, fecha: '2026-12-30' };
+  const dicho = (enMano: unknown, idioma: string) => {
+    renderHook(() => useAvisoPasoDevuelto({ ...d, enMano } as never, () => undefined, idioma));
+    return puesto().mensaje;
+  };
+  it.each([
+    ['es', /^No cobres esa parte\.\n\nSí cobra en mano: .*2[.,]14.*506,02/s],
+    ['en', /^No cobres esa parte\.\n\nDo collect in person: .*2\.14.*506\.02/s],
+  ])('en dólares y en bolívares (%s)', (idioma, dice) => {
+    expect(dicho({ monto: 214, moneda: 'USD', local, sinTasa: false }, idioma)).toMatch(dice);
+  });
+  it('si no queda nada por cobrar, lo dice en palabras', () => {
+    expect(dicho({ monto: 0, moneda: 'USD', local: null, sinTasa: false }, 'es')).toMatch(
+      /No queda nada por cobrar en mano\.$/,
+    );
+  });
+  it('sin monto, el mensaje del servidor tal cual', () => {
+    expect(dicho(undefined, 'es')).toBe('No cobres esa parte.');
+  });
+});

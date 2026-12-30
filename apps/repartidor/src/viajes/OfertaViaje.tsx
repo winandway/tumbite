@@ -26,16 +26,16 @@ import {
   RutaDriver,
   TOPE_LETRA_OFERTA,
   Text,
-  useRespuestaUnica,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
 import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
 import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
-import { useAlarmaOferta } from '../sonidoOferta';
+import { useRespuestaOferta } from './respuestaOferta';
 import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
+import { seVence, textoEsperaAceptar } from './aceptarOferta';
 import {
   DIBUJO_VEHICULO_CARGA,
   detalleCarga,
@@ -128,6 +128,8 @@ export function OfertaViajeModal({
   alVencer,
   yo = null,
   pais = null,
+  confirmada = false,
+  sinRespuesta = false,
 }: {
   oferta: OfertaViaje;
   idioma: Idioma;
@@ -136,10 +138,15 @@ export function OfertaViajeModal({
   /** C-MAPA-VIAJE-DRIVER: dónde está el conductor, para el mapa de la oferta. */
   yo?: { lat: number; lng: number } | null;
   /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
-  alAceptar: () => unknown;
-  alRechazar: () => unknown;
+  alAceptar: (topeMs: number) => unknown;
+  /** Devuelve `false` si el rechazo no salió: la oferta vuelve a sonar. */
+  alRechazar: (topeMs: number) => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer: () => void;
+  /** C-ACEPTAR-NO-SE-PEGA: el servidor ya dijo que es suyo y se están trayendo sus datos. */
+  confirmada?: boolean;
+  /** Tocó Aceptar y no hubo respuesta: puede tocar otra vez mientras quede tiempo. */
+  sinRespuesta?: boolean;
 }) {
   const textos = enIdioma(TEXTOS_VIAJE, idioma);
   // C-OFERTA-SIN-COBRO: el regalo cubre todo el viaje (nada que cobrar en mano).
@@ -170,23 +177,30 @@ export function OfertaViajeModal({
   // dio el servidor; el reloj del teléfono (a veces corrido) no la da por vencida antes de tiempo.
   const [vence] = useState(() => venceOferta(oferta, Date.now()));
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
-  const callar = useAlarmaOferta(oferta.operacionId, vence);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
-  const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
-  const aceptar = () => {
-    callar('aceptada');
-    void correr('aceptar', alAceptar);
-  };
-  const rechazar = () => {
-    callar('rechazada');
-    void correr('rechazar', alRechazar);
-  };
+  const { enCurso, tocoEn, aceptar, rechazar } = useRespuestaOferta({
+    id: oferta.operacionId,
+    venceEn: vence,
+    idioma,
+    alAceptar,
+    alRechazar,
+    sinRespuesta,
+    confirmada,
+  });
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
   useEffect(() => {
-    if (quedan === 0) alVencer();
+    // C-ACEPTAR-NO-SE-CUELGA: en cero se cierra aunque el envío siga colgado, menos si ya es suya.
+    if (seVence(quedan, confirmada)) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quedan]);
+  }, [quedan, confirmada]);
+  const espera = textoEsperaAceptar({
+    idioma,
+    de: 'viaje',
+    segundos: enCurso === 'aceptar' && tocoEn !== null ? (ahora - tocoEn) / 1000 : null,
+    confirmada,
+    sinRespuesta,
+  });
   // C-OFERTA-SEGUNDOS-PANEL: la barra se vacía en lo que dura ESTA oferta (lo manda el servidor).
   const total = totalDeLaOferta(oferta);
   const lineas = textoOfertaConfianza(oferta, idioma === 'en' ? 'en' : 'es');
@@ -367,9 +381,19 @@ export function OfertaViajeModal({
             deshabilitado={enCurso !== null}
             testID="oferta-rechazar"
           />
-          <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
-            {t.sinCastigo}
-          </Text>
+          {espera ? (
+            <Text
+              testID="oferta-espera"
+              accessibilityLiveRegion="polite"
+              style={{ color: C.secundario, fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+            >
+              {espera}
+            </Text>
+          ) : (
+            <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
+              {t.sinCastigo}
+            </Text>
+          )}
         </>
       }
     >

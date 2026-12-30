@@ -43,7 +43,7 @@ describe('C-VENTANA-PRECISION-UNA-VEZ', () => {
       for (const m of texto.matchAll(/\.(?:getCurrentPositionAsync|watchPositionAsync)\(\s*/g)) {
         vistas++;
         const sigue = texto.slice(m.index + m[0].length);
-        if (!sigue.startsWith('conVentanaPrecision('))
+        if (!/^(?:con|sin)VentanaPrecision\(/.test(sigue))
           sueltas.push(`${f}: ${sigue.slice(0, 60).replace(/\s+/g, ' ')}`);
       }
     }

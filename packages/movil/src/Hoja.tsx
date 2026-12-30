@@ -1,4 +1,4 @@
-import { Component, useContext, type ReactNode } from 'react';
+import { Component, createContext, useContext, useState, type ReactNode } from 'react';
 import {
   Modal as ModalNativo,
   Platform,
@@ -122,15 +122,29 @@ export type PropsHoja = ModalProps & {
   colorBarra?: ColorValue;
 };
 
+/**
+ * C-OFERTA-SOBRE-BLOQUEO (27 dic 2026): con la app encima del bloqueo, una tapa cubre todo. En Android, la
+ * ventana que se abre después queda arriba: mientras esto es true, las que quieran abrirse esperan. Las que
+ * ya estaban abiertas siguen, debajo. Sin tapa (Divoox, Merchant, iPhone y web) nada cambia.
+ */
+export const VentanasEnEspera = createContext(false);
+export const ventanaVisible = (o: { pedida: boolean; abierta: boolean; enEspera: boolean }) =>
+  o.pedida && (o.abierta || !o.enEspera);
+
 export function Modal({
   children,
   onRequestClose,
   testID,
   colorBarra = '#FFFFFF',
+  visible: pedida = true,
   ...props
 }: PropsHoja) {
+  const enEspera = useContext(VentanasEnEspera);
+  const [abierta, setAbierta] = useState(false);
+  const visible = ventanaVisible({ pedida, abierta, enEspera });
+  if (visible !== abierta) setAbierta(visible);
   return (
-    <ModalNativo {...props} testID={testID} onRequestClose={onRequestClose}>
+    <ModalNativo {...props} visible={visible} testID={testID} onRequestClose={onRequestClose}>
       {props.transparent ? null : <IconosDeArriba colorBarra={colorBarra} />}
       <RellenoBarra colorBarra={colorBarra}>
         <AtrapaFallos
