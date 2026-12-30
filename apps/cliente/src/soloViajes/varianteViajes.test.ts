@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { paginaDeViaje, rutaDeViajes } from './rutas';
 import { entornoDeVariante, varianteDe } from '../../../../scripts/tiendas/variante.mjs';
 import {
@@ -12,6 +12,9 @@ import {
 } from '../../../../scripts/tiendas/revisar-paquete-viajes.mjs';
 import { literales } from '../../../../scripts/tiendas/literalesAjenos.mjs';
 import { textosRegalo } from '@tumbite/compartido';
+
+// Recorre todo el código de la app: dos segundos en la Mac, hasta veinticinco en la nube con cobertura.
+vi.setConfig({ testTimeout: 120_000 });
 
 /**
  * C-IPHONE-SOLO-VIAJES (11 dic 2026, Richard por Gerencia; condiciones del auditor de tiendas) —

@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { literales } from './literalesAjenos.mjs';
 import { faltasDeEntrada, faltasNativas, piezasAjenas } from './revisar-paquete-viajes.mjs';
 
+// Recorre todo el código de la app: dos segundos en la Mac, hasta veinticinco en la nube con cobertura.
+vi.setConfig({ testTimeout: 120_000 });
+
 const requerir = createRequire(import.meta.url);
 const babel = requerir('@babel/core');
 const poda = requerir('../../plugins/poda-variante.cjs');
