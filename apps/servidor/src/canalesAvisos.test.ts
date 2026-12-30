@@ -109,7 +109,7 @@ describe('C-CANALES-AVISOS · el servidor', () => {
       .bind(c.id)
       .run();
     const autor = await m.cuenta('admin');
-    const cargar = (motivo: 'recarga_regalo' | 'prepago') =>
+    const cargar = (motivo: 'recarga_regalo' | 'prepago', esDevolucion = false) =>
       cargarSaldoCliente({ DB: m.DB } as unknown as Env, m.DB, {
         clienteId: c.id,
         monto: 100,
@@ -117,12 +117,18 @@ describe('C-CANALES-AVISOS · el servidor', () => {
         nota: 'prueba',
         comprobante: 'REF-0000',
         autorId: autor.id,
-        idempotencia: `prueba-${motivo}`,
+        idempotencia: `prueba-${motivo}-${esDevolucion}`,
+        esDevolucion,
       });
     await cargar('recarga_regalo');
     expect(expo).toHaveLength(0);
     await cargar('prepago');
     expect(expo.map((x) => x.to)).toEqual(['ExponentPushToken[ios-c]']);
+    // Un cargo que no correspondía y se le devuelve es dinero suyo: suena.
+    await cargar('recarga_regalo', true);
+    expect(expo).toHaveLength(2);
+    const anular = readFileSync(join(__dirname, 'cancelacionCredito.ts'), 'utf8');
+    expect(anular.match(/cargarSaldoCliente\(env[^;]+;/)?.[0]).toContain('esDevolucion: true');
   });
 
   it('todo aviso que anuncia un regalo del cliente se marca como promoción', () => {

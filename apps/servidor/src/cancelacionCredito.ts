@@ -336,6 +336,7 @@ export async function anularDeudaPasajero(
       comprobante: '',
       autorId: p.autorId,
       idempotencia: `anular-deuda:${d.id}`,
+      esDevolucion: true,
     });
     alPasajero = d.monto;
   }
