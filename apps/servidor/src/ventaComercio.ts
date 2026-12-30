@@ -3,6 +3,7 @@ import {
   ventaMinimaDe,
   anotarAccion,
   ciudadAgentes,
+  dolaresEnPalabras,
   enMano,
   exigirMontoDeVenta,
   exigirOperando,
@@ -14,6 +15,7 @@ import { comerciosDelEquipo } from './comerciosEquipo';
 import { equipoDe } from './equipoLider';
 import { leerConfigPais } from './internacional/paises';
 import { saldoRestaurante } from './internacional/pagoComida';
+import { filasVentaPrepagada, reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 
 /**
@@ -114,7 +116,10 @@ export async function venderSaldoComercio(
   }
   const equipo = a.usuario_id ? await equipoDe(db, a.usuario_id) : null;
   const mano = await enMano(db, ciudad.pais, ciudad.pagaEn, p.monto);
-  const r = await db
+  // C-SALDO-PREPAGO-GERENTE: donde su saldo para vender es prepago, la venta exige que le alcance y lo
+  // baja en la MISMA tanda (y cancela la deuda que sube el disparador), igual que a un conductor.
+  const { prepago } = await reglasSaldoDe(db, a.id);
+  const venta = db
     .prepare(
       `INSERT OR IGNORE INTO ventas_saldo_comercio (id, agente_id, comercio_id, restaurante_id, zona_id, pais, moneda, monto, paga_en, ref_tasa, ref_fecha, ref_monto, medio)
        SELECT ?1, ?2, ?3, r.id, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
@@ -127,7 +132,8 @@ export async function venderSaldoComercio(
                  AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = x.id))
             + (SELECT COALESCE(SUM(y.monto), 0) FROM ventas_saldo_comercio y WHERE y.agente_id = ?2 AND y.creado_en > datetime('now', '-1 day'))
             + ?7 <= ?14
-          AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12`,
+          AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12
+          AND (?16 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)`,
     )
     .bind(
       id,
@@ -145,9 +151,15 @@ export async function venderSaldoComercio(
       p.medio === 'pago_movil' ? 'pago_movil' : 'efectivo',
       topeVentaDia(a),
       equipo?.id ?? '',
-    )
-    .run();
-  if (!r.meta.changes) {
+      prepago ? 1 : 0,
+    );
+  const [r] = await db.batch([
+    venta,
+    ...(prepago
+      ? filasVentaPrepagada(db, { ventaId: id, agenteId: a.id, monto: p.monto, aComercio: true })
+      : []),
+  ]);
+  if (!r?.meta.changes) {
     const repetido = await reciboVentaComercio(db, a.id, id);
     if (repetido) return sinComercio(repetido);
     await anotarAccion(db, a.id, 'venta_comercio_rechazada', p.usuarioId, String(p.monto), p.ip);
@@ -156,6 +168,15 @@ export async function venderSaldoComercio(
         'Tu panel está bloqueado. Habla con Divoox para reactivarlo.',
         'bloqueado',
         403,
+      );
+    const fondo = prepago ? Math.max(0, await saldoAgente(db, a.id, 'fondo')) : 0;
+    if (prepago && fondo < p.monto)
+      throw new ErrorDatos(
+        (a as { operador?: unknown }).operador
+          ? `El saldo para vender de tu Gerente de Zona es de ${dolaresEnPalabras(fondo)} y esta venta es de ${dolaresEnPalabras(p.monto)}. Avísale para que Divoox se lo recargue.`
+          : `Tu saldo para vender es de ${dolaresEnPalabras(fondo)} y esta venta es de ${dolaresEnPalabras(p.monto)}. Pídele a Divoox que te lo recargue.`,
+        'saldo',
+        409,
       );
     if ((await saldoAgente(db, a.id, 'deuda')) + p.monto > Number(a.tope_deuda))
       throw new ErrorDatos(

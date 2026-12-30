@@ -1,3 +1,4 @@
+import { avisarApertura, loAbrioLaGerencia } from './avisoAlAbrir';
 import type { Env } from '../env';
 import { nuevoId, sha256 } from '../cripto';
 import { ErrorDatos } from '../validar';
@@ -72,6 +73,8 @@ export type NuevoCaso = {
   sigueA?: string | null;
   /** Lo escribió la gerencia dentro de una app, o sigue a uno que se escribió ahí: nace con su marca. */
   enLaApp?: boolean;
+  /** Lo que escribió la persona, para el aviso al equipo cuando todavía no está en el caso. */
+  textoOriginal?: string;
 };
 
 export type ResultadoPaso = { caso: CasoPublico; correo: ResultadoAviso | '' };
@@ -239,7 +242,19 @@ export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise
       d.sigueA ?? null,
     );
   // Juntos: ni un instante el caso existe sin decir que se escribió dentro de una app.
-  await db.batch(d.enLaApp ? [fila, vinoDeLaApp(db, id)] : [fila]);
+  await db.batch([
+    fila,
+    ...(d.enLaApp ? [vinoDeLaApp(db, id)] : []),
+    ...(loAbrioLaGerencia(d.quien)
+      ? [
+          db
+            .prepare(
+              "INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, 'sistema', 'Lo abrió la gerencia.')",
+            )
+            .bind(`abrio-${id}`, id),
+        ]
+      : []),
+  ]);
   const notaId = await escribirPublica(db, id, {
     autor: 'equipo',
     estado: 'recibido',
@@ -249,7 +264,53 @@ export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise
   const correo = await avisarPaso(env, db, id, notaId);
   const caso = await casoPublico(db, id);
   if (!caso) throw new ErrorDatos('El caso no quedó guardado.', undefined, 503);
+  if (loAbrioLaGerencia(d.quien))
+    await avisarApertura(env, caso, d.textoOriginal || d.paso?.entendimos || '');
   return { caso, correo };
+}
+
+/**
+ * C-CASOS-SOPORTE-VARIAS-CIUDADES: el caso nació sin saber de cuál de sus ciudades es. Espera a que la
+ * persona lo diga. La marca es una nota con su propio id: mientras exista, el caso todavía no tiene ciudad
+ * segura y no se consulta ninguna cuenta por él.
+ */
+const notaSinCiudad = (casoId: string) => `ciudad-${casoId}`;
+export async function esperarCiudad(db: D1Database, casoId: string, ciudades: string[]) {
+  await db.batch([
+    db
+      .prepare(
+        "INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, 'sistema', ?)",
+      )
+      .bind(
+        notaSinCiudad(casoId),
+        casoId,
+        `No dijo la ciudad. Se le preguntó: ${ciudades.join(', ')}.`,
+      ),
+    db.prepare("UPDATE casos_soporte SET estado = 'esperando_gerente' WHERE id = ?").bind(casoId),
+  ]);
+}
+export async function faltaLaCiudad(db: D1Database, casoId: string) {
+  return Boolean(
+    await db
+      .prepare('SELECT 1 AS si FROM casos_soporte_interno WHERE id = ?')
+      .bind(notaSinCiudad(casoId))
+      .first(),
+  );
+}
+/** La persona dijo la ciudad: el caso pasa a ella, con el código que tiene ahí, y deja de esperarla. */
+export async function ponerCiudad(db: D1Database, casoId: string, persona: PersonaSoporte) {
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE casos_soporte SET persona_id = ?1, zona_id = ?2,
+                pais = COALESCE((SELECT UPPER(pais) FROM zonas WHERE id = ?2), pais) WHERE id = ?3`,
+      )
+      .bind(persona.id, persona.zona_id, casoId),
+    // La nota se queda en la bitácora, ya sin efecto.
+    db
+      .prepare('UPDATE casos_soporte_interno SET id = ? WHERE id = ?')
+      .bind(nuevoId(), notaSinCiudad(casoId)),
+  ]);
 }
 
 /**
@@ -483,6 +544,7 @@ export type CasoDeEquipo = CasoPublico & {
   lleva: string;
   horas_quieto: number;
   alarma: boolean;
+  grupo: GrupoCaso;
   problema: string;
   causa: string;
   solucion: string;
@@ -493,10 +555,44 @@ export type CasoDeEquipo = CasoPublico & {
 
 export const HORAS_ALARMA = 24;
 
+/**
+ * C-CASOS-SOPORTE-GRUPOS (30 dic 2026, fase 0 aprobada por Richard) — todos los países. A quién le toca:
+ * - `sin_responder`: la gerencia escribió y nadie del equipo le ha contestado (lo que Camila contesta sola
+ *   no cuenta), o lo abrió por correo o con Camila. El plazo corre desde el PRIMER mensaje sin contestar,
+ *   así insistir no lo alarga: 15 minutos si es urgente o de dinero, 2 horas lo demás.
+ * - `nuestro`: ya le contestamos y falta algo de nuestro lado. Plazo: 24 horas sin moverse.
+ * - `esperando`: le toca a la gerencia. Nunca se pone rojo.
+ */
+export type GrupoCaso = 'sin_responder' | 'nuestro' | 'esperando' | 'cerrado';
+export const MINUTOS_SIN_RESPONDER = { urgente: 15, normal: 120 } as const;
+/** Lo abrió la gerencia (por correo o con Camila), no el equipo. No depende de quién lo lleve después. */
+const LO_ABRIO = `EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'abrio-' || c.id)`;
+export const GRUPO = `CASE c.estado WHEN 'resuelto' THEN 'cerrado' WHEN 'esperando_gerente' THEN 'esperando'
+  ELSE CASE WHEN (SELECT n.autor FROM casos_soporte_publico n
+                   WHERE n.caso_id = c.id AND n.autor <> 'camila' AND n.desde_otra = ''
+                   ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1) = 'gerente'
+              OR (c.estado = 'recibido' AND ${LO_ABRIO})
+       THEN 'sin_responder' ELSE 'nuestro' END END`;
+/** Rojo: nos toca a nosotros y pasó el plazo. Sobre el alias «c». */
+export const EN_ROJO = `CASE ${GRUPO}
+  WHEN 'nuestro' THEN c.movido_en < datetime('now', '-${HORAS_ALARMA} hours')
+  WHEN 'sin_responder' THEN
+    CASE WHEN c.estado = 'recibido' AND ${LO_ABRIO} THEN c.creado_en ELSE
+      COALESCE((SELECT MIN(n.creado_en) FROM casos_soporte_publico n
+                 WHERE n.caso_id = c.id AND n.autor = 'gerente' AND n.desde_otra = ''
+                   AND NOT EXISTS (SELECT 1 FROM casos_soporte_publico e
+                         WHERE e.caso_id = c.id AND e.autor = 'equipo'
+                           AND (e.creado_en, e.rowid) > (n.creado_en, n.rowid))), c.movido_en) END
+    < datetime('now', CASE WHEN c.urgencia = 'alta' OR c.tipo IN ('recarga', 'retiro')
+                           THEN '-${MINUTOS_SIN_RESPONDER.urgente} minutes'
+                           ELSE '-${MINUTOS_SIN_RESPONDER.normal} minutes' END)
+  ELSE 0 END`;
+
 const EQUIPO = `c.id, c.numero, p.codigo, c.persona_id, c.zona_id, COALESCE(z.nombre, '') AS ciudad, c.pais,
   c.afectado_tipo, c.afectado_id, c.afectado_nombre, c.tipo, c.urgencia, c.estado, c.resumen, c.hilo,
   c.creado_en, c.movido_en, c.cerrado_en, c.lleva, c.problema, c.causa, c.solucion,
   CAST((julianday('now') - julianday(c.movido_en)) * 24 AS INTEGER) AS horas_quieto,
+  ${GRUPO} AS grupo, ${EN_ROJO} AS en_rojo,
   COALESCE(
     (SELECT u.nombre FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
       WHERE p.cargo = 'gerente_zona' AND g.id = p.ref_id),
@@ -515,11 +611,35 @@ const SIN_ORIGEN = `(EXISTS (SELECT 1 FROM casos_soporte_publico n WHERE n.caso_
         AND NOT EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id IN ('app-' || c.id, 'app-mano-' || c.id))`;
 const DESDE_EQUIPO = `FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
          LEFT JOIN zonas z ON z.id = c.zona_id`;
-type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma'>;
-const conAlarma = (c: FilaDeEquipo): CasoDeEquipo => ({
+type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma'> & { en_rojo: number };
+const conAlarma = ({ en_rojo, ...c }: FilaDeEquipo): CasoDeEquipo => ({
   ...c,
-  alarma: c.estado !== 'resuelto' && c.horas_quieto >= HORAS_ALARMA,
+  alarma: Number(en_rojo) === 1,
 });
+
+/**
+ * C-CASOS-SOPORTE-BORRADOR: los casos que esperan nuestra respuesta y todavía no tienen una preparada para
+ * el último mensaje de la gerencia. El que no sabe de qué ciudad es no entra: no se miran cuentas a ciegas.
+ */
+export async function casosSinBorrador(db: D1Database, intentos: number, max: number) {
+  const nota = `COALESCE((SELECT n.id FROM casos_soporte_publico n
+    WHERE n.caso_id = c.id AND n.autor = 'gerente' AND n.desde_otra = ''
+    ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1), '')`;
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, ${nota} AS nota_id FROM casos_soporte c INDEXED BY casos_soporte_abiertos
+        WHERE c.estado IN ('recibido', 'en_proceso') AND (${GRUPO}) = 'sin_responder'
+          AND NOT EXISTS (SELECT 1 FROM casos_soporte_interno i WHERE i.id = 'ciudad-' || c.id)
+          AND NOT EXISTS (SELECT 1 FROM casos_soporte_borradores b
+                WHERE b.caso_id = c.id AND b.nota_id = ${nota}
+                  AND (b.estado <> 'fallo' OR b.intentos >= ?1
+                       OR b.creado_en > datetime('now', '-10 minutes')))
+        ORDER BY (c.urgencia = 'alta') DESC, c.movido_en LIMIT ?2`,
+    )
+    .bind(intentos, max)
+    .all<{ id: string; nota_id: string }>();
+  return results;
+}
 
 /** Un caso con lo que ve el equipo (quién lo lleva, cuánto lleva quieto, cómo se resolvió). */
 export async function casoDeEquipo(db: D1Database, id: string) {
@@ -530,15 +650,21 @@ export async function casoDeEquipo(db: D1Database, id: string) {
   return c ? conAlarma(c) : null;
 }
 
-/** Cuántos casos abiertos hay y cuántos llevan más de 24 horas quietos, por ciudad (para el contador). */
+/** Cuántos casos abiertos hay, cuántos esperan nuestra respuesta y cuántos están en rojo, por ciudad. */
 export async function cuentaPorCiudad(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT c.zona_id, c.pais, COUNT(*) AS abiertos,
-              SUM((julianday('now') - julianday(c.movido_en)) * 24 >= ${HORAS_ALARMA}) AS alarma
+              SUM(${EN_ROJO}) AS alarma, SUM((${GRUPO}) = 'sin_responder') AS sin_responder
          FROM casos_soporte c WHERE c.estado <> 'resuelto' GROUP BY c.zona_id, c.pais LIMIT 500`,
     )
-    .all<{ zona_id: string; pais: string; abiertos: number; alarma: number }>();
+    .all<{
+      zona_id: string;
+      pais: string;
+      abiertos: number;
+      alarma: number;
+      sin_responder: number;
+    }>();
   return results;
 }
 

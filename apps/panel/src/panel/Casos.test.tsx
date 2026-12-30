@@ -127,7 +127,7 @@ describe('C-CASOS-SOPORTE: la lista', () => {
     expect(t).toHaveTextContent('Lleva 30 h sin moverse');
     expect(t).toHaveTextContent('Lo lleva: Ana');
     expect(t).toHaveTextContent('Urgente');
-    expect(within(t).getByTestId('caso-alarma')).toHaveTextContent('24 h sin moverse');
+    expect(within(t).getByTestId('caso-alarma')).toHaveTextContent('Nos toca y pasó el plazo');
     expect(
       within(t).getByRole('button', { name: 'Ver y anotar el caso de Gerente Prueba' }),
     ).toBeVisible();
@@ -136,6 +136,39 @@ describe('C-CASOS-SOPORTE: la lista', () => {
     ).toBeVisible();
     expect(within(screen.getByTestId('caso-C-215')).queryByTestId('caso-alarma')).toBeNull();
     expect(llamadas.some((l) => l.url.includes('?estado=abiertos'))).toBe(true);
+  });
+
+  it('los casos van por grupo, y el que espera al Gerente nunca sale en rojo (C-CASOS-SOPORTE-GRUPOS)', async () => {
+    respuestas = (url) =>
+      url.includes('?estado=')
+        ? {
+            cuerpo: {
+              resumen: { abiertos: 3, alarma: 1 },
+              casos: [
+                caso(1, { grupo: 'nuestro' }),
+                caso(2, { grupo: 'sin_responder', alarma: true }),
+                caso(3, {
+                  estado: 'esperando_gerente',
+                  grupo: 'esperando',
+                  alarma: undefined,
+                  horas_quieto: 90,
+                }),
+              ],
+            },
+          }
+        : null;
+    lista();
+    const grupo = async (g: string) => within(await screen.findByTestId(`casos-grupo-${g}`));
+    expect((await grupo('sin_responder')).getByTestId('caso-C-2')).toBeVisible();
+    expect((await grupo('nuestro')).getByTestId('caso-C-1')).toBeVisible();
+    const espera = await grupo('esperando');
+    expect(espera.getByTestId('caso-C-3')).toBeVisible();
+    expect(espera.queryByTestId('caso-alarma')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Sin responder (1)',
+      'Lo tenemos nosotros (1)',
+      'Esperando al Gerente (1)',
+    ]);
   });
 
   it('el filtro de estado vuelve a leer la lista', async () => {
@@ -205,6 +238,107 @@ describe('C-CASOS-SOPORTE: la lista', () => {
       urgencia: 'normal',
       afectado: { tipo: 'conductor', buscar: 'Conductor Uno' },
     });
+  });
+});
+
+describe('C-CASOS-SOPORTE-BORRADOR: la respuesta preparada', () => {
+  const PREPARADA = {
+    id: 'b1',
+    entendimos: 'No ve su recarga.',
+    hicimos: 'Revisamos el pago.',
+    falta: '',
+    te_toca: 'Mandar la captura.',
+    analisis: 'Falta el comprobante.',
+    avisos: 'numeros:77\ncambio',
+    creado_en: '2026-12-30 12:00:00',
+  };
+  const con = () => {
+    respuestas = (url, metodo) =>
+      metodo === 'POST'
+        ? { cuerpo: { ok: true, caso: caso(214), correo: 'enviado' } }
+        : url.endsWith('/C-214')
+          ? { cuerpo: { ...DETALLE, borrador: PREPARADA } }
+          : null;
+    detalle();
+  };
+
+  it('dice que no se ha enviado, separa lo del equipo y la manda con el botón', async () => {
+    con();
+    const p = await screen.findByTestId('caso-preparada');
+    expect(p).toHaveTextContent('Todavía no se ha enviado');
+    expect(p).toHaveTextContent(
+      'Revisa esto antes de enviar: trae números que no están en los datos: 77. dice que se hizo',
+    );
+    fireEvent.click(
+      within(p).getByRole('button', { name: 'Enviar esta respuesta a Gerente Prueba' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Respuesta enviada.');
+    expect(llamadas.find((l) => l.metodo === 'POST')).toMatchObject({
+      url: '/datos/admin/casos-soporte/C-214/borrador',
+      cuerpo: { id: 'b1', accion: 'enviar' },
+    });
+  });
+
+  it('corregirla la pasa al formulario, sin lo del equipo, y no manda nada todavía', async () => {
+    con();
+    const p = await screen.findByTestId('caso-preparada');
+    fireEvent.click(
+      within(p).getByRole('button', { name: 'Corregirla antes de enviarla a Gerente Prueba' }),
+    );
+    const f = within(screen.getByTestId('caso-anotar'));
+    await waitFor(() =>
+      expect(f.getByLabelText('Lo que hicimos')).toHaveValue('Revisamos el pago.'),
+    );
+    expect(f.getByLabelText('Estado del caso')).toHaveValue('esperando_gerente');
+    expect(f.getByLabelText('Nota interna')).toHaveValue('');
+    // Corregida, ir a «Cerrar» y volver no trae otra vez el texto de la IA.
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Corregido a mano' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el caso de Gerente Prueba' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('caso-anotar')).getByLabelText('Lo que hicimos'),
+      ).toHaveValue('Corregido a mano'),
+    );
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+  });
+
+  it('no pisa lo que el equipo ya escribió sin preguntar', async () => {
+    con();
+    const p = await screen.findByTestId('caso-preparada');
+    const f = within(screen.getByTestId('caso-anotar'));
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Lo mío' } });
+    const pregunta = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(within(p).getByRole('button', { name: /^Corregirla antes/ }));
+    await waitFor(() => expect(pregunta).toHaveBeenCalledTimes(1));
+    expect(f.getByLabelText('Lo que hicimos')).toHaveValue('Lo mío');
+    pregunta.mockRestore();
+  });
+
+  it('el equipo fija la ciudad de un caso que nació sin ella', async () => {
+    respuestas = (url, metodo) =>
+      metodo === 'GET' && url.endsWith('/C-214')
+        ? {
+            cuerpo: {
+              ...DETALLE,
+              ciudades: [
+                { codigo: 'EJE-3', ciudad: 'Otra Ciudad', zonaId: 'VE-MER-OTRA' },
+                { codigo: 'EJE-4', ciudad: 'Una Más', zonaId: 'VE-MER-UNA' },
+              ],
+            },
+          }
+        : null;
+    detalle();
+    const caja = within(await screen.findByTestId('caso-ciudad'));
+    // Hasta elegir una, no hay nada que tocar por error.
+    expect(caja.queryByRole('button', { name: /^Pasar el caso/ })).toBeNull();
+    fireEvent.click(caja.getByTestId('selector-ciudad-ciudad'));
+    fireEvent.click(caja.getByRole('option', { name: 'Otra Ciudad' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Pasar el caso de Gerente Prueba a Otra Ciudad' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('El caso quedó en Otra Ciudad.');
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({ ciudadDe: 'EJE-3' });
   });
 });
 

@@ -180,6 +180,7 @@ export const TEXTOS_OPERACIONES = {
     pagadoPorOperaciones: (n: string) => `Pagado por ${n} · Operaciones`,
     tipos: {
       firma_venta_comercio: 'Venta de saldo a comercio',
+      venta_saldo_comercio: 'Saldo vendido a un comercio',
       firma_retiro: 'Retiro por pago móvil',
       firma_promo: 'Saldo promocional',
       firma_registro: 'Conductor registrado',
@@ -386,6 +387,7 @@ export const TEXTOS_OPERACIONES = {
     pagadoPorOperaciones: (n: string) => `Paid by ${n} · Operations`,
     tipos: {
       firma_venta_comercio: 'Balance sale to a business',
+      venta_saldo_comercio: 'Balance sold to a business',
       firma_retiro: 'Mobile payment withdrawal',
       firma_promo: 'Promotional balance',
       firma_registro: 'Driver registered',

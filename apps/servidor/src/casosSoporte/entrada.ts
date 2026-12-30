@@ -1,17 +1,25 @@
 import type { Env } from '../env';
 import { correoCanonico } from '@tumbite/compartido';
 import { type AdjuntoQueEntra, guardarCapturas, imagenesDe } from './adjuntos';
-import { abrirCaso, casoVivoDe, entradaDeGerente } from './casos';
+import {
+  abrirCaso,
+  casoVivoDe,
+  entradaDeGerente,
+  esperarCiudad,
+  faltaLaCiudad,
+  ponerCiudad,
+} from './casos';
 import {
   type PersonaSoporte,
   contactoDe,
   personaPorId,
-  ciudadesDelGerente,
+  cargosPorCiudad,
+  ciudadNombrada,
   esCorreoSinConfirmar,
   gerenciaVigente,
   gerenciasVigentesPorCorreo,
 } from './codigos';
-import { casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
+import { type CasoPublico, casoPublico, casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
 
 /**
@@ -79,8 +87,7 @@ async function abrirPorCorreo(
 ): Promise<CorreoDeCaso> {
   if (!d.autenticado || !d.de.trim() || ES_AUTOMATICO.test(d.asunto)) return 'no';
   const suyas = await gerenciasVigentesPorCorreo(db, d.de);
-  const persona = suyas[0];
-  if (!persona) return 'no';
+  if (!suyas[0]) return 'no';
   const { imagenes, otros } = imagenesDe(d.adjuntos);
   const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
   // El mismo correo entregado dos veces no abre dos casos, y se responde lo mismo que la primera vez:
@@ -99,26 +106,37 @@ async function abrirPorCorreo(
   for (let k = 0; k < 6 && /^(re|rv|fw|fwd):/i.test(asunto); k++)
     asunto = asunto.replace(/^(re|rv|fw|fwd):\s*/i, '');
   const resumen = (asunto.length >= 8 ? asunto : cuerpo.replace(/\s+/g, ' ')).slice(0, 140);
-  // Con dos cargos no se adivina a cuál ciudad va, y un correo casi vacío no es un caso: lo ve una
-  // persona del equipo. Lo mismo pasado el tope del día.
-  // Dos cargos, o un Gerente de Zona con más de una ciudad: el correo no dice de cuál habla. No se
-  // abre en la ciudad del panel; lo ve una persona del equipo, que elige la ciudad al abrirlo.
-  const ambiguo =
-    suyas.length > 1 ||
-    (persona.cargo === 'gerente_zona' && (await ciudadesDelGerente(db, persona.ref_id)) > 1);
-  if (ambiguo || resumen.length < 8 || cuerpo.length < 12) return 'desviar';
+  // Un correo casi vacío no es un caso: lo ve una persona del equipo. Lo mismo pasado el tope del día.
+  if (resumen.length < 8 || cuerpo.length < 12) return 'desviar';
+  // C-CASOS-SOPORTE-VARIAS-CIUDADES (30 dic 2026, fase 0 aprobada por Richard): con una sola ciudad, esa;
+  // con varias, la que nombre el correo; y si no nombra ninguna, el caso se abre igual y se le pregunta.
+  const opciones = await cargosPorCiudad(db, suyas);
+  const elegida =
+    opciones.length === 1 ? opciones[0] : ciudadNombrada(`${asunto} ${cuerpo}`, opciones);
+  const persona = (elegida ?? opciones[0])?.persona ?? suyas[0];
+  const ciudades = elegida ? [] : opciones.map((o) => o.ciudad);
   const hoy = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM casos_soporte WHERE persona_id = ? AND creado_en > datetime('now', '-1 day')",
+      `SELECT COUNT(*) AS n FROM casos_soporte
+        WHERE persona_id IN (SELECT value FROM json_each(?)) AND creado_en > datetime('now', '-1 day')`,
     )
-    .bind(persona.id)
+    .bind(JSON.stringify([...suyas, ...opciones.map((o) => o.persona)].map((p) => p.id)))
     .first<{ n: number }>();
   if (Number(hoy?.n ?? 0) >= CASOS_POR_CORREO_DIA) return 'desviar';
   const nuevo = await abrirCaso(env, db, {
     persona,
     resumen,
     quien: 'sistema',
+    textoOriginal: cuerpo,
     paso: {
+      ...(ciudades.length
+        ? {
+            teToca:
+              persona.idioma === 'en'
+                ? `Tell us which city this is about: ${ciudades.join(', ')}. Reply to this email with the name.`
+                : `Dinos de qué ciudad es: ${ciudades.join(', ')}. Responde a este correo con el nombre.`,
+          }
+        : {}),
       falta:
         persona.idioma === 'en'
           ? 'The team will review it and write to you with the next step.'
@@ -129,11 +147,32 @@ async function abrirPorCorreo(
   const caso = nuevo.caso;
   // Lo que escribió queda en el caso con sus palabras, y sus capturas debajo.
   const nota = await entradaDeGerente(env, db, caso, { texto: cuerpo, messageId: d.messageId });
+  if (ciudades.length) await esperarCiudad(db, caso.id, ciudades);
   const guardadas =
     nota.hecho !== 'repetido' && imagenes.length
       ? await guardarCapturas(env, db, caso.id, nota.notaId, imagenes)
       : 0;
   return guardadas < imagenes.length || noLlegaron > 0 ? 'desviar' : 'atendido';
+}
+
+/**
+ * C-CASOS-SOPORTE-VARIAS-CIUDADES: si ese caso espera saber su ciudad y lo que escribió la persona nombra
+ * una de las suyas, pasa a ella. Igual por correo que desde «Mis casos».
+ */
+export async function conSuCiudad(
+  db: D1Database,
+  caso: CasoPublico,
+  persona: PersonaSoporte,
+  escrito: string,
+) {
+  if (await faltaLaCiudad(db, caso.id)) {
+    const dicha = ciudadNombrada(escrito, await cargosPorCiudad(db, [persona]));
+    if (dicha) {
+      await ponerCiudad(db, caso.id, dicha.persona);
+      return { quien: dicha.persona, suCaso: (await casoPublico(db, caso.id)) ?? caso };
+    }
+  }
+  return { quien: persona, suCaso: caso };
 }
 
 /**
@@ -223,7 +262,10 @@ export async function recibirCorreoDeCaso(
     ? `${cuerpo}\n\n(${adjuntos === 1 ? 'Traía un archivo adjunto.' : `Traía ${adjuntos} archivos adjuntos.`})`
     : cuerpo;
   // La respuesta sale siempre al correo de la persona del caso, nunca a quien escribió desde otro lado.
-  const r = await contestarEnCaso(env, db, quienPregunta(persona), caso, {
+  const { quien, suCaso } = esLaPersona
+    ? await conSuCiudad(db, caso, persona, cuerpo)
+    : { quien: persona, suCaso: caso };
+  const r = await contestarEnCaso(env, db, quienPregunta(quien), suCaso, {
     texto,
     messageId: d.messageId,
     porCorreo: true,

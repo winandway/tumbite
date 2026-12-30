@@ -366,7 +366,7 @@ export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos' | 'lu
  * sentencia que nombra una de esas tablas va a la central, aunque la petición atienda un estado.
  */
 export const TABLAS_TOPE_IA =
-  /\b(camila_gasto|one_gasto|verificacion_ia_gasto|catalogo_ia_gasto)\b/i;
+  /\b(camila_gasto|one_gasto|casos_soporte_gasto|verificacion_ia_gasto|catalogo_ia_gasto)\b/i;
 const ESTRUCTURA =
   /^\s*(ALTER|CREATE|DROP|PRAGMA|REINDEX|ANALYZE)\b|\bpragma_[a-z_]+\s*\(|\bsqlite_(master|schema)\b/i;
 const DE_LA_CENTRAL = new WeakSet<D1PreparedStatement>();

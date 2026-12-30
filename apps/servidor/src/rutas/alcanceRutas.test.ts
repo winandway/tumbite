@@ -350,6 +350,9 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/casos-soporte/de/:usuario',
   'GET /admin/casos-soporte/:ref',
   'GET /admin/casos-soporte/:ref/capturas/:adjunto',
+  'POST /admin/casos-soporte/:ref/borrador',
+  // El interruptor exige alcance total por dentro.
+  'PUT /admin/casos-soporte/borradores',
   'POST /admin/casos-soporte/:ref/paso',
   'POST /admin/casos-soporte/:ref/cerrar',
   'POST /admin/casos-soporte/:ref/escrito-en-la-app',

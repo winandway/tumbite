@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import {
   ErrorApi,
@@ -13,6 +13,7 @@ import { SesionArmazon } from './armazon/Armazon';
 import {
   AFECTADOS,
   type AfectadoCaso,
+  type BorradorCaso,
   type Caso,
   type CasoDeEquipo,
   type EstadoCaso,
@@ -31,6 +32,7 @@ import './casos.css';
  */
 const T = {
   es: {
+    reemplazar: 'Ya tienes algo escrito en «Anotar un paso». ¿Cambiarlo por la respuesta de la IA?',
     publico: 'Esto sí lo ve quien lo pidió',
     publicoAyuda: 'Sale en su correo y en su panel. Deja vacío lo que no aplique.',
     entendimos: 'Lo que entendimos',
@@ -96,6 +98,7 @@ const T = {
     faltaAfectado: 'Escribe el nombre, el celular o los últimos números de la cédula.',
   },
   en: {
+    reemplazar: 'You already wrote something in “Add an update.” Replace it with the AI reply?',
     publico: 'The person who asked sees this',
     publicoAyuda: 'It goes to their email and their panel. Leave blank what doesn’t apply.',
     entendimos: 'What we understood',
@@ -354,11 +357,17 @@ export type RespuestaPaso = { caso: Caso; correo: string };
 
 export function AnotarPaso({
   caso,
+  propuesta,
+  alTomar,
   nombre,
   idioma,
   alGuardar,
 }: {
   caso: CasoDeEquipo;
+  /** La respuesta que preparó la IA, para corregirla aquí antes de enviarla. */
+  propuesta?: BorradorCaso | null;
+  /** Se usa una sola vez: `false` si la persona prefirió quedarse con lo que ya tenía escrito. */
+  alTomar?: (tomada: boolean) => void;
   nombre: string;
   idioma: Idioma;
   alGuardar: (r: RespuestaPaso) => void;
@@ -394,9 +403,32 @@ export function AnotarPaso({
       setEnviando(false);
     }
   }
+  const formulario = useRef<HTMLFormElement>(null);
+  // Una propuesta se pasa al formulario UNA vez, al tocar «Corregirla»: si quedara puesta, volver a este
+  // formulario borraría lo ya corregido. Y nunca pisa lo escrito sin preguntar.
+  useEffect(() => {
+    if (!propuesta) return;
+    const escrito = [v.entendimos, v.hicimos, v.falta, v.teToca].some((x) => x.trim());
+    const tomada = !escrito || window.confirm(t.reemplazar);
+    if (tomada) {
+      b.cambiar('entendimos', propuesta.entendimos);
+      b.cambiar('hicimos', propuesta.hicimos);
+      b.cambiar('falta', propuesta.falta);
+      b.cambiar('teToca', propuesta.te_toca);
+      b.cambiar('estado', propuesta.te_toca ? 'esperando_gerente' : 'en_proceso');
+    }
+    formulario.current?.scrollIntoView?.({ block: 'start' });
+    alTomar?.(tomada);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega una propuesta nueva
+  }, [propuesta]);
   const estados: EstadoCaso[] = ['recibido', 'en_proceso', 'esperando_gerente'];
   return (
-    <form className="casos-panel" onSubmit={(e) => void guardar(e)} data-testid="caso-anotar">
+    <form
+      ref={formulario}
+      className="casos-panel"
+      onSubmit={(e) => void guardar(e)}
+      data-testid="caso-anotar"
+    >
       <h3>{t.paso}</h3>
       <AvisoBorrador
         visible={b.recuperado}

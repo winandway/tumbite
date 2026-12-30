@@ -7,7 +7,8 @@ import { EsqueletoTabla, EstadoVacio, ListaCasos, Pastilla, TarjetaCaso } from '
 import { Area, errorEnPalabras } from './CasosFormularios';
 import { usePermisos } from './permisosPanel';
 import { fechaSuper } from './horario';
-import { type Solucion, frasesEnPalabras, temaEnPalabras } from './casosTipos';
+import { MedidaDeLaIa } from './CasosBorrador';
+import { type MedidaIa, type Solucion, frasesEnPalabras, temaEnPalabras } from './casosTipos';
 import './casos.css';
 
 const T = {
@@ -174,15 +175,17 @@ export function LoAprendido({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const puede = usePermisos().puedeVer('tickets.plantillas');
   const [lista, setLista] = useState<Solucion[] | null>(null);
+  const [ia, setIa] = useState<MedidaIa | null>(null);
   const [error, setError] = useState('');
   const [fallo, setFallo] = useState<{ id: string; texto: string } | null>(null);
   const [aviso, setAviso] = useState('');
   const [editando, setEditando] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const leer = useCallback(() => {
-    pedir<{ soluciones: Solucion[] }>('GET', '/datos/admin/casos-soporte/soluciones')
+    pedir<{ soluciones: Solucion[]; ia?: MedidaIa }>('GET', '/datos/admin/casos-soporte/soluciones')
       .then((r) => {
         setLista(r.soluciones);
+        setIa(r.ia ?? null);
         setError('');
       })
       .catch((x: unknown) => setError(errorEnPalabras(x)));
@@ -211,6 +214,7 @@ export function LoAprendido({ idioma }: { idioma: Idioma }) {
   return (
     <div data-testid="casos-aprendido">
       <p className="casos-suave">{t.detalle}</p>
+      {ia ? <MedidaDeLaIa ia={ia} idioma={idioma} puede={puede} alCambiar={setIa} /> : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}

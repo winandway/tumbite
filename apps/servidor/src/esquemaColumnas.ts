@@ -6144,6 +6144,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "primera_vez",
     "ultima_vez"
   ],
+  "casos_soporte_borradores": [
+    "id",
+    "caso_id",
+    "nota_id",
+    "estado",
+    "intentos",
+    "entendimos",
+    "hicimos",
+    "falta",
+    "te_toca",
+    "analisis",
+    "avisos",
+    "final",
+    "quien",
+    "creado_en",
+    "resuelto_en"
+  ],
+  "casos_soporte_gasto": [
+    "dia",
+    "microdolares",
+    "llamadas"
+  ],
   "auditor_asuntos": [
     "id",
     "persona_id",

@@ -51,14 +51,16 @@ export async function reglasSaldoDe(db: D1Database, agenteId: string) {
  */
 export function filasVentaPrepagada(
   db: D1Database,
-  p: { ventaId: string; agenteId: string; monto: number },
+  p: { ventaId: string; agenteId: string; monto: number; aComercio?: boolean },
 ) {
+  // C-SALDO-PREPAGO-GERENTE: la venta a un comercio baja el mismo saldo que la de un conductor.
+  const ventas = p.aComercio ? 'ventas_saldo_comercio' : 'ventas_saldo_agente';
   const fila = (id: string, cuenta: 'fondo' | 'deuda', referencia: string) =>
     db
       .prepare(
         `INSERT OR IGNORE INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia, motivo)
          SELECT ?1, ?2, ?3, ?4, 'venta_prepagada', ?5, 'Venta de saldo prepago'
-          WHERE EXISTS (SELECT 1 FROM ventas_saldo_agente v WHERE v.id = ?6 AND v.agente_id = ?2)`,
+          WHERE EXISTS (SELECT 1 FROM ${ventas} v WHERE v.id = ?6 AND v.agente_id = ?2)`,
       )
       .bind(id, p.agenteId, cuenta, -p.monto, referencia, p.ventaId);
   return [

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ComerciosGerente, type DatosComercios, detalleComercio } from './Comercios';
+import { TEXTOS_OPERACIONES } from './textosOperaciones';
 
 /**
  * C-COMERCIOS-DEL-GERENTE (25 dic 2026) — todos los países. La pestaña «Comercios» del Gerente: avisa
@@ -111,5 +112,12 @@ describe('C-COMERCIOS-DEL-GERENTE · la pestaña «Comercios»', () => {
     render(<ComerciosGerente idioma="es" />);
     await waitFor(() => expect(screen.getByTestId('comercios-lista')).toBeTruthy());
     expect(document.querySelector('a[href="tel:0414-5550000"]')?.textContent).toBe('0414-5550000');
+  });
+});
+
+describe('C-SALDO-PREPAGO-GERENTE: el historial nombra la venta a un comercio', () => {
+  it('nunca sale el código crudo «venta_saldo_comercio», en ningún idioma', () => {
+    for (const idioma of ['es', 'en'] as const)
+      expect(TEXTOS_OPERACIONES[idioma].tipos.venta_saldo_comercio).toMatch(/comercio|business/);
   });
 });

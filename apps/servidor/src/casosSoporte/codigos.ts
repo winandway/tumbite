@@ -305,19 +305,56 @@ export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string)
 }
 
 /**
- * ¿En cuántas ciudades es Gerente de Zona, hoy, la persona detrás de ese cargo? Con más de una, un
- * correo suyo no dice de cuál habla: no se abre en la del panel, lo decide una persona del equipo.
+ * Todos los cargos vigentes de las personas detrás de esos cargos: un Gerente con dos ciudades tiene uno
+ * por ciudad, aunque su correo solo encuentre el del panel. Cada uno con el nombre de su ciudad.
  */
-export async function ciudadesDelGerente(db: D1Database, gerenteZonaId: string) {
-  const f = await db
-    .prepare(
-      `SELECT COUNT(DISTINCT g.zona_id) AS n FROM gerentes_zona g
-        WHERE g.fin_en IS NULL
-          AND g.usuario_id = (SELECT usuario_id FROM gerentes_zona WHERE id = ?)`,
-    )
-    .bind(gerenteZonaId)
-    .first<{ n: number }>();
-  return Number(f?.n ?? 0);
+export async function cargosPorCiudad(db: D1Database, suyas: PersonaSoporte[]) {
+  const deZona = suyas.filter((p) => p.cargo === 'gerente_zona').map((p) => p.ref_id);
+  if (deZona.length) {
+    const { results } = await db
+      .prepare(
+        `SELECT g.id, g.zona_id, u.idioma FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
+          WHERE g.fin_en IS NULL AND g.usuario_id IN
+                (SELECT usuario_id FROM gerentes_zona WHERE id IN (SELECT value FROM json_each(?)))
+          ORDER BY g.creado_en LIMIT 20`,
+      )
+      .bind(JSON.stringify(deZona))
+      .all<{ id: string; zona_id: string; idioma: string | null }>();
+    for (const g of results) {
+      if (suyas.some((p) => p.ref_id === g.id)) continue;
+      const otra = await asegurarPersona(db, {
+        cargo: 'gerente_zona',
+        refId: g.id,
+        zonaId: g.zona_id,
+        idioma: g.idioma,
+      });
+      if (otra) suyas = [...suyas, otra];
+    }
+  }
+  const { results: zonas } = await db
+    .prepare('SELECT id, nombre FROM zonas WHERE id IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(suyas.map((p) => p.zona_id)))
+    .all<{ id: string; nombre: string }>();
+  // Una por ciudad: la primera, que es la del cargo más antiguo.
+  return zonas.flatMap((z) => {
+    const persona = suyas.find((p) => p.zona_id === z.id);
+    return persona ? [{ persona, ciudad: z.nombre }] : [];
+  });
+}
+
+const enPalabras = (t: string) => ` ${letras(t).toLowerCase().replace(/\s+/g, ' ').trim()} `;
+
+/** La única ciudad de esa lista que nombra un texto. Con ninguna o con más de una, null. */
+export function ciudadNombrada<T extends { ciudad: string }>(texto: string, opciones: T[]) {
+  const t = enPalabras(texto);
+  const dichas = opciones.filter((o) =>
+    // «Puerto Ordaz (Ciudad Guayana)» se nombra de las dos formas.
+    o.ciudad
+      .split(/[(),/·-]/)
+      .map(enPalabras)
+      .some((p) => p.trim().length >= 4 && t.includes(p)),
+  );
+  return dichas.length === 1 ? (dichas[0] ?? null) : null;
 }
 
 /**

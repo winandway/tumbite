@@ -4,7 +4,7 @@ import { pedir } from './api';
 
 /**
  * C-CASOS-SOPORTE-ALARMA: el número de «Casos» en el menú del superadmin (los abiertos) y su punto en
- * rojo cuando alguno lleva 24 horas sin moverse. Los dos números los cuenta el servidor (`resumen`,
+ * rojo cuando alguno nos toca y pasó su plazo. Los dos números los cuenta el servidor (`resumen`,
  * todos los del alcance de quien mira, no solo los de la lista): una lectura al entrar, cada dos
  * minutos con la pestaña a la vista y enseguida cuando se mueve un caso.
  */
