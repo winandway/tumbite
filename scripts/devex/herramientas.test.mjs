@@ -45,6 +45,19 @@ describe('C-ESTADO-MAC: semáforo de memoria', () => {
     // Antes contaba 5: dieciséis «sesiones» en la Mac cuando eran ocho.
     expect(contarProcesos(ps)).toMatchObject({ sesiones: 3, sesionesMb: 464 });
   });
+  it('C-TOPE-SESIONES (30 dic): el lanzador «disclaimer», sin identificador en el comando, no es otra sesión', () => {
+    const bin =
+      '/Users/x/Library/Application Support/Claude/claude-code-fixed/a/claude.app/Contents/MacOS/claude';
+    const lanzador = '/Applications/Claude.app/Contents/Helpers/disclaimer --pgroup --';
+    const ps = [
+      `1024 ${lanzador} ${bin} --args-from-env`,
+      `204800 ${bin} --args-from-env`,
+      `1024 ${lanzador} ${bin} --args-from-env`,
+      `102400 ${bin} --args-from-env`,
+    ].join('\n');
+    // Contaba 4: la Mac salía en amarillo con 12 «sesiones» cuando eran 6.
+    expect(contarProcesos(ps)).toMatchObject({ sesiones: 2, sesionesMb: 302 });
+  });
   it('rojo con presión crítica o poca memoria; amarillo con muchas sesiones; nunca dice que caben si es rojo', () => {
     expect(semaforo({ presion: 4, librePct: 50, swapUsadoPct: 10, sesiones: 1 }, 6)).toMatchObject({
       color: 'rojo',
