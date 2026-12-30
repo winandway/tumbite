@@ -1614,6 +1614,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TWILIO-LLAVE](docs/candados/C-TWILIO-LLAVE.md) · C-TWILIO-LLAVE (1 nov 2026) — todos los países
 - [C-UBICACION-NO-FRENA](docs/candados/C-UBICACION-NO-FRENA.md) · Los otros caminos en el recorrido y C-UBICACION-NO-FRENA (13 oct 2026)
 - [C-UBICACION-SIN-BUCLE](docs/candados/C-UBICACION-SIN-BUCLE.md) · C-UBICACION-SIN-BUCLE, C-PERMISOS-PRIMER-PLANO, C-REGISTRO-ERRORES, C-PUNTO-SIN-MAPA, C-SIN-PLUS-CODE y C-AVISO-BORRADOR-JUSTO · Lo que encontró el robot de Android (18 nov 2026) — todos los países
+- [C-UBICACION-TARDIA](docs/candados/C-UBICACION-TARDIA.md) · C-UBICACION-TARDIA · la ubicación que llega tarde se guarda con su hora verdadera (30 dic 2026, emergencia declarada por Richard) — todos los países · servidor
 - [C-UBICACION-VIAJE-TERMINADO](docs/candados/C-UBICACION-VIAJE-TERMINADO.md) · C-UBICACION-VIAJE-TERMINADO · la ubicación de quien acaba de terminar o soltar su viaje no es «ya no es tuyo» (18 dic 2026, hallazgo de Driver iPhone, pedido de Gerencia) — todos los países · servidor (Moto, Carro y Envíos)
 - [C-UBICACIONES-SIN-AUTOINCREMENTO](docs/candados/C-UBICACIONES-SIN-AUTOINCREMENTO.md) · C-UBICACIONES-SIN-AUTOINCREMENTO · cada punto del GPS escribe dos filas, no tres (9 dic 2026) — todos los países · servidor
 - [C-UN-SOLO-NOMBRE](docs/candados/C-UN-SOLO-NOMBRE.md) · C-UN-SOLO-NOMBRE, C-UN-GERENTE-VENDE y C-COMISION-UNA-VEZ · La venta de saldo es del Gerente de Zona (30 nov 2026, Richard por Gerencia) — todos los países · servidor, panel, Driver, guías y guiones

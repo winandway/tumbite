@@ -134,7 +134,7 @@ import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
-import { esConductorOcupado, repartirConElReloj } from '../operaciones';
+import { RONDAS_UBICACION, esConductorOcupado, repartirConElReloj } from '../operaciones';
 import {
   CLAVE_REPARTO_TURNOS,
   type EnEspera,
@@ -2661,6 +2661,67 @@ export function recorridoDeMas(
   return Math.max(0, Math.round(camino - (recta >= MOVIDO_MIN_M ? recta : 0)));
 }
 
+/**
+ * C-UBICACION-TARDIA (30 dic 2026, emergencia de Venezuela) — todos los países. Con la app detrás, Android
+ * puede entregar la lectura minutos después. Antes, con más de 90 segundos se descartaba y el conductor
+ * quedaba «sin señal» con el teléfono hablando con el servidor. Ahora, si está conectado y LIBRE, se guarda
+ * con su hora VERDADERA (nunca «ahora»): el reparto ya sabe qué hacer con cada edad (RONDAS_UBICACION).
+ *
+ * Tope: la edad más vieja que el reparto acepta. Con trabajo en curso no cambia nada: el cliente no puede
+ * ver como actual un punto atrasado. Escrituras: el mismo piso del conductor libre (REFRESCO_LIBRE_S),
+ * contado entre la hora guardada y la de esta lectura; si no toca, tampoco consulta.
+ */
+const tardiaMaximaMs = () => Math.max(...RONDAS_UBICACION.map((r) => r.ubicacionMin)) * 60_000;
+
+async function guardarTardia(
+  db: D1Database,
+  conductorId: string,
+  ficha: Record<string, unknown>,
+  d: { lat: number; lng: number; precision?: number | null },
+  edad: number,
+): Promise<boolean> {
+  if (Number(ficha.conectado) !== 1 || edad > tardiaMaximaMs()) return false;
+  const leida = Date.now() - edad;
+  const antes = msDeBase(ficha.ubicacion_en);
+  if (antes != null && leida - antes < REFRESCO_LIBRE_S * 1000) return false;
+  const punto = (p: { lat: number; lng: number }, en: number): Muestra => ({
+    lat: p.lat,
+    lng: p.lng,
+    precisionM: null,
+    en,
+  });
+  if (
+    antes != null &&
+    ficha.lat != null &&
+    ficha.lng != null &&
+    saltoImposible(
+      punto({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, antes),
+      punto(d, leida),
+    )
+  )
+    return false;
+  if ((await trabajoDelConductor(db, conductorId)).ocupado) return false;
+  const aqui = await coberturaParaCuenta(db, conductorId, d.lat, d.lng);
+  const r = await db
+    .prepare(
+      `UPDATE repartidores SET lat = ?1, lng = ?2, zona_id = COALESCE(?3, zona_id),
+              area_id = COALESCE(?4, area_id), geohash = ?5, ubicacion_en = datetime('now', ?6)
+        WHERE usuario_id = ?7 AND conectado = 1
+          AND (ubicacion_en IS NULL OR ubicacion_en < datetime('now', ?6))`,
+    )
+    .bind(
+      d.lat,
+      d.lng,
+      aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null,
+      aqui.area?.id ?? null,
+      geohash(d.lat, d.lng),
+      `-${Math.floor(edad / 1000)} seconds`,
+      conductorId,
+    )
+    .run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
 async function recibirUbicacion(
   c: Ctx,
   uid: string,
@@ -2688,8 +2749,11 @@ async function recibirUbicacion(
   const segundos = Math.floor(edad / 1000);
   const desfase = `-${segundos} seconds`;
   // No retroceder la ficha al vaciar una cola anterior a la última señal.
-  if (edad > LECTURA_VIEJA_MS)
-    return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
+  if (edad > LECTURA_VIEJA_MS) {
+    const guardado = await guardarTardia(db, u.id, ficha, d, edad);
+    // Sigue diciendo `lecturaVieja`: la app no la toma por señal fresca y vuelve a intentar enseguida.
+    return { ok: true, lecturaVieja: true, guardado, ...decirConectado(ficha, null) };
+  }
   if (
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
