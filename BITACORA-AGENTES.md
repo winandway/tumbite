@@ -1,3 +1,5 @@
+2026-12-30 · revisor · fase-apple-sin-ocultos-30dic, rango 901e6bdb9d9..57de9565590 (enum y parte nativa) · APROBADO · ok · 57de9565590
+2026-12-30 · revisor · fase-apple-sin-ocultos-30dic, rango c05c0ffc329..901e6bdb9d9 (poda del iPhone) · APROBADO, tres menores · ok · 901e6bdb9d9
 2026-12-30 · revisor · Driver motor único · APROBADO · ok · 99d60f1501c
 2026-12-30 · revisor · Driver motor único · DEVUELTO (un aviso en segundo plano podía dejar sin motor) · falló, corregido en 99d60f1501c · 5f2811dc859
 2026-12-30 · revisor · fase-driver-completa-30dic (Driver 0.1.236) · APROBADO · ok · 15bc8fcb595

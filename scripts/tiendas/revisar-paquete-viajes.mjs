@@ -14,7 +14,7 @@ import {
   statSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { estaEn, literales } from './literalesAjenos.mjs';
 
@@ -117,7 +117,9 @@ function nativoDe(carpeta, esApp) {
 }
 
 /** Las faltas de un paquete en disco: un .ipa, una carpeta .app o la salida de «expo export». */
-export function faltasDeEntrada(entrada) {
+export function faltasDeEntrada(ruta) {
+  // «Divoox.app/» y «Divoox.app/.» son la misma app: sin esto se saltaba la parte nativa.
+  const entrada = resolve(ruta);
   let carpeta = entrada;
   if (statSync(entrada).isFile()) {
     carpeta = mkdtempSync(join(tmpdir(), 'paquete-viajes-'));

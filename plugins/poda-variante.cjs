@@ -150,7 +150,11 @@ function menciona(nodo, a = new Set()) {
 }
 
 /** Los nombres que declara (de una función, el suyo; no los de sus parámetros). */
-const nombresDe = (n) => Object.keys(t.getBindingIdentifiers(n, false, true));
+const nombresDe = (n) =>
+  // Babel no cuenta el `enum` entre lo que se declara, y sin esto se borraba aunque estuviera en uso.
+  n.type === 'TSEnumDeclaration'
+    ? [n.id.name]
+    : Object.keys(t.getBindingIdentifiers(n, false, true));
 const deTipo = (n) =>
   n.importKind === 'type' || n.exportKind === 'type' || n.importKind === 'typeof';
 const esDeTipos = (n) =>
@@ -293,7 +297,8 @@ function analizar(plataforma = 'ios') {
  * borrada, la compilación se para: ese archivo reventaría al abrirse en el teléfono.
  */
 function podar(programa, vivos) {
-  const antes = new Set(programa.node.body.flatMap((n) => nombresDe(n.declaration ?? n)));
+  const declara = () => programa.node.body.flatMap((n) => nombresDe(n.declaration ?? n));
+  const antes = declara();
   const sobra = (k) => !vivos.has(k);
   const limpiar = (d) => {
     if (d.isVariableDeclaration()) {
@@ -328,10 +333,12 @@ function podar(programa, vivos) {
       limpiar(n);
   }
   programa.scope.crawl();
+  const quedan = new Set(declara());
+  const borrados = new Set(antes.filter((k) => !quedan.has(k)));
   const rotos = new Set();
   const revisar = (c) => {
     const k = c.node.name;
-    if (antes.has(k) && c.isReferenced() && !c.scope.hasBinding(k, true)) rotos.add(k);
+    if (borrados.has(k) && c.isReferenced() && !c.scope.hasBinding(k, true)) rotos.add(k);
   };
   programa.traverse({
     TSType: (c) => c.skip(),
