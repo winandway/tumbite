@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-30T07:41:25Z",
+  "actualizado": "2026-12-30T12:25:19Z",
   "version": "3e6bf90",
-  "ahora": "Emergencia de conexión de los conductores: Driver 0.1.239, con el motor nuevo de ubicación para todos, está en Google Play esperando la revisión. Al aprobarse sale sola para todos los teléfonos Android.",
+  "ahora": "Emergencia de conexión de los conductores: Driver 0.1.245 enviada a Google Play el 30 de diciembre. Cuando el teléfono recupera internet, vuelve a mandar la ubicación mucho antes. Falta que Google la apruebe y medirla en teléfonos reales.",
   "proximo": "Cuando Google la apruebe, medir con todos los conductores si bajan los cortes de ubicación frente a la versión anterior, a la misma hora.",
   "esperando": [
     {
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Driver 0.1.245: vuelve antes cuando el teléfono recupera internet",
+      "texto": "Todos los países, Android. La 0.1.239 mejoró, pero no resolvió los cortes. En un teléfono simulado, con el internet cortado solo a Driver, la 0.1.239 llegó a tardar 201 segundos en volver; la nueva tardó entre 7 y 25. Son pocas pruebas. Enviada a Google Play; todavía sin medir en teléfonos reales."
+    },
     {
       "fecha": "2026-12-30",
       "titulo": "Driver 0.1.239: motor nuevo de ubicación, para todos y sin interruptores",
