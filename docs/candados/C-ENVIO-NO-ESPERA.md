@@ -5,8 +5,10 @@
 - **Qué se hizo:**
   - El reintento llega como mucho a 30 segundos, con o sin viaje.
   - Al llegar CUALQUIER aviso con Driver detrás, el servicio vivo manda ya lo guardado, sin esperar la pausa ni al GPS, y además pide una posición fresca. La oferta suena siempre primero.
+  - Cada envío espera hasta 10 segundos (eran 6; el motor de siempre daba 9).
   - El reloj de vida cuenta desde la edad de la posición: un GPS que repite una posición vieja ya no parece vivo.
   - El corte trae cuántos envíos fallaron por conexión (`sinRed`) y cuántos 200 no guardaron (`vieja`, `acuse`). La causa «internet» sigue saliendo solo si Android dice que no hay red.
 - **Cómo comprobar (vistas en ROJO antes del arreglo):** `bash scripts/rastreo-nativo/casos-kotlin.sh --todo` y `npx vitest run --coverage=false apps/repartidor/src/servicioRevive.test.ts packages/compartido/src/rastreoNativo`.
 - **Qué NO tocar:** no volver a subir el tope del reintento; no esperar al GPS para mandar lo guardado cuando llega un aviso; no meter nada antes de que suene la oferta; no quitar las cuentas de fallos.
+- **Medido en el emulador (sitio de pruebas, red cortada 165 s solo a Driver):** la 0.1.239 tardó 201 s en volver después de recuperar la red, con el GPS leyendo todo el tiempo. Se repite con `cmd connectivity set-chain3-enabled true` y `set-package-networking-enabled false <paquete>`.
 - **Sin medir al escribirlo:** teléfonos reales. Se mide comparando cortes por hora conectada contra la versión anterior.

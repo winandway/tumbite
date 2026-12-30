@@ -505,6 +505,10 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
     }
   });
 
+  it('C-ENVIO-NO-ESPERA · el envío espera diez segundos: con red lenta, seis cortaban envíos que iban a llegar', () => {
+    expect(sinComentarios(kotlin.TransporteOkHttp!)).toContain('const val TOPE_S = 10L');
+  });
+
   it('«Arreglar» pide una lectura al servicio que ya tiene la sesión y el permiso', () => {
     const puente = sinComentarios(kotlin.Puente!);
     const servicio = sinComentarios(kotlin.ServicioRastreo!);

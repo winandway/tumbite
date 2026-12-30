@@ -68,7 +68,9 @@ internal class TransporteOkHttp(private val vigente: () -> Boolean = { true }) :
   }
 
   private companion object {
-    const val TOPE_S = 6L
+    // Eran 6 (el motor de siempre daba 9). Medido el 30 dic 2026: con el servidor o la red lentos, seis
+    // cortaban un envío que iba a llegar y el siguiente intento esperaba la pausa entera.
+    const val TOPE_S = 10L
     const val TOPE_PREGUNTA_S = 4L
     val JSON = "application/json".toMediaType()
   }
