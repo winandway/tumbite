@@ -70,20 +70,22 @@ describe('C-CHAT-ENVIA-LO-ESCRITO · ninguna letra se pierde al escribir', () =>
   it('la casilla del chat y la del destino son dueñas de su texto (sin value)', () => {
     for (const f of [s, leer('../../../apps/cliente/src/viajes/BuscarDestino.tsx')]) {
       expect(casilla(f)).toContain('ref={casilla}');
-      expect(casilla(f)).toContain('defaultValue=""');
+      expect(casilla(f)).toMatch(/defaultValue=(""|\{devuelto\.texto\})/);
       expect(casilla(f)).not.toMatch(/\bvalue=/);
       expect(f).toContain('casilla.current?.clear()');
     }
   });
-  it('manda lo último escrito y no borra lo que se siguió escribiendo', () => {
+  it('se vacía al tocar «Enviar», antes de mandar, y si falla devuelve lo que no salió', () => {
     const enviar = s.slice(
       s.indexOf('async function enviar()'),
       s.indexOf('async function mandarFoto()'),
     );
     expect(enviar).toContain('const mandado = escrito.current;');
-    expect(enviar).toMatch(
-      /if \(escrito\.current === mandado\) \{\s*escrito\.current = '';\s*casilla\.current\?\.clear\(\);/,
-    );
+    const vaciar = enviar.indexOf('casilla.current?.clear()');
+    expect(vaciar).toBeGreaterThan(0);
+    expect(vaciar).toBeLessThan(enviar.indexOf("api.pedir('POST'"));
+    expect(enviar).toMatch(/\[mandado, escrito\.current\][\s\S]*setDevuelto\([\s\S]*throw x;/);
+    expect(casilla(s)).toContain('key={devuelto.vez}');
   });
 });
 

@@ -120,6 +120,8 @@ export function ChatPedido({
   // C-CHAT-ENVIA-LO-ESCRITO: la casilla es dueña de su texto (sin `value`). Con `value`, la pantalla del
   // viaje, que se repinta mucho, reponía un texto viejo y se perdía el final de la frase.
   const casilla = useRef<TextInput>(null);
+  // Si el mensaje no salió, la casilla vuelve a nacer con lo que no salió.
+  const [devuelto, setDevuelto] = useState({ vez: 0, texto: '' });
   const escrito = useRef('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -168,13 +170,16 @@ export function ChatPedido({
     if (!limpio || enviando) return;
     setEnviando(true);
     setError('');
+    // Se vacía al tocar «Enviar»: lo que se siga escribiendo ya es el mensaje siguiente.
+    escrito.current = '';
+    casilla.current?.clear();
     try {
-      await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio });
-      // Lo que se siguió escribiendo mientras salía el mensaje no se borra.
-      if (escrito.current === mandado) {
-        escrito.current = '';
-        casilla.current?.clear();
-      }
+      await api.pedir('POST', `${raiz}/mensajes`, { texto: limpio }).catch((x: unknown) => {
+        const vuelve = [mandado, escrito.current].filter(Boolean).join(' ');
+        escrito.current = vuelve;
+        setDevuelto((d) => ({ vez: d.vez + 1, texto: vuelve }));
+        throw x;
+      });
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -276,8 +281,9 @@ export function ChatPedido({
         <FilaConBoton style={{ marginTop: 8 }}>
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+            key={devuelto.vez}
             ref={casilla}
-            defaultValue=""
+            defaultValue={devuelto.texto}
             onChangeText={(x) => {
               escrito.current = x;
             }}
