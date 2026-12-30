@@ -32,6 +32,7 @@ class SensorCortes(
 
   private fun cero() = JSONObject().put("lecturas", 0).put("enviosBuenos", 0).put("sinRed", 0)
     .put("tiempoAgotado", 0).put("error5xx", 0).put("error429", 0).put("descartado4xx", 0)
+    .put("vieja", 0).put("acuse", 0)
 
   private fun sumar(clave: String) {
     tramo.put(clave, (tramo.optInt(clave) + 1).coerceAtMost(1_000_000))
@@ -56,17 +57,29 @@ class SensorCortes(
     enCurso = null
     when {
       error is InterruptedIOException -> sumar("tiempoAgotado")
-      error is java.net.NoRouteToHostException -> sumar("sinRed")
+      error is java.net.NoRouteToHostException -> {
+        sumar("sinRed")
+        estado.put("sinInternet", true)
+      }
       // TLS, DNS o un socket cerrado no demuestran que el teléfono estuviera sin internet.
       error != null -> {
-        if (telefono()?.optString("red") == "ninguna") sumar("sinRed")
-        else estado.put("falloTransporte", true)
+        // Se CUENTA igual (C-ENVIO-NO-ESPERA): sin la cuenta, el corte llegaba sin ninguna pista.
+        sumar("sinRed")
+        if (telefono()?.optString("red") == "ninguna") estado.put("sinInternet", true)
       }
       codigo == 429 -> sumar("error429")
       codigo != null && codigo in 500..599 -> sumar("error5xx")
       codigo != null && codigo in 400..499 -> sumar("descartado4xx")
       else -> return
     }
+    persistir()
+  }
+
+  /** El servidor contestó 200 y NO guardó la posición: por vieja, o por otro motivo (un salto, el piso). */
+  @Synchronized
+  fun sinGuardar(vieja: Boolean) {
+    enCurso = null
+    sumar(if (vieja) "vieja" else "acuse")
     persistir()
   }
 
@@ -92,8 +105,8 @@ class SensorCortes(
       val causa = when {
         salida != null -> "proceso_muerto"
         actual?.opt("primerPlano") == false -> "primer_plano_quitado"
-        tramo.optInt("sinRed") > 0 -> "internet"
-        estado.optBoolean("falloTransporte") || tramo.optInt("lecturas") > 0 || tramo.optInt("tiempoAgotado") > 0 ||
+        estado.optBoolean("sinInternet") -> "internet"
+        tramo.optInt("sinRed") > 0 || tramo.optInt("lecturas") > 0 || tramo.optInt("tiempoAgotado") > 0 ||
           tramo.optInt("error5xx") + tramo.optInt("error429") + tramo.optInt("descartado4xx") > 0 -> "envio_fallo"
         else -> "sin_lecturas"
       }
@@ -114,7 +127,7 @@ class SensorCortes(
     enCurso = null
     arranque = false
     tramo = cero()
-    estado.remove("falloTransporte")
+    estado.remove("sinInternet")
     estado.put("inicio", ahora).put("reloj", t).put("viaje", viaje)
     persistir()
     if (cola.length() > 0) pendiente(this)

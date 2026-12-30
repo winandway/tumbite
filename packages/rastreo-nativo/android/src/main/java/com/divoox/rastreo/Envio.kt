@@ -107,6 +107,9 @@ class Envio(
   var ultimaLecturaEn: Long? = null
     private set
 
+  /** Cuándo era verdad la posición más nueva que dio el GPS. Una repetida y vieja no la adelanta. */
+  private var posicionDe: Long? = null
+
   @Volatile
   var enCola: Int = 0
     private set
@@ -129,6 +132,7 @@ class Envio(
     medir { lectura(l.recibidaEn, datos.viajeId != null) }
     ultima = l
     ultimaLecturaEn = l.recibidaEn
+    posicionDe = maxOf(posicionDe ?: Long.MIN_VALUE, l.recibidaEn - l.edadAlRecibirMs)
     val t = ahora()
     val u = ultimoEncolado
     // C-RELEVO-PUNTO-UNICO. Solo al arrancar libre y con un acuse real de esta sesión.
@@ -177,13 +181,16 @@ class Envio(
   /** Volvió la red: no se espera al reintento, sale ya. */
   fun alVolverLaRed(): Resultado = vaciar(forzado = true)
 
-  /** El reloj de vida: ¿hay que pedir una lectura fresca? */
-  fun tocaVida(): Boolean = sesion() != null && Reglas.tocaPedirFresca(ultimaLecturaEn, ahora())
+  /**
+   * El reloj de vida: ¿hay que pedir una lectura fresca? Cuenta desde la EDAD de la posición, no desde
+   * que llegó: un GPS que repite la misma posición vieja parecía vivo (C-ENVIO-NO-ESPERA).
+   */
+  fun tocaVida(): Boolean = sesion() != null && Reglas.tocaPedirFresca(posicionDe, ahora())
 
   /** Lo que contestó la fuente a «dame una fresca». Si no llegó (o no sirve), sale el latido. */
   fun alResponderFresca(l: Lectura?, manual: Boolean = false): Resultado {
     val r = l?.let { alLeer(it, forzada = true, manual = manual) }
-    if (manual) return r ?: Resultado.NADA
+    if (manual) return r ?: vaciar(forzado = true)
     return if (r == null || r == Resultado.NO_ADMITIDO) latido() else r
   }
 
@@ -303,6 +310,7 @@ class Envio(
           // «ok» pero el servidor no la guardó por vieja: no cuenta como envío y la próxima lectura
           // sale enseguida (C-LECTURA-VIEJA-NO-ES-ENVIO).
           if (esLecturaVieja(r.cuerpo)) {
+            medir { sinGuardar(vieja = true) }
             ultimoEncolado = null
             proximoQuietoEn = null
             primeraRespuestaEn = null
@@ -312,6 +320,8 @@ class Envio(
               // C-AVISO-MOTOR-ACTIVO: el aviso y el sensor comparten el mismo acuse de posición.
               ultimoRecibidoEn = t
               medir { recibido(datos.viajeId != null, grupo.last().lectura.recibidaEn) }
+            } else {
+              medir { sinGuardar(vieja = false) }
             }
             acomodarAlPiso(datos.modo, t, r.cuerpo)
           }

@@ -1672,7 +1672,13 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
   if (motorNativoDesconectadoPorServidor()) return false;
   // C-MOTOR-UNICO: el aviso levanta el servicio nativo; el de siempre no.
   if (mandaElNativo()) {
-    if (motorNativoVivo() === true || (await iniciarConMotorNativo('aviso'))) return true;
+    if (motorNativoVivo() === true) {
+      // C-ENVIO-NO-ESPERA: el servicio vive pero lleva minutos sin lograr enviar. Mientras dura el
+      // permiso que Android da al llegar un aviso, sale una posición fresca sin esperar al reintento.
+      await solicitarUbicacionNativaAhora();
+      return true;
+    }
+    if (await iniciarConMotorNativo('aviso')) return true;
     // No arrancó: si el de siempre sigue registrado, le toca a él; si no, el nativo sigue elegido.
     if (mandaElNativo()) return false;
   }
@@ -1735,14 +1741,18 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
 /**
  * C-SERVICIO-REVIVE: una oferta también es un aviso de prioridad alta, y a diferencia del silencioso
  * Google no le baja la prioridad (se ve y suena). La oferta va PRIMERO y entera; esto corre después, y si
- * falla no la toca. Con el servicio vivo no hace nada: ni lecturas ni envíos.
+ * falla no la toca. Con el servicio de siempre vivo no hace nada: ni lecturas ni envíos.
+ *
+ * C-ENVIO-NO-ESPERA (30 dic 2026): con el motor nativo sirve CUALQUIER aviso, no solo la oferta. Es el
+ * rato en que el teléfono le devuelve la red a Driver, y se aprovecha para sacar la posición.
  */
-async function revivirTrasOferta(): Promise<void> {
+async function revivirTrasAviso(): Promise<void> {
   try {
-    if (AppState.currentState === 'active' || estadoDelServicio()?.vivo !== false) return;
+    if (AppState.currentState === 'active') return;
+    if (!mandaElNativo() && estadoDelServicio()?.vivo !== false) return;
     await rearmarDesdeFondo();
   } catch (e) {
-    console.warn('oferta: no se pudo revivir la ubicación', e);
+    console.warn('aviso: no se pudo revivir la ubicación', e);
   }
 }
 
@@ -1750,7 +1760,10 @@ if (Platform.OS === 'android') {
   TaskManager.defineTask(TAREA_DESPERTAR, async ({ data }) => {
     if (esAvisoDespertar(data)) await rearmarDesdeFondo();
     // C-OFERTA-SOBRE-BLOQUEO: la oferta que llega como aviso de datos se pinta sobre el bloqueo.
-    else await ofertaDesdeFondo(data).then((era) => (era ? revivirTrasOferta() : undefined));
+    else {
+      const era = await ofertaDesdeFondo(data);
+      if (era || mandaElNativo()) await revivirTrasAviso();
+    }
   });
   void Notifications.registerTaskAsync(TAREA_DESPERTAR).catch((e: unknown) =>
     console.warn('despertar: no se pudo registrar la tarea', e),

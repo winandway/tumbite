@@ -1016,7 +1016,30 @@ describe('C-RASTREO-NATIVO: el motor nativo solo manda en la copia de pruebas', 
     expect(tel.pasos.at(-1)).toBe('nativo:iniciar:aviso');
     tel.pasos.length = 0;
     await aviso(DESPERTAR);
-    expect(tel.pasos).toEqual([]);
+    expect(tel.pasos).toEqual(['nativo:lectura']);
+  });
+
+  it('C-ENVIO-NO-ESPERA · cualquier aviso con el nativo vivo y detrás saca un envío; la oferta suena primero', async () => {
+    tel.nativo.marca = true;
+    tel.nativo.vivo = true;
+    tel.registrada = false;
+    const { aviso } = await abrir();
+    tel.pasos.length = 0;
+    await aviso(OFERTA);
+    expect(tel.pasos).toEqual(['SUENA LA OFERTA', 'nativo:lectura']);
+    tel.pasos.length = 0;
+    await aviso({ data: { data: { tipo: 'sigues_conectado' } } });
+    expect(tel.pasos).toEqual(['nativo:lectura']);
+    // Con Driver delante la pantalla ya se ocupa; con el servidor habiéndolo desconectado, nada.
+    tel.pasos.length = 0;
+    tel.app = 'active';
+    await aviso(OFERTA);
+    expect(tel.pasos).toEqual(['SUENA LA OFERTA']);
+    tel.app = 'background';
+    tel.nativo.paradoPor = 'desconectado_por_servidor';
+    tel.pasos.length = 0;
+    await aviso(OFERTA);
+    expect(tel.pasos).toEqual(['SUENA LA OFERTA']);
   });
 
   it('el servidor lo desconectó y el motor nativo paró: el aviso NO levanta ningún motor', async () => {

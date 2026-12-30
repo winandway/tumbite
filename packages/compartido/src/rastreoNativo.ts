@@ -33,9 +33,12 @@ export const RELOJ_TOLERANCIA_MS = 5_000;
 export const EDAD_RELOJ_DUDOSO_MS = 90_001;
 /** Cuántos puntos caben en un envío (el tope del servidor, `MAX_PUNTOS_LOTE`). */
 export const LOTE_MAX_PUNTOS = 300;
-/** El reintento del envío: de cinco segundos a dos minutos; con un viaje en curso, medio minuto. */
+/**
+ * El reintento del envío: de cinco segundos a medio minuto. C-ENVIO-NO-ESPERA (30 dic 2026): libre
+ * esperaba hasta dos minutos y podía perder el rato en que el teléfono le devolvía la red a Driver.
+ */
 export const REINTENTO_BASE_MS = 5_000;
-export const REINTENTO_TOPE_MS = 120_000;
+export const REINTENTO_TOPE_MS = 30_000;
 export const REINTENTO_TOPE_ACTIVO_MS = 30_000;
 /** Los dos relojes del servicio (plano, sección 4). */
 export const RELOJ_ENVIO_MS = 30_000;
@@ -233,8 +236,7 @@ export function tocaPedirFresca(ultimaLecturaEn: number | null, ahora: number): 
 
 /**
  * Cuánto espera el envío antes de reintentar, según los fallos seguidos: cinco segundos y el doble cada
- * vez, hasta dos minutos. Con un pedido, viaje o ruta en curso, hasta medio minuto: el cliente no puede
- * dejar de ver al conductor (la regla de hoy en `ubicacionFondo.ts`). Sin fallos no se espera.
+ * vez, hasta medio minuto, con o sin trabajo en curso (C-ENVIO-NO-ESPERA). Sin fallos no se espera.
  */
 export function esperaReintento(fallosSeguidos: number, modo: ModoRastreo): number {
   if (fallosSeguidos <= 0) return 0;

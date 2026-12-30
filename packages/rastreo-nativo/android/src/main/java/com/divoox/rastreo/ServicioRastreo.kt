@@ -40,6 +40,8 @@ class ServicioRastreo : Service() {
   private var hiloEnvio: ExecutorService? = null
   @Volatile private var conexion: DatosSesion? = null
   @Volatile private var solicitudFresca: SolicitudFresca? = null
+  /** Manda lo pendiente ahora mismo, sin esperar la pausa entre reintentos. */
+  @Volatile private var empujarYa: (() -> Unit)? = null
   private var envio: Envio? = null
   private var latido: Latido? = null
   private var oyenteRed: ConnectivityManager.NetworkCallback? = null
@@ -209,6 +211,7 @@ class ServicioRastreo : Service() {
       fallo = { e -> Bitacora.anotar(Bitacora.FUENTE_NEGADA, "fresca · ${e.javaClass.simpleName}") },
     )
     solicitudFresca = fresca
+    empujarYa = { enFila("empuje") { nuevoEnvio.alVolverLaRed() } }
     val relojes = Latido(
       alTocarEnvio = { enFila("reloj_envio") { nuevoEnvio.tocaEnvio() } },
       alTocarVida = { enFila("reloj_vida") { if (nuevoEnvio.tocaVida()) fresca.pedir() } },
@@ -236,6 +239,7 @@ class ServicioRastreo : Service() {
   private fun desarmarNucleo() {
     conexion = null
     solicitudFresca = null
+    empujarYa = null
     tocarRelojes = null
     cancelarReintento()
     manejador.removeCallbacksAndMessages(null)
@@ -455,7 +459,13 @@ class ServicioRastreo : Service() {
     }
 
     /** «Arreglar» nunca abre otra suscripción ni cambia de motor. */
-    fun solicitarUbicacionAhora(): Boolean = vivo() && instancia?.solicitudFresca?.pedir(manual = true) == true
+    fun solicitarUbicacionAhora(): Boolean {
+      if (!vivo()) return false
+      // C-ENVIO-NO-ESPERA: lo guardado sale YA. La fresca puede tardar diez segundos y el permiso de red
+      // que Android da al llegar un aviso puede acabarse antes.
+      instancia?.empujarYa?.invoke()
+      return instancia?.solicitudFresca?.pedir(manual = true) == true
+    }
 
     /**
      * Pide levantar el servicio. Devuelve «apagado» (motor apagado), «sin_sesion», «pedido» o «negado».

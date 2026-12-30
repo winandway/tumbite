@@ -990,25 +990,25 @@
       "nombre": "4 fallos seguidos, libre",
       "fallos": 4,
       "modo": "libre",
-      "espera": 40000
+      "espera": 30000
     },
     {
       "nombre": "5 fallos seguidos, libre",
       "fallos": 5,
       "modo": "libre",
-      "espera": 80000
+      "espera": 30000
     },
     {
       "nombre": "6 fallos seguidos, libre",
       "fallos": 6,
       "modo": "libre",
-      "espera": 120000
+      "espera": 30000
     },
     {
       "nombre": "30 fallos seguidos, libre",
       "fallos": 30,
       "modo": "libre",
-      "espera": 120000
+      "espera": 30000
     },
     {
       "nombre": "1 fallos seguidos, activo",

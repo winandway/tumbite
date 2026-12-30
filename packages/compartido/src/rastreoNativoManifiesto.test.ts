@@ -511,9 +511,11 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
     expect(puente).toMatch(
       /fun solicitarUbicacionAhora\(ctx: Context\): Boolean =\s*Motor\.encendido\(ctx\) && Sesion\.debeRastrear\(ctx\) && Fuentes\.conPermiso\(ctx\) &&\s*ServicioRastreo\.solicitarUbicacionAhora\(\)/,
     );
-    expect(servicio).toContain(
-      'vivo() && instancia?.solicitudFresca?.pedir(manual = true) == true',
+    // C-ENVIO-NO-ESPERA: primero sale lo guardado; la fresca puede tardar diez segundos.
+    expect(servicio).toMatch(
+      /if \(!vivo\(\)\) return false\s*instancia\?\.empujarYa\?\.invoke\(\)\s*return instancia\?\.solicitudFresca\?\.pedir\(manual = true\) == true/,
     );
+    expect(servicio).toContain('empujarYa = null');
     expect(servicio).toContain('solicitudFresca = fresca');
     expect(servicio).toContain('solicitudFresca = null');
     expect(servicio).toContain(

@@ -33,7 +33,7 @@ object Reglas {
   const val RELOJ_TOLERANCIA_MS = 5_000L
   const val EDAD_RELOJ_DUDOSO_MS = 90_001L
   const val REINTENTO_BASE_MS = 5_000L
-  const val REINTENTO_TOPE_MS = 120_000L
+  const val REINTENTO_TOPE_MS = 30_000L
   const val REINTENTO_TOPE_ACTIVO_MS = 30_000L
   const val RELOJ_ENVIO_MS = 30_000L
   const val RELOJ_VIDA_MS = 60_000L
@@ -198,7 +198,7 @@ object Reglas {
 
   /**
    * Cuánto espera el envío antes de reintentar (`esperaReintento`): cinco segundos y el doble cada vez,
-   * hasta dos minutos; con trabajo en curso, hasta medio minuto. Sin fallos no se espera.
+   * hasta medio minuto (C-ENVIO-NO-ESPERA), con o sin trabajo en curso. Sin fallos no se espera.
    */
   fun esperaReintento(fallosSeguidos: Int, modo: Modo): Long {
     if (fallosSeguidos <= 0) return 0L

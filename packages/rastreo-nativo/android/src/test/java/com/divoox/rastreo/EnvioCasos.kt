@@ -407,6 +407,60 @@ object EnvioCasos {
       igual(corte.getJSONObject("tramo").getInt("error5xx"), 1, "fallos")
     }
 
+    caso("C-ENVIO-NO-ESPERA · los 200 que no guardan la posición quedan contados en el corte") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.reloj = 1_800_000_000_000L
+      m.red.contesta = { m.red.acuse(true) }
+      m.envio.alLeer(m.lectura())
+      m.reloj += 60_000
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"lecturaVieja":true,"guardado":false}""") }
+      m.envio.alLeer(m.lectura(), true)
+      m.reloj += 60_000
+      m.red.contesta = { RespuestaHttp(200, null, """{"ok":true,"salto":true,"guardado":false}""") }
+      m.envio.alLeer(m.lectura(), true)
+      m.reloj += 90_000
+      m.red.contesta = { m.red.acuse(true) }
+      m.envio.alLeer(m.lectura(), true)
+      val tramo = m.sensor.lote().getJSONObject(0).getJSONObject("tramo")
+      igual(tramo.getInt("vieja"), 1, "lectura vieja")
+      igual(tramo.getInt("acuse"), 1, "recibida sin guardar")
+    }
+
+    caso("C-ENVIO-NO-ESPERA · con la red cortada, libre, se intenta al menos cada medio minuto") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.sinRed()
+      m.envio.alLeer(m.lectura())
+      repeat(30) { m.reloj += 10_000; m.envio.alLeer(m.lectura()) }
+      val antes = m.red.pedidos.size
+      repeat(3) { m.reloj += 10_000; m.envio.alLeer(m.lectura()) }
+      igual(m.red.pedidos.size, antes + 1, "un intento cada treinta segundos, no cada dos minutos")
+      m.red.conRed()
+      m.reloj += 30_000
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "aprovecha la primera ocasión")
+    }
+
+    caso("C-ENVIO-NO-ESPERA · al llegar un aviso sale lo guardado sin esperar la pausa ni al GPS") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.red.sinRed()
+      m.envio.alLeer(m.lectura())
+      m.red.conRed()
+      m.reloj += 1_000
+      igual(m.envio.tocaEnvio(), Envio.Resultado.EN_COLA, "el reloj respeta la pausa")
+      val n = m.red.pedidos.size
+      igual(m.envio.alResponderFresca(null, manual = true), Envio.Resultado.RECIBIDO, "sale aunque el GPS no conteste")
+      igual(m.red.pedidos.size, n + 1, "una sola petición")
+    }
+
+    caso("C-ENVIO-NO-ESPERA · el GPS que repite una posición vieja no engaña al reloj de vida") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.envio.alLeer(m.lectura())
+      m.reloj += 120_000
+      m.envio.alLeer(m.lectura(edad = 120_400))
+      igual(m.envio.tocaVida(), true, "la lectura llegó, pero la posición es de hace dos minutos")
+      m.envio.alResponderFresca(m.lectura())
+      igual(m.envio.tocaVida(), false, "ya hay una fresca")
+    }
+
     caso("A+B · el reloj de pared adelantado no inventa cortes y el reinicio conserva el intervalo") {
       var hora = 1_800_000_000_000L
       var t = 1_000L
@@ -448,7 +502,7 @@ object EnvioCasos {
       val c = s.lote().getJSONObject(0)
       igual(c.getString("causa"), "envio_fallo", "sin causa de red confirmada")
       val tramo = c.getJSONObject("tramo")
-      igual(tramo.getInt("sinRed"), 0, "sin red")
+      igual(tramo.getInt("sinRed"), 1, "la falla de conexión queda contada")
       igual(tramo.getInt("tiempoAgotado"), 1, "tiempo")
       igual(tramo.getInt("error429"), 1, "límite")
       igual(tramo.getInt("descartado4xx"), 1, "formato")
