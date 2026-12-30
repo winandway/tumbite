@@ -84,3 +84,9 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         el audio la llamada nueva queda «en curso» y quien llama espera sin fin. Antes de subirlo: saltar solo
         si la tocada quedó «colgada» (el borrador solo excluye la rechazada). Flex y Camiones tienen su propia
         ruta con el mismo 409.
+25. [ ] 30 dic · `billetera` · Las cuentas de revisión de las tiendas no reciben el regalo de campaña.
+        `leerPersona`, en `apps/servidor/src/cuposCampana.ts`, decide con `CUENTA_REAL_SQL`, que las excluye. El
+        comentario de esa condición en `apps/servidor/src/regaloTodas.ts` dice que es solo para contar y que nunca
+        decide lo que una cuenta recibe, y C-REVISOR-SIN-TRATO-ESPECIAL dice lo mismo. Lo encontró el auditor de
+        tiendas. Gerencia decidió no tocarlo ahora: no afecta a ninguna persona real, toca dinero en un módulo
+        congelado y las notas para Apple ya lo declaran. Se reabre si Apple pregunta por ello.
