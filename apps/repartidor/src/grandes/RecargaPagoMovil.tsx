@@ -1,5 +1,6 @@
 import type { BorradorRecarga } from './borradorRecarga';
 import { avisoLectura, montoDeRecarga } from '@tumbite/compartido/src/comprobante';
+import { avisoDelMonto, faltaDelMonto } from './recargaFalta';
 import { useLectorComprobante } from './LectorComprobante';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, View } from 'react-native';
@@ -220,6 +221,10 @@ export function RecargaPagoMovil({
   const [verBancos, setVerBancos] = useState(false);
   const { leer, lector } = useLectorComprobante();
   const [error, setError] = useState('');
+  // C-RECARGA-MONTO-CLARO: leer la captura tarda; mientras tanto se puede enviar.
+  const [leyendo, setLeyendo] = useState(false);
+  const [pideMonto, setPideMonto] = useState(false);
+  const turnoFoto = useRef(0);
   const [copiado, setCopiado] = useState('');
   const [enviada, setEnviada] = useState('');
   const [falloLectura, setFalloLectura] = useState(false);
@@ -279,6 +284,9 @@ export function RecargaPagoMovil({
       : !Number.isSafeInteger(centavos) || centavos < estado.minimo
         ? t.bajoMinimo(usd(estado.minimo, idioma))
         : t.sobreMaximo(usd(estado.maximo, idioma));
+  const faltaMonto = estado.disponible
+    ? faltaDelMonto(monto, centavos, estado.minimo, estado.maximo)
+    : null;
   const faltaTasa = pagadoEn === 'VES' && !estado.tasa;
   const bs =
     enRango && pagadoEn === 'VES' && estado.tasa
@@ -305,6 +313,8 @@ export function RecargaPagoMovil({
     });
     if (!foto) return;
     if (subiendo || enviando) return;
+    const turno = ++turnoFoto.current;
+    setLeyendo(false);
     setSubiendo(true);
     setCaptura('');
     if (referencia === sugerencia.referencia) setReferencia('');
@@ -317,33 +327,45 @@ export function RecargaPagoMovil({
         '/datos/repartidor/recargas-pago-movil/captura',
         {},
       );
+      // La captura ya está guardada: la lectura solo sugiere datos y nunca traba el envío.
+      setCaptura(s.captura);
+      setSubiendo(false);
+      setLeyendo(true);
       const d = await leer(blob);
+      // Cambió la foto mientras se leía la anterior: esos datos ya no valen.
+      if (turno !== turnoFoto.current) return;
       setReferencia((actual) => actual || d.referencia || '');
       setBanco((actual) => actual || d.banco || '');
       setMonto((actual) => actual || montoDeRecarga(d, pagadoEn, estado?.tasa?.tasa));
       sugerir(d);
-      setCaptura(s.captura);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     } finally {
-      setSubiendo(false);
+      if (turno === turnoFoto.current) {
+        setSubiendo(false);
+        setLeyendo(false);
+      }
     }
   }
   async function enviar() {
     if (enviando || subiendo) return;
     if (!listo) {
+      if (faltaMonto) {
+        // Sale la casilla aquí mismo, con su motivo: la de arriba no se ve desde el botón.
+        setError('');
+        setPideMonto(true);
+        return;
+      }
       setError(
-        !enRango
-          ? t.limites(usd(estado?.minimo ?? 0, idioma), usd(estado?.maximo ?? 0, idioma))
-          : faltaTasa
-            ? t.sinTasa
-            : referencia.replace(/[^A-Za-z0-9]/g, '').length < 4
-              ? en
-                ? 'Enter at least four reference characters.'
-                : 'Escribe al menos cuatro letras o números de la referencia.'
-              : !banco
-                ? faltaBanco
-                : t.faltaCaptura,
+        faltaTasa
+          ? t.sinTasa
+          : referencia.replace(/[^A-Za-z0-9]/g, '').length < 4
+            ? en
+              ? 'Enter at least four reference characters.'
+              : 'Escribe al menos cuatro letras o números de la referencia.'
+            : !banco
+              ? faltaBanco
+              : t.faltaCaptura,
       );
       return;
     }
@@ -363,6 +385,9 @@ export function RecargaPagoMovil({
         },
       );
       descartar();
+      turnoFoto.current++;
+      setLeyendo(false);
+      setPideMonto(false);
       setEnviada(respuesta.recarga.id);
       cargar();
     } catch (x) {
@@ -593,8 +618,8 @@ export function RecargaPagoMovil({
           <Text style={{ color: captura ? C.exito : '#666B73' }}>
             {subiendo
               ? en
-                ? 'Reading receipt… You can enter the details manually now.'
-                : 'Leyendo comprobante… Puedes escribir los datos a mano mientras tanto.'
+                ? 'Uploading receipt… You can enter the details manually now.'
+                : 'Subiendo la captura… Puedes escribir los datos a mano mientras tanto.'
               : captura
                 ? t.capturaLista
                 : borradorRecarga.restaurado
@@ -603,7 +628,13 @@ export function RecargaPagoMovil({
                     : 'Recuperamos tu borrador. Revisa el monto y vuelve a adjuntar el comprobante.'
                   : t.faltaCaptura}
           </Text>
-          {captura ? (
+          {captura && leyendo ? (
+            <Text style={{ color: '#666B73' }} testID="recarga-pm-leyendo">
+              {en
+                ? 'We are reading the receipt. You can fill in the details and send now.'
+                : 'Estamos leyendo la captura. Puedes completar los datos y enviar ya.'}
+            </Text>
+          ) : captura ? (
             <Text
               testID="lectura-comprobante"
               accessibilityLiveRegion="polite"
@@ -658,6 +689,33 @@ export function RecargaPagoMovil({
               ))}
             </View>
           ) : null}
+          {pideMonto ? (
+            <View style={{ gap: 6 }}>
+              <Campo
+                etiqueta={t.monto}
+                value={monto}
+                onChangeText={(x) => setMonto(x.replace(/[^\d.,]/g, ''))}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                error={
+                  faltaMonto
+                    ? avisoDelMonto(
+                        faltaMonto,
+                        usd(estado.minimo, idioma),
+                        usd(estado.maximo, idioma),
+                        en,
+                      )
+                    : undefined
+                }
+                testID="recarga-pm-monto-abajo"
+              />
+              {pagadoEn === 'VES' && bs !== null ? (
+                <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                  {bsTexto(bs, idioma)}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           {error ? (
             <Text style={{ color: C.primario }} accessibilityRole="alert">
               {error}
@@ -677,6 +735,9 @@ export function RecargaPagoMovil({
             alTocar={() => {
               setVerBancos(false);
               setError('');
+              setPideMonto(false);
+              turnoFoto.current++;
+              setLeyendo(false);
               descartar();
             }}
             testID="recarga-pm-cancelar"

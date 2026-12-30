@@ -1290,6 +1290,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REACT-1](docs/candados/C-REACT-1.md) · C-REACT-1 · Una sola copia de React
 - [C-REBOTE-TEMPORAL](docs/candados/C-REBOTE-TEMPORAL.md) · C-REBOTE-TEMPORAL: un freno temporal del proveedor no es un buzón muerto (21 nov 2026, el primer líder de El Vigía) — todos los países
 - [C-RECARGA-AVISO-OPERACIONES](docs/candados/C-RECARGA-AVISO-OPERACIONES.md) · C-RECARGA-AVISO-OPERACIONES (28 dic 2026, orden de Richard) — Venezuela (todo país con pago móvil) · servidor
+- [C-RECARGA-MONTO-CLARO](docs/candados/C-RECARGA-MONTO-CLARO.md) · C-RECARGA-MONTO-CLARO · Quien ya pagó sabe qué le falta para enviar su recarga (30 dic 2026) — países con pago móvil
 - [C-RECARGA-MONTO-RECIBIDO](docs/candados/C-RECARGA-MONTO-RECIBIDO.md) · C-RECARGA-MONTO-RECIBIDO · se acredita lo que llegó de verdad, no lo que se pidió (24 dic 2026, Gerencia, caso real de Valencia) — todos los países con pago móvil, hoy Venezuela · servidor, paneles y Docs
 - [C-RECARGA-PAGO-MOVIL](docs/candados/C-RECARGA-PAGO-MOVIL.md) · C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard por Gerencia) — Venezuela · servidor, paneles y app Driver
 - [C-RECARGA-TARJETA-MINIMO](docs/candados/C-RECARGA-TARJETA-MINIMO.md) · C-RECARGA-TARJETA-MINIMO y C-RECARGA-TARJETA-ALOJADA — recargar el saldo con tarjeta, con mínimo propio y en la página del procesador (19 nov 2026) — Perú; el mínimo sirve a cualquier país
