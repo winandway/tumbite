@@ -49,13 +49,13 @@
     "transiciones": "ok",
     "libro": "ok",
     "regalos": "ok",
-    "saldo_clientes": "ok",
+    "saldo_clientes": "espera",
     "camila": "ok",
     "divooxOne": "ok",
     "verificacion_ia": "ok",
     "correoEntrante": "ok",
     "disputas": "ok",
-    "errores": "ok",
+    "errores": "pendiente",
     "bandeja": "pendiente",
     "cobros": "ok",
     "autorizaciones": "ok",
@@ -64,8 +64,10 @@
     "esperaCiudades": "ok",
     "rutas": "ok",
     "llegada": "ok",
+    "trazo": "ok",
+    "buscadorDirecciones": "ok",
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-25T22:35:36.897735+00:00"
+  "medido": "2026-12-30T12:25:33.039336+00:00"
 }
