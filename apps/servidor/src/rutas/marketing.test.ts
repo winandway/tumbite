@@ -56,7 +56,7 @@ async function vehiculo(m: ReturnType<typeof mundo>, id: string, tipo: string) {
 }
 
 async function telefono(m: ReturnType<typeof mundo>, token: string, usuario: string) {
-  return m.llamar('POST', '/datos/cuentas/dispositivo', { token, plataforma: 'ios' }, usuario);
+  return m.llamar('POST', '/datos/cuentas/dispositivo', { token, plataforma: 'android' }, usuario);
 }
 
 const tokenCli = 'ExponentPushToken[cliente-sf-1]';

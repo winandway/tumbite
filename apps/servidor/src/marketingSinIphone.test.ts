@@ -19,10 +19,10 @@ describe('C-CAMPANAS-SIN-IPHONE', () => {
       )
         .bind(token, usuario, plataforma, app)
         .run();
-    const tokens = async (p: 'clientes' | 'conductores') =>
+    const tokens = async (p: 'clientes' | 'repartidores') =>
       (await destinatariosDe(m.DB, p, '')).map((d) => d.token);
     expect(await tokens('clientes')).toEqual(['cli-and']);
     expect((await alcanceDe(m.DB, 'clientes', '')).telefonos).toBe(1);
-    expect(await tokens('conductores')).toEqual(['con-ios']);
+    expect(await tokens('repartidores')).toEqual(['con-ios']);
   });
 });
