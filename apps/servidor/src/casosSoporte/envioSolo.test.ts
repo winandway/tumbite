@@ -19,7 +19,8 @@ afterEach(() => {
 type Mundo = Awaited<ReturnType<typeof escenario>>;
 /** Lo que le llegó a la gerencia y lo que le llegó al equipo. */
 const alGerente = (e: Mundo) => e.enviados.filter((x) => x.texto.includes('Lo que te toca a ti'));
-const alEquipo = (e: Mundo) => e.enviados.filter((x) => x.texto.includes('no salió sola'));
+const alEquipo = (e: Mundo) =>
+  e.enviados.filter((x) => /no salió sola|el correo no le llegó/.test(x.texto));
 const avisos = async (e: Mundo) =>
   String(
     await e.m.DB.prepare(
@@ -250,6 +251,65 @@ describe('C-CASOS-SOPORTE-SOLO: lo que se contesta solo y lo que no', () => {
     expect(await avisos(e)).toContain('retenida:dinero');
   });
 
+  it('si el correo falla en un caso que la gerencia acaba de abrir, el equipo también se entera', async () => {
+    const e = await escenario({ solo: true });
+    await e.m.DB.prepare(
+      "INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) SELECT 'abrio-' || id, id, 'correo', '' FROM casos_soporte",
+    ).run();
+    usarTransporteCorreo(
+      async (_u, init) => {
+        const c = JSON.parse(String(init.body)) as { to: { address: string }[]; text: string };
+        if (c.text.includes('Lo que te toca a ti')) return new Response('caído', { status: 500 });
+        e.enviados.push({ para: c.to[0]?.address ?? '', texto: c.text });
+        return new Response(JSON.stringify({ success: true, message_id: 'm1' }));
+      },
+      { omitirDePrueba: false },
+    );
+    e.modelo(e.entrega({ ...BUENA, hicimos: '' }));
+    await e.vuelta();
+    expect(alEquipo(e)[0]?.texto).toContain('el correo no le llegó');
+    expect(alEquipo(e)[0]?.texto).not.toContain('Sin responder');
+  });
+
+  it('si la gerencia contesta mientras sale el correo, su mensaje no queda esperándola a ella', async () => {
+    const e = await escenario({ solo: true });
+    usarTransporteCorreo(
+      async () => {
+        await e.escribe(1, 'Una cosa más', '+5 seconds');
+        await e.m.DB.prepare("UPDATE casos_soporte SET estado = 'en_proceso'").run();
+        return new Response(JSON.stringify({ success: true, message_id: 'm1' }));
+      },
+      { omitirDePrueba: false },
+    );
+    e.modelo(e.entrega({ ...BUENA, hicimos: '' }));
+    await e.vuelta();
+    expect((await e.ver()).caso.estado).toBe('en_proceso');
+  });
+
+  it('apagar todas las respuestas de la IA también frena la que está en curso, y no le deja «no tienes que hacer nada»', async () => {
+    const e = await escenario({ solo: true });
+    usarModeloCamila(async (_e, p) => {
+      if (p.json) return { partes: [{ text: e.revisor.dice }], entrada: 1, salida: 1 };
+      await e.m.admin('PUT', 'casos-soporte/borradores', { encendida: false });
+      return {
+        partes: e.entrega({
+          ...BUENA,
+          hicimos: 'Se abre desde Ajustes.',
+          te_toca: '',
+          fuente: 'hecho',
+        }),
+        entrada: 1,
+        salida: 1,
+      };
+    });
+    await e.vuelta();
+    expect(alGerente(e)).toHaveLength(0);
+    const b = await e.m.DB.prepare(
+      'SELECT estado, te_toca, avisos FROM casos_soporte_borradores',
+    ).first();
+    expect(b).toMatchObject({ estado: 'listo', te_toca: '', avisos: '' });
+  });
+
   it('si el correo no le llega, no se da por contestado y el equipo se entera', async () => {
     const e = await escenario({ solo: true });
     usarTransporteCorreo(
@@ -300,6 +360,14 @@ describe('C-CASOS-SOPORTE-SOLO: lo que se contesta solo y lo que no', () => {
     await e.m.DB.prepare("UPDATE casos_soporte SET estado = 'en_proceso'").run();
     await e.escribe(1, 'Y otra cosa, su saldo está en cero');
     await e.vuelta();
+    expect((await e.ver()).borrador).toMatchObject({ estado: 'listo' });
+    // Una corrección mal llenada no se lleva por delante la que está lista.
+    const mal = await e.m.admin('POST', 'casos-soporte/C-1/paso', {
+      corrige: true,
+      estado: 'esperando_gerente',
+      hicimos: 'Lo correcto era otra cosa.',
+    });
+    expect(mal.estado).toBe(400);
     expect((await e.ver()).borrador).toMatchObject({ estado: 'listo' });
     const r = await e.m.admin('POST', 'casos-soporte/C-1/paso', {
       corrige: true,
@@ -461,6 +529,17 @@ describe('C-CASOS-SOPORTE-SOLO: lo que se contesta solo y lo que no', () => {
     const base = { ...nada, hay, tema: 'sin_aclarar', fuente: 'pregunta', teToca: 'Cuéntanos.' };
     expect(motivosParaEsperar(caso, { ...base, escrito: 'La app se cierra sola' })).toEqual([]);
     expect(motivosParaEsperar(caso, { ...base, escrito })).not.toEqual([]);
+  });
+
+  it.each([
+    'no me han caído carreras',
+    'no le cae ningún viaje',
+    'ya me cae el aviso pero no suena',
+    'no suena desde las 3 pm',
+    'he tomado captura',
+    'the Go online button is missing from the screen',
+  ])('lo sencillo no se frena por una palabra suelta: %s', (t) => {
+    expect(delicados(t)).toEqual([]);
   });
 
   it('las palabras delicadas y las promesas, en español y en inglés', () => {

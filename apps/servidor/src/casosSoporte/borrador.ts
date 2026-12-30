@@ -135,6 +135,16 @@ export async function cerrarBorrador(
     .run();
 }
 
+/** Se descarta sin que enseñe nada: lo que el equipo escribió era para otra cosa. */
+export const descartarBorrador = (db: D1Database, id: string, quien: string) =>
+  db
+    .prepare(
+      `UPDATE casos_soporte_borradores SET estado = 'descartado', quien = ?, resuelto_en = datetime('now')
+        WHERE id = ? AND estado = 'listo'`,
+    )
+    .bind(quien, id)
+    .run();
+
 const notasDelEquipo = async (db: D1Database, casoId: string) =>
   Number(
     await db
@@ -768,7 +778,17 @@ async function mandarSola(
   e: { id: string; te_toca: string; por: string },
 ) {
   // Lo apagaron mientras la IA pensaba: queda lista para el equipo.
-  if (!(await envioSoloEncendido(db))) return;
+  if (!(await envioSoloEncendido(db)) || !(await borradoresEncendidos(db))) {
+    // «No tienes que hacer nada» era para mandarla sola: no puede salir como algo que le toca.
+    if (!e.te_toca)
+      await db
+        .prepare(
+          "UPDATE casos_soporte_borradores SET te_toca = '' WHERE id = ? AND estado = 'listo'",
+        )
+        .bind(e.id)
+        .run();
+    return;
+  }
   try {
     // «Necesitamos algo de ti» solo se le dice a quien de verdad le toca algo.
     const r = await decidirBorrador(env, db, caso, {

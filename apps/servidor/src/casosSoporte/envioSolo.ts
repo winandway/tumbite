@@ -50,7 +50,7 @@ const plano = (t: string) =>
 const DELICADO: [string, RegExp][] = [
   [
     'dinero',
-    /\b(pag(o|os|ue|uen|a|an|ar|aron|amos|ado|ada|ados|adas|aste|aria)|pagomovil|recarg\w*|retir(o|os|e|ar|aron|ado|ada)|sald(o|os|ar)|comision\w*|reembols\w*|devol(ver|vieron|ucion\w*|uci\w*)|devuel\w*|acredit\w*|cobr\w*|dinero|plata|bolivar(es)?|bs|dolar(es)?|usd|soles|pesos|deud\w*|deb(e|en|ito|itaron) \d+|transfer\w*|comprobante\w*|deposit\w*|billetera|wallet|gananci\w*|bono|bonos|cupon(es)?|regalo\w*|premio\w*|fondo|fondos|factur\w*|banco|bancari\w*|tarjeta\w*|yape|plin|zelle|efectivo|descont\w*|abon(o|os|ar|ado|ados|aron|an)|lucas|verdes|pm|consign\w*|daviplata|nequi|bancolombia|quincena|cuota\w*|prestamo\w*|monto\w*|vuelto|(me|le|les|nos) (quit|sac|rebaj|debe|descont)\w*|(lo|la) regres\w*|(no|ya) (me|le|les|nos) (ha |han )?(caido|cayo|cae)|lo de la semana|paid|pay|pays|paying|payment\w*|payout\w*|refund\w*|money|cash|balance|top.?up|commission\w*|charge[ds]?|earnings|bonus|coupon\w*|bank|cards?|owes?|owed|debt|billed|billing|overcharg\w*|salary|wage\w*)\b|\$/,
+    /\b(pag(o|os|ue|uen|a|an|ar|aron|amos|ado|ada|ados|adas|aste|aria)|pagomovil|recarg\w*|retir(o|os|e|ar|aron|ado|ada)|sald(o|os|ar)|comision\w*|reembols\w*|devol(ver|vieron|ucion\w*|uci\w*)|devuel\w*|acredit\w*|cobr\w*|dinero|plata|bolivar(es)?|bs|dolar(es)?|usd|soles|pesos|deud\w*|deb(e|en|ito|itaron) \d+|transfer\w*|comprobante\w*|deposit\w*|billetera|wallet|gananci\w*|bono|bonos|cupon(es)?|regalo\w*|premio\w*|fondo|fondos|factur\w*|banco|bancari\w*|tarjeta\w*|yape|plin|zelle|efectivo|descont\w*|abon(o|os|ar|ado|ados|aron|an)|lucas|verdes|(un|por|el) pm|pm de|consign\w*|daviplata|nequi|bancolombia|quincena|cuota\w*|prestamo\w*|monto\w*|vuelto|(me|le|les|nos) (quit|sac|rebaj|debe|descont)\w*|(lo|la) regres\w*|lo de la semana|paid|pay|pays|paying|payment\w*|payout\w*|refund\w*|money|cash|balance|top.?up|commission\w*|charge[ds]?|earnings|bonus|coupon\w*|bank|cards?|owes?|owed|debt|billed|billing|overcharg\w*|salary|wage\w*)\b|\$/,
   ],
   [
     'identidad',
@@ -66,7 +66,7 @@ const DELICADO: [string, RegExp][] = [
   ],
   [
     'seguridad',
-    /\b(accident\w*|choc(o|ar|aron|amos)|choque\w*|rob(o|os|ar|aron|ada|ado|ados)|asalt\w*|atrac\w*|arma|armas|armad\w*|amenaz\w*|polici\w*|herid\w*|golpe\w*|agred\w*|agresi\w*|violen\w*|viola\w*|secuestr\w*|panico|emergenc\w*|peligr\w*|muert\w*|murio|fallec\w*|hospital\w*|desaparec\w*|sangr\w*|crash\w*|robbed|robbery|stolen|assault\w*|weapons?|gun|threat\w*|police|injur\w*|hurt|kidnap\w*|emergency|danger\w*|dead|died|cuchill\w*|navaja\w*|machete\w*|pistol\w*|dispar\w*|balead\w*|tiros?|atropell\w*|retenid\w*|no aparece desde|indebid\w*|manose\w*|abus\w*|sexual\w*|ataca\w*|atac(o|aron)|ataque\w*|persig\w*|miedo|borrach\w*|ebri(o|a|os)|tomado|drog(a|as|ado|ada)|enferm\w*|desmay\w*|infart\w*|ambulanci\w*|mat(o|ar|aron)|suicid\w*|incendi\w*|se cayo de|volc(o|aron)|menor de edad|mugged|knife|stab\w*|shot|shoot\w*|attack\w*|drunk|missing|scared|unsafe|accidents?)\b/,
+    /\b(accident\w*|choc(o|ar|aron|amos)|choque\w*|rob(o|os|ar|aron|ada|ado|ados)|asalt\w*|atrac\w*|arma|armas|armad\w*|amenaz\w*|polici\w*|herid\w*|golpe\w*|agred\w*|agresi\w*|violen\w*|viola\w*|secuestr\w*|panico|emergenc\w*|peligr\w*|muert\w*|murio|fallec\w*|hospital\w*|desaparec\w*|sangr\w*|crash\w*|robbed|robbery|stolen|assault\w*|weapons?|gun|threat\w*|police|injur\w*|hurt|kidnap\w*|emergency|danger\w*|dead|died|cuchill\w*|navaja\w*|machete\w*|pistol\w*|dispar\w*|balead\w*|tiros?|atropell\w*|retenid\w*|no aparece desde|indebid\w*|manose\w*|abus\w*|sexual\w*|ataca\w*|atac(o|aron)|ataque\w*|persig\w*|miedo|borrach\w*|ebri(o|a|os)|(esta|estaba|anda|andaba|venia|iba|maneja|manejando|manejaba|conduciendo) tomado|drog(a|as|ado|ada)|enferm\w*|desmay\w*|infart\w*|ambulanci\w*|mat(o|ar|aron)|suicid\w*|incendi\w*|se cayo de|volc(o|aron)|menor de edad|mugged|knife|stab\w*|shot|shoot\w*|attack\w*|drunk|(is|went|gone|still|been) missing(?! (from|in|on|the)\b)|scared|unsafe|accidents?)\b/,
   ],
   [
     'legal',
@@ -226,7 +226,9 @@ export async function marcarSola(db: D1Database, casoId: string, por: string, ll
       ),
     db
       .prepare(
-        "UPDATE casos_soporte SET estado = ?2 WHERE id = ?1 AND estado IN ('en_proceso', 'esperando_gerente')",
+        `UPDATE casos_soporte SET estado = ?2 WHERE id = ?1 AND estado IN ('en_proceso', 'esperando_gerente')
+            AND (SELECT n.autor FROM casos_soporte_publico n WHERE n.caso_id = ?1 AND n.autor <> 'camila'
+                  ORDER BY n.creado_en DESC, n.rowid DESC LIMIT 1) = 'equipo'`,
       )
       .bind(casoId, llega ? 'esperando_gerente' : 'en_proceso'),
   ]);
@@ -300,6 +302,8 @@ export async function avisarDetenida(
   caso: CasoPublico,
   motivos: string[],
 ) {
+  // La que falló al salir se avisa siempre: el caso ya no está en «Sin responder».
+  const sinCorreo = motivos.includes('sin_correo');
   try {
     const recien = await db
       .prepare(
@@ -309,7 +313,7 @@ export async function avisarDetenida(
       )
       .bind(caso.id)
       .first();
-    if (recien) return;
+    if (recien && !sinCorreo) return;
     const destinos = await correosEquipo(env, 'sistema');
     const porque = [...new Set(motivos.map(motivoEnPalabras))].join(', ');
     const salidas = await Promise.all(
@@ -320,8 +324,10 @@ export async function avisarDetenida(
           asunto: `${numeroDeCaso(caso.numero)} espera tu respuesta · ${caso.ciudad || caso.codigo}`,
           texto: [
             `${caso.codigo} escribió en el caso ${numeroDeCaso(caso.numero)}: ${caso.resumen}`,
-            `La respuesta no salió sola: ${porque}.`,
-            'Está en el panel, en Casos, en el grupo «Sin responder».',
+            sinCorreo ? `La respuesta ${porque}.` : `La respuesta no salió sola: ${porque}.`,
+            sinCorreo
+              ? 'Está en el panel, en Casos. Búscalo por su número y escríbele por otra vía.'
+              : 'Está en el panel, en Casos, en el grupo «Sin responder».',
           ].join('\n\n'),
           idioma: 'es',
           prioridad: 'normal',
