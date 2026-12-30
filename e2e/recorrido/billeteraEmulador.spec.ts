@@ -680,8 +680,8 @@ test('C064 · se puede escribir durante la lectura y conservar los datos al fall
   await page.getByTestId('pestana-ganancias').click();
   await page.getByTestId('bolsillo-viajes').click();
   await page.getByTestId('comprar-saldo').click();
-  await page.getByTestId('recarga-pm-monto').fill('5', { timeout: 5000 });
-  await page.getByTestId('recarga-pm-usd').click();
+  // C-RECARGA-MONTO-CLARO: entra a «Ya pagué» sin escribir el monto, como pasó en El Vigía.
+  await page.getByTestId('recarga-pm-usd').click({ timeout: 5000 });
   await page.getByTestId('recarga-pm-ya-pague').click();
   const png = await page.screenshot();
   const archivo = page.waitForEvent('filechooser', { timeout: 8000 });
@@ -689,8 +689,14 @@ test('C064 · se puede escribir durante la lectura y conservar los datos al fall
   await (await archivo).setFiles({ name: 'ensayo.png', mimeType: 'image/png', buffer: png });
   const referencia = page.getByTestId('recarga-pm-referencia');
   try {
-    await expect(page.getByText(/Puedes escribir los datos a mano/)).toBeVisible();
+    await expect(page.getByTestId('recarga-pm-leyendo')).toBeVisible();
     await referencia.fill('9999');
+    // Con la lectura todavía en marcha se puede tocar «Enviar», y dice qué falta en su sitio.
+    await page.getByTestId('recarga-pm-enviar').click({ timeout: 3000 });
+    await expect(page.getByText(/Falta el monto\. Escribe cuántos dólares/)).toBeVisible();
+    await page.getByTestId('recarga-pm-monto-abajo').fill('5');
+    await expect(page.getByTestId('recarga-pm-monto')).toHaveValue('5');
+    await expect(page.getByText(/Falta el monto/)).toHaveCount(0);
     await foto(page, 'c064-leyendo');
   } finally {
     liberar();

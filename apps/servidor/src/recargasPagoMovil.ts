@@ -30,7 +30,7 @@ import {
   avisoRecargas,
 } from './recargasAvisos';
 import { tasaVigente } from './rutas/tasasReferencia';
-import { saldoPrepago } from './saldoPrepagoGerente';
+import { reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 import { cerrarConVenta, rechazarSinVenta, ventaDeRecarga } from './ventaDeRecarga';
 
@@ -123,15 +123,17 @@ export async function responsableDe(db: D1Database, zonaId: string): Promise<Age
     .bind(zonaId)
     .first<Agente>();
   if (elegido) return elegido;
-  return (
-    (await db
-      .prepare(
-        `SELECT ${COLUMNAS_AGENTE} FROM gerentes_zona g JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
-          WHERE g.zona_id = ?1 AND g.fin_en IS NULL AND a.estado = 'activo' ORDER BY g.inicio_en LIMIT 1`,
-      )
-      .bind(zonaId)
-      .first<Agente>()) ?? null
-  );
+  // C-RECARGA-VARIAS-CIUDADES: el Gerente tiene UN panel y UNA caja aunque dirija varias ciudades. Se
+  // busca por su cargo en esta ciudad, y se devuelve mirando a esta ciudad (sus reglas y sus topes).
+  const deZona = await db
+    .prepare(
+      `SELECT ${COLUMNAS_AGENTE} FROM gerentes_zona g JOIN agentes a ON a.usuario_id = g.usuario_id
+        WHERE g.zona_id = ?1 AND g.fin_en IS NULL AND a.estado = 'activo'
+        ORDER BY (a.zona_id = g.zona_id) DESC, g.inicio_en, a.creado_en LIMIT 1`,
+    )
+    .bind(zonaId)
+    .first<Agente>();
+  return deZona ? { ...deZona, zona_id: zonaId } : null;
 }
 
 /**
@@ -184,7 +186,7 @@ async function limitesDe(db: D1Database, a: Agente) {
   const ciudad = await ciudadAgentes(db, a.zona_id);
   const cfg = await leerConfigPais(db, ciudad.pais);
   const minimo = ventaMinimaDe(ciudad, cfg);
-  const prepago = saldoPrepago(ciudad.pagaEn);
+  const { prepago } = await reglasSaldoDe(db, a.id);
   const saldo = prepago ? Math.max(0, await saldoAgente(db, a.id, 'fondo')) : null;
   const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax, saldo ?? Number.MAX_SAFE_INTEGER);
   return { ciudad, minimo, maximo, prepago, saldo };
@@ -457,7 +459,7 @@ export async function bandejaRecargas(db: D1Database, agenteId: string) {
     db
       .prepare(
         `SELECT r.*, u.nombre AS conductor, u.telefono,
-                (SELECT z.nombre FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = r.agente_id) AS ciudad
+                (SELECT z.nombre FROM zonas z WHERE z.id = r.zona_id) AS ciudad
            FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
           WHERE r.agente_id = ? AND r.estado = 'pendiente' ORDER BY r.creado_en LIMIT 100`,
       )
@@ -465,7 +467,7 @@ export async function bandejaRecargas(db: D1Database, agenteId: string) {
     db
       .prepare(
         `SELECT r.*, u.nombre AS conductor, u.telefono,
-                (SELECT z.nombre FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = r.agente_id) AS ciudad
+                (SELECT z.nombre FROM zonas z WHERE z.id = r.zona_id) AS ciudad
            FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
           WHERE r.agente_id = ? AND r.estado <> 'pendiente' ORDER BY r.atendida_en DESC LIMIT 30`,
       )
@@ -515,7 +517,7 @@ export async function contarPendientes(db: D1Database, agenteId: string) {
 export async function aprobarRecarga(
   env: Env,
   db: D1Database,
-  a: Agente,
+  panel: Agente,
   id: string,
   p: {
     autorId: string;
@@ -528,8 +530,10 @@ export async function aprobarRecarga(
   },
 ) {
   const r = await filaRecarga(db, id);
-  if (!r || r.agente_id !== a.id)
+  if (!r || r.agente_id !== panel.id)
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
+  // C-RECARGA-VARIAS-CIUDADES: la venta es de la ciudad donde se pidió, no de la que mira el panel.
+  const a: Agente = { ...panel, zona_id: r.zona_id };
   if (r.estado === 'rechazada')
     throw new ErrorDatos('Esa recarga ya la marcaste como no llegó.', undefined, 409);
   // La venta ya está hecha (otro toque, o el guardado de abajo falló): se termina de cerrar con ella.
