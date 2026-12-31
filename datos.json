@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-31T12:05:47Z",
+  "actualizado": "2026-12-31T15:02:28Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.250, con el botón flotante, ya está publicada en Google Play. La recarga sin comprobante está encendida en Venezuela.",
-  "proximo": "Medir a los conductores que tienen el botón flotante contra el grupo de comparación, y revisar la primera recarga sin comprobante.",
+  "ahora": "La prueba del botón flotante de Driver está en marcha. La primera medición todavía no permite decir si reduce los cortes de ubicación.",
+  "proximo": "Repetir la medición del botón flotante a las nueve de la noche de Venezuela, con más horas de trabajo.",
   "esperando": [
     {
       "id": "estudio-profundo-codigo-ridein",
@@ -754,6 +754,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Primera medición del botón flotante de Driver",
+      "texto": "Venezuela. Después de cinco horas todavía no hay conclusión: el grupo de comparación es pequeño y pocos conductores cambian mucho el resultado. Se corrigió el medidor, que dejaba fuera una parte de los cortes. La medición se repite con más horas."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Encendida la recarga sin comprobante",
