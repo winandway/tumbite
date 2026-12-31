@@ -2426,6 +2426,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'No pudimos avisar al equipo. Toca otra vez «Necesito ayuda» o llama al número de emergencias.',
     'We couldn’t alert the team. Tap “I need help” again or call the emergency number.',
   ],
+  ['Hay una persona repetida o en las dos listas.', 'Someone is repeated or on both lists.'],
+  ['Entre las dos listas caben 600 personas.', 'The two lists hold 600 people in total.'],
   ['Camioneta todavía no está disponible en tu ciudad.', 'SUV isn’t available in your city yet.'],
   [
     'Cuéntanos qué envías y quién lo recibe.',

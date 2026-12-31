@@ -176,7 +176,10 @@ async function reponerAviso(oferta: OfertaViva) {
     ) {
       avisoRepuesto = oferta.id;
       // C-BURBUJA-DRIVER: si la burbuja está a la vista, también lo dice.
-      (await import('./motorNativo')).ofertaEnBurbuja();
+      // Aparte: si la burbuja falla, el aviso de la oferta ya quedó puesto.
+      void import('./motorNativo')
+        .then((x) => x.ofertaEnBurbuja())
+        .catch((e: unknown) => console.warn('burbuja: no se pudo mostrar la oferta', e));
     } else
       console.warn('alarma de oferta: sin su aviso, la oferta quedó sin sonido con la app detrás');
   } catch (e) {

@@ -22,7 +22,7 @@ export const esquemaBurbuja = z
     z.object({ modo: z.literal('lista'), burbuja: lista, control: lista }),
   ])
   .refine((a) => a.modo === 'apagado' || a.burbuja.length + a.control.length <= MAX_PERSONAS, {
-    message: `Entre las dos listas caben ${MAX_PERSONAS} personas.`,
+    message: 'Entre las dos listas caben 600 personas.',
   })
   .refine(
     (a) =>
