@@ -108,7 +108,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   pendiente_desde TEXT,
   -- C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la versión por debajo de la que Driver no recibe nada
   -- nuevo aunque esté conectado. Solo la pone el equipo a mano; el reloj nunca la toca. También en COLUMNAS.
-  minima_critica TEXT
+  minima_critica TEXT,
+  -- C-LO-NUEVO-EN-TU-APP (30 dic 2026): solo Driver. Cada mínima y desde cuándo está puesta (JSON corto):
+  -- la de rutina empieza a obligar de madrugada, a la hora de cada ciudad. También en COLUMNAS.
+  minima_historial TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
@@ -7059,6 +7062,9 @@ CREATE TABLE IF NOT EXISTS recargas_pago_movil (
   -- y los centavos de saldo acreditados. Sin valor = de antes: llegó y se acreditó lo pedido.
   recibido INTEGER,
   acreditado INTEGER,
+  -- C-RECARGA-SIN-COMPROBANTE (30 dic 2026): 'gerente' = la escribió el Gerente porque el comprobante
+  -- del conductor nunca llegó. Sin valor = la envió el conductor.
+  origen TEXT,
   CHECK (pagado_en = 'USD' OR (tasa IS NOT NULL AND bs IS NOT NULL))
 );
 -- Una referencia no se usa dos veces con el mismo responsable (salvo la que dijo «No llegó»).
