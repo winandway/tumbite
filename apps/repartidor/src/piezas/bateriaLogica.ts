@@ -136,6 +136,13 @@ export const INICIO_AUTOMATICO: Record<MarcaTelefono, { paquete: string; clase: 
     { paquete: 'com.transsion.phonemaster', clase: 'com.cyin.himgr.autostart.AutoStartActivity' },
   ],
   huawei: [
+    // Los Honor separados de Huawei (MagicOS). La clase está leída en su `HnSystemManager.apk`: abierta y sin
+    // permiso (github.com/jemcik/Gloaming, docs/DECISIONS.md; la misma en PurpleI2P/i2pd-android). Sin probar
+    // en un Honor nuestro. No hace falta `<queries>`: se abre directo, sin consultar si está instalada.
+    {
+      paquete: 'com.hihonor.systemmanager',
+      clase: 'com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity',
+    },
     {
       paquete: 'com.huawei.systemmanager',
       clase: 'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity',

@@ -9,6 +9,7 @@ import {
   alRevisarRestriccion,
   debePedirBateria,
   despuesDeYaLoHice,
+  inicioAutomatico,
   marcaDelTelefono,
   pasosBateria,
   textoBotonInicio,
@@ -92,6 +93,16 @@ describe('C-BATERIA-AL-CONECTAR', () => {
       }),
     ).toBe(true);
   });
+  it('Honor: prueba primero su propia pantalla (com.hihonor) y después las de Huawei de siempre', () => {
+    expect(inicioAutomatico(marcaDelTelefono('HONOR', 'HONOR')).map((p) => p.clase)).toEqual([
+      'com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity',
+      'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity',
+      'com.huawei.systemmanager.optimize.process.ProtectActivity',
+    ]);
+    for (const p of inicioAutomatico('huawei'))
+      expect(p.clase.startsWith(`${p.paquete}.`)).toBe(true);
+  });
+
   it('reconoce la marca del teléfono (Redmi y POCO son Xiaomi; Honor, Huawei)', () => {
     expect(marcaDelTelefono('Xiaomi', 'Redmi')).toBe('xiaomi');
     expect(marcaDelTelefono('Xiaomi', 'POCO')).toBe('xiaomi');
