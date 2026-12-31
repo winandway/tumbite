@@ -10,6 +10,7 @@ export async function horaDe(
   db: D1Database,
   zonaId: string,
   idioma: 'es' | 'en' = 'es',
+  estilo: 'fecha_hora' | 'fecha_hora_larga' = 'fecha_hora',
 ): Promise<Cuando> {
   const zona = await db
     .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
@@ -19,6 +20,7 @@ export async function horaDe(
     utc
       ? `${formatearFechaHora(Date.parse(`${utc.replace(' ', 'T').slice(0, 19)}Z`), {
           idioma,
+          estilo,
           formato: '12',
           zona: zona ?? 'UTC',
         })}${zona ? '' : ' (UTC)'}`

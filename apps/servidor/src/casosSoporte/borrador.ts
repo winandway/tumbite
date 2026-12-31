@@ -29,6 +29,7 @@ import {
   motivosParaEsperar,
   topesDeEnvio,
 } from './envioSolo';
+import { horaDe } from './hora';
 import { type CasoPublico, casoPublico, notasPublicas, numeroDeCaso } from './publico';
 import { alcanceDe } from './respuestas';
 import { casosSinMarcados, cuentasSinMarcadas, notasSinMarcados } from './soloPersonas';
@@ -551,9 +552,11 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
   const persona = await personaPorId(db, caso.persona_id);
   if (!persona) throw new Error('el caso no tiene a quién contestarle');
   const cuentas = alcanceDe(quienPregunta(persona), caso.pais).cuentas;
-  const [contacto, todas] = await Promise.all([
+  const [contacto, todas, cuando] = await Promise.all([
     contactoDe(db, persona),
     notasPublicas(db, caso.id, 14),
+    // La misma hora que traen las cuentas: con dos relojes, de noche «hoy» y «ayer» no cuadran.
+    horaDe(db, caso.zona_id, 'es', 'fecha_hora_larga'),
   ]);
   const notas = await notasSinMarcados(db, todas);
   const conversacion = notas
@@ -568,7 +571,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
         });
       const quien =
         n.autor === 'gerente' ? (n.desde_otra ? 'Otra dirección' : 'Gerencia') : 'Equipo';
-      return `[${n.creado_en}] ${quien}: ${cuerpo.slice(0, 1500)}`;
+      return `[${cuando(n.creado_en)}] ${quien}: ${cuerpo.slice(0, 1500)}`;
     })
     .join('\n');
   // Lo que la gerencia le escribió a Camila en «Mis casos» queda entero en la nota con que se abrió el caso:
@@ -591,7 +594,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
   // Lo que de verdad se sabe, sin lo que escribió la gerencia: con esto se comprueba la respuesta. Si no, una
   // orden escondida en su mensaje se respaldaría sola.
   let datos = [
-    `Hoy es ${new Date().toISOString().slice(0, 16)} (hora universal). Ciudad ${caso.ciudad}.`,
+    `Hoy es ${cuando(new Date().toISOString())} (hora de esa ciudad). Ciudad ${caso.ciudad}.`,
     `Quien pregunta es ${CARGO[persona.cargo]}. Lo que sea de otro cargo no le sirve.`,
     `HECHOS\n${HECHOS.map((h) => `- ${h}`).join('\n')}`,
     afectado ? `DATOS DE HOY\n${await hechosDeCuenta(db, afectado)}` : '',
@@ -602,7 +605,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
     .filter(Boolean)
     .join('\n\n');
   let contexto = [
-    `Caso ${numeroDeCaso(caso.numero)}, tipo ${caso.tipo}, ciudad ${caso.ciudad}. Hoy es ${new Date().toISOString().slice(0, 16)} (hora universal).`,
+    `Caso ${numeroDeCaso(caso.numero)}, tipo ${caso.tipo}, ciudad ${caso.ciudad}. Hoy es ${cuando(new Date().toISOString())} (hora de esa ciudad).`,
     `Lo pide ${contacto.nombre || caso.codigo}. Idioma de la respuesta: ${persona.idioma === 'en' ? 'inglés' : 'español'}.`,
     `Resumen: ${caso.resumen}`,
     `CONVERSACIÓN\n${conversacion}`,

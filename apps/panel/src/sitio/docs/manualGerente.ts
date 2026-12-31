@@ -135,7 +135,7 @@ const es: Guia[] = [
       'Toca «Ver mi equipo» para ver a cada persona.',
       'Usa «Conectados» o «Les falta algo» para filtrar, o busca por nombre o placa.',
       'Toca «Llamar» para hablar con esa persona.',
-      'Toca «Compartir enlace» para invitar a alguien nuevo a tu equipo.',
+      'Toca «Compartir la app» para invitar a alguien nuevo a tu equipo.',
     ],
   },
   {
@@ -1073,7 +1073,7 @@ const en: Guia[] = [
       'Tap “See my team” to see each person.',
       'Use “Online” or “Missing something” to filter, or search by name or plate.',
       'Tap “Call” to reach that person.',
-      'Tap “Share link” to invite someone new to your team.',
+      'Tap “Share the app” to invite someone new to your team.',
     ],
   },
   {

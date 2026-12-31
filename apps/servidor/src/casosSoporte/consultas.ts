@@ -228,6 +228,7 @@ const PASO: Record<string, [string, string]> = {
 const pasoEn = (v: string, i: Idioma) => PASO[v]?.[i === 'en' ? 1 : 0] ?? v.replace(/_/g, ' ');
 
 async function identidad(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
+  const cuando = await horaDe(db, p.zonaId, i);
   const d = dice(i);
   const [kyc, fotos, docs, pedidos, cedula] = await Promise.all([
     db
@@ -280,8 +281,8 @@ async function identidad(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos
     ),
     ...pedidos.results.map((x) =>
       d(
-        `Pedido de nuevo: ${x.clave.replace(/_/g, ' ')}. Motivo: ${x.motivo}. Vence: ${x.vence_en.slice(0, 10)}.`,
-        `Requested again: ${x.clave.replace(/_/g, ' ')}. Reason: ${x.motivo}. Due: ${x.vence_en.slice(0, 10)}.`,
+        `Pedido de nuevo: ${x.clave.replace(/_/g, ' ')}. Motivo: ${x.motivo} (vence el ${cuando(x.vence_en)}).`,
+        `Requested again: ${x.clave.replace(/_/g, ' ')}. Reason: ${x.motivo} (due ${cuando(x.vence_en)}).`,
       ),
     ),
   ];
@@ -496,8 +497,8 @@ const CERRADO_A_MANO = new Map<string | null, [string, string]>([
   [
     'cerrado_por_soporte_viaje_hecho',
     [
-      ' Se cerró a mano desde un panel (el del Gerente o el de Divoox) porque el viaje sí se hizo. Con ese cierre no se cobró ni se pagó nada.',
-      ' It was closed by hand from a panel (the Manager’s or Divoox’s) because the trip did happen. That closing charged and paid nothing.',
+      ' Se cerró a mano desde un panel (el del Gerente o el de Divoox) porque el viaje sí se hizo. Con ese cierre la app no cobró ni pagó nada: si queda un pago o una comisión pendiente, los revisa el equipo.',
+      ' It was closed by hand from a panel (the Manager’s or Divoox’s) because the trip did happen. The app charged and paid nothing with that closing: any pending payment or commission is reviewed by the team.',
     ],
   ],
   [
