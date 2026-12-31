@@ -790,13 +790,20 @@ export const errorNumeroEnOtraCuenta = () =>
  * preguntan esto antes de comprobar el código: si ya está confirmado, contestan que sí (no escriben
  * nada) en vez de «Ese código ya venció». NUNCA se usa para entrar ni para cambiar la contraseña: ahí
  * el celular ya está confirmado y el código tiene que coincidir siempre.
+ *
+ * C-TELEFONO-VUELTA-CONFIRMA (31 dic 2026): solo cuenta la confirmación RECIENTE, con el mismo plazo de
+ * `puertaTelefono`. Una de hace semanas es justo la que se está renovando: darla por buena contestaba que
+ * sí sin mirar el código y dejaba al conductor que vuelve con la puerta cerrada para siempre.
  */
 export async function celularYaConfirmado(db: D1Database, usuarioId: string): Promise<boolean> {
   const f = await db
-    .prepare('SELECT telefono_verificado_en FROM usuarios WHERE id = ?')
+    .prepare(
+      `SELECT telefono_verificado_en >= datetime('now', '-${DIAS_SIN_CONECTAR} days') AS reciente
+         FROM usuarios WHERE id = ?`,
+    )
     .bind(usuarioId)
-    .first<{ telefono_verificado_en: string | null }>();
-  return Boolean(f?.telefono_verificado_en);
+    .first<{ reciente: number | null }>();
+  return Number(f?.reciente) === 1;
 }
 
 export async function comprobarCodigo(
