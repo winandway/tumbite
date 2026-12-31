@@ -169,7 +169,7 @@ describe('C-SCOOTER-ES-MOTO', () => {
     // Aprobado, no pasa a carro sin las fotos que se le piden a un carro.
     const falta = await corregir({ tipo: 'carro' });
     expect(falta.estado).toBe(409);
-    expect(falta.datos.error).toContain('la foto del interior');
+    expect(falta.datos.error).toContain('the interior photo');
     expect(await tipo(c.vehiculo)).toBe('scooter');
     for (const f of ['foto_frente', 'foto_placa', 'foto_interior'])
       await q(

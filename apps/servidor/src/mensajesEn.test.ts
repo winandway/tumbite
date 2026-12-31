@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MENSAJES_EN } from './mensajesEn';
+import { enIdiomaDePeticion, MENSAJES_EN } from './mensajesEn';
 import { mundo } from './pruebas/ayuda';
 
 /**
@@ -79,6 +79,15 @@ describe('mensajes del servidor en inglés', () => {
       for (const m of msgs) if (!MENSAJES_EN.has(m)) faltan.add(m);
     }
     expect([...faltan]).toEqual([]);
+  });
+
+  it('C-SCOOTER-ES-MOTO: lo que falta para cambiar el tipo del vehículo también sale en inglés', () => {
+    expect(
+      enIdiomaDePeticion(
+        'Para pasarlo a carro, primero sube en su ficha: la foto del interior, el seguro.',
+        'en',
+      ),
+    ).toBe('To change it to car, first upload in their file: the interior photo, the insurance.');
   });
 
   it('el servidor contesta en el idioma que pide la app', async () => {
