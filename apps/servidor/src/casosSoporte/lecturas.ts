@@ -10,6 +10,7 @@ import type { Afectado } from './consultas';
 import {
   CARGO_DE_OTRO,
   EN_REVISION,
+  type Movimientos,
   NO_CUADRA,
   NO_SE_PUDO_LEER,
   SIN_NOMBRE,
@@ -118,7 +119,13 @@ const leerLibro = async (db: D1Database, id: string) =>
 
 type Cuando = (utc: string | null) => string;
 
-async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando: Cuando) {
+async function billetera(
+  db: D1Database,
+  p: Afectado,
+  libro: FilaLibro[],
+  cuando: Cuando,
+  movimientos: Movimientos,
+) {
   const { moneda: suya } = await paisDeZona(db, p.zonaId);
   const moneda = enMoneda(suya);
   // Con cuánto quedó después de cada uno: es el número que ve el conductor y por el que preguntan.
@@ -149,24 +156,31 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
   const rechazados = vueltas.filter((f) => f.concepto.endsWith('_rechazado'));
   const devueltos = new Set(vueltas.filter((f) => !rechazados.includes(f)).map(viajeDe));
   const hay = cargas.length + comisiones.length + ganancias.length > 0;
-  let mov = 0;
   // Solo lo que consta en su cuenta y tiene nombre se puede contar tal cual (`explicarDinero.ts`).
-  const marca = (bolsa: string) => `[mov ${++mov}] ${bolsa}, `;
+  const seCuenta = (bolsa: string, linea: string) => {
+    const n = String(movimientos.size + 1);
+    movimientos.set(n, `${bolsa}, ${linea}`);
+    return `[mov ${n}] ${bolsa}, ${linea}`;
+  };
   return !hay && !vueltas.length
     ? []
     : [
         'SALDO PARA TRABAJAR (recargas y regalos; de aquí sale lo que le toca a Divoox por cada viaje):',
         ...cargas
           .slice(0, EN_LISTA)
-          .map(
-            (f) =>
-              `${marca('Saldo para trabajar')}${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
+          .map((f) =>
+            seCuenta(
+              'Saldo para trabajar',
+              `${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
+            ),
           ),
         ...comisiones
           .slice(0, EN_LISTA)
-          .map(
-            (f) =>
-              `${marca('Saldo para trabajar')}${cuando(f.creado_en)}: lo que le tocó a Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+          .map((f) =>
+            seCuenta(
+              'Saldo para trabajar',
+              `${cuando(f.creado_en)}: lo que le tocó a Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+            ),
           ),
         ...rechazados
           .slice(0, EN_LISTA)
@@ -192,8 +206,8 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
             ? ` en el viaje ${corto(ref.slice(13))}`
             : '';
           // Un retiro se anota al pedirlo, no al pagarlo: lo contesta el equipo.
-          const seCuenta = !/^(retiro-|cobro-efectivo)/.test(ref);
-          return `${seCuenta ? marca('Ganancias') : ''}${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
+          const linea = `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
+          return /^(retiro-|cobro-efectivo)/.test(ref) ? linea : seCuenta('Ganancias', linea);
         }),
         // Aunque sea viejo y no esté en la lista: con ese cargo, la cuenta no se explica sola.
         ganancias[0]?.ajeno
@@ -395,8 +409,14 @@ async function parte(titulo: string, leer: () => Promise<string[]>) {
   return lineas.length ? `${titulo}\n${lineas.map((l) => `- ${l}`).join('\n')}` : '';
 }
 
-/** Lo que se ve de esa cuenta además de `consultar`. La cuenta ya viene comprobada como de su ciudad. */
-export async function lecturasDeCuenta(db: D1Database, p: Afectado): Promise<string> {
+/**
+ * Lo que se ve de esa cuenta además de `consultar`, y en `movimientos`, los que se pueden contar tal cual. La cuenta ya viene comprobada como de su ciudad.
+ */
+export async function lecturasDeCuenta(
+  db: D1Database,
+  p: Afectado,
+  movimientos: Movimientos = new Map(),
+): Promise<string> {
   if (p.rol === 'restaurante') return '';
   const cuando = await horaDe(db, p.zonaId);
   const conductor = p.rol === 'repartidor';
@@ -418,7 +438,7 @@ export async function lecturasDeCuenta(db: D1Database, p: Afectado): Promise<str
       ? [
           parte('Movimientos de su billetera', async () => {
             if (sinLibro) throw new Error('sin libro');
-            const lineas = await billetera(db, p, libro, cuando);
+            const lineas = await billetera(db, p, libro, cuando, movimientos);
             return lineas.length ? lineas : ['Sin movimientos.'];
           }),
           parte(`Conexiones de los últimos ${DIAS} días`, () => conexion(db, p, cuando)),

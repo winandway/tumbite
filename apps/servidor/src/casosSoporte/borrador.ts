@@ -18,7 +18,14 @@ import { type PersonaSoporte, contactoDe, gerenciaVigente, personaPorId } from '
 import { capturasParaLeer } from './adjuntos';
 import { afectadoEnAlcance, buscarAfectados, consultar, temasDe } from './consultas';
 import { quienPregunta } from './entrada';
-import { explicacion, NO_SE_PUDO_LEER, sinMarcas, TEMA_EXPLICA } from './explicarDinero';
+import {
+  type CuentaLeida,
+  explicacion,
+  type Movimientos,
+  NO_SE_PUDO_LEER,
+  sinMarcas,
+  TEMA_EXPLICA,
+} from './explicarDinero';
 import { GUIAS_GERENCIA } from './guiasGerencia';
 import { lecturasDeCiudad, lecturasDeCuenta } from './lecturas';
 import {
@@ -458,27 +465,37 @@ export const sinTarea = (t: string) => {
   return NO_ES_TAREA.has(dicho) ? '' : t;
 };
 
+/** Lo que escribió otra persona (su nombre, el modelo de su teléfono) no puede parecer otra línea de los datos. */
+const enUnaLinea = (t: string) => t.replace(/\s+/g, ' ');
+
 async function hechosDeCuenta(
   db: D1Database,
   p: NonNullable<Awaited<ReturnType<typeof afectadoEnAlcance>>>,
-) {
+): Promise<CuentaLeida> {
+  const movimientos: Movimientos = new Map();
+  const nombre = enUnaLinea(p.nombre);
   if (!(await cuentasSinMarcadas(db, [p])).length)
-    return 'Esa cuenta la atiende una persona del equipo. No hay datos.';
+    return {
+      nombre,
+      texto: 'Esa cuenta la atiende una persona del equipo. No hay datos.',
+      movimientos,
+    };
   const [hechos, mas] = await Promise.all([
     consultar(db, p, temasDe(p), 'es'),
-    lecturasDeCuenta(db, p),
+    lecturasDeCuenta(db, p, movimientos),
   ]);
-  return [
-    `Cuenta de ${p.nombre} (${p.tipo}${p.activo ? '' : ', apagada'}):`,
+  const texto = [
+    `Cuenta de ${nombre} (${p.tipo}${p.activo ? '' : ', apagada'}):`,
     // Un tema que no se pudo leer se dice: si no, parecería que no hay nada.
     ...(hechos.length < temasDe(p).length || hechos.some((h) => h.incompleto)
       ? [NO_SE_PUDO_LEER]
       : []),
-    ...hechos.map((h) => `${h.titulo}\n${h.lineas.map((l) => `- ${l}`).join('\n')}`),
+    ...hechos.map((h) => `${h.titulo}\n${h.lineas.map((l) => `- ${enUnaLinea(l)}`).join('\n')}`),
     mas,
   ]
     .filter(Boolean)
     .join('\n');
+  return { nombre, texto, movimientos };
 }
 
 /** El manual del Gerente de Zona es de quien usa ese panel; a un Fleet Partner no le sirve. */
@@ -659,7 +676,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
   ]);
   let hayCuenta = Boolean(afectado);
   // Lo leído de cada cuenta: con más de una, una cifra podría ser de la otra.
-  const leidas = new Map<string, string>();
+  const leidas = new Map<string, CuentaLeida>();
   if (afectado) leidas.set(afectado.id, await hechosDeCuenta(db, afectado));
   let hayGuia = false;
   // Lo que de verdad se sabe, sin lo que escribió la gerencia: con esto se comprueba la respuesta. Si no, una
@@ -669,7 +686,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
     `Quien pregunta es ${CARGO[persona.cargo]}. Lo que sea de otro cargo no le sirve.`,
     ciudad,
     `HECHOS\n${[...HECHOS, ...(persona.cargo === 'fleet_partner' ? [] : HECHOS_PANEL)].map((h) => `- ${h}`).join('\n')}`,
-    afectado ? `DATOS DE HOY\n${leidas.get(afectado.id) ?? ''}` : '',
+    afectado ? `DATOS DE HOY\n${leidas.get(afectado.id)?.texto ?? ''}` : '',
     soluciones.length
       ? `YA RESUELTO ANTES (guía, comprueba que aplique)\n${soluciones.map((s) => `- ${s.problema}\n  Causa: ${s.causa}\n  Solución: ${s.solucion}`).join('\n')}`
       : '',
@@ -727,11 +744,11 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
         te_toca: sinTarea(campo(a, 'te_toca', 1500)),
         analisis: campo(a, 'analisis', 2000),
       };
-      const cuenta = leidas.size === 1 ? [...leidas.values()].join('') : '';
+      const cuenta = leidas.size === 1 ? [...leidas.values()][0] : undefined;
       const esDinero = campo(a, 'tema', 30) === TEMA_EXPLICA;
       // Las frases del código están en español y no le contestan nada a quien tiene algo que hacer.
       const sale =
-        esDinero && persona.idioma === 'es' && !e.te_toca
+        esDinero && cuenta && persona.idioma === 'es' && !e.te_toca
           ? explicacion(cuenta, movimientosDe(a))
           : null;
       const publico = [e.entendimos, e.hicimos, e.falta, e.te_toca].join('\n');
@@ -819,7 +836,7 @@ async function preparar(env: Env, db: D1Database, caso: CasoPublico, solo: boole
       }
       const resultado =
         una && halladas.length === 1
-          ? (leidas.get(una.id) ?? '')
+          ? (leidas.get(una.id)?.texto ?? '')
           : visibles.length
             ? `Hay varias: ${visibles.map((v) => v.nombre).join(', ')}. Busca con un dato más exacto.`
             : 'No hay ninguna cuenta de su ciudad con ese dato.';

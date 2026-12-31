@@ -35,7 +35,7 @@ const SALUDO =
 /** Las únicas palabras de la pregunta, además del nombre de la cuenta y de los números. */
 const PALABRAS = new Set(
   (
-    'por que a se debe debio de donde sale salio salieron viene es significa y o el la los las un una su sus mi le lo este esta ese esa ' +
+    'por que a se de donde sale salio salieron viene es significa y o el la los las un una su sus mi le lo este esta ese esa ' +
     'eso esto en con del al para saldo billetera ganancias comision descuento descontaron desconto descontado cobraron cobro ' +
     'cargo cargaron abono compensacion cancelacion regalo bienvenida movimiento monto bajo subio cambio tiene quedo aparece ' +
     'negativo viaje viajes carrera conductor conductora moto carro app divoox usd dolares bs bolivares centavos ayer hoy ' +
@@ -58,26 +58,30 @@ export function soloPreguntaPorQue(mensajes: string, nombre: string): boolean {
     preguntas.every(
       (f) =>
         PREGUNTA.test(f) &&
-        palabras(f).every((w) => PALABRAS.has(w) || suyas.has(w) || /^\d+$/.test(w)),
+        palabras(f.replace(PREGUNTA, '')).every(
+          (w) => PALABRAS.has(w) || suyas.has(w) || /^\d+$/.test(w),
+        ),
     )
   );
 }
 
-/** Un movimiento que se puede contar tal cual lleva esta marca en los datos: `[mov 3]`. */
-const MARCA = /^- \[mov (\d+)\] (.+)$/gm;
+/**
+ * Los movimientos que se pueden contar tal cual: su número y su frase. La llena SOLO `billetera`. Nunca se sacan
+ * del texto de la cuenta: ahí hay datos que escribe el conductor (el modelo de su teléfono) y con un salto de
+ * línea colaban un movimiento falso (visto por el revisor, 31 dic 2026). En los datos cada uno lleva `[mov 3]`.
+ */
+export type Movimientos = Map<string, string>;
+export type CuentaLeida = { nombre: string; texto: string; movimientos: Movimientos };
 export const sinMarcas = (t: string) => t.replace(/\s*\[mov \d+\]/g, '');
 const MAXIMO = 4;
 
 /** Lo que se le manda: los movimientos que señaló el modelo, con las palabras del código. Vacío: no se puede. */
-export function explicacion(cuenta: string, elegidos: string) {
-  const suyos = new Map([...cuenta.matchAll(MARCA)].map((m) => [m[1], m[2] ?? '']));
+export function explicacion({ nombre, movimientos }: CuentaLeida, elegidos: string) {
   const pedidos = [...new Set(elegidos.match(/\d+/g) ?? [])];
-  const nombre = /^Cuenta de (.+) \(/.exec(cuenta)?.[1];
-  if (!nombre || !pedidos.length || pedidos.length > MAXIMO || pedidos.some((n) => !suyos.has(n)))
+  if (!pedidos.length || pedidos.length > MAXIMO || pedidos.some((n) => !movimientos.has(n)))
     return null;
-  const lineas = [...suyos].filter(([n]) => pedidos.includes(n ?? '')).map(([, linea]) => linea);
+  const lineas = [...movimientos].filter(([n]) => pedidos.includes(n)).map(([, linea]) => linea);
   return {
-    nombre,
     entendimos: `Nos preguntas por la cuenta de ${nombre}.`,
     // En el orden de su cuenta, no en el que los dijo el modelo.
     hicimos: [
@@ -102,7 +106,7 @@ export type ParaExplicar = {
   /** Una captura puede ser un pago o un reclamo: la mira el equipo. */
   capturas: boolean;
   /** Lo que se leyó de UNA cuenta, y nada más. */
-  cuenta: string;
+  cuenta: CuentaLeida | undefined;
   /** Lo que se va a mandar, escrito por `explicacion`. */
   sale: ReturnType<typeof explicacion>;
 };
@@ -118,14 +122,14 @@ export function motivosDeDinero(d: ParaExplicar): string[] {
     d.tipo === 'retiro'
   )
     return ['dinero'];
-  const nombre = d.sale?.nombre ?? '';
+  const { nombre, texto } = d.cuenta;
   const resumen = plano(d.resumen).replace(/…$/, '').trim();
   const pregunta =
     soloPreguntaPorQue(d.mensajes, nombre) &&
     (plano(d.mensajes).includes(resumen) || palabras(resumen).every((w) => PALABRAS.has(w)));
   return [
     ...(pregunta ? [] : ['reclamo_dinero']),
-    ...(LA_DETIENE.some((x) => d.cuenta.includes(x)) ? ['no_cuadra'] : []),
+    ...(LA_DETIENE.some((x) => texto.includes(x)) ? ['no_cuadra'] : []),
     ...(d.sale ? [] : ['cifra']),
   ];
 }

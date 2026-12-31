@@ -3,7 +3,12 @@ import { pideHumano, preguntaSiEsHumana } from '../camila/identidad';
 import { enviarCorreo } from '../correo';
 import type { Env } from '../env';
 import { ES_SOLA, LO_ABRIO, notaDeSola, notaInterna } from './casos';
-import { type explicacion, motivosDeDinero, TEMA_EXPLICA } from './explicarDinero';
+import {
+  type CuentaLeida,
+  type explicacion,
+  motivosDeDinero,
+  TEMA_EXPLICA,
+} from './explicarDinero';
 import { type CasoPublico, numeroDeCaso } from './publico';
 
 /**
@@ -140,8 +145,8 @@ export type ParaDecidir = {
   capturas: string;
   /** Lo que escribió la gerencia en el caso, con su resumen. */
   escrito: string;
-  /** Lo que se leyó de la única cuenta que miró; vacío si no miró ninguna o miró varias. */
-  cuenta?: string;
+  /** La única cuenta que miró; vacío si no miró ninguna o miró varias. */
+  cuenta?: CuentaLeida | undefined;
   /** Los mensajes de la gerencia, sin el resumen. */
   mensajes?: string;
   /** La explicación de dinero que escribió el código. */
@@ -172,7 +177,7 @@ export function motivosParaEsperar(caso: CasoPublico, d: ParaDecidir): string[] 
       resumen: caso.resumen,
       mensajes: d.mensajes ?? '',
       capturas: d.hay.capturas,
-      cuenta: d.cuenta ?? '',
+      cuenta: d.cuenta,
       sale: d.sale ?? null,
     }))
       motivos.add(m);
