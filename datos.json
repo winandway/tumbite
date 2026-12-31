@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-31T17:53:52Z",
+  "actualizado": "2026-12-31T18:58:03Z",
   "version": "3e6bf90",
-  "ahora": "Venezuela: el arreglo de la cancelación ajena ya está en vivo. Se corrige el buscador de equipos grandes para los Gerentes de Zona.",
-  "proximo": "Publicar juntos el buscador de equipos y los textos de la comisión, y medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
+  "ahora": "El buscador de equipos grandes ya está en vivo en el panel de los Gerentes. Se prepara la versión de Driver que lo lleva a los celulares.",
+  "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
     {
       "id": "devolver-deuda-ajena",
@@ -763,6 +763,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "En vivo: los Gerentes encuentran a cualquiera de su equipo",
+      "texto": "Todos los países. En equipos de más de doscientas personas, el buscador ya encuentra a todos por nombre o placa. Se probó con un equipo de ejemplo de ese tamaño. En la app Driver llega con la próxima versión."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "En vivo: la deuda de un pasajero ya no se le descuenta al conductor",
