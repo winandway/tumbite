@@ -2562,7 +2562,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».",
    "Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.",
    "Desliza «Ya tengo al pasajero · Desliza para iniciar». Un consejo amable: lleva un casco para tu pasajero.",
-   "Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.",
+   "Llévalo a su destino y toca «Terminar». En efectivo, cóbrale al pasajero el total que muestra la app y toca «Ya me pagó». Si no te pagó, toca «No me pagó» y nuestro equipo lo revisa.",
    "Si el pasajero cancela tarde o no aparece, el cargo es para ti."
   ],
   "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
@@ -2648,16 +2648,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "¿Cómo recibo viajes de taxi en Divoox?",
    "¿Por qué no veo el mapa al llegar a la recogida?",
-   "¿Cómo confirmo un pago móvil?"
+   "¿Cómo confirmo un pago móvil?",
+   "¿Divoox me abona los viajes en efectivo?",
+   "¿Qué hago si el pasajero no me paga el efectivo?"
   ],
   "pasos": [
    "Conéctate en la pantalla de Inicio.",
    "Cuando llegue la oferta, revisa la ganancia y la ruta, y toca «Aceptar viaje».",
    "Ve a la recogida y desliza la barra «Desliza al llegar».",
    "Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino.",
-   "Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cobra lo que te dice la app."
+   "Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cóbrale al pasajero el monto que ves y toca «Ya me pagó»."
   ],
-  "cuerpo": "Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino. Al llegar a la recogida deslizas la barra «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. El mapa con la ruta al destino aparece cuando deslizas «Ya tengo al pasajero · Desliza para iniciar»: hazlo apenas tu pasajero esté contigo. Mientras esperas, la barra va en negro; con el viaje iniciado, pasa a verde. Si arrancas sin iniciar, la app te lo recuerda con sonido y vibración. Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat. Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice cuánto cobrar. En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias."
+  "cuerpo": "Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino. Al llegar a la recogida deslizas la barra «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. El mapa con la ruta al destino aparece cuando deslizas «Ya tengo al pasajero · Desliza para iniciar»: hazlo apenas tu pasajero esté contigo. Mientras esperas, la barra va en negro; con el viaje iniciado, pasa a verde. Si arrancas sin iniciar, la app te lo recuerda con sonido y vibración. Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat. Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice en grande «Cóbrale al pasajero ahora», con el monto. Ese dinero te lo paga el pasajero a ti, en la mano: Divoox no te lo abona. Toca «Ya me pagó» cuando lo recibas. Si no te pagó, toca «No me pagó» y nuestro equipo lo revisa. En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias."
  },
  {
   "idioma": "es",
@@ -6462,7 +6464,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Go online and wait for an offer. Check the earnings and route, and tap “Accept”.",
    "Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.",
    "Slide “Rider on board · Slide to start.” A friendly tip: bring a helmet for your rider.",
-   "Take them to their destination and tap “End”. For cash rides, collect the total the app shows.",
+   "Take them to their destination and tap “End”. For cash rides, collect the total the app shows and tap “They paid me.” If they didn’t pay, tap “They didn’t pay” and our team will look into it.",
    "If the rider cancels late or doesn’t show up, the fee is yours."
   ],
   "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
@@ -6548,16 +6550,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "How do I receive taxi rides on Divoox?",
    "Why don’t I see the map when I reach the pickup?",
-   "How much do I collect when the rider pays cash?"
+   "How much do I collect when the rider pays cash?",
+   "Does Divoox add cash rides to my balance?",
+   "What do I do if the rider doesn’t pay the cash?"
   ],
   "pasos": [
    "Go online on the Home screen.",
    "When an offer arrives, check the earnings and route, and tap “Accept ride.”",
    "Go to the pickup and slide the bar “Slide when you arrive.”",
    "Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows.",
-   "At the destination, slide “Slide to end the ride” and, if it’s cash, collect what the app tells you."
+   "At the destination, slide “Slide to end the ride” and, if it’s cash, collect the amount you see and tap “They paid me.”"
   ],
-  "cuerpo": "Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination. When you reach the pickup, slide the bar “Slide when you arrive.” The “Ride not started” screen opens with the wait time, who you’re picking up, and where. The map with the route to the destination shows when you slide “Rider on board · Slide to start”: do it as soon as your rider is with you. While you wait, the bar is black; once the ride has started, it turns green. If you drive off without starting, the app reminds you with sound and vibration. The rider’s messages show at the top of the ride, with a red number until you open the chat. During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When the ride ends, the app shows the final amount. In countries with local payment methods, the app also asks you to confirm that the payment arrived. In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings."
+  "cuerpo": "Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination. When you reach the pickup, slide the bar “Slide when you arrive.” The “Ride not started” screen opens with the wait time, who you’re picking up, and where. The map with the route to the destination shows when you slide “Rider on board · Slide to start”: do it as soon as your rider is with you. While you wait, the bar is black; once the ride has started, it turns green. If you drive off without starting, the app reminds you with sound and vibration. The rider’s messages show at the top of the ride, with a red number until you open the chat. During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When a cash ride ends, the app says “Collect from the rider now” in large letters, with the amount. The rider pays you by hand: Divoox doesn’t add that money to your balance. Tap “They paid me” once you have it. If they didn’t pay, tap “They didn’t pay” and our team will look into it. In countries with local payment methods, the app also asks you to confirm that the payment arrived. In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings."
  },
  {
   "idioma": "en",

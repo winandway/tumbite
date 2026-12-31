@@ -41,3 +41,11 @@ Lo que pide un Gerente se resuelve de raíz con su herramienta en el panel. Cada
 - **¿Le puede pasar a otro Gerente?** Sí, a todo el que paga retiros.
 - **Qué se hizo:** «Corregir datos» y «Devolver al conductor» en cada retiro por pagar, con PIN y registro de quién lo hizo. El conductor también corrige el suyo desde su billetera. Si los datos cambian con la lista abierta, no deja marcarlo pagado con los viejos. El Gerente recibe un aviso cuando lo hace su Gerente de Operaciones. Candado C-RETIRO-CORREGIR-DATOS.
 - **Para quién queda encendido:** para todas las gerencias que pagan retiros (hoy Venezuela), al entrar a main. La parte del conductor llega con la próxima versión de Driver.
+
+## 31 dic 2026 · Un conductor olvidó cobrar un viaje en efectivo · Valencia, Venezuela
+
+- **Qué pidió:** la gerencia reportó que un conductor terminó un viaje en efectivo sin cobrarlo, porque creyó que el pago entraba por la app (caso C-12).
+- **Quién:** la gerencia de Valencia, por soporte.
+- **¿Le puede pasar a otro Gerente?** Sí, en toda ciudad con pago en efectivo.
+- **Qué se hizo:** al terminar en efectivo, Driver dice en grande «Cóbrale al pasajero ahora» y pregunta «Ya me pagó» o «No me pagó». «No me pagó» abre un caso para el equipo. Candado C-COBRO-EFECTIVO-CLARO.
+- **Para quién queda encendido:** para todas las gerencias. En el celular llega con la próxima versión de Driver.

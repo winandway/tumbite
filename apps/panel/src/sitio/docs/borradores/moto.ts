@@ -194,7 +194,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».',
           'Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.',
           'Desliza «Ya tengo al pasajero · Desliza para iniciar». Un consejo amable: lleva un casco para tu pasajero.',
-          'Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.',
+          'Llévalo a su destino y toca «Terminar». En efectivo, cóbrale al pasajero el total que muestra la app y toca «Ya me pagó». Si no te pagó, toca «No me pagó» y nuestro equipo lo revisa.',
           'Si el pasajero cancela tarde o no aparece, el cargo es para ti.',
         ],
         nota: 'En algunas ciudades te pedimos una selfie con el casco puesto antes de aceptar viajes. Vale 12 horas.',
@@ -428,7 +428,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Go online and wait for an offer. Check the earnings and route, and tap “Accept”.',
           'Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.',
           'Slide “Rider on board · Slide to start.” A friendly tip: bring a helmet for your rider.',
-          'Take them to their destination and tap “End”. For cash rides, collect the total the app shows.',
+          'Take them to their destination and tap “End”. For cash rides, collect the total the app shows and tap “They paid me.” If they didn’t pay, tap “They didn’t pay” and our team will look into it.',
           'If the rider cancels late or doesn’t show up, the fee is yours.',
         ],
         nota: 'In some cities we ask for a selfie with your helmet on before you accept rides. It’s valid for 12 hours.',
@@ -664,8 +664,8 @@ const CAPTURAS: Record<Idioma, Record<string, Captura[]>> = {
       foto(
         'driver-cobro-efectivo',
         'es',
-        'Viaje terminado: cuánto cobras en efectivo en dólares y su equivalente en bolívares.',
-        'Al terminar, la app te dice cuánto cobrar.',
+        'Al terminar en efectivo: «Cóbrale al pasajero ahora», el monto en dólares y en bolívares, y los botones «Ya me pagó» y «No me pagó».',
+        'Al terminar, cobras tú en la mano y tocas «Ya me pagó».',
       ),
     ],
     'drive-moto-alta': [
@@ -873,8 +873,8 @@ const CAPTURAS: Record<Idioma, Record<string, Captura[]>> = {
       foto(
         'driver-cobro-efectivo',
         'en',
-        'Ride completed: how much to collect in cash, in US dollars.',
-        'When it ends, the app tells you how much to collect.',
+        'At the end of a cash ride: “Collect from the rider now,” the amount in US dollars, and the “They paid me” and “They didn’t pay” buttons.',
+        'When it ends, you collect by hand and tap “They paid me.”',
       ),
     ],
     'drive-moto-alta': [

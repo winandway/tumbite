@@ -59,3 +59,13 @@ describe('C-COBRO-EFECTIVO-CLARO: lo que lee el conductor', () => {
     expect(f).toContain('testID="viaje-efectivo-no"');
   });
 });
+
+describe('C-COBRO-EFECTIVO-CLARO: nada tapa la pantalla de cobro', () => {
+  it('el aviso de los documentos espera a que se cierre el viaje', () => {
+    const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+    const desde = inicio.indexOf('hayQueMostrarAvisoIa(papeles.v) &&\n');
+    const condicion = inicio.slice(desde, inicio.indexOf('return (', desde));
+    expect(condicion).toContain('!viajeActivo &&');
+    expect(condicion).toContain('!cierreAbierto &&');
+  });
+});

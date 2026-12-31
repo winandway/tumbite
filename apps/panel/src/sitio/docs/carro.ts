@@ -330,7 +330,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         'Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino.',
         'Al llegar a la recogida deslizas la barra «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. El mapa con la ruta al destino aparece cuando deslizas «Ya tengo al pasajero · Desliza para iniciar»: hazlo apenas tu pasajero esté contigo. Mientras esperas, la barra va en negro; con el viaje iniciado, pasa a verde. Si arrancas sin iniciar, la app te lo recuerda con sonido y vibración.',
         'Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat.',
-        'Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice cuánto cobrar.',
+        'Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice en grande «Cóbrale al pasajero ahora», con el monto. Ese dinero te lo paga el pasajero a ti, en la mano: Divoox no te lo abona. Toca «Ya me pagó» cuando lo recibas. Si no te pagó, toca «No me pagó» y nuestro equipo lo revisa.',
         'En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias.',
       ],
       capturas: [
@@ -355,21 +355,23 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'driver-cobro-efectivo',
           'es',
-          'Al terminar un viaje en efectivo: cuánto cobrarle al pasajero.',
-          'En efectivo, la app te dice cuánto cobrar.',
+          'Al terminar un viaje en efectivo: «Cóbrale al pasajero ahora», el monto y los botones «Ya me pagó» y «No me pagó».',
+          'En efectivo, cobras tú en la mano y tocas «Ya me pagó».',
         ),
       ],
       preguntas: [
         '¿Cómo recibo viajes de taxi en Divoox?',
         '¿Por qué no veo el mapa al llegar a la recogida?',
         '¿Cómo confirmo un pago móvil?',
+        '¿Divoox me abona los viajes en efectivo?',
+        '¿Qué hago si el pasajero no me paga el efectivo?',
       ],
       pasos: [
         'Conéctate en la pantalla de Inicio.',
         'Cuando llegue la oferta, revisa la ganancia y la ruta, y toca «Aceptar viaje».',
         'Ve a la recogida y desliza la barra «Desliza al llegar».',
         'Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino.',
-        'Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cobra lo que te dice la app.',
+        'Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cóbrale al pasajero el monto que ves y toca «Ya me pagó».',
       ],
     },
     {
@@ -779,7 +781,7 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         'Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination.',
         'When you reach the pickup, slide the bar “Slide when you arrive.” The “Ride not started” screen opens with the wait time, who you’re picking up, and where. The map with the route to the destination shows when you slide “Rider on board · Slide to start”: do it as soon as your rider is with you. While you wait, the bar is black; once the ride has started, it turns green. If you drive off without starting, the app reminds you with sound and vibration.',
         'The rider’s messages show at the top of the ride, with a red number until you open the chat.',
-        'During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When the ride ends, the app shows the final amount. In countries with local payment methods, the app also asks you to confirm that the payment arrived.',
+        'During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When a cash ride ends, the app says “Collect from the rider now” in large letters, with the amount. The rider pays you by hand: Divoox doesn’t add that money to your balance. Tap “They paid me” once you have it. If they didn’t pay, tap “They didn’t pay” and our team will look into it. In countries with local payment methods, the app also asks you to confirm that the payment arrived.',
         'In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings.',
       ],
       capturas: [
@@ -804,21 +806,23 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'driver-cobro-efectivo',
           'en',
-          'At the end of a cash ride: how much to collect from the rider.',
-          'With cash, the app tells you how much to collect.',
+          'At the end of a cash ride: “Collect from the rider now,” the amount, and the “They paid me” and “They didn’t pay” buttons.',
+          'With cash, you collect by hand and tap “They paid me.”',
         ),
       ],
       preguntas: [
         'How do I receive taxi rides on Divoox?',
         'Why don’t I see the map when I reach the pickup?',
         'How much do I collect when the rider pays cash?',
+        'Does Divoox add cash rides to my balance?',
+        'What do I do if the rider doesn’t pay the cash?',
       ],
       pasos: [
         'Go online on the Home screen.',
         'When an offer arrives, check the earnings and route, and tap “Accept ride.”',
         'Go to the pickup and slide the bar “Slide when you arrive.”',
         'Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows.',
-        'At the destination, slide “Slide to end the ride” and, if it’s cash, collect what the app tells you.',
+        'At the destination, slide “Slide to end the ride” and, if it’s cash, collect the amount you see and tap “They paid me.”',
       ],
     },
     {

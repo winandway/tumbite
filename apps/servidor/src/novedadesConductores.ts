@@ -4,6 +4,7 @@
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_31_deuda_nunca_se_descuenta from './novedades/novedad-2026-12-31-deuda-nunca-se-descuenta';
+import novedad_2026_12_31_cobro_en_efectivo from './novedades/novedad-2026-12-31-cobro-en-efectivo';
 import novedad_2026_12_30_version_a_la_vista from './novedades/novedad-2026-12-30-version-a-la-vista';
 import novedad_2026_12_30_tu_decides_cuando_actualizar from './novedades/novedad-2026-12-30-tu-decides-cuando-actualizar';
 import novedad_2026_12_30_chat_del_viaje from './novedades/novedad-2026-12-30-chat-del-viaje';
@@ -61,6 +62,7 @@ export type { NovedadConductores } from './novedades/tipo';
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_31_deuda_nunca_se_descuenta,
+  novedad_2026_12_31_cobro_en_efectivo,
   novedad_2026_12_30_version_a_la_vista,
   novedad_2026_12_30_tu_decides_cuando_actualizar,
   novedad_2026_12_30_chat_del_viaje,
