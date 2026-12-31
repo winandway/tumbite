@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-sin-viajes-de-menores)
 Ordenó: Richard
 Cita: «Sí, publicarlo» — respuesta de Richard, el 30 de diciembre de 2026, a la tarjeta que la sesión principal le puso para descongelar la web solo para el párrafo de la política de privacidad sobre datos de menores, en español y en inglés. La sesión principal la pasó a esta sesión. Alcance: solo ese tema.
-Commit: 8c6a7323117 (versión 1) y df487011cf7 (versión 2, el que se firma)
+Commit: 8c6a7323117 (versión 1), df487011cf7 (versión 2) y 80b24b46291 (fecha del día de publicación, el que se firma)
 
 ## Qué se cambia
 
@@ -14,7 +14,7 @@ Solo `apps/panel/src/sitio/legales.ts` y su prueba, en español e inglés:
 - Sección 2: un párrafo nuevo dice qué se guarda de un menor en un viaje fijo (su nombre y un PIN de 4 números que da el adulto), para qué se usa y quién lo ve. Dice también que Divoox ya no ofrece viajes para un menor que va solo.
 - Sección 6: un párrafo nuevo dice cuánto dura y qué se borra al borrar la cuenta.
 - Sección 10: se reemplaza el párrafo de los menores, que decía que no recogemos datos de menores de 13 años a sabiendas.
-- La fecha de la política pasa al 30 de diciembre de 2026.
+- La fecha de la política pasa al 31 de diciembre de 2026.
 
 Para quien firma: son tres párrafos sobre el mismo tema, no uno. El de la sección 2 nombra también los datos generales de ese viaje fijo (direcciones, días, horas, forma de pago y conductor de confianza), porque van en el mismo registro. Ningún otro texto de la web cambia y no hay nada que aceptar.
 
