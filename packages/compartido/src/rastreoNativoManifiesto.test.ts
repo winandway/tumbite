@@ -683,7 +683,17 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
       'modoDespierto?.parar()',
     );
     // Lo renueva el reloj de envío, y cabe más de un toque antes de que venza solo.
-    expect(servicio).toMatch(/alTocarEnvio = \{\s*despierto\.renovar\(\)/);
+    // Y nunca delante de la posición: un fallo del experimento no puede impedir que salga.
+    expect(servicio).toMatch(
+      /alTocarEnvio = \{\s*enFila\("reloj_envio"\) \{ nuevoEnvio\.tocaEnvio\(\) \}\s*despierto\.renovar\(\)/,
+    );
+    expect(servicio).toContain(
+      'alFallar = { detalle -> Bitacora.anotar(Envio.DESPIERTO_FALLO, detalle) }',
+    );
+    // Lo guardado se lee y se cierra solo por la pieza que mira de quién es.
+    const cortes = sinComentarios(kotlin.CortesAndroid!);
+    expect(cortes).toContain('leer = { leerDe(archivo).para(dueno) }');
+    expect(cortes).toMatch(/a\.edit\(\)\.clear\(\)\.apply\(\)\s*guardada\.alCerrar\(motivo\)/);
     expect(DESPIERTO_TOPE_MS).toBeGreaterThanOrEqual(2 * RELOJ_ENVIO_MS);
   });
 

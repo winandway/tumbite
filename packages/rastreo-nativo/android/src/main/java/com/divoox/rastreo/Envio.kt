@@ -64,6 +64,15 @@ class Envio(
     }
   }
 
+  /** C-MODO-DESPIERTO: un experimento que falla nunca traba la cola ni pierde el acuse. Queda dicho. */
+  private fun avisarRespuesta(cuerpo: String) {
+    try {
+      alResponder(cuerpo)
+    } catch (e: Exception) {
+      anotar(DESPIERTO_FALLO, "respuesta · ${e.javaClass.simpleName}")
+    }
+  }
+
   enum class Resultado {
     SIN_SESION,
     NO_ADMITIDO,
@@ -370,7 +379,7 @@ class Envio(
             alDesconectar()
             return Resultado.DESCONECTADO
           }
-          alResponder(r.cuerpo)
+          avisarRespuesta(r.cuerpo)
           cola.soltar(ids)
           enCola = cola.tamano()
           fallos = 0
@@ -478,7 +487,7 @@ class Envio(
           alDesconectar()
           Resultado.DESCONECTADO
         } else {
-          alResponder(r.cuerpo)
+          avisarRespuesta(r.cuerpo)
           ultimoLatidoEn = t
           if (vieja) {
             ultimoContactoEn = mono
@@ -562,6 +571,7 @@ class Envio(
     const val COLA_RECORTADA = "cola_recortada"
     const val VIAJE_PERDIDO = "viaje_perdido"
     const val RESCATE = "gps_rescate"
+    const val DESPIERTO_FALLO = "despierto_fallo"
 
     /**
      * El cuerpo que recibe el servidor, igual al de JavaScript (`paraEnviarUbicacion`): posición,

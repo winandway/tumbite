@@ -22,6 +22,8 @@ class ModoDespierto(
   private val tomar: () -> Unit,
   private val soltar: (motivo: String) -> Unit,
   private val monotono: () -> Long,
+  /** Un fallo de aquí no sale: los envíos y la parada del servicio siguen. Queda registrado. */
+  private val alFallar: (detalle: String) -> Unit,
 ) {
   /** `si` = despierto; `false` = grupo de comparación, que no cambia nada y queda anotado. */
   data class Orden(val si: Boolean, val marcas: List<String>)
@@ -51,6 +53,15 @@ class ModoDespierto(
   /** Toca el reloj de envío: renueva lo que siga pedido, o suelta. */
   @Synchronized
   fun renovar() {
+    try {
+      decidir()
+    } catch (e: Exception) {
+      // Lo que estuviera tomado vence solo (`Reglas.DESPIERTO_TOPE_MS`).
+      alFallar("renovar · ${e.javaClass.simpleName}")
+    }
+  }
+
+  private fun decidir() {
     val motivo = when {
       parado -> "servicio_parado"
       grupo != DESPIERTO -> "no_pedido"

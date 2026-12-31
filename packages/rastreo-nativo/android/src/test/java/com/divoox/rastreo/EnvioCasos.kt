@@ -69,12 +69,16 @@ object EnvioCasos {
     )
     var primerPlano = true
     val candado = mutableListOf<String>()
+    var candadoRoto = false
+    /** Que el aviso de la respuesta lance, venga de donde venga. */
+    var avisoRoto = false
     val prueba = ModoDespierto(
       marca = "HONOR",
       puede = { sesion != null && primerPlano },
-      tomar = { candado.add("tomar") },
-      soltar = { candado.add(it) },
+      tomar = { if (candadoRoto) error("sin servicio de energía") else candado.add("tomar") },
+      soltar = { if (candadoRoto) error("sin servicio de energía") else candado.add(it) },
       monotono = { reloj - movida },
+      alFallar = { notas.add("despierto_fallo · $it") },
     )
     /** El servidor contesta con lo que diga el experimento (null = no dice nada). */
     fun experimento(orden: String?) {
@@ -97,7 +101,7 @@ object EnvioCasos {
       alCaerRed = { avisosRed += 1 },
       monotono = { reloj - movida },
       ubicacionLista = { ubicacionLista },
-      alResponder = { prueba.alResponder(it) },
+      alResponder = { if (avisoRoto) error("roto") else prueba.alResponder(it) },
     )
 
     fun lectura(lat: Double = 10.0, precision: Double? = 8.0, edad: Long = 400) =
@@ -1716,6 +1720,55 @@ object EnvioCasos {
       parado.prueba.alResponder("""{"ok":true,"despierto":$si}""")
       parado.prueba.renovar()
       igual(parado.candado.toList(), listOf("tomar", "servicio_parado"), "no lo vuelve a tomar")
+    }
+
+    caso("C-MODO-DESPIERTO · si el experimento falla, la posición sale igual, la cola se vacía y queda dicho") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.experimento(si)
+      m.avisoRoto = true
+      igual(m.envio.alLeer(m.lectura()), Envio.Resultado.RECIBIDO, "el envío")
+      igual(m.cola.tamano(), 0, "la cola se soltó")
+      igual(m.envio.fallosSeguidos, 0, "no cuenta como fallo de red")
+      igual(m.envio.ultimoRecibidoEn, m.reloj, "el acuse vale")
+      m.reloj += 61_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "el latido")
+      igual(m.envio.ultimoLatidoEn, m.reloj, "el acuse del latido vale")
+      igual(m.notas.count { it == "despierto_fallo · respuesta · IllegalStateException" }, 2, "queda registrado")
+    }
+
+    caso("C-MODO-DESPIERTO · si el candado falla al renovar o al parar, no sale de ahí y queda dicho") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.experimento(si)
+      m.envio.alLeer(m.lectura())
+      m.candadoRoto = true
+      m.prueba.renovar()
+      m.prueba.parar()
+      igual(m.notas.count { it == "despierto_fallo · renovar · IllegalStateException" }, 2, "queda registrado")
+      m.candadoRoto = false
+      m.prueba.renovar()
+      igual(m.candado.count { it == "tomar" }, 1, "parado sigue parado")
+    }
+
+    caso("C-MODO-DESPIERTO · lo que queda al desconectarse no se le pega a la persona siguiente") {
+      val suya = """{"cortes":[{"id":"corte-de-a"}],"espera":{"grupo":"despierto","ms":60000,"pct":2},"inicio":5,"ultima":7,"antes":{"bateria":50}}"""
+      for (motivo in listOf("desconectado", "sesion_terminada", "desconectado_por_servidor")) {
+        val queda = LibretaGuardada("a", suya).alCerrar(motivo)!!
+        igual(queda.para("b"), null, "$motivo: otra persona no la lee")
+        // Ni su dueño recupera los cortes ni el corte a medias: solo la suma de batería.
+        igual(JSONObject(queda.para("a")!!).keySet(), setOf("espera"), "$motivo: lo que queda")
+        // Entra la otra persona con ese disco: su bitácora empieza de cero.
+        var disco = ""
+        val deB = SensorCortes(leer = { queda.para("b") }, guardar = { disco = it }, reloj = { 1_800_000_000_000L }, ficha = { JSONObject() })
+        igual(deB.lote().length(), 0, "$motivo: sin cortes ajenos")
+        deB.recibido(false, null)
+        igual(disco.contains("despierto") || disco.contains("corte-de-a"), false, "$motivo: nada ajeno en lo que guarda")
+      }
+      val relevo = LibretaGuardada("a", suya).alCerrar("cambio_de_motor")!!
+      igual(JSONObject(relevo.para("a")!!).keySet(), setOf("cortes", "espera"), "el relevo conserva los cortes")
+      igual(relevo.para("b"), null, "tampoco en el relevo")
+      igual(LibretaGuardada("a", """{"cortes":[],"inicio":5}""").alCerrar("desconectado"), null, "sin batería no queda nada")
+      igual(LibretaGuardada(null, suya).alCerrar("desconectado"), null, "sin dueño no queda nada")
+      igual(LibretaGuardada(null, suya).para("a"), null, "sin dueño nadie la lee")
     }
 
     caso("C-MODO-DESPIERTO · el corte dice en qué grupo iba, cuánto se retuvo y la batería gastada esperando") {

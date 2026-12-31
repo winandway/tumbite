@@ -181,6 +181,7 @@ class ServicioRastreo : Service() {
       tomar = { Candado.retener(this) },
       soltar = { motivo -> Candado.dejarDeRetener(motivo) },
       monotono = { SystemClock.elapsedRealtime() },
+      alFallar = { detalle -> Bitacora.anotar(Envio.DESPIERTO_FALLO, detalle) },
     )
     val transporte = TransporteOkHttp { vigente() != null }
     val nuevoEnvio = Envio(
@@ -244,8 +245,9 @@ class ServicioRastreo : Service() {
     empujarYa = { enFila("empuje") { nuevoEnvio.alVolverLaRed() } }
     val relojes = Latido(
       alTocarEnvio = {
-        despierto.renovar()
+        // La posición primero: el experimento nunca va delante de un envío.
         enFila("reloj_envio") { nuevoEnvio.tocaEnvio() }
+        despierto.renovar()
       },
       alTocarVida = { enFila("reloj_vida") { if (nuevoEnvio.tocaVida()) fresca.pedir() } },
     )
