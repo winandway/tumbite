@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-31T09:01:02Z",
+  "actualizado": "2026-12-31T09:56:26Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.250, con el botón flotante para volver a Driver con un toque, está en Google. La 0.1.249 ya salió publicada. Hoy se enciende la recarga sin comprobante, después de avisar a los Gerentes.",
-  "proximo": "Cuando Google publique la 0.1.250: medir a los conductores que tienen el botón flotante contra el grupo de comparación.",
+  "ahora": "Driver 0.1.250, con el botón flotante para volver a Driver con un toque, ya está publicada en Google Play. Hoy se enciende la recarga sin comprobante, después de avisar a los Gerentes.",
+  "proximo": "Medir a los conductores que tienen el botón flotante contra el grupo de comparación.",
   "esperando": [
     {
       "id": "estudio-profundo-codigo-ridein",
@@ -756,7 +756,7 @@
   "bitacora": [
     {
       "fecha": "2026-12-31",
-      "titulo": "Driver 0.1.250, con el botón flotante, enviada a Google",
+      "titulo": "Driver 0.1.250, con el botón flotante, publicada en Google Play",
       "texto": "Todos los países, Android. Un botón de Divoox queda encima de otras apps y con un toque se vuelve a Driver. Lo activa el conductor y lo quita cuando quiera. Empieza con más de cien conductores y un grupo de comparación. Se vio funcionar completo en el sitio de pruebas; todavía no en un teléfono real, y falta medir si mejora la ubicación."
     },
     {
