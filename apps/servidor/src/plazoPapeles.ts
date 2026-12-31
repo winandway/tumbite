@@ -212,12 +212,12 @@ const papelAprobadoSql = (v: string, tipo: 'registro' | 'seguro') =>
      AND pd.estado = 'aprobado' AND (pd.vence_en IS NULL OR pd.vence_en > datetime('now')))`;
 
 /**
- * Tiene un vehículo con motor sin aprobar y ninguno aprobado con sus dos papeles: su plazo todavía le
- * hace falta. `id` es la expresión SQL con el conductor.
+ * Tiene un vehículo con motor (aprobado o no) y ninguno aprobado con sus dos papeles: su plazo todavía
+ * le hace falta, porque sin plazo el reparto pide los dos. `id` es la expresión SQL con el conductor.
  */
 export const vehiculoNecesitaPlazoSql = (id: string) =>
   `(EXISTS (SELECT 1 FROM vehiculos va WHERE va.conductor_id = ${id} AND va.tipo IN ${MOTOR_SQL}
-              AND va.estado IN ('registrado', 'en_revision'))
+              AND va.estado IN ('registrado', 'en_revision', 'aprobado'))
     AND NOT EXISTS (SELECT 1 FROM vehiculos vb WHERE vb.conductor_id = ${id} AND vb.tipo IN ${MOTOR_SQL}
               AND vb.estado = 'aprobado' AND ${papelAprobadoSql('vb', 'registro')} AND ${papelAprobadoSql('vb', 'seguro')}))`;
 

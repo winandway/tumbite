@@ -111,6 +111,40 @@ describe('C-SEGURO-NO-FRENA-MOTO: el plazo que se cerró sin vehículo vuelve al
     expect(await c.plazo()).toBe('en_plazo');
   });
 
+  it('si el equipo la aprueba a mano antes de la vuelta del reloj, el plazo vuelve ahí mismo y entra al reparto', async () => {
+    const c = await escena();
+    const id = await c.moto(TRES);
+    await c.docsAprobados(id);
+    await c.ponerPlazo('completo', '+5 days');
+    expect((await c.aprobar(id)).estado).toBe(200);
+    expect(await c.plazo()).toBe('en_plazo');
+    // El caso de producción: ya aprobada sin seguro y con el plazo cerrado. La vuelta lo devuelve.
+    await c.ponerPlazo('completo', '+5 days');
+    await vehiculosApruebanSolos({} as never, c.m.DB);
+    expect(await c.plazo()).toBe('en_plazo');
+    expect(await plazoCumplido(c.m.DB, c.rep.id)).toBe(false);
+    await c.m.DB.prepare("UPDATE kyc SET selfie = 'k', doc_frente = 'k' WHERE usuario_id = ?")
+      .bind(c.rep.id)
+      .run();
+    await c.m.DB.prepare(
+      "INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, 'moto', 1) ON CONFLICT DO UPDATE SET activa = 1",
+    )
+      .bind(c.rep.id)
+      .run();
+    await c.m.DB.prepare(
+      "UPDATE repartidores SET conectado = 1, lat = 10.5, lng = -66.9, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(c.rep.id)
+      .run();
+    expect(
+      await c.m.DB.prepare(
+        "SELECT 1 AS si FROM conductores_elegibles WHERE conductor_id = ? AND servicio_id = 'moto'",
+      )
+        .bind(c.rep.id)
+        .first(),
+    ).toEqual({ si: 1 });
+  });
+
   it('la vuelta diaria no da por cumplido el plazo de quien tiene su moto sin papeles', async () => {
     const c = await escena();
     // Con Moto cerrada en su ciudad solo queda Comida, que no pide papeles: así se cerraban en falso.
