@@ -124,17 +124,26 @@ describe('C-EQUIPO-GRANDE-SE-BUSCA · en un equipo de más de 200 se encuentra a
     const db = contar(m.DB);
     for (const texto of ['marquez jesus', 'an4n11e']) {
       consultas.n = 0;
-      const r = await buscarEnEquipo(db, lider.id, texto, undefined, null);
-      expect(r.map((p) => p.id)).toEqual([viejo]);
+      const r = await buscarEnEquipo(db, lider.id, texto);
+      expect(r.personas.map((p) => p.id)).toEqual([viejo]);
+      expect(r.hayMas).toBe(false);
       expect(consultas.n).toBeLessThanOrEqual(TOPE_CONSULTAS);
     }
-    // Un texto que coincide con todos no arma la luz de todo el equipo.
-    expect(await buscarEnEquipo(db, lider.id, 'conductor', undefined, null)).toHaveLength(
-      TOPE_BUSQUEDA_EQUIPO,
-    );
+    // Un texto que coincide con todos no arma la luz de todo el equipo, y dice que hay más.
+    const todos = await buscarEnEquipo(db, lider.id, 'conductor');
+    expect(todos.personas).toHaveLength(TOPE_BUSQUEDA_EQUIPO);
+    expect(todos.hayMas).toBe(true);
+    // El conectado entra antes del corte: el filtro «Conectados» no lo pierde.
+    expect(todos.personas.some((p) => p.id === conectado)).toBe(true);
     // Solo su equipo.
     const otro = await m.cuenta('repartidor', 'Otro Líder');
-    expect(await buscarEnEquipo(db, otro.id, 'marquez', undefined, null)).toEqual([]);
+    expect((await buscarEnEquipo(db, otro.id, 'marquez')).personas).toEqual([]);
+    await expect(
+      buscarEnEquipo(db, otro.id, 'marquez', undefined, { pedido: equipoId }),
+    ).rejects.toThrow('Solo puedes ver a tu propio equipo.');
+    // Lo que se cuenta sin la luz sale de todo el equipo, no de las 200 personas de la vista.
+    expect(vista?.contadores.registrados).toBe(250);
+    expect(vista!.contadores.listos + vista!.contadores.lesFalta).toBe(200);
   });
 
   it('un equipo que cabe entero no se anuncia como incompleto', async () => {

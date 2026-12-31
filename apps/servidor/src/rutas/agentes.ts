@@ -1,6 +1,12 @@
 import { idiomaDeZona } from '../idiomaCiudad';
 import { flotaZona } from '../flotaZona';
-import { type PersonaEquipo, buscarEnEquipo, contarEquipo } from '../equipoLider';
+import {
+  type PersonaEquipo,
+  buscarEnEquipo,
+  contadoresDeTodos,
+  contarEquipo,
+  zBusquedaEquipo,
+} from '../equipoLider';
 import { delVehiculo, registrarContacto, seguimientoZona } from '../seguimientoZona';
 import { buscarZona, casoZona, personaZona } from '../fichaZona';
 import { pedirDeNuevo } from './activacion';
@@ -969,12 +975,14 @@ function paraElPanel(
 agentes.post('/agent/team/search', limiteIntentos(40, 60000), async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
-  const d = await leerCuerpo(c, z.object({ texto: z.string().trim().min(3).max(80) }).strict());
-  if (!(await gerenteActivo(db, a)) || !a.usuario_id) return c.json({ personas: [] });
+  const d = await leerCuerpo(c, zBusquedaEquipo);
+  if (!(await gerenteActivo(db, a)) || !a.usuario_id)
+    return c.json({ personas: [], hayMas: false });
   // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones encuentra solo a los de su tipo de vehículo.
-  const personas = await buscarEnEquipo(db, a.usuario_id, d.texto, c.env, a.zona_id, (ids) =>
-    delVehiculo(db, a.operador?.vehiculo, ids, (id) => id),
-  );
+  const { personas, hayMas } = await buscarEnEquipo(db, a.usuario_id, d.texto, c.env, {
+    zonaId: a.zona_id,
+    permitidas: (ids) => delVehiculo(db, a.operador?.vehiculo, ids, (id) => id),
+  });
   const dinero =
     a.operador || !personas.length
       ? null
@@ -982,7 +990,7 @@ agentes.post('/agent/team/search', limiteIntentos(40, 60000), async (c) => {
           db,
           personas.map((p) => p.id),
         );
-  return c.json({ personas: personas.map((p) => paraElPanel(p, dinero)) });
+  return c.json({ personas: personas.map((p) => paraElPanel(p, dinero)), hayMas });
 });
 
 agentes.get('/agent/team', async (c) => {
@@ -993,15 +1001,25 @@ agentes.get('/agent/team', async (c) => {
     .bind(a.zona_id)
     .first<{ id: string; nombre: string; pais: string }>();
   const esGerente = await gerenteActivo(db, a);
-  const equipo =
-    esGerente && a.usuario_id
-      ? await equipoDelLider(db, a.usuario_id, c.env, null, a.zona_id)
-      : null;
+  const liderId = esGerente ? a.usuario_id : null;
+  let equipo = liderId ? await equipoDelLider(db, liderId, c.env, null, a.zona_id) : null;
   // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones ve a los de su tipo de vehículo.
-  if (equipo && a.operador?.vehiculo) {
-    const personas = await delVehiculo(db, a.operador.vehiculo, equipo.personas, (p) => p.id);
-    equipo.personas = personas;
-    equipo.contadores = contarEquipo(personas);
+  if (equipo && liderId && a.operador?.vehiculo) {
+    const { vehiculo } = a.operador;
+    const personas = await delVehiculo(db, vehiculo, equipo.personas, (p) => p.id);
+    // Una copia: la vista guardada es la misma que ve el Gerente de Zona y no se toca.
+    equipo = {
+      ...equipo,
+      personas,
+      contadores: {
+        ...contarEquipo(personas),
+        ...(equipo.parcial
+          ? await contadoresDeTodos(db, equipo.id, liderId, (ids) =>
+              delVehiculo(db, vehiculo, ids, (id) => id),
+            )
+          : {}),
+      },
+    };
   }
   // C-PROMO-PASADA-A-SALDO: de cada persona, cuánto se le debe en efectivo y cuánto pasó a su saldo.
   const dinero =

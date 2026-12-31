@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import {
   type Api,
   ErrorApi,
+  type HallazgoEquipo,
   type Idioma,
+  MAX_LETRAS_BUSQUEDA,
   enIdioma,
   fichasDe,
   mensajeFaltas,
+  useBuscarEquipo,
 } from '@tumbite/compartido';
 import { Boton, C, Campo, CodigoQR, Icono, Pildora, Text } from '@tumbite/movil';
 import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
@@ -107,6 +110,17 @@ const T = {
     pedirConexion: 'Pedirle que se conecte',
     pedido: 'Listo: le llegó el aviso para que se conecte.',
     sinResultados: 'Nadie de tu equipo coincide con ese filtro o esa búsqueda.',
+    // C-EQUIPO-GRANDE-SE-BUSCA
+    soloVistos: (n: number) =>
+      `«Listos» y «Con pendientes» cuentan solo a las ${n} personas de la lista, no a todo tu equipo.`,
+    parcial:
+      'Aquí ves a los conectados y a los más recientes. Para encontrar a cualquier otra persona, escribe su nombre o su placa.',
+    masLetras: 'Escribe al menos 3 letras para buscar en todo tu equipo.',
+    hayMas: 'Hay más personas que coinciden. Escribe el apellido o la placa para encontrarla.',
+    buscando: 'Buscando en todo tu equipo…',
+    errorBusca: 'No pudimos buscar en todo tu equipo. Revisa tu internet y vuelve a intentar.',
+    esperaBusca: 'Hiciste muchas búsquedas seguidas. Espera un minuto y vuelve a intentar.',
+    reintentar: 'Volver a buscar',
     // C-ESTADO-MIEMBRO
     conPendientes: 'Con pendientes',
     gente: (n: number) => `Tu gente (${n})`,
@@ -189,6 +203,16 @@ const T = {
     pedirConexion: 'Ask them to go online',
     pedido: 'Done: they got the notice to go online.',
     sinResultados: 'No one on your team matches that filter or search.',
+    soloVistos: (n: number) =>
+      `“Ready” and “With pending steps” only count the ${n} people on this list, not your whole team.`,
+    parcial:
+      'Here you see who is online and who joined most recently. To find anyone else, type their name or plate.',
+    masLetras: 'Type at least 3 letters to search your whole team.',
+    hayMas: 'More people match. Type their last name or plate to find them.',
+    buscando: 'Searching your whole team…',
+    errorBusca: 'We couldn’t search your whole team. Check your internet and try again.',
+    esperaBusca: 'That was a lot of searches in a row. Wait a minute and try again.',
+    reintentar: 'Search again',
     conPendientes: 'With pending steps',
     gente: (n: number) => `Your people (${n})`,
     genteAyuda: 'People with pending steps come first. Tap anyone to see their details.',
@@ -262,6 +286,9 @@ export type ClienteDeGerente = {
 };
 
 export type EquipoLider = {
+  id?: string;
+  /** C-EQUIPO-GRANDE-SE-BUSCA: hay más gente que la de `personas` (un servidor viejo no lo manda). */
+  parcial?: boolean;
   nombre: string;
   codigo: string;
   enlace: string;
@@ -340,7 +367,23 @@ export function EquipoDelLider({
   const [enMapa, setEnMapa] = useState<string | null>(null);
   const [pedidos, setPedidos] = useState<Record<string, string>>({});
   // C-ESTADO-MIEMBRO: una sola lista, primero los pendientes y después los conectados.
-  const lista = ordenEquipo(filtrarEquipo(personas, filtro, busqueda));
+  // C-EQUIPO-GRANDE-SE-BUSCA: con el equipo incompleto en pantalla, se busca en todo el equipo.
+  const equipoId = equipo.id;
+  const buscar = useCallback(
+    (texto: string) =>
+      api.pedir<HallazgoEquipo<PersonaEquipo>>('POST', '/datos/repartidor/mi-equipo/buscar', {
+        texto,
+        ...(equipoId ? { equipo: equipoId } : {}),
+      }),
+    [api, equipoId],
+  );
+  const enTodo = useBuscarEquipo(busqueda, Boolean(equipo.parcial), buscar, equipo);
+  const yaEstan = new Set(personas.map((p) => p.id));
+  const encontradas = enTodo.personas.filter((p) => !yaEstan.has(p.id));
+  const lista = ordenEquipo([
+    ...filtrarEquipo(personas, filtro, busqueda),
+    ...filtrarEquipo(encontradas, filtro, ''),
+  ]);
   const puntosMapa = personas
     .filter((p) => p.ubicacion)
     .map((p) => ({ id: p.id, nombre: p.nombre, lat: p.ubicacion!.lat, lng: p.ubicacion!.lng }));
@@ -476,6 +519,11 @@ export function EquipoDelLider({
         )}
         {cifra(t.conectados, k.conectados, C.exito, 'equipo-conectados')}
       </View>
+      {equipo.parcial ? (
+        <Text style={{ color: GRIS, fontSize: 13 }} testID="equipo-solo-vistos">
+          {t.soloVistos(personas.length)}
+        </Text>
+      ) : null}
       <Text style={{ color: GRIS }} testID="equipo-resumen">
         {t.resumenEquipo(k.registrados, k.trabajando ?? 0, k.directos ?? 0)} ·{' '}
         {t.aprobados(k.aprobados)} · {t.activos(k.activos)} · {t.carreras(k.carreras)}
@@ -521,7 +569,7 @@ export function EquipoDelLider({
         <View style={{ gap: 8 }} testID="equipo-gente">
           <View style={{ gap: 2 }}>
             <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
-              {t.gente(personas.length)}
+              {t.gente(equipo.parcial ? k.registrados : personas.length)}
             </Text>
             <Text style={{ color: GRIS, fontSize: 13 }}>{t.genteAyuda}</Text>
           </View>
@@ -547,9 +595,34 @@ export function EquipoDelLider({
             value={busqueda}
             onChangeText={setBusqueda}
             autoCorrect={false}
+            maxLength={MAX_LETRAS_BUSQUEDA}
             testID="equipo-buscar"
           />
-          {!lista.length ? (
+          {equipo.parcial && !busqueda.trim() ? (
+            <Text style={{ color: GRIS, fontSize: 13 }} testID="equipo-parcial">
+              {t.parcial}
+            </Text>
+          ) : null}
+          {enTodo.faltanLetras ? <Text style={{ color: GRIS }}>{t.masLetras}</Text> : null}
+          {enTodo.buscando ? <Text style={{ color: GRIS }}>{t.buscando}</Text> : null}
+          {enTodo.hayMas ? (
+            <Text style={{ color: GRIS }} testID="equipo-hay-mas">
+              {t.hayMas}
+            </Text>
+          ) : null}
+          {enTodo.fallo ? (
+            <View style={{ gap: 8 }} testID="equipo-busqueda-fallo">
+              <Text style={{ color: C.primario }}>
+                {enTodo.fallo === 'espera' ? t.esperaBusca : t.errorBusca}
+              </Text>
+              <Boton texto={t.reintentar} secundario alTocar={enTodo.reintentar} />
+            </View>
+          ) : null}
+          {!lista.length &&
+          !enTodo.buscando &&
+          !enTodo.fallo &&
+          !enTodo.faltanLetras &&
+          !enTodo.hayMas ? (
             <Text style={{ color: GRIS }} testID="equipo-sin-resultados">
               {t.sinResultados}
             </Text>

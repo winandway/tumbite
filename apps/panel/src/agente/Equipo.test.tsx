@@ -248,7 +248,10 @@ describe('C-EQUIPO-GRANDE-SE-BUSCA · el buscador mira a todo el equipo', () => 
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       if (String(url).includes('/agent/team/search')) {
         pedidos.push(String(init.body));
-        return Response.json({ personas: [persona({ nombre: 'Jesús Márquez' })] });
+        return Response.json({
+          personas: [persona({ nombre: 'Jesús Márquez' })],
+          hayMas: false,
+        });
       }
       return Response.json({ cuentas: [], conductores: [], ciudades: [] });
     });
@@ -271,5 +274,68 @@ describe('C-EQUIPO-GRANDE-SE-BUSCA · el buscador mira a todo el equipo', () => 
     await userEvent.type(screen.getByRole('searchbox'), 'marquez');
     expect(await screen.findByRole('button', { name: 'Volver a buscar' })).toBeTruthy();
     expect(screen.queryByText('Nadie coincide con ese filtro.')).toBeNull();
+  });
+
+  const responder = (r: () => Response) =>
+    vi.stubGlobal('fetch', async (url: string) =>
+      String(url).includes('/agent/team/search')
+        ? r()
+        : Response.json({ cuentas: [], conductores: [], ciudades: [] }),
+    );
+
+  it('si coinciden más de los que caben, pide algo más preciso y nunca dice «nadie coincide»', async () => {
+    responder(() =>
+      Response.json({ personas: [persona({ nombre: 'Luis Uno', puede: true })], hayMas: true }),
+    );
+    render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    await userEvent.type(screen.getByRole('searchbox'), 'luis');
+    expect(await screen.findByText(/Escribe el apellido o la placa/)).toBeTruthy();
+    // Con el filtro, el único que vino no aplica: hay más gente, así que no se dice «nadie».
+    await userEvent.click(screen.getByRole('button', { name: 'Conectados' }));
+    expect(screen.queryByText('Luis Uno')).toBeNull();
+    expect(screen.getByText(/Escribe el apellido o la placa/)).toBeTruthy();
+    expect(screen.queryByText('Nadie coincide con ese filtro.')).toBeNull();
+  });
+
+  it('con una o dos letras pide más letras, y con demasiadas búsquedas no culpa al internet', async () => {
+    responder(() => new Response(JSON.stringify({ error: 'x' }), { status: 429 }));
+    render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    await userEvent.type(screen.getByRole('searchbox'), 'zz');
+    expect(screen.getByText(/al menos 3 letras/)).toBeTruthy();
+    expect(screen.queryByText('Nadie coincide con ese filtro.')).toBeNull();
+    await userEvent.type(screen.getByRole('searchbox'), 'z');
+    expect(await screen.findByText(/Espera un minuto/)).toBeTruthy();
+    expect(screen.queryByText(/internet/)).toBeNull();
+  });
+
+  it('los resultados se refrescan con la vista, sin borrarse mientras tanto', async () => {
+    let conectado = false;
+    responder(() =>
+      Response.json({
+        personas: [persona({ id: 'j', nombre: 'Jesús Márquez', puede: true, conectado })],
+        hayMas: false,
+      }),
+    );
+    const { rerender } = render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    await userEvent.type(screen.getByRole('searchbox'), 'marquez');
+    const fila = await screen.findByTestId('gerente-persona');
+    expect(within(fila).queryByText('Conectado ahora')).toBeNull();
+    conectado = true;
+    rerender(<MiEquipo idioma="es" vista={{ ...grande }} fallo={false} />);
+    expect(screen.getByText('Jesús Márquez')).toBeTruthy();
+    expect(
+      await within(screen.getByTestId('gerente-persona')).findByText('Conectado ahora'),
+    ).toBeTruthy();
+  });
+
+  it('los números que salen solo de la lista lo dicen; con el equipo completo no hay aviso', () => {
+    render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    expect(screen.getByTestId('gerente-solo-vistos').textContent).toContain('3 personas');
+    cleanup();
+    render(<TarjetaEnVivo idioma="es" vista={grande} alVer={vi.fn()} alRegistrar={vi.fn()} />);
+    expect(screen.getByText('Pueden trabajar, de 3 revisados')).toBeTruthy();
+    cleanup();
+    render(<MiEquipo idioma="es" vista={VISTA} fallo={false} />);
+    expect(screen.queryByTestId('gerente-solo-vistos')).toBeNull();
   });
 });

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bike, Car, Phone, Radio, Share2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import {
+  type HallazgoEquipo,
+  MAX_LETRAS_BUSQUEDA,
   type MotivoTrabada,
   DIAS_SIN_CONECTARSE,
   type Idioma,
+  coincideEnEquipo,
   enIdioma,
+  useBuscarEquipo,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 import { VehiculosSinFotos } from '../panel/VehiculosSinFotos';
@@ -179,6 +183,12 @@ export const TEXTOS_EQUIPO = {
     nadie: 'Nadie coincide con ese filtro.',
     parcial:
       'Tu equipo es grande: aquí ves a los conectados y a los más recientes. Para encontrar a cualquier otra persona, escribe su nombre o su placa.',
+    soloVistos: (n: number) =>
+      `«Pueden trabajar» y «Les falta algo» cuentan solo a las ${n} personas de la lista, no a todo tu equipo.`,
+    listosVistos: (n: number) => `Pueden trabajar, de ${n} revisados`,
+    masLetras: 'Escribe al menos 3 letras para buscar en todo tu equipo.',
+    hayMas: 'Hay más personas que coinciden. Escribe el apellido o la placa para encontrarla.',
+    esperaBusca: 'Hiciste muchas búsquedas seguidas. Espera un minuto y vuelve a intentar.',
     buscando: 'Buscando en todo tu equipo…',
     errorBusca: 'No pudimos buscar en todo tu equipo. Revisa tu internet y vuelve a intentar.',
     reintentar: 'Volver a buscar',
@@ -223,6 +233,12 @@ export const TEXTOS_EQUIPO = {
     nadie: 'Nobody matches that filter.',
     parcial:
       'Your team is large: here you see who is online and who joined most recently. To find anyone else, type their name or plate.',
+    soloVistos: (n: number) =>
+      `“Ready to work” and “Missing something” only count the ${n} people on this list, not your whole team.`,
+    listosVistos: (n: number) => `Ready to work, out of ${n} checked`,
+    masLetras: 'Type at least 3 letters to search your whole team.',
+    hayMas: 'More people match. Type their last name or plate to find them.',
+    esperaBusca: 'That was a lot of searches in a row. Wait a minute and try again.',
     buscando: 'Searching your whole team…',
     errorBusca: 'We couldn’t search your whole team. Check your internet and try again.',
     reintentar: 'Search again',
@@ -350,7 +366,9 @@ export function TarjetaEnVivo({
         </div>
         <div className="gerente-numero">
           <strong>{c?.listos ?? 0}</strong>
-          <span>{t.listos}</span>
+          <span>
+            {vista.equipo?.parcial ? t.listosVistos(vista.equipo.personas.length) : t.listos}
+          </span>
         </div>
         <div className="gerente-numero">
           <strong>{c?.registrados ?? 0}</strong>
@@ -386,52 +404,9 @@ export function TarjetaEnVivo({
 
 type Filtro = 'todos' | 'conectados' | 'falta';
 
-const llano = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-
-/** C-EQUIPO-GRANDE-SE-BUSCA: cuánto se espera a que termine de escribir antes de buscar. */
-const MS_ANTES_DE_BUSCAR = 400;
-const LETRAS_PARA_BUSCAR = 3;
-
-/** C-EQUIPO-GRANDE-SE-BUSCA: con el equipo incompleto en pantalla, busca en el servidor. */
-function useBuscarEquipo(texto: string, activo: boolean) {
-  const [r, setR] = useState<{ texto: string; personas: PersonaEquipo[]; fallo: boolean } | null>(
-    null,
-  );
-  const [vuelta, setVuelta] = useState(0);
-  const busca = activo && texto.length >= LETRAS_PARA_BUSCAR;
-  useEffect(() => {
-    if (!busca) return;
-    let vivo = true;
-    const espera = window.setTimeout(() => {
-      pedir<{ personas: PersonaEquipo[] }>('POST', '/datos/agent/team/search', { texto }).then(
-        (x) => vivo && setR({ texto, personas: x.personas, fallo: false }),
-        (x: unknown) => {
-          console.warn('gerente: no se pudo buscar en el equipo', x);
-          if (vivo) setR({ texto, personas: [], fallo: true });
-        },
-      );
-    }, MS_ANTES_DE_BUSCAR);
-    return () => {
-      vivo = false;
-      window.clearTimeout(espera);
-    };
-  }, [busca, texto, vuelta]);
-  const mio = busca && r?.texto === texto ? r : null;
-  return {
-    personas: mio?.personas ?? [],
-    buscando: busca && !mio,
-    fallo: Boolean(mio?.fallo),
-    reintentar: () => {
-      setR(null);
-      setVuelta((v) => v + 1);
-    },
-  };
-}
+/** C-EQUIPO-GRANDE-SE-BUSCA: busca en todo el equipo, no solo en las personas de la vista. */
+const buscarEnTodo = (texto: string) =>
+  pedir<HallazgoEquipo<PersonaEquipo>>('POST', '/datos/agent/team/search', { texto });
 
 /** «Mi equipo»: cada persona con su estado, lo que le falta y cómo hablarle. */
 export function MiEquipo({
@@ -453,8 +428,9 @@ export function MiEquipo({
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [busca, setBusca] = useState('');
   const [copiado, setCopiado] = useState(false);
-  const texto = llano(busca);
-  const enTodo = useBuscarEquipo(texto, Boolean(vista?.equipo?.parcial));
+  const texto = busca.trim();
+  // Se repite cuando la vista se refresca (cada minuto), como el resto de la lista.
+  const enTodo = useBuscarEquipo(texto, Boolean(vista?.equipo?.parcial), buscarEnTodo, vista);
   if (!vista)
     return (
       <p className={fallo ? 'agente-aviso peligro' : 'pista'} role="status">
@@ -475,18 +451,16 @@ export function MiEquipo({
       {t.reintentando}
     </p>
   ) : null;
-  const palabras = texto.split(/\s+/).filter(Boolean);
   const yaEstan = new Set(personas.map((p) => p.id));
   const lista = [...personas, ...enTodo.personas.filter((p) => !yaEstan.has(p.id))]
     .filter((p) =>
       filtro === 'conectados' ? p.conectado : filtro === 'falta' ? !p.puede && !p.enEspera : true,
     )
-    .filter((p) => {
-      // Lo que encontró el servidor ya coincide (puede ser por otra placa suya).
-      if (!yaEstan.has(p.id)) return true;
-      const donde = llano(`${p.nombre} ${p.vehiculo?.placa ?? ''}`);
-      return palabras.every((x) => donde.includes(x));
-    })
+    .filter(
+      (p) =>
+        // Lo que encontró el servidor ya coincide (puede ser por otra placa suya).
+        !texto || !yaEstan.has(p.id) || coincideEnEquipo(texto, p.nombre, p.vehiculo?.placa ?? ''),
+    )
     .sort((a, b) => Number(b.conectado) - Number(a.conectado) || Number(b.puede) - Number(a.puede));
   async function compartir() {
     const mensaje = t.mensajeUnete;
@@ -526,6 +500,11 @@ export function MiEquipo({
           <strong>{c.activos}</strong>
         </div>
       </div>
+      {vista.equipo.parcial ? (
+        <p className="pista" data-testid="gerente-solo-vistos">
+          {t.soloVistos(personas.length)}
+        </p>
+      ) : null}
       {vista.equipo.flota && <PorVehiculo idioma={idioma} flota={vista.equipo.flota} />}
       <div className="gerente-codigo">
         <div>
@@ -568,6 +547,7 @@ export function MiEquipo({
           <input
             type="search"
             value={busca}
+            maxLength={MAX_LETRAS_BUSQUEDA}
             onChange={(e) => setBusca(e.target.value)}
             placeholder={t.buscar}
             aria-label={t.buscar}
@@ -584,9 +564,15 @@ export function MiEquipo({
           {t.buscando}
         </p>
       ) : null}
+      {enTodo.faltanLetras ? <p className="pista">{t.masLetras}</p> : null}
+      {enTodo.hayMas ? (
+        <p className="pista" role="status">
+          {t.hayMas}
+        </p>
+      ) : null}
       {enTodo.fallo ? (
         <p role="alert">
-          {t.errorBusca}{' '}
+          {enTodo.fallo === 'espera' ? t.esperaBusca : t.errorBusca}{' '}
           <button type="button" className="boton secundario" onClick={enTodo.reintentar}>
             {t.reintentar}
           </button>
@@ -595,7 +581,7 @@ export function MiEquipo({
       {personas.length === 0 ? (
         <p className="pista">{t.vacio}</p>
       ) : lista.length === 0 ? (
-        enTodo.buscando || enTodo.fallo ? null : (
+        enTodo.buscando || enTodo.fallo || enTodo.faltanLetras || enTodo.hayMas ? null : (
           <p className="pista">{t.nadie}</p>
         )
       ) : (
