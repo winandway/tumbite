@@ -2499,8 +2499,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       inicio_lejos: number;
       espera_s: number | null;
     }>();
-  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el cobro va a revisión, la comisión sigue apartada y no se junta
-  // con lo que el pasajero debía de antes (eso se cobra en su próximo viaje).
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el cobro va a revisión, la comisión sigue apartada.
   const retenido = await revisarCobroAlTerminar(db, { operacionId, conductorId });
   if (!retenido) await cobrarReservaViaje(db, operacionId, conductorId);
   // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.

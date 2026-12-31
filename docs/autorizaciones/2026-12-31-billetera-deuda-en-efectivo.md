@@ -22,3 +22,11 @@ Divoox recupera menos cancelaciones: un pasajero que nunca recarga puede no paga
 ## Cómo se vuelve atrás
 
 Se revierten los commits de la rama y se publica por el tren. No hay tablas ni datos que deshacer.
+
+## Respuesta del dueño
+
+Contesta: tesorero
+Qué gana: Al conductor ya no se le descuenta una deuda ajena, con ninguna forma de pago. El libro y los movimientos siguen cuadrando, y el cobro desde el saldo ocurre una sola vez.
+Qué puede romper: Divoox deja de recuperar las cancelaciones que entraban por viajes en efectivo. Donde el pasajero no tiene Saldo Divoox (fuera de Venezuela) no queda una vía de cobro; hoy las pendientes son de Venezuela. Una deuda pendiente también impide mudar la cuenta del pasajero a otra base y ahora puede durar más.
+¿Puede esperar a la 1.0?: No. Es un descuento indebido de dinero al conductor, ya ocurrió en producción y Richard lo autorizó.
+Decisión del tesorero: CUADRA (31 dic), leyendo el código y producción. Pidió que los textos no prometan recargar el saldo donde no existe; quedó corregido. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
