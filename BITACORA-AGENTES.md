@@ -1,3 +1,4 @@
+2026-12-31 · tesorero · dictamen final de C-RECARGA-SIN-COMPROBANTE: visto bueno técnico para que Richard decida; sin prueba con pago real · ok · 0bfb5c1
 2026-12-30 · tesorero · dictamen final de C-RECARGA-SIN-COMPROBANTE (rama `fase-recarga-sin-comprobante`): publicar apagado sí, código listo para encender sí; faltan la prueba en el sitio de pruebas desde un celular y la revisión diaria · ok · 835986a4d16
 2026-12-30 · revisor-calidad · C-RECARGA-SIN-COMPROBANTE: devuelto dos veces y APTO a la tercera, sujeto a la nube en verde; interruptor apagado · ok · 835986a4d16
 2026-12-30 · jefe-operaciones · Respuesta del dueño del papel de C-RESCATE-GPS (rama `fase-driver-246-ubicacion`): no puede esperar a la 1.0, con condiciones; precisión en el candado · ok, falta la nube y las demás pruebas · c8483ef1ff2
