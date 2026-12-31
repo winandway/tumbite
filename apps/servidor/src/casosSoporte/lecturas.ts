@@ -7,7 +7,13 @@ import {
 import { paisDeZona } from '../internacional/paises';
 import { UMBRAL_PRECIO_ZONA_PB } from '../precioZona';
 import type { Afectado } from './consultas';
-import { EN_REVISION, NO_CUADRA, NO_SE_PUDO_LEER } from './explicarDinero';
+import {
+  CARGO_DE_OTRO,
+  EN_REVISION,
+  NO_CUADRA,
+  NO_SE_PUDO_LEER,
+  SIN_NOMBRE,
+} from './explicarDinero';
 
 /**
  * C-CASOS-SOPORTE-LECTURAS (31 dic 2026, Richard: qué falta para lanzar el soporte automático de Gerentes)
@@ -55,6 +61,8 @@ const cuadra = (libro: FilaLibro[], viaje: string) => {
 };
 /** Cuántas filas de la billetera se leen: cada viaje gasta tres o cuatro. */
 const FILAS_LIBRO = 160;
+/** Cuántos movimientos de cada clase se le dicen. */
+const EN_LISTA = 8;
 
 const CARGA: Record<string, string> = {
   carga_regalo_nuevo: 'Regalo de bienvenida',
@@ -63,12 +71,30 @@ const CARGA: Record<string, string> = {
   recarga_agente: 'Recarga que le vendió su Gerente',
   recarga_agente_anulada: 'Recarga de su Gerente, anulada',
   regalo_cancelacion: 'Compensación por una cancelación',
+  carga_regalo_a_saldo: 'Pasó a su saldo para trabajar algo que tenía en sus ganancias',
+  devolucion_a_ganancias: 'Volvió a sus ganancias algo que había pasado al saldo para trabajar',
+  vence_regalo_nuevo: 'Se venció el regalo de bienvenida que no usó',
+  recarga_codigo: 'Recarga con un código',
 };
-/** Las formas de `cancelacionCredito.ts`. La que cobró es dinero que él ya recibió en la mano. */
+/** De dónde sale cada movimiento de sus ganancias: los mismos orígenes que dice su app (`rutas/dinero.ts`). */
+const GANANCIA: [string, string][] = [
+  ['saldo-divoox:', 'Divoox le abonó lo que un pasajero pagó con su Saldo Divoox'],
+  ['regalo-divoox:', 'Divoox le abonó lo que un regalo cubrió en un viaje'],
+  ['viaje-tarjeta-', 'Lo que ganó en un viaje pagado con tarjeta'],
+  ['cargo-viaje-', 'Cargo de una cancelación, que es para él'],
+  ['propina-extra-', 'Propina que sumó un cliente'],
+  ['cobro-rechazado:', 'El equipo no aprobó el cobro de un viaje'],
+  ['regalo-a-saldo:', 'Pasó de sus ganancias a su saldo para trabajar: no es un descuento'],
+  ['saldo-a-ganancias:', 'Volvió de su saldo para trabajar a sus ganancias'],
+  ['retiro-pago-movil', 'Retiro por pago móvil'],
+  ['cobro-efectivo-devuelto:', 'Volvió un cobro en efectivo que no se entregó'],
+  ['cobro-efectivo:', 'Salió de su saldo para cobrarlo en efectivo'],
+];
+/** Las formas de `cancelacionCredito.ts`. Si el pasajero de verdad se la pagó no se sabe (31 dic 2026: se devolvieron). */
 const DEUDA: [string, string][] = [
   [
     ':cobrador',
-    'Cancelación que cobraste para Divoox (así sale en su app): el pasajero la debía de otro viaje, se la pagó a él dentro de un viaje en efectivo, y por eso se le descuenta',
+    '«Cancelación que cobraste para Divoox» (así sale en su app): el pasajero la debía de otro viaje, se sumó al total de un viaje de este conductor y se le descontó a él. La app no comprueba si el pasajero se la pagó',
   ],
   [':rechazada', 'El equipo rechazó aquel cobro y se le devolvió lo descontado'],
   [':anulada', 'Se anuló la cancelación que debía un pasajero'],
@@ -98,7 +124,7 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
     .prepare(
       `SELECT monto, concepto, referencia, creado_en,
               SUM(monto) OVER (ORDER BY creado_en, rowid ROWS UNBOUNDED PRECEDING) AS quedo
-         FROM movimientos WHERE usuario_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT 8`,
+         FROM movimientos WHERE usuario_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT ${EN_LISTA + 1}`,
     )
     .bind(p.id)
     .all<{
@@ -108,45 +134,59 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
       creado_en: string;
       quedo: number;
     }>();
-  const cargas = libro.filter((f) => f.bolsillo === 'prepago' && !viajeDe(f)).slice(0, 8);
-  const comisiones = libro.filter(esCobro).slice(0, 8);
+  const cargas = libro.filter((f) => f.bolsillo === 'prepago' && !viajeDe(f));
+  const comisiones = libro.filter(esCobro);
   // Lo apartado para un viaje que no se hizo vuelve entero: se dice cuántas veces, no una por una.
   const vueltas = libro.filter(
-    (f) => f.bolsillo === 'prepago' && f.concepto.startsWith('devolucion_viaje'),
+    (f) => f.bolsillo === 'prepago' && viajeDe(f) && f.concepto.startsWith('devolucion_viaje'),
   );
   // El cobro que rechazó el equipo puede ser de un viaje terminado: no es «un viaje que no se hizo».
   const rechazados = vueltas.filter((f) => f.concepto.endsWith('_rechazado'));
   const devueltos = new Set(vueltas.filter((f) => !rechazados.includes(f)).map(viajeDe));
-  return [
-    ...cargas.map(
-      (f) =>
-        `${cuando(f.creado_en)}: ${nombre(CARGA, f.concepto)}, ${enMoneda(f.moneda)(f.monto)}.`,
-    ),
-    ...comisiones.map(
-      (f) =>
-        `${cuando(f.creado_en)}: ${f.concepto === 'comision_viaje' ? 'comisión' : 'tarifa de servicio'} de Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
-    ),
-    ...rechazados.map(
-      (f) =>
-        `${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
-    ),
-    devueltos.size
-      ? `En ${devueltos.size} viajes que no terminaron con este conductor se le apartó la comisión y se le devolvió completa.`
-      : '',
-    libro.length >= FILAS_LIBRO
-      ? 'Aquí solo están sus movimientos más recientes: puede haber otros antes, no digas que no existen.'
-      : '',
-    ...ganancias.map((g) => {
-      const ref = g.referencia ?? '';
-      const que = ref.startsWith('saldo-divoox:')
-        ? `Divoox le abonó lo que el pasajero pagó con su Saldo Divoox en el viaje ${corto(ref.slice(13))}`
-        : ref.startsWith('deuda-viaje:')
-          ? (DEUDA.find(([fin]) => ref.endsWith(fin))?.[1] ??
-            'Movimiento por la cancelación de otro viaje que debía un pasajero')
-          : `Ganancias, ${enPalabras(g.concepto)}`;
-      return `${cuando(g.creado_en)}: ${que}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
-    }),
-  ].filter(Boolean);
+  const hay = cargas.length + comisiones.length + ganancias.length > 0;
+  return !hay && !vueltas.length
+    ? []
+    : [
+        'SALDO PARA TRABAJAR (recargas y regalos; de aquí sale lo que le toca a Divoox por cada viaje):',
+        ...cargas
+          .slice(0, EN_LISTA)
+          .map(
+            (f) =>
+              `${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
+          ),
+        ...comisiones
+          .slice(0, EN_LISTA)
+          .map(
+            (f) =>
+              `${cuando(f.creado_en)}: ${f.concepto === 'comision_viaje' ? 'lo que le tocó a Divoox' : 'tarifa de servicio de Divoox'} por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+          ),
+        ...rechazados
+          .slice(0, EN_LISTA)
+          .map(
+            (f) =>
+              `${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
+          ),
+        devueltos.size
+          ? `En ${devueltos.size} viajes que no terminaron con este conductor se le apartó la comisión y se le devolvió completa.`
+          : '',
+        libro.length >= FILAS_LIBRO || cargas.length > EN_LISTA || comisiones.length > EN_LISTA
+          ? 'Aquí solo están sus movimientos más recientes: puede haber otros antes, no digas que no existen.'
+          : '',
+        ganancias.length
+          ? 'GANANCIAS (lo que Divoox le abona; es otra bolsa, no se mezcla con el saldo para trabajar):'
+          : '',
+        ...ganancias.slice(0, EN_LISTA).map((g) => {
+          const ref = g.referencia ?? '';
+          const que = ref.startsWith('deuda-viaje:')
+            ? (DEUDA.find(([fin]) => ref.endsWith(fin))?.[1] ?? SIN_NOMBRE)
+            : (GANANCIA.find(([ini]) => ref.startsWith(ini))?.[1] ?? SIN_NOMBRE);
+          const viaje = ref.startsWith('saldo-divoox:')
+            ? ` en el viaje ${corto(ref.slice(13))}`
+            : '';
+          return `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.${ref.startsWith('deuda-viaje:') ? ` ${CARGO_DE_OTRO}` : ''}`;
+        }),
+        ganancias.length > EN_LISTA ? 'Hay ganancias anteriores que no están aquí.' : '',
+      ].filter(Boolean);
 }
 
 async function cuentaDeViajes(
@@ -166,7 +206,8 @@ async function cuentaDeViajes(
                  AND g.estado <> 'liberado'), 0)
                 + COALESCE((SELECT f.cubre FROM fundador_viajes f WHERE f.operacion_id = o.id
                  AND f.estado <> 'liberado'), 0) AS regalo,
-              l.distancia_m AS lejos, l.cargo_monto, l.cargo_estado, r.estado AS revision
+              l.distancia_m AS lejos, l.cargo_monto, l.cargo_estado, COALESCE(r.estado = 'pendiente', 0) OR EXISTS (SELECT 1 FROM usos_saldo_divoox s
+                 WHERE s.operacion_id = o.id AND s.estado = 'en_revision') AS revision
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN llegadas_viaje l ON l.operacion_id = o.id
@@ -194,7 +235,7 @@ async function cuentaDeViajes(
       lejos: number | null;
       cargo_monto: number | null;
       cargo_estado: string | null;
-      revision: string | null;
+      revision: number;
     }>();
   return results.map((v) => {
     const m = enMoneda(v.moneda ?? 'USD');
@@ -204,6 +245,7 @@ async function cuentaDeViajes(
       .reduce((s, f) => s - f.monto, 0);
     // C-QUIEN-PAGA-VIAJES: la tarifa de servicio la puso el pasajero dentro del precio.
     const suya = Math.min(v.tarifa, comision);
+    const enMano = pagaEnMano(v.final ?? 0, { monto: v.regalo }, v.saldo);
     return [
       `Viaje ${corto(v.id)}: se pidió con pago en ${nombre(METODO, v.metodo_pago)}.`,
       v.pedido == null ? '' : `Precio al pedirlo ${m(v.pedido)}${km(v.previstos)}.`,
@@ -211,11 +253,13 @@ async function cuentaDeViajes(
       v.regalo ? `Un regalo cubrió ${m(v.regalo)}.` : '',
       v.saldo ? `El Saldo Divoox del pasajero cubrió ${m(v.saldo)}.` : '',
       v.final != null && v.metodo_pago !== 'tarjeta'
-        ? `Al conductor le tocaba recibir en mano ${m(pagaEnMano(v.final, { monto: v.regalo }, v.saldo))}${v.ref_monto ? ` (${enMoneda('Bs')(v.ref_monto)})` : ''}. La app no comprueba si el pasajero se lo pagó.`
+        ? enMano
+          ? `Al conductor le tocaba recibir en mano ${m(enMano)}${v.ref_monto ? ` (${enMoneda('Bs')(v.ref_monto)})` : ''}. La app no comprueba si el pasajero se lo pagó.`
+          : 'El pasajero no tenía que pagarle nada en la mano: lo cubrió Divoox.'
         : '',
       conductor && comision ? `A Divoox le tocaron ${m(comision)}, que salen de su saldo.` : '',
       conductor && suya
-        ? `De eso, ${m(suya)} son la tarifa de servicio que pagó el pasajero dentro del precio${v.metodo_pago === 'tarjeta' ? '' : ' y que él recibe en la mano'}.`
+        ? `De eso, ${m(suya)} son la tarifa de servicio que pagó el pasajero dentro del precio.`
         : '',
       ...(
         [
@@ -227,8 +271,12 @@ async function cuentaDeViajes(
       ).map(([paso, en]) => (en ? `${paso} ${cuando(en)}.` : '')),
       v.lejos != null && v.lejos > 200 ? `Marcó «Llegué» a ${v.lejos} metros del punto.` : '',
       v.cargo_monto ? `Cargo de ${m(v.cargo_monto)}: ${enPalabras(v.cargo_estado ?? '')}.` : '',
-      conductor && v.terminado_en && !cuadra(libro, v.id) ? NO_CUADRA : '',
-      v.revision === 'pendiente' ? EN_REVISION : '',
+      // Lo apartado se queda así a propósito mientras el equipo revisa ese cobro.
+      v.revision
+        ? EN_REVISION
+        : conductor && v.terminado_en && !cuadra(libro, v.id)
+          ? NO_CUADRA
+          : '',
     ]
       .filter(Boolean)
       .join(' ');

@@ -6,18 +6,20 @@ import { BUENA, escenario } from '../pruebas/casosMundo';
 import { EL_VIGIA } from '../pruebas/comidaVe';
 import { olvidarSegundoFactor } from '../segundoFactor';
 import {
+  CARGO_DE_OTRO,
   EN_REVISION,
   montosDe,
   motivosDeDinero,
   NO_CUADRA,
   NO_SE_PUDO_LEER,
+  SIN_NOMBRE,
   type ParaExplicar,
 } from './explicarDinero';
 
 /** C-CASOS-SOPORTE-SOLO (31 dic 2026, Richard: «Sí, solo explicar») — todos los países. */
 const CUENTA = [
   '- 30 dic: comisión de Divoox por el viaje ABC123, -0.15 USD.',
-  '- 30 dic: Cancelación de otro viaje que cobró en efectivo para Divoox, -1.52 USD.',
+  '- 30 dic: Pasó de sus ganancias a su saldo para trabajar: no es un descuento, -1.52 USD.',
   '- 28 dic: Compensación por una cancelación, 0.50 USD.',
   '- Saldo para trabajar: 2.15 USD. En mano: 1.300,50 Bs.',
 ].join('\n');
@@ -27,7 +29,7 @@ const BIEN: ParaExplicar = {
   tipo: 'consulta',
   escrito: '¿Por qué el saldo de Zafiro bajó ayer?',
   publico:
-    'Ayer se le descontaron 1,52 USD de una cancelación que cobró en efectivo para Divoox, y 0.15 USD de comisión. Hoy tiene 2.15 USD.',
+    'Ayer pasaron 1,52 USD de sus ganancias a su saldo para trabajar, y a Divoox le tocaron -0.15 USD. Hoy tiene 2.15 USD.',
   cuenta: CUENTA,
 };
 const mira = (d: Partial<ParaExplicar>) => motivosDeDinero({ ...BIEN, ...d });
@@ -50,6 +52,8 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
     'We will refund 1.52 USD.',
     'No debió descontarse 1.52 USD.',
     'Se le va a compensar con 0.50 USD.',
+    'El cobro fue correcto: 1.52 USD.',
+    'La comisión de 0.15 USD está bien.',
   ])('si decide, promete o insinúa, espera: %s', (publico) =>
     expect(mira({ publico })).toContain('decide_dinero'),
   );
@@ -67,6 +71,11 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
     'He was charged twice',
     'His money never arrived, it is missing',
     'Quiere retirar su saldo',
+    'Me descontaron y no hice ese viaje',
+    'Me cobraron comisión de un viaje que cancelé',
+    'Me bajaron el saldo sin razón',
+    'Yo no he recibido nada',
+    'He was charged for no reason',
   ])('un reclamo o un pedido de mover dinero espera: %s', (escrito) =>
     expect(mira({ escrito })).toContain('reclamo_dinero'),
   );
@@ -76,13 +85,20 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
     'Se le descontaron 1.52 Bs.',
     'Se le descontaron 1.52 USD y 9 USD.',
     'Se le descontaron $3.',
+    'Le entraron +1.52 USD.',
+    'Le entraron -2.15 USD.',
+    'Fueron 1.52 USD, dos dólares casi.',
+    'Fueron 1.52 USD y cincuenta centavos.',
+    'Fueron 1.52 USD y 50 centavos.',
+    'Fueron 1.52 USD y Bs. 3.474.',
+    'Fueron 1.52 USD y luego 1,7.',
     'Entre los dos suman 1.67 USD.',
     'Se le descontó la comisión de siempre.',
   ])('una cifra que no está en esa cuenta, o ninguna, espera: %s', (publico) =>
     expect(mira({ publico })).toEqual(['cifra']),
   );
 
-  it.each([NO_SE_PUDO_LEER, EN_REVISION, NO_CUADRA])(
+  it.each([NO_SE_PUDO_LEER, EN_REVISION, NO_CUADRA, CARGO_DE_OTRO, SIN_NOMBRE])(
     'una cuenta a medias o que no cuadra espera: %s',
     (linea) => expect(mira({ cuenta: `${CUENTA}\n${linea}` })).toEqual(['no_cuadra']),
   );
@@ -101,7 +117,11 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
 
   it('lee los montos escritos de las dos formas y no confunde fechas ni horas', () => {
     expect(montosDe('$1,234.50 y 1.234,50 USD')).toEqual(['123450 usd', '123450 usd']);
-    expect(montosDe('el 30 de diciembre a las 8:33, viaje 272F7D, a 5110 metros')).toEqual([]);
+    expect(
+      montosDe(
+        'el 30 de diciembre a las 8:33, viaje 272F7D, a 5110 metros, 9.7 km, versión 0.1.250',
+      ),
+    ).toEqual([]);
   });
 });
 

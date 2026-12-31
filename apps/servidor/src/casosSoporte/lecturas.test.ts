@@ -8,6 +8,7 @@ import { olvidarSegundoFactor } from '../segundoFactor';
 import { LLAMADAS_POR_BORRADOR, SALIDA_BORRADOR } from './borrador';
 import { buscarAfectados } from './consultas';
 import { delicados, sinPalabrasDePantalla, sinTarjetasDePantalla } from './envioSolo';
+import { CARGO_DE_OTRO, EN_REVISION, NO_CUADRA, SIN_NOMBRE } from './explicarDinero';
 import { GUIAS_GERENCIA } from './guiasGerencia';
 import { lecturasDeCiudad, lecturasDeCuenta } from './lecturas';
 
@@ -24,7 +25,7 @@ type Mundo = Awaited<ReturnType<typeof escenario>>;
 const VIAJE = 'abc123de-viaje';
 
 /** Un viaje en efectivo terminado, con su comisión, su cancelación, sus conexiones y su cuenta trabada. */
-async function conViaje(e: Mundo) {
+async function conViaje(e: Mundo, cobrado = true) {
   const c = await e.m.conductor('Zafiro Conductora');
   const cliente = await e.m.e.m.cuenta('cliente', 'Pasajero Secreto');
   const db = e.m.DB;
@@ -63,7 +64,7 @@ async function conViaje(e: Mundo) {
       .bind(c.id, EL_VIGIA.id),
   ]);
   // El cobro de verdad: escribirlo a mano escondió que la comisión normal no salía (revisor, 31 dic 2026).
-  expect(await cobrarReservaViaje(db, VIAJE, c.id)).toBe(48);
+  if (cobrado) expect(await cobrarReservaViaje(db, VIAJE, c.id)).toBe(48);
   return c;
 }
 const suCuenta = async (e: Mundo) => {
@@ -82,7 +83,7 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(visto).toContain('Viaje ABC123: se pidió con pago en efectivo.');
     expect(visto).toContain('Al conductor le tocaba recibir en mano 3.66 USD');
     expect(visto).toContain('A Divoox le tocaron 0.48 USD, que salen de su saldo.');
-    expect(visto).toContain('comisión de Divoox por el viaje ABC123, -0.48 USD.');
+    expect(visto).toContain('lo que le tocó a Divoox por el viaje ABC123, -0.48 USD.');
     expect(visto).toContain('Compensación por una cancelación, 0.50 USD.');
     expect(visto).toContain('el sistema dejó de recibir su señal');
     expect(visto).toContain('tiene un viaje sin finalizar');
@@ -143,7 +144,7 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(t).not.toContain('viajes que no terminaron');
   });
 
-  it('dice por qué se le descuenta una cancelación que él ya cobró en la mano', async () => {
+  it('la cancelación de otro viaje no dice que se la pagaron: eso la app no lo sabe', async () => {
     const e = await escenario();
     const c = await conViaje(e);
     await e.m.DB.prepare(
@@ -152,9 +153,48 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
       .bind(c.id, c.id)
       .run();
     const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
-    expect(t).toMatch(/se la pagó a él dentro de un viaje en efectivo.*-1\.52 USD/);
-    expect(t).toContain('Sus ganancias quedaron en -0.67 USD.');
+    expect(t).toMatch(
+      /se le descontó a él\. La app no comprueba si el pasajero se la pagó, -1\.52 USD/,
+    );
+    expect(t).toContain(CARGO_DE_OTRO);
     expect(t).toContain('Sus ganancias quedaron en 0.85 USD.');
+  });
+
+  it('mientras el equipo revisa ese cobro o ese Saldo Divoox lo dice, y no que no cuadra', async () => {
+    const e = await escenario();
+    const c = await conViaje(e, false);
+    const p = await suCuenta(e);
+    expect(await lecturasDeCuenta(e.m.DB, p)).not.toContain(EN_REVISION);
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "INSERT INTO usos_saldo_divoox (operacion_id, cliente_id, conductor_id, monto, apartado, pais, estado) VALUES (?, 'x', ?, 366, 366, 'VE', 'en_revision')",
+      ).bind(VIAJE, c.id),
+      e.m.DB.prepare('UPDATE viajes SET saldo_divoox = 366 WHERE operacion_id = ?').bind(VIAJE),
+    ]);
+    const t = await lecturasDeCuenta(e.m.DB, p);
+    expect(t).toContain(EN_REVISION);
+    expect(t).not.toContain(NO_CUADRA);
+    expect(t).toContain('no tenía que pagarle nada en la mano');
+    await e.m.DB.prepare("UPDATE usos_saldo_divoox SET estado = 'cobrado'").run();
+    expect(await lecturasDeCuenta(e.m.DB, p)).toContain(NO_CUADRA);
+  });
+
+  it('a un movimiento que no conoce no le inventa un nombre', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    const p = await suCuenta(e);
+    const pone = (ref: string) =>
+      e.m.DB.prepare(
+        "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES (?, ?, -10, 'ajuste', ?)",
+      )
+        .bind(ref, c.id, ref)
+        .run();
+    await pone('regalo-a-saldo:1');
+    const t = await lecturasDeCuenta(e.m.DB, p);
+    expect(t).toContain('no es un descuento, -0.10 USD');
+    expect(t).not.toContain(SIN_NOMBRE);
+    await pone('algo-nuevo:1');
+    expect(await lecturasDeCuenta(e.m.DB, p)).toContain(SIN_NOMBRE);
   });
 
   it('si hay más movimientos de los que lee, lo dice', async () => {
