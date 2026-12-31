@@ -3,12 +3,15 @@ import { pideHumano, preguntaSiEsHumana } from '../camila/identidad';
 import { enviarCorreo } from '../correo';
 import type { Env } from '../env';
 import { ES_SOLA, LO_ABRIO, notaDeSola, notaInterna } from './casos';
+import { TEMA_EXPLICA, motivosDeDinero } from './explicarDinero';
 import { type CasoPublico, numeroDeCaso } from './publico';
 
 /**
  * C-CASOS-SOPORTE-SOLO (30 dic 2026, Richard: «yo quiero que este flujo se automatice») — todos los
  * países. La respuesta que preparó la IA sale sola únicamente si es informativa y no queda ninguna duda.
- * - Dinero, identidad, sanciones, precios, seguridad de personas y legal NUNCA salen solos: lo dice el
+ * - Explicar dinero con las cifras de esa cuenta sí puede salir; moverlo, decidirlo o prometerlo, nunca
+ *   (31 dic 2026, Richard: «Sí, solo explicar»; `explicarDinero.ts`).
+ * - Identidad, sanciones, precios, seguridad de personas y legal NUNCA salen solos: lo dice el
  *   modelo Y lo comprueba el código por las palabras del caso. Basta con que uno de los dos lo vea.
  * - Tampoco la pérdida de ubicación, mientras no esté resuelta de verdad.
  * - Tampoco si algo queda de nuestro lado, si promete, si no se sabe de dónde salió o si trae un aviso.
@@ -23,11 +26,12 @@ export const QUIEN_SOLA = 'camila:sola';
 const CLAVE_INTERRUPTOR = 'casos_envio_solo';
 
 /** Lo único que puede salir solo. Lo demás que diga el modelo, o nada, espera al equipo. */
-const TEMAS_LIBRES = new Set(['informativo', 'como_se_hace', 'sin_aclarar']);
+const TEMAS_LIBRES = new Set(['informativo', 'como_se_hace', 'sin_aclarar', TEMA_EXPLICA]);
 export const TEMAS = [
   'informativo',
   'como_se_hace',
   'sin_aclarar',
+  TEMA_EXPLICA,
   'dinero',
   'identidad',
   'sancion',
@@ -136,6 +140,8 @@ export type ParaDecidir = {
   capturas: string;
   /** Lo que escribió la gerencia en el caso, con su resumen. */
   escrito: string;
+  /** Lo que se leyó de la única cuenta que miró; vacío si no miró ninguna o miró varias. */
+  cuenta?: string;
   /** Lo que de verdad tuvo delante el modelo. */
   hay: { cuenta: boolean; guia: boolean; resuelto: boolean; capturas: boolean };
   /** Alguna captura o archivo de este mensaje no se pudo leer. */
@@ -153,6 +159,17 @@ export function motivosParaEsperar(caso: CasoPublico, d: ParaDecidir): string[] 
   if (SIN_RESOLVER.test(plano(`${caso.resumen}\n${d.escrito}\n${d.capturas}`)))
     motivos.add('sin_resolver');
   if (caso.tipo === 'recarga' || caso.tipo === 'retiro') motivos.add('dinero');
+  // Explicar no es decidir: lo de dinero se cambia por los motivos que de verdad queden, si queda alguno.
+  if (motivos.delete('dinero') || d.tema === TEMA_EXPLICA)
+    for (const m of motivosDeDinero({
+      tema: d.tema,
+      fuente: d.fuente,
+      tipo: caso.tipo,
+      escrito: `${caso.resumen}\n${d.escrito}\n${d.capturas}`,
+      publico: d.publico,
+      cuenta: d.cuenta ?? '',
+    }))
+      motivos.add(m);
   if (caso.tipo === 'verificacion') motivos.add('identidad');
   if (caso.urgencia === 'alta') motivos.add('urgente');
   if (!TEMAS_LIBRES.has(d.tema)) motivos.add('tema');
@@ -279,6 +296,10 @@ export async function corregirSola(
 
 const EN_PALABRAS: Record<string, string> = {
   dinero: 'habla de dinero',
+  reclamo_dinero: 'reclama o pide mover dinero',
+  decide_dinero: 'la respuesta decide o insinúa algo de dinero',
+  cifra: 'trae una cifra que no está en esa cuenta, o ninguna',
+  no_cuadra: 'esa cuenta no se leyó completa, está en revisión o no cuadra',
   identidad: 'habla de identidad o de una aprobación',
   sancion: 'habla de una sanción o una queja',
   precio: 'habla de precios',

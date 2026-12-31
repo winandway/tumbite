@@ -112,8 +112,8 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
       },
     } as unknown as D1Database;
     const t = await lecturasDeCuenta(rota, p);
-    expect(t.match(/No se pudo leer ahora/g)).toHaveLength(2);
-    expect(t).toContain('La comisión no se pudo leer ahora.');
+    expect(t.match(/No se pudo leer ahora/g)).toHaveLength(3);
+    expect(t).toContain('La comisión: No se pudo leer ahora');
     expect(t).not.toMatch(/Sin movimientos|Sin intentos/);
     expect(t).toContain('Viaje ABC123');
   });
@@ -147,12 +147,14 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     const e = await escenario();
     const c = await conViaje(e);
     await e.m.DB.prepare(
-      "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES ('m1', ?, -152, 'ajuste', 'deuda-viaje:d1:cobrador')",
+      "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES ('m0', ?, 85, 'entrega', 'saldo-divoox:v1'), ('m1', ?, -152, 'ajuste', 'deuda-viaje:d1:cobrador')",
     )
-      .bind(c.id)
+      .bind(c.id, c.id)
       .run();
     const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
     expect(t).toMatch(/se la pagó a él dentro de un viaje en efectivo.*-1\.52 USD/);
+    expect(t).toContain('Sus ganancias quedaron en -0.67 USD.');
+    expect(t).toContain('Sus ganancias quedaron en 0.85 USD.');
   });
 
   it('si hay más movimientos de los que lee, lo dice', async () => {

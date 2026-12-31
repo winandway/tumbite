@@ -7,6 +7,7 @@ import {
 import { paisDeZona } from '../internacional/paises';
 import { UMBRAL_PRECIO_ZONA_PB } from '../precioZona';
 import type { Afectado } from './consultas';
+import { EN_REVISION, NO_CUADRA, NO_SE_PUDO_LEER } from './explicarDinero';
 
 /**
  * C-CASOS-SOPORTE-LECTURAS (31 dic 2026, Richard: qué falta para lanzar el soporte automático de Gerentes)
@@ -15,7 +16,7 @@ import type { Afectado } from './consultas';
  * cuentas trabadas y qué hay abierto en su ciudad.
  * - SOLO LEE, y solo de una cuenta que ya pasó por `afectadoEnAlcance` o `buscarAfectados`.
  * - Nunca el nombre, el celular ni la dirección de la otra persona del viaje, ni notas internas.
- * - Es para el borrador. Que lea dinero no cambia nada: lo de dinero sigue esperando al equipo.
+ * - Es para el borrador. Con esto puede explicar una cuenta de dinero, nunca decidir sobre ella.
  */
 const DIAS = 7;
 type Texto = (centavos: number) => string;
@@ -47,6 +48,11 @@ const viajeDe = (f: { referencia: string | null }) =>
 const esCobro = (f: FilaLibro) =>
   f.bolsillo === 'reservado' &&
   (f.concepto === 'comision_viaje' || f.concepto === 'tarifa_servicio_viaje');
+/** Un viaje cerrado no deja nada apartado, y solo hay cobro si antes se apartó. Si falta el principio, no se sabe. */
+const cuadra = (libro: FilaLibro[], viaje: string) => {
+  const suyas = libro.filter((f) => f.bolsillo === 'reservado' && viajeDe(f) === viaje);
+  return suyas.reduce((s, f) => s + f.monto, 0) === 0;
+};
 /** Cuántas filas de la billetera se leen: cada viaje gasta tres o cuatro. */
 const FILAS_LIBRO = 160;
 
@@ -87,13 +93,21 @@ type Cuando = (utc: string | null) => string;
 async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando: Cuando) {
   const { moneda: suya } = await paisDeZona(db, p.zonaId);
   const moneda = enMoneda(suya);
+  // Con cuánto quedó después de cada uno: es el número que ve el conductor y por el que preguntan.
   const { results: ganancias } = await db
     .prepare(
-      `SELECT monto, concepto, referencia, creado_en FROM movimientos
-        WHERE usuario_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT 8`,
+      `SELECT monto, concepto, referencia, creado_en,
+              SUM(monto) OVER (ORDER BY creado_en, rowid ROWS UNBOUNDED PRECEDING) AS quedo
+         FROM movimientos WHERE usuario_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT 8`,
     )
     .bind(p.id)
-    .all<{ monto: number; concepto: string; referencia: string | null; creado_en: string }>();
+    .all<{
+      monto: number;
+      concepto: string;
+      referencia: string | null;
+      creado_en: string;
+      quedo: number;
+    }>();
   const cargas = libro.filter((f) => f.bolsillo === 'prepago' && !viajeDe(f)).slice(0, 8);
   const comisiones = libro.filter(esCobro).slice(0, 8);
   // Lo apartado para un viaje que no se hizo vuelve entero: se dice cuántas veces, no una por una.
@@ -130,7 +144,7 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           ? (DEUDA.find(([fin]) => ref.endsWith(fin))?.[1] ??
             'Movimiento por la cancelación de otro viaje que debía un pasajero')
           : `Ganancias, ${enPalabras(g.concepto)}`;
-      return `${cuando(g.creado_en)}: ${que}, ${moneda(g.monto)}.`;
+      return `${cuando(g.creado_en)}: ${que}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
     }),
   ].filter(Boolean);
 }
@@ -213,7 +227,8 @@ async function cuentaDeViajes(
       ).map(([paso, en]) => (en ? `${paso} ${cuando(en)}.` : '')),
       v.lejos != null && v.lejos > 200 ? `Marcó «Llegué» a ${v.lejos} metros del punto.` : '',
       v.cargo_monto ? `Cargo de ${m(v.cargo_monto)}: ${enPalabras(v.cargo_estado ?? '')}.` : '',
-      v.revision === 'pendiente' ? 'Su cobro lo está revisando el equipo.' : '',
+      conductor && v.terminado_en && !cuadra(libro, v.id) ? NO_CUADRA : '',
+      v.revision === 'pendiente' ? EN_REVISION : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -313,7 +328,7 @@ async function parte(titulo: string, leer: () => Promise<string[]>) {
     lineas = await leer();
   } catch (e) {
     console.error(`casos de soporte: la lectura de ${titulo} falló`, String(e));
-    lineas = ['No se pudo leer ahora: no digas que no hay nada.'];
+    lineas = [NO_SE_PUDO_LEER];
   }
   return lineas.length ? `${titulo}\n${lineas.map((l) => `- ${l}`).join('\n')}` : '';
 }
@@ -335,7 +350,7 @@ export async function lecturasDeCuenta(db: D1Database, p: Afectado): Promise<str
   const partes = await Promise.all([
     parte('La cuenta de sus últimos viajes (hora de su ciudad)', async () => [
       ...(await cuentaDeViajes(db, p, libro, cuando)),
-      ...(sinLibro ? ['La comisión no se pudo leer ahora.'] : []),
+      ...(sinLibro ? [`La comisión: ${NO_SE_PUDO_LEER}`] : []),
     ]),
     ...(conductor
       ? [
