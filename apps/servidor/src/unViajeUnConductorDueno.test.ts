@@ -8,6 +8,7 @@ import {
 } from './aceptacionVentana';
 import { cambiarEstadoViaje } from './operaciones';
 import { mundo } from './pruebas/ayuda';
+import { cobrarDeudaComoAntes } from './pruebas/deudaEnMano';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 
 /**
@@ -316,7 +317,7 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
       op1,
     );
     expect(deuda?.monto).toBe(200);
-    // Viaje siguiente con el mismo conductor: la deuda va en la cuenta y se la cobra en mano.
+    // Viaje siguiente con el mismo conductor: la deuda queda como la dejaba el cobro en mano de antes.
     const op2 = (await e.pedir()).datos.viaje.id as string;
     await e.ofrecer(op2, a);
     expect(await a.paso(op2, 'aceptar')).toBe(200);
@@ -325,7 +326,9 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
       .viaje.pin;
     expect(await a.paso(op2, 'iniciar', { pin })).toBe(200);
     expect(await a.paso(op2, 'terminar')).toBe(200);
-    return { a, deudaId: deuda?.id as string };
+    const deudaId = deuda?.id as string;
+    await cobrarDeudaComoAntes(e.m.DB, { deudaId, operacionId: op2, conductorId: a.id });
+    return { a, deudaId };
   }
   const anular = (e: Awaited<ReturnType<typeof escenario>>, id: string, cuerpo: object) =>
     e.m.llamar('POST', `/datos/admin/deudas-pasajero/${id}/anular`, cuerpo, e.admin.token);

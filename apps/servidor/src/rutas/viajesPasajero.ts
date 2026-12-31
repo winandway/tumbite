@@ -2447,7 +2447,10 @@ viajesPasajero.get('/viajes/actual', async (c) => {
           conductor: viaje.conductor?.ubicacion ?? null,
         })
       : null,
-    deudaPendiente: deuda?.monto ? { monto: deuda.monto, moneda: deuda.moneda } : null,
+    // C-DEUDA-NUNCA-AL-CONDUCTOR: las apps ya instaladas leen `deudaPendiente` y prometen sumarla a un
+    // viaje en efectivo, que ya no pasa. La app nueva lee `cargoPendiente` y dice que se paga del saldo.
+    deudaPendiente: null,
+    cargoPendiente: deuda?.monto ? { monto: deuda.monto, moneda: deuda.moneda } : null,
   });
 });
 

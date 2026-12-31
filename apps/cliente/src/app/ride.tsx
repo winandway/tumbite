@@ -136,7 +136,7 @@ function PantallaMoto() {
       }
       const r = await api.pedir<{
         viaje: ViajePasajero | null;
-        deudaPendiente: { monto: number; moneda: string | null } | null;
+        cargoPendiente?: { monto: number; moneda: string | null } | null;
         alerta?: { id: string } | null;
         paquete?: PaqueteCliente | null;
       }>(
@@ -149,7 +149,7 @@ function PantallaMoto() {
       setViaje(r.viaje);
       setPaquete(r.paquete ?? null);
       setAlerta(r.alerta ?? null);
-      setDeuda(r.deudaPendiente);
+      setDeuda(r.cargoPendiente ?? null);
       if (r.viaje) setViajeId(r.viaje.id);
       preguntaCorta.cargado('todo');
     } catch (e) {

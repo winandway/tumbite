@@ -6,6 +6,7 @@ import {
   escenarioVe,
   pedirMotoVe,
 } from './pruebas/motoVe';
+import { cargarSaldoCliente, cobrarDeudasConSaldo } from './saldoCliente';
 
 /**
  * C-DEUDA-SOLO-SI-LA-RECIBE (26 dic 2026, Gerencia; lo halló el tesorero) — todos los países con pago
@@ -13,7 +14,8 @@ import {
  * descontaba al conductor al terminar un viaje por pago móvil, aunque él hubiera confirmado un monto
  * sin la deuda (la deuda se sumaba después, al terminar) o hubiera reportado que el pago no le llegó.
  * Con pago a celular el conductor confirma el precio del viaje, no la deuda: la deuda no se marca
- * cobrada ni se le descuenta. Sigue pendiente para un viaje en efectivo o para el Saldo Divoox.
+ * cobrada ni se le descuenta. C-DEUDA-NUNCA-AL-CONDUCTOR (31 dic 2026): en efectivo tampoco; se paga
+ * del Saldo Divoox del pasajero.
  */
 type E = Awaited<ReturnType<typeof escenarioVe>>;
 type C = Awaited<ReturnType<typeof conductorListoVe>>;
@@ -107,13 +109,42 @@ describe('C-DEUDA-SOLO-SI-LA-RECIBE: la deuda anterior no se descuenta en un via
     expect(await descuentos(e, c)).toEqual([]);
   });
 
-  it('en efectivo sigue igual: el conductor la cobra en la mano y se la devuelve a Divoox', async () => {
+  // C-DEUDA-NUNCA-AL-CONDUCTOR (31 dic 2026, Richard): el conductor acepta y ve el precio del viaje; la
+  // deuda aparecía al terminar y se le descontaba aunque hubiera cobrado solo lo que la app mostraba.
+  it('en efectivo tampoco: el conductor cobra el precio que vio y la deuda no se le descuenta', async () => {
     const { e, c } = await listo();
     await conDeudaAnterior(e, c);
     const v = await pedirMotoVe(e, 'efectivo');
     await completar(e, c, v.id);
-    expect(await totalDe(e, v.id)).toBe(v.total + 150);
-    expect(await deuda(e)).toEqual({ estado: 'cobrada', cobrada_en: v.id });
-    expect(await descuentos(e, c)).toEqual([{ monto: -150 }]);
+    expect(await totalDe(e, v.id)).toBe(v.total);
+    expect(await deuda(e)).toEqual({ estado: 'pendiente', cobrada_en: null });
+    expect(await descuentos(e, c)).toEqual([]);
+    // Divoox tampoco anota como recuperado un dinero que nadie pagó.
+    expect(
+      await e.m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM libro WHERE concepto = 'cancelacion_recuperada'",
+      ).first(),
+    ).toEqual({ n: 0 });
+  });
+
+  it('la deuda que quedó pendiente se paga del Saldo Divoox del pasajero, una sola vez', async () => {
+    const { e, c } = await listo();
+    await conDeudaAnterior(e, c);
+    const v = await pedirMotoVe(e, 'efectivo');
+    await completar(e, c, v.id);
+    await cargarSaldoCliente(undefined, e.m.DB, {
+      clienteId: e.cliente.id,
+      monto: 500,
+      motivo: 'prepago',
+      nota: '',
+      comprobante: 'REF-1234',
+      autorId: e.cliente.id,
+      idempotencia: 'recarga-prueba',
+      sinAviso: true,
+    });
+    await cobrarDeudasConSaldo(e.m.DB, e.cliente.id);
+    expect(await deuda(e)).toEqual({ estado: 'cobrada', cobrada_en: 'saldo' });
+    expect(await cobrarDeudasConSaldo(e.m.DB, e.cliente.id)).toBe(0);
+    expect(await descuentos(e, c)).toEqual([]);
   });
 });
