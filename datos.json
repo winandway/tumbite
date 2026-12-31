@@ -1,18 +1,9 @@
 {
-  "actualizado": "2026-12-31T19:54:49Z",
+  "actualizado": "2026-12-31T20:49:35Z",
   "version": "3e6bf90",
-  "ahora": "El aviso claro de cobro en efectivo para conductores está construido y pasa su verificación completa.",
+  "ahora": "Se compila la nueva Driver con el aviso claro de cobro en efectivo, mientras el servidor termina de publicarse.",
   "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
-    {
-      "id": "devolver-deuda-ajena",
-      "numero": 86,
-      "prioridad": "alta",
-      "titulo": "Devolver lo descontado a los conductores por cancelaciones ajenas",
-      "para": "Decir si se les devuelve. El monto y la lista están en el chat privado.",
-      "destraba": "Que ningún conductor quede pagando la cancelación de otro viaje.",
-      "hecho": false
-    },
     {
       "id": "estudio-profundo-codigo-ridein",
       "numero": 85,
@@ -763,6 +754,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Devuelto lo descontado por cancelaciones ajenas",
+      "texto": "Los conductores afectados ya tienen su abono en Driver, comprobado uno por uno. Queda cerrado el Progreso 86."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Un mes más para los papeles del carro",
+      "texto": "Los conductores de carro que ya trabajan y tienen su licencia aprobada recibieron treinta días más para la inspección. La inspección sigue siendo obligatoria."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Google publicó la nueva Driver",
