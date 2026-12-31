@@ -90,3 +90,20 @@ describe('C-COBRO-EFECTIVO-CLARO: lo contestado no se vuelve a preguntar', () =>
     expect(cierreConEfectivoNoPagado(null, 'v1')).toBeNull();
   });
 });
+
+describe('C-COBRO-EFECTIVO-CLARO: la pantalla usa la regla con los datos de ese viaje', () => {
+  const pantalla = readFileSync(join(import.meta.dirname, 'ViajeActivo.tsx'), 'utf8');
+  const desde = pantalla.indexOf('const cobrarAhora = hayQueCobrarEfectivo({');
+  const llamada = pantalla.slice(desde, pantalla.indexOf('});', desde));
+  it.each(['conPasajero: !esEnvio,', 'paraOtro: tercero !== null,', 'enRevision,'])(
+    'le pasa «%s»',
+    (dato) => {
+      expect(llamada).toContain(dato);
+    },
+  );
+  it('al volver a la pantalla recuerda que ya dijo «No me pagó»', () => {
+    expect(pantalla).toMatch(
+      /cierre\?\.efectivoNoPagado && cierre\.viaje\.id === viaje\.id \? 'anotado' : null/,
+    );
+  });
+});
