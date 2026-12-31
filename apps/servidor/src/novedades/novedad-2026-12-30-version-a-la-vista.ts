@@ -4,7 +4,8 @@ import type { NovedadConductores } from './tipo';
 // NO se manda hasta que Google publique la versión de Driver que la trae: antes no sería verdad.
 export default {
   clave: 'novedad-2026-12-30-version-a-la-vista',
-  desde: 'Driver dice su número de versión arriba en «Cuenta» (30 dic 2026)',
+  desde:
+    'NO MANDAR hasta que Google publique la versión de Driver que la trae. Número de versión en «Cuenta» (30 dic 2026)',
   tituloEs: 'Mira qué versión tienes',
   cuerpoEs:
     'En Android, actualiza Divoox Driver desde Google Play. Desde esa versión, el número sale arriba en «Cuenta» y en las novedades de Google Play: si son iguales, estás al día.',
