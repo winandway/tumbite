@@ -893,3 +893,5 @@
 - 2026-12-28 · desarrollador · C-CAMIONES-BOLIVARES (Venezuela, visible desde cualquier país; servidor y app del cliente): al pagar el camión sale el monto en bolívares con la tasa de los viajes; cada pieza vista en rojo · ok
 - 2026-12-28 · desarrollador · C-CAMIONES-ACUERDO-BOTON (Venezuela; Driver, web y app): «Enviar acuerdo», el aviso rojo y «Recargar saldo» van fijos abajo; visto en rojo · ok
 - 2026-12-28 · revisor de calidad · C-CAMIONES-ACUERDO-BOTON: DEVUELTO, en iPhone con teclado abierto el botón puede quedar tapado (deducido del código, sin medir); 43 pruebas en verde · falló · cbb23c8c92d
+- 2026-12-30 · revisor-calidad · APROBADO fase-scooter-es-moto, falta verify en verde · ok · f1c8d327188
+- 2026-12-30 · revisor-calidad · APROBADO fase-ubicacion-vieja para publicar apagado, falta compilar y cobertura · ok · 08540d4d852

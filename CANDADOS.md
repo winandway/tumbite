@@ -1277,6 +1277,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PUBLICAR-VERSION-EXACTA](docs/candados/C-PUBLICAR-VERSION-EXACTA.md) · C-PUBLICAR-VERSION-EXACTA (29 oct 2026) — todos los países
 - [C-PUEBLOS-OFICIALES](docs/candados/C-PUEBLOS-OFICIALES.md) · C-PUEBLOS-OFICIALES: los centros poblados de Venezuela con su parroquia (21 nov 2026, pedido de Richard vía Gerencia) — Venezuela
 - [C-PUENTE-PANEL](docs/candados/C-PUENTE-PANEL.md) · C-PUENTE-PANEL — el panel web se abre dentro de la app con la sesión (2 nov 2026) — todos los países
+- [C-PUERTA-LECTURA-REPETIDA](docs/candados/C-PUERTA-LECTURA-REPETIDA.md) · C-PUERTA-LECTURA-REPETIDA · Con el celular quieto en la puerta, la misma lectura repetida la abre (30 dic 2026, hallado por una prueba) — todos los países · servidor, entregas de comida
 - [C-PUERTA-SE-ABRE-SOLA](docs/candados/C-PUERTA-SE-ABRE-SOLA.md) · C-PUERTA-SE-ABRE-SOLA · Si el código no puede salir, la persona entra sin reiniciar la app (30 dic 2026, encontrado al ensayar el registro para Apple) — todos los países · Divoox, Driver y Merchant
 - [C-PUNTA-CON-EL-MAPA](docs/candados/C-PUNTA-CON-EL-MAPA.md) · C-PUNTA-CON-EL-MAPA · La punta del conductor mira hacia donde va, también con el mapa girado (20 dic 2026) — todos los países · app Driver (Android) · necesita compilación
 - [C-PUNTO-VENTA-PANEL](docs/candados/C-PUNTO-VENTA-PANEL.md) · C-PUNTO-VENTA-PANEL — el punto de recarga emite sus códigos desde el panel (16 nov 2026, todos los países)
