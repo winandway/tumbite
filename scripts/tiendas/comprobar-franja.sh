@@ -15,6 +15,8 @@ ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
 con_limite() { perl -e 'alarm shift; exec @ARGV' -- "$@"; }
 esperar() { perl -e 'select(undef,undef,undef,shift)' "$1"; }
 TMP="$(mktemp -d)"
+# Cada corrida dejaba unos 357 MB: los paquetes se borran al terminar, salga bien o mal.
+trap 'rm -f "${TMP:?}/a.apks" "${TMP:?}/universal.apk"; rmdir "${TMP:?}" 2>/dev/null || true' EXIT
 if unzip -l "$AAB" | grep -q "staging.tumbite"; then echo "NO: el paquete nombra el sitio de pruebas"; exit 1; fi
 bundletool build-apks --bundle="$AAB" --output="$TMP/a.apks" --mode=universal \
   --ks="$HOME/.android/debug.keystore" --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android >/dev/null

@@ -36,6 +36,10 @@ for i in $(seq 1 $INTENTOS); do
       if [ -n "${RELOJ_SECRETO:-}" ] && [ $(( (j - 1) % 12 )) = 0 ]; then
         curl -s -m 60 -o /dev/null -X POST "$URL/datos/reloj" -H "x-reloj-secreto: $RELOJ_SECRETO" \
           || echo "::warning::El toque al reloj de pruebas no respondió."
+        # C-SEMAFORO-VENCE-REGALOS (30 dic 2026): ese reloj está en pausa y no vence los regalos de prueba.
+        # Uno vencido hace dos horas ponía `saldo_clientes` en rojo y ninguna versión llegaba a producción.
+        curl -fsS -m 60 -o /dev/null -X POST "$URL/datos/interno/diagnostico/vencer-regalos" -H "x-reloj-secreto: $RELOJ_SECRETO" \
+          || echo "::warning::No se pudieron vencer los regalos del sitio de pruebas."
       fi
       if curl -fsS "$URL/datos/salud?v=$RANDOM" | grep -q "\"commit\":\"$VERSION\""; then
         seguidas=$((seguidas+1))
