@@ -38,3 +38,11 @@ Qué puede romper: No toca pantallas ni rutas, solo texto legal. El riesgo es qu
 ¿Puede esperar a la 1.0?: No. Una política pública que afirma algo falso sobre datos de menores no puede seguir publicada, y la corrección se necesita antes de mandar la app de clientes a Apple.
 
 (Escrita por el revisor de calidad, dueño del módulo, en su revisión del 30 de diciembre; el autor solo la copió. La versión 2 lleva los textos exactos del auditor de tiendas y el revisor también la leyó.)
+
+## Firma
+
+Dictamen de revisor-calidad del 30 de diciembre de 2026 sobre 80b24b46291, revisado dentro de cc0f87b5879. Lo pidió y lo transmitió la sesión principal; el autor solo lo copia:
+
+«Firmo el cambio del módulo web: se limita a los datos de menores en la política (español e inglés) y su fecha, coincide con el servidor de la misma rama y debe publicarse en el mismo tren que el bloqueo de viajes nuevos de menores».
+
+Después de la firma, y por un hueco que encontró el mismo revisor, el servidor tampoco deja poner a otro menor en un viaje que ya existía. No cambia ningún archivo del módulo web.
