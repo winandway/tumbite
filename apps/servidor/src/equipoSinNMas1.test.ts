@@ -110,6 +110,8 @@ describe('C-EQUIPO-GRANDE-SE-BUSCA · en un equipo de más de 200 se encuentra a
         "UPDATE miembros_equipo SET creado_en = '2020-01-01 00:00:00' WHERE usuario_id IN (?, ?)",
       ).bind(viejo, conectado),
       m.DB.prepare("UPDATE usuarios SET nombre = 'Jesús Márquez' WHERE id = ?").bind(viejo),
+      // De último en el orden alfabético: solo entra en la búsqueda si los conectados van primero.
+      m.DB.prepare("UPDATE usuarios SET nombre = 'Zulma Conductor' WHERE id = ?").bind(conectado),
       m.DB.prepare(
         "INSERT INTO vehiculos (id, conductor_id, tipo, placa, marca, modelo) VALUES ('v-viejo', ?, 'moto', 'AN4N11E', 'Marca', 'Modelo')",
       ).bind(viejo),
