@@ -25,9 +25,13 @@ Revertir el commit por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: La política nombra el dato nuevo que guarda la bitácora de cortes de quien está en el experimento: si el botón flotante estaba a la vista y si dio el permiso. Sin la frase, la Driver con la burbuja guardaría algo que la política no dice.
+Qué puede romper: No toca pantallas, rutas ni datos; es una frase en español y en inglés, con su prueba. Si se publica antes de que alguien entre al experimento, o si el experimento se retira y la frase se queda, la política dice de más y hay que quitarla. La Driver que guarda el dato no debe llegar a nadie antes de que la frase esté publicada.
+¿Puede esperar a la 1.0?: No. Según la sesión coordinadora, Richard ordenó hoy terminar y publicar la burbuja con prioridad total, y el auditor de tiendas pidió esta frase antes de enviar esa Driver. La burbuja no puede salir sin ella.
 
-(Vacía a propósito: la escribe revisor-calidad, dueño del módulo, o su suplente. El autor no la llena ni firma.)
+## Firma
+
+Revisado-por: revisor-calidad, dueño del módulo web (31 de diciembre de 2026), sobre 42ff8bc32c8, revisado dentro de 36c279d40b9.
+
+Firmo solo la frase del botón flotante en la sección 2, en los dos idiomas, y su prueba (en verde en la Mac). Debe publicarse en el mismo tren que el servidor y antes de que la Driver con la burbuja llegue a un conductor. Richard no escribió la frase de romper el congelamiento: el cambio pasa porque el dueño contesta que no puede esperar. No miré la salud de la web en producción.

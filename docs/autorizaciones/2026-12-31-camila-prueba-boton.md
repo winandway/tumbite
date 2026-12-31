@@ -25,9 +25,13 @@ Revertir el commit por el tren, junto con la línea de la ficha que lo pide.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: La ficha de Driver puede decir «botón flotante» sin que la prueba lea «bot». El candado deja de quedar en rojo por algo que la ficha no dice.
+Qué puede romper: Es la medida de C-CAMILA-SIN-AVISO. Lo comprobé: «bot» suelto, con punto, coma, paréntesis o apóstrofo, «chatbot» y «chat bot» siguen frenados. Lo único que deja de coincidir es «bot» seguido de una letra con tilde o de una eñe, como «botón» y «botín». «bots» ya pasaba antes y sigue igual. Camila, su código, sus respuestas y sus instrucciones no cambian.
+¿Puede esperar a la 1.0?: No. La línea de la ficha que cuenta el botón flotante es condición para enviar la Driver con la burbuja, que según la sesión coordinadora Richard ordenó hoy publicar con prioridad total. Con la medida anterior esa línea deja la verificación en rojo.
 
-(Vacía a propósito: la escribe revisor-calidad, dueño del módulo, o su suplente. El autor no la llena ni firma.)
+## Firma
+
+Revisado-por: revisor-calidad, dueño del módulo camila (31 de diciembre de 2026), sobre 866cd8a2dce, revisado dentro de 36c279d40b9.
+
+Firmo solo el cambio de esa expresión en camila.test.ts. No se afloja ninguna otra alternativa de la lista prohibida. Richard no escribió la frase de romper el congelamiento: el cambio pasa porque el dueño contesta que no puede esperar. El módulo figura en verde en la lista de congelados; no miré su salud en producción, porque no cambia código que se ejecute.
