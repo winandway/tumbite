@@ -832,6 +832,9 @@ fieldset.regalo small,
 /* ================= Landing nueva (ld-) ================= */
 html {
   scroll-behavior: smooth;
+  /* C-FOTO-HDR-SE-VE: las fotos HDR del celular se pintan con su imagen normal. Con la capa HDR, en una
+     pantalla que la admite, Chrome las dejaba enteras en negro o en blanco. Se hereda a toda imagen. */
+  dynamic-range-limit: standard;
 }
 .ld {
   overflow-x: hidden;
