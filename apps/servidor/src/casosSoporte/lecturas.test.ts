@@ -196,6 +196,19 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(t).toContain('Volvió a sus ganancias un retiro que no se pagó');
   });
 
+  it('cada movimiento sale en su moneda, no en la de la ciudad', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    await e.m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('cop', ?, 'prepago', 'CO', 'COP', 900, 'carga_manual', 'carga-saldo:x')",
+    )
+      .bind(c.id)
+      .run();
+    expect(await lecturasDeCuenta(e.m.DB, await suCuenta(e))).toContain(
+      'Carga del equipo de Divoox, 9.00 COP.',
+    );
+  });
+
   it('a un movimiento que no conoce no le inventa un nombre', async () => {
     const e = await escenario();
     const c = await conViaje(e);

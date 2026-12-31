@@ -3,13 +3,13 @@ import { pideHumano, preguntaSiEsHumana } from '../camila/identidad';
 import { enviarCorreo } from '../correo';
 import type { Env } from '../env';
 import { ES_SOLA, LO_ABRIO, notaDeSola, notaInterna } from './casos';
-import { TEMA_EXPLICA, motivosDeDinero } from './explicarDinero';
+import { type explicacion, motivosDeDinero, TEMA_EXPLICA } from './explicarDinero';
 import { type CasoPublico, numeroDeCaso } from './publico';
 
 /**
  * C-CASOS-SOPORTE-SOLO (30 dic 2026, Richard: «yo quiero que este flujo se automatice») — todos los
  * países. La respuesta que preparó la IA sale sola únicamente si es informativa y no queda ninguna duda.
- * - Explicar dinero con las cifras de esa cuenta sí puede salir; moverlo, decidirlo o prometerlo, nunca
+ * - Explicar dinero sí puede salir, con frases que escribe el código; moverlo, decidirlo o prometerlo, nunca
  *   (31 dic 2026, Richard: «Sí, solo explicar»; `explicarDinero.ts`).
  * - Identidad, sanciones, precios, seguridad de personas y legal NUNCA salen solos: lo dice el
  *   modelo Y lo comprueba el código por las palabras del caso. Basta con que uno de los dos lo vea.
@@ -142,6 +142,10 @@ export type ParaDecidir = {
   escrito: string;
   /** Lo que se leyó de la única cuenta que miró; vacío si no miró ninguna o miró varias. */
   cuenta?: string;
+  /** Los mensajes de la gerencia, sin el resumen. */
+  mensajes?: string;
+  /** La explicación de dinero que escribió el código. */
+  sale?: ReturnType<typeof explicacion>;
   /** Lo que de verdad tuvo delante el modelo. */
   hay: { cuenta: boolean; guia: boolean; resuelto: boolean; capturas: boolean };
   /** Alguna captura o archivo de este mensaje no se pudo leer. */
@@ -165,9 +169,11 @@ export function motivosParaEsperar(caso: CasoPublico, d: ParaDecidir): string[] 
       tema: d.tema,
       fuente: d.fuente,
       tipo: caso.tipo,
-      escrito: `${caso.resumen}\n${d.escrito}\n${d.capturas}`,
-      publico: d.publico,
+      resumen: caso.resumen,
+      mensajes: d.mensajes ?? '',
+      capturas: d.hay.capturas,
       cuenta: d.cuenta ?? '',
+      sale: d.sale ?? null,
     }))
       motivos.add(m);
   if (caso.tipo === 'verificacion') motivos.add('identidad');
@@ -296,9 +302,9 @@ export async function corregirSola(
 
 const EN_PALABRAS: Record<string, string> = {
   dinero: 'habla de dinero',
-  reclamo_dinero: 'reclama o pide mover dinero',
+  reclamo_dinero: 'habla de dinero y no es solo una pregunta de por qué',
   decide_dinero: 'la respuesta decide o insinúa algo de dinero',
-  cifra: 'trae una cifra que no está en esa cuenta, o ninguna',
+  cifra: 'no quedó claro qué movimientos lo explican',
   no_cuadra: 'esa cuenta no se leyó completa, está en revisión o no cuadra',
   identidad: 'habla de identidad o de una aprobación',
   sancion: 'habla de una sanción o una queja',

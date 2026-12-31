@@ -197,7 +197,8 @@ export async function buscarAfectados(db: D1Database, texto: string, a: Alcance)
   return [];
 }
 
-type Hechos = { titulo: string; lineas: string[] };
+/** `incompleto`: algo no se pudo leer. La pantalla sigue; la IA no puede explicar esa cuenta sola. */
+type Hechos = { titulo: string; lineas: string[]; incompleto?: boolean };
 const dice = (i: Idioma) => (es: string, en: string) => (i === 'en' ? en : es);
 
 const ESTADO_KYC: Record<string, [string, string]> = {
@@ -413,7 +414,7 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
         creado_en: string;
         atendida_en: string | null;
       }>()
-      .catch(() => ({ results: [] })),
+      .catch(() => null),
   ]);
   const lineas = [
     d(
@@ -426,14 +427,14 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
           `Hoy NO recibe viajes porque: ${falta.faltas.map((f) => FALTA[f.clave]?.[0] ?? f.clave).join('; ') || 'no se ve el motivo desde aquí'}.`,
           `NOT receiving trips because: ${falta.faltas.map((f) => FALTA[f.clave]?.[1] ?? f.clave).join('; ') || 'the reason is not visible from here'}.`,
         ),
-    ...recargas.results.map((r) =>
+    ...(recargas?.results ?? []).map((r) =>
       d(
         `Recarga del ${r.creado_en.slice(0, 10)} por ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'por confirmar' : r.estado}${r.motivo ? ` (${r.motivo})` : ''}.`,
         `Top-up on ${r.creado_en.slice(0, 10)} for ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'awaiting confirmation' : r.estado === 'aprobada' ? 'approved' : 'rejected'}${r.motivo ? ` (${r.motivo})` : ''}.`,
       ),
     ),
   ];
-  return { titulo, lineas };
+  return { titulo, lineas, incompleto: !recargas };
 }
 
 async function retiros(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
@@ -520,7 +521,7 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
       )
       .bind(p.id)
       .all<{ motivo: string; monto: number; moneda: string }>()
-      .catch(() => ({ results: [] })),
+      .catch(() => null),
     db
       .prepare(
         "SELECT COUNT(*) AS n FROM emergencias_viaje WHERE actor_id = ? AND creado_en > datetime('now', '-30 days')",
@@ -543,7 +544,7 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
       `Trip ${v.id.slice(0, 6).toUpperCase()} (${v.servicio_id}) on ${v.creado_en.slice(0, 16)}: ${estado}.${cancelo}`,
     );
   });
-  for (const x of deudas.results)
+  for (const x of deudas?.results ?? [])
     lineas.push(
       d(
         `Cargo pendiente por ${x.motivo.replace(/_/g, ' ')}: ${monto(x.monto, x.moneda)}.`,
@@ -560,6 +561,7 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
   return {
     titulo: d('Viajes', 'Trips'),
     lineas: lineas.length ? lineas : [d('No tiene viajes.', 'No trips.')],
+    incompleto: !deudas,
   };
 }
 

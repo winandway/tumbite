@@ -86,7 +86,7 @@ export async function escenario({ solo = false }: { solo?: boolean } = {}) {
     let i = 0;
     const f: LlamadaModelo = async (_e, p) => {
       if (p.json) {
-        revisor.vio.push(JSON.stringify(p.turnos));
+        revisor.vio.push(JSON.stringify([p.sistema, p.turnos]));
         return { partes: [{ text: revisor.dice }], entrada: 500, salida: 10 };
       }
       vistos.push(JSON.stringify(p.turnos));

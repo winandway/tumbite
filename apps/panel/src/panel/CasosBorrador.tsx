@@ -28,9 +28,9 @@ const T = {
     detenida: 'No salió sola porque',
     motivos: {
       dinero: 'habla de dinero',
-      reclamo_dinero: 'reclama o pide mover dinero',
+      reclamo_dinero: 'habla de dinero y no es solo una pregunta de por qué',
       decide_dinero: 'la respuesta decide o insinúa algo de dinero',
-      cifra: 'trae una cifra que no está en esa cuenta, o ninguna',
+      cifra: 'no quedó claro qué movimientos lo explican',
       no_cuadra: 'esa cuenta no se leyó completa, está en revisión o no cuadra',
       identidad: 'habla de identidad o de una aprobación',
       sancion: 'habla de una sanción o una queja',
@@ -105,9 +105,9 @@ const T = {
     detenida: 'It wasn’t sent on its own because',
     motivos: {
       dinero: 'it’s about money',
-      reclamo_dinero: 'it claims or asks to move money',
+      reclamo_dinero: 'it’s about money and isn’t just asking why',
       decide_dinero: 'the reply decides or hints at something about money',
-      cifra: 'it has an amount that isn’t in that account, or none',
+      cifra: 'it isn’t clear which transactions explain it',
       no_cuadra: 'that account wasn’t fully read, is under review or doesn’t add up',
       identidad: 'it’s about identity or an approval',
       sancion: 'it’s about a penalty or a complaint',

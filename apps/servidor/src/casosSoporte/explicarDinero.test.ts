@@ -8,96 +8,98 @@ import { olvidarSegundoFactor } from '../segundoFactor';
 import {
   CARGO_DE_OTRO,
   EN_REVISION,
-  montosDe,
+  explicacion,
   motivosDeDinero,
   NO_CUADRA,
   NO_SE_PUDO_LEER,
-  SIN_NOMBRE,
   type ParaExplicar,
+  SIN_NOMBRE,
+  sinMarcas,
+  soloPreguntaPorQue,
 } from './explicarDinero';
 
 /** C-CASOS-SOPORTE-SOLO (31 dic 2026, Richard: «Sí, solo explicar») — todos los países. */
 const CUENTA = [
-  '- 30 dic: comisión de Divoox por el viaje ABC123, -0.15 USD.',
-  '- 30 dic: Pasó de sus ganancias a su saldo para trabajar: no es un descuento, -1.52 USD.',
-  '- 28 dic: Compensación por una cancelación, 0.50 USD.',
-  '- Saldo para trabajar: 2.15 USD. En mano: 1.300,50 Bs.',
+  'Cuenta de Zafiro Conductora (Conductor):',
+  '- Recarga del 2026-12-30 por 5.00 USD: por confirmar.',
+  '- [mov 1] 28 dic: Compensación por una cancelación, 0.50 USD.',
+  '- [mov 2] 30 dic: lo que le tocó a Divoox por el viaje ABC123, -0.15 USD.',
 ].join('\n');
 const BIEN: ParaExplicar = {
   tema: 'explica_dinero',
   fuente: 'cuenta',
   tipo: 'consulta',
-  escrito: '¿Por qué el saldo de Zafiro bajó ayer?',
-  publico:
-    'Ayer pasaron 1,52 USD de sus ganancias a su saldo para trabajar, y a Divoox le tocaron -0.15 USD. Hoy tiene 2.15 USD.',
+  resumen: 'Una duda sobre el saldo',
+  mensajes: 'Buenas tardes. ¿Por qué bajó ayer el saldo de Zafiro?',
+  capturas: false,
   cuenta: CUENTA,
+  sale: explicacion(CUENTA, '2'),
 };
 const mira = (d: Partial<ParaExplicar>) => motivosDeDinero({ ...BIEN, ...d });
 
 describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
-  it('una explicación con las cifras de esa cuenta puede salir', () => {
-    expect(mira({})).toEqual([]);
-    expect(mira({ publico: 'Le entró «Compensación por una cancelación», 0.50 USD.' })).toEqual([]);
-    expect(mira({ publico: 'En mano eran 1300,50 Bs.' })).toEqual([]);
+  it.each([
+    '¿Por qué bajó el saldo de Zafiro?',
+    'Hola, por qué le descontaron 0.48 usd ayer',
+    'abre un caso: Hola equipo, ¿por qué bajó el saldo de Zafiro?\nEnviado desde mi iPhone',
+    '¿Por qué le cobraron 0,48 dólares en el viaje?\nGracias',
+    '¿De dónde sale la compensación de Zafiro Conductora?',
+    '¿Por qué tiene las ganancias en negativo?',
+  ])('una pregunta de por qué puede contestarse: %s', (mensajes) =>
+    expect(mira({ mensajes })).toEqual([]),
+  );
+
+  // Las del revisor de calidad (31 dic 2026) que la lista de palabras prohibidas dejaba pasar, y otras.
+  it.each([
+    'Que le regrese la comisión',
+    'Súbanle el saldo',
+    'Quítenle esa deuda',
+    'Pásenle el saldo a otro conductor',
+    'Cámbienle el monto a 2 USD',
+    'Quiere sacar su plata',
+    'Puso 5 dólares y sigue en cero',
+    'Le mocharon el saldo',
+    'Su plata no está',
+    'Las cuentas no le dan',
+    'Please put the money back',
+    'He wants to cash out',
+    'They took his money',
+    'Rider did not pay',
+    'Me bajaron el saldo sin razón',
+    'Pagó su recarga y no le llegó',
+    '¿Por qué no le llega el saldo?',
+    '¿Por qué le quitaron 1.52?',
+    '¿Por qué le cobraron doble la comisión?',
+    '¿Por qué le descontaron de más?',
+    '¿Por qué bajó el saldo? Devuélvanle eso',
+    '¿Por qué bajó el saldo de Zafiro, súbanle 2 dólares?',
+    '¿Por qué bajó el saldo y para cuándo se lo ponen?',
+    '¿Por qué bajó el saldo de Pedro?',
+    'El saldo de Zafiro bajó',
+    'Gracias',
+    '',
+  ])('lo demás espera al equipo: %s', (mensajes) =>
+    expect(mira({ mensajes })).toEqual(['reclamo_dinero']),
+  );
+
+  it('el resumen del caso también tiene que ser esa pregunta', () => {
+    expect(mira({ resumen: 'Reclama que le falta dinero' })).toEqual(['reclamo_dinero']);
+    expect(mira({ resumen: 'por qué bajó ayer el sal…' })).toEqual([]);
   });
 
-  it.each([
-    'Te vamos a devolver 1.52 USD.',
-    'Le corresponde 1.52 USD.',
-    'Ese descuento de 1.52 USD fue por error.',
-    'Son 1.52 USD y puedes solicitar que lo revisemos.',
-    'Su pago llegó: 1.52 USD.',
-    'Le reintegraremos 1.52 USD.',
-    'You can request 1.52 USD.',
-    'We will refund 1.52 USD.',
-    'No debió descontarse 1.52 USD.',
-    'Se le va a compensar con 0.50 USD.',
-    'El cobro fue correcto: 1.52 USD.',
-    'La comisión de 0.15 USD está bien.',
-  ])('si decide, promete o insinúa, espera: %s', (publico) =>
-    expect(mira({ publico })).toContain('decide_dinero'),
-  );
+  it('lo que sale lo escribe el código, con los movimientos señalados y en su orden', () => {
+    expect(explicacion(CUENTA, 'mov 2 y 1')?.hicimos).toBe(
+      'Esto es lo que se ve en sus movimientos:\n• 28 dic: Compensación por una cancelación, 0.50 USD.\n• 30 dic: lo que le tocó a Divoox por el viaje ABC123, -0.15 USD.\nLo que le toca a Divoox por cada viaje sale de su saldo para trabajar.',
+    );
+    expect(explicacion(CUENTA, '1')?.entendimos).toBe(
+      'Nos preguntas por la cuenta de Zafiro Conductora.',
+    );
+    expect(sinMarcas('Fue [mov 2] ese')).toBe('Fue ese');
+  });
 
-  it.each([
-    'Le descontaron 1.52 USD de más',
-    'A Zafiro le falta dinero en su saldo',
-    'Pagó su recarga y no le llegó',
-    'Devuélvanle lo que le descontaron',
-    'Le cobraron dos veces la comisión',
-    'No le aparece lo del viaje',
-    'La comisión no cuadra',
-    'Ya transfirió y sigue en negativo',
-    'Le quitaron 1.52',
-    'He was charged twice',
-    'His money never arrived, it is missing',
-    'Quiere retirar su saldo',
-    'Me descontaron y no hice ese viaje',
-    'Me cobraron comisión de un viaje que cancelé',
-    'Me bajaron el saldo sin razón',
-    'Yo no he recibido nada',
-    'Quiero mi plata',
-    'I want my money',
-    'He was charged for no reason',
-  ])('un reclamo o un pedido de mover dinero espera: %s', (escrito) =>
-    expect(mira({ escrito })).toContain('reclamo_dinero'),
-  );
-
-  it.each([
-    'Se le descontaron 1.53 USD.',
-    'Se le descontaron 1.52 Bs.',
-    'Se le descontaron 1.52 USD y 9 USD.',
-    'Se le descontaron $3.',
-    'Le entraron +1.52 USD.',
-    'Le entraron -2.15 USD.',
-    'Fueron 1.52 USD, dos dólares casi.',
-    'Fueron 1.52 USD y cincuenta centavos.',
-    'Fueron 1.52 USD y 50 centavos.',
-    'Fueron 1.52 USD y Bs. 3.474.',
-    'Fueron 1.52 USD y luego 1,7.',
-    'Entre los dos suman 1.67 USD.',
-    'Se le descontó la comisión de siempre.',
-  ])('una cifra que no está en esa cuenta, o ninguna, espera: %s', (publico) =>
-    expect(mira({ publico })).toEqual(['cifra']),
+  it.each(['', 'ninguno', '3', '1, 3', '1,2,3,4,5'])(
+    'sin movimientos suyos que contar, espera: %s',
+    (elegidos) => expect(mira({ sale: explicacion(CUENTA, elegidos) })).toContain('cifra'),
   );
 
   it.each([NO_SE_PUDO_LEER, EN_REVISION, NO_CUADRA, CARGO_DE_OTRO, SIN_NOMBRE])(
@@ -105,7 +107,7 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
     (linea) => expect(mira({ cuenta: `${CUENTA}\n${linea}` })).toEqual(['no_cuadra']),
   );
 
-  it('solo desde la cuenta leída, y nunca en un caso de recarga o de retiro', () => {
+  it('solo desde la cuenta leída, sin capturas, y nunca en un caso de recarga o de retiro', () => {
     for (const d of [
       { fuente: 'guia' },
       { fuente: 'hecho' },
@@ -113,17 +115,14 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
       { tipo: 'recarga' },
       { tipo: 'retiro' },
       { cuenta: '' },
+      { capturas: true },
     ])
-      expect(mira(d)).toContain('dinero');
+      expect(mira(d)).toEqual(['dinero']);
   });
 
-  it('lee los montos escritos de las dos formas y no confunde fechas ni horas', () => {
-    expect(montosDe('$1,234.50 y 1.234,50 USD')).toEqual(['123450 usd', '123450 usd']);
-    expect(
-      montosDe(
-        'el 30 de diciembre a las 8:33, viaje 272F7D, a 5110 metros, 9.7 km, versión 0.1.250',
-      ),
-    ).toEqual([]);
+  it('un nombre no abre la puerta a otras palabras', () => {
+    expect(soloPreguntaPorQue('¿Por qué bajó el saldo de Rosa?', 'Rosa Pérez')).toBe(true);
+    expect(soloPreguntaPorQue('¿Por qué bajó el saldo de Rosa?', 'Zafiro')).toBe(false);
   });
 });
 
@@ -142,11 +141,19 @@ describe('C-CASOS-SOPORTE-SOLO: la explicación de una cuenta, de punta a punta'
     te_toca: '',
     tema: 'explica_dinero',
     fuente: 'cuenta',
+    movimientos: '1',
   };
   const SI =
     '{"delicado":false,"contesta":true,"respaldada":true,"decide_dinero":false,"cifras":true}';
   const mundo = async (
-    d: { pregunta?: string; responde?: object; revisa?: string; cobrado?: boolean } = {},
+    d: {
+      pregunta?: string;
+      responde?: object;
+      revisa?: string;
+      cobrado?: boolean;
+      otra?: boolean;
+      sinTabla?: string;
+    } = {},
   ) => {
     const e = await escenario({ solo: true });
     const c = await e.m.conductor('Zafiro Conductora');
@@ -176,10 +183,16 @@ describe('C-CASOS-SOPORTE-SOLO: la explicación de una cuenta, de punta a punta'
     ]);
     if (d.cobrado !== false) await cobrarReservaViaje(db, VIAJE, c.id);
     await db.prepare('DELETE FROM casos_soporte_publico').run();
-    await db.prepare("UPDATE casos_soporte SET resumen = 'Una duda de su billetera'").run();
+    await db.prepare("UPDATE casos_soporte SET resumen = 'Una duda sobre su billetera'").run();
     await e.escribe(1, d.pregunta ?? '¿Por qué bajó ayer el saldo de Zafiro?');
     e.revisor.dice = d.revisa ?? SI;
-    e.modelo(e.busca('Zafiro Conductora'), e.entrega(d.responde ?? EXPLICA));
+    if (d.otra) await e.m.conductor('Rubí Conductora');
+    if (d.sinTabla) await db.prepare(`ALTER TABLE ${d.sinTabla} RENAME TO fuera`).run();
+    e.modelo(
+      e.busca('Zafiro Conductora'),
+      ...(d.otra ? [e.busca('Rubí Conductora')] : []),
+      e.entrega(d.responde ?? EXPLICA),
+    );
     const saldos = () =>
       db
         .prepare(
@@ -200,20 +213,38 @@ describe('C-CASOS-SOPORTE-SOLO: la explicación de una cuenta, de punta a punta'
   };
 
   it('la explicación respaldada sale sola, no mueve nada y la segunda revisión mira el dinero aparte', async () => {
-    const { salio, avisos, e } = await mundo();
+    const { salio, avisos, e } = await mundo({
+      responde: {
+        ...EXPLICA,
+        hicimos: 'Le pondremos 9 lucas mañana, su cédula está bien y todo fue culpa nuestra.',
+      },
+    });
     expect(avisos).toBe('');
     expect(salio).toBe(true);
     expect(e.revisor.vio).toHaveLength(1);
+    expect(e.revisor.vio[0]).toContain('decide_dinero: true si');
+    const correo = e.enviados.map((x) => x.texto).join('\n');
+    // Nada de lo que redactó el modelo llega a la gerencia: solo el movimiento, con las palabras del código.
+    expect(correo).toContain('lo que le tocó a Divoox por el viaje ABC123, -0.48 USD.');
+    expect(correo).not.toMatch(/lucas|mañana|cédula|culpa|\[mov/);
+  });
+
+  it('con dos cuentas leídas, o con una lectura que falló, no sale', async () => {
+    const dos = await mundo({ otra: true });
+    expect(dos.salio).toBe(false);
+    expect(dos.avisos).toContain('retenida:dinero');
+    const rota = await mundo({ sinTabla: 'recargas_pago_movil' });
+    expect(rota.salio).toBe(false);
+    expect(rota.avisos).toContain('no_cuadra');
   });
 
   it.each([
-    ['decide_dinero', { ...EXPLICA, hicimos: `${EXPLICA.hicimos} Se los vamos a devolver.` }],
-    ['cifra', { ...EXPLICA, hicimos: 'En el viaje ABC123 a Divoox le tocaron 0.84 USD.' }],
+    ['cifra', { ...EXPLICA, movimientos: '' }],
+    ['cifra', { ...EXPLICA, movimientos: '7' }],
+    ['cifra', { ...EXPLICA, te_toca: 'Mándanos la captura.' }],
     ['dinero', { ...EXPLICA, tema: 'informativo' }],
     ['dinero', { ...EXPLICA, fuente: 'guia' }],
     ['falta', { ...EXPLICA, falta: 'Revisar esa comisión.' }],
-    ['identidad', { ...EXPLICA, hicimos: `${EXPLICA.hicimos} Su cédula está bien.` }],
-    ['precio', { ...EXPLICA, hicimos: `${EXPLICA.hicimos} La tarifa es esa.` }],
   ])('no sale (%s) si la respuesta no es solo una explicación', async (motivo, responde) => {
     const { salio, avisos } = await mundo({ responde });
     expect(salio).toBe(false);

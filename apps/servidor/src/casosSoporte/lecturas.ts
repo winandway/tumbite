@@ -149,6 +149,9 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
   const rechazados = vueltas.filter((f) => f.concepto.endsWith('_rechazado'));
   const devueltos = new Set(vueltas.filter((f) => !rechazados.includes(f)).map(viajeDe));
   const hay = cargas.length + comisiones.length + ganancias.length > 0;
+  let mov = 0;
+  // Solo lo que consta en su cuenta y tiene nombre se puede contar tal cual (`explicarDinero.ts`).
+  const marca = () => `[mov ${++mov}] `;
   return !hay && !vueltas.length
     ? []
     : [
@@ -157,19 +160,19 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${marca()}${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
           ),
         ...comisiones
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${cuando(f.creado_en)}: ${f.concepto === 'comision_viaje' ? 'lo que le tocó a Divoox' : 'tarifa de servicio de Divoox'} por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${marca()}${cuando(f.creado_en)}: lo que le tocó a Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
           ),
         ...rechazados
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${marca()}${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
           ),
         devueltos.size
           ? `En ${devueltos.size} viajes que no terminaron con este conductor se le apartó la comisión y se le devolvió completa.`
@@ -188,7 +191,7 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           const viaje = ref.startsWith('saldo-divoox:')
             ? ` en el viaje ${corto(ref.slice(13))}`
             : '';
-          return `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
+          return `${marca()}${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
         }),
         // Aunque sea viejo y no esté en la lista: con ese cargo, la cuenta no se explica sola.
         ganancias[0]?.ajeno
