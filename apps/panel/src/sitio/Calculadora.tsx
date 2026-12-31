@@ -56,7 +56,7 @@ const T = {
       `Aun desde el cuarto mes, con Divoox te quedan ${a} más al mes que con DoorDash y ${b} más que con Uber Eats.`,
     masAlAno: (a: string) => `En un año: ${a} más que con DoorDash.`,
     publicidad: (p: string, v: string) =>
-      `Desde el cuarto mes, ${p} puntos de tu comisión (unos ${v} al mes con estas ventas) se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Un solo modelo para todos, con todas las funciones incluidas.`,
+      `Desde el cuarto mes, ${p} puntos de tu comisión (unos ${v} al mes con estas ventas) se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Todas las funciones incluidas. En algunas ciudades la comisión es un solo porcentaje fijo desde el primer día.`,
     pedidosNuevos: 'Pedidos que Divoox te puede traer',
     pedidosNuevosAyuda:
       'Con el tamaño de tu ciudad, cuántos restaurantes hay en Divoox y qué parte del mercado logramos allí.',
@@ -111,7 +111,7 @@ const T = {
     // Fuentes
     fuentesTitulo: 'De dónde salen los números',
     fuentes: [
-      'Precios de Divoox: los de la app hoy (envío desde 3,99 dólares, servicio del 5 % con mínimo de 1,99, pago mínimo de 5 dólares por entrega al repartidor y comisión al restaurante del 10 % los tres primeros meses desde su aprobación y del 13 % desde el cuarto mes, con 3 puntos para su publicidad, su prioridad en las listas y búsquedas de la app y un banner de su negocio).',
+      'Precios de Divoox: los de la app hoy (envío desde 3,99 dólares, servicio del 5 % con mínimo de 1,99, pago mínimo de 5 dólares por entrega al repartidor y comisión al restaurante del 10 % los tres primeros meses desde su aprobación y del 13 % desde el cuarto mes, con 3 puntos para su publicidad, su prioridad en las listas y búsquedas de la app y un banner de su negocio; en algunas ciudades es un solo porcentaje fijo).',
       'Comisiones de DoorDash y Uber Eats y la tarifa de servicio del 15 % de DoorDash: sus páginas oficiales, consultadas en octubre de 2026.',
       'Personas que piden por apps: encuesta de YouGov de enero de 2025 (28,2 % de los adultos de EE.UU. las usa al menos una vez por semana).',
       'Pedidos al mes y valor del pedido: informe anual 2025 de DoorDash (3.172 millones de pedidos, 56 millones de usuarios activos al mes, unos 32 dólares por pedido con tarifas y propina).',
@@ -141,7 +141,7 @@ const T = {
       `Even from month four, with Divoox you keep ${a} more per month than with DoorDash and ${b} more than with Uber Eats.`,
     masAlAno: (a: string) => `Over a year: ${a} more than with DoorDash.`,
     publicidad: (p: string, v: string) =>
-      `From month four, ${p} points of your commission (about ${v} a month at these sales) are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. One model for everyone, with every feature included.`,
+      `From month four, ${p} points of your commission (about ${v} a month at these sales) are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. Every feature included. In some cities the commission is a single fixed rate from day one.`,
     pedidosNuevos: 'Orders Divoox can bring you',
     pedidosNuevosAyuda:
       'Based on your city’s size, how many restaurants are on Divoox, and the share of the market we reach there.',
@@ -189,7 +189,7 @@ const T = {
     pedidosUsuario: 'Orders per person per month',
     fuentesTitulo: 'Where the numbers come from',
     fuentes: [
-      'Divoox prices: the ones in the app today (delivery from $3.99, a 5% service fee with a $1.99 minimum, a $5 minimum per delivery for drivers, and a restaurant commission of 10% for the first three months after approval and 13% from month four, with 3 points for its advertising, priority placement in app lists and search, and a banner for its business).',
+      'Divoox prices: the ones in the app today (delivery from $3.99, a 5% service fee with a $1.99 minimum, a $5 minimum per delivery for drivers, and a restaurant commission of 10% for the first three months after approval and 13% from month four, with 3 points for its advertising, priority placement in app lists and search, and a banner for its business; in some cities it is a single fixed rate).',
       'DoorDash and Uber Eats commissions and DoorDash’s 15% service fee: their official pages, checked in October 2026.',
       'People who order on apps: YouGov survey, January 2025 (28.2% of US adults use them at least once a week).',
       'Orders per month and order value: DoorDash 2025 annual report (3,172 million orders, 56 million monthly active users, about $32 per order with fees and tip).',

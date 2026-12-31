@@ -137,7 +137,7 @@ const es = {
     etiqueta: 'Divoox Merchant',
     titulo: 'Vende más con una comisión baja y publicidad que te trae clientes',
     texto:
-      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Un solo modelo para todos, con todas las funciones incluidas, sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
+      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Todas las funciones incluidas, sin contratos de permanencia y con el desglose exacto de cada pedido. En algunas ciudades la comisión es un solo porcentaje fijo desde el primer día. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
     // C-COMISION-10-13: [título, cifra, a qué se aplica, lo que cobran otras plataformas, texto].
     planes: [
       [
@@ -517,7 +517,7 @@ const en: Textos = {
     etiqueta: 'Divoox Merchant',
     titulo: 'Sell more with a low commission and advertising that brings you customers',
     texto:
-      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. One model for everyone, with every feature included, no long-term contracts, and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
+      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. Every feature included, no long-term contracts, and an exact breakdown of every order. In some cities the commission is a single fixed rate from day one. Get orders on a tablet, your phone, or your computer.',
     planes: [
       [
         'Your first three months',

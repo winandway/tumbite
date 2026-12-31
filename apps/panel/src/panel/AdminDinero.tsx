@@ -28,7 +28,7 @@ const T = {
       'Estos valores mandan sobre todos los pedidos nuevos. Los porcentajes van en %, los montos en dólares.',
     comision: 'Comisión al restaurante',
     comisionAutomatica:
-      'Automática para todos los comercios: 10 % sus tres primeros meses desde la aprobación y 13 % después. El 3 % adicional paga su publicidad, su prioridad en la app y su banner.',
+      'Automática para los comercios sin porcentaje fijo en su ciudad: 10 % sus tres primeros meses desde la aprobación y 13 % después. El 3 % adicional paga su publicidad, su prioridad en la app y su banner.',
     inicial: 'Plan Inicial',
     crece: 'Plan Crece',
     elite: 'Plan Élite',
@@ -66,7 +66,7 @@ const T = {
     ayuda: 'These values apply to every new order. Percentages in %, amounts in dollars.',
     comision: 'Restaurant commission',
     comisionAutomatica:
-      'Automatic for every merchant: 10% for their first three months after approval and 13% after that. The extra 3% pays for their advertising, their priority in the app, and their banner.',
+      'Automatic for merchants in cities without a fixed rate: 10% for their first three months after approval and 13% after that. The extra 3% pays for their advertising, their priority in the app, and their banner.',
     inicial: 'Starter plan',
     crece: 'Growth plan',
     elite: 'Elite plan',
