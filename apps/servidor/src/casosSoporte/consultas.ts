@@ -4,6 +4,7 @@ import { saldoLibro } from '../internacional/libro';
 import { paisDeZona } from '../internacional/paises';
 import { queTeFalta } from '../queTeFalta';
 import { HORAS_RETIRO_PAGO_MOVIL } from '../retirosPagoMovil';
+import { horaDe } from './hora';
 
 /**
  * C-CASOS-SOPORTE-CONSULTAS (25 dic 2026, Richard) — todos los países. Lo que Camila consulta por
@@ -385,6 +386,7 @@ const FALTA: Record<string, [string, string]> = {
 const monto = (centavos: number, moneda: string) => `${centavosATexto(centavos)} ${moneda}`;
 
 async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
+  const cuando = await horaDe(db, p.zonaId, i);
   const d = dice(i);
   const titulo = d('Saldo, recargas y viajes que no llegan', 'Balance, top-ups and missing trips');
   if (p.rol !== 'repartidor' || !p.zonaId)
@@ -424,8 +426,8 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
         ),
     ...recargas.results.map((r) =>
       d(
-        `Recarga del ${r.creado_en.slice(0, 10)} por ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'por confirmar' : r.estado}${r.motivo ? ` (${r.motivo})` : ''}.`,
-        `Top-up on ${r.creado_en.slice(0, 10)} for ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'awaiting confirmation' : r.estado === 'aprobada' ? 'approved' : 'rejected'}${r.motivo ? ` (${r.motivo})` : ''}.`,
+        `Recarga del ${cuando(r.creado_en)} por ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'por confirmar' : r.estado}${r.motivo ? ` (${r.motivo})` : ''}.`,
+        `Top-up on ${cuando(r.creado_en)} for ${monto(r.monto, moneda)}: ${r.estado === 'pendiente' ? 'awaiting confirmation' : r.estado === 'aprobada' ? 'approved' : 'rejected'}${r.motivo ? ` (${r.motivo})` : ''}.`,
       ),
     ),
   ];
@@ -433,6 +435,7 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
 }
 
 async function retiros(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
+  const cuando = await horaDe(db, p.zonaId, i);
   const d = dice(i);
   const { results } = await db
     .prepare(
@@ -466,8 +469,8 @@ async function retiros(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> 
       final(cuenta.numero, 6) !== final(r.cedula, 6);
     const atrasado = r.estado === 'pendiente' && r.horas > HORAS_RETIRO_PAGO_MOVIL;
     return d(
-      `Retiro del ${r.creado_en.slice(0, 10)} por ${monto(r.monto, r.moneda)}: ${r.estado}${r.motivo ? ` (${r.motivo})` : ''}. Banco ${r.banco || 'sin banco'}, cédula que ${cedulaTapada(r.cedula, i)}, celular que ${celularTapado(r.telefono, i)}.${atrasado ? ` Lleva ${r.horas} horas: pasó el plazo de ${HORAS_RETIRO_PAGO_MOVIL} horas.` : r.estado === 'pendiente' ? ` Lleva ${r.horas} de ${HORAS_RETIRO_PAGO_MOVIL} horas de plazo.` : ''}${noCuadra ? ' OJO: la cédula del retiro no es la misma que la de su verificación.' : ''}${r.revision && r.revision !== 'ok' ? ` Revisión del pago: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
-      `Withdrawal on ${r.creado_en.slice(0, 10)} for ${monto(r.monto, r.moneda)}: ${r.estado === 'pendiente' ? 'pending' : r.estado === 'pagado' ? 'paid' : 'canceled'}${r.motivo ? ` (${r.motivo})` : ''}. Bank ${r.banco || 'none'}, ID ${cedulaTapada(r.cedula, i)}, phone ${celularTapado(r.telefono, i)}.${atrasado ? ` ${r.horas} hours old: past the ${HORAS_RETIRO_PAGO_MOVIL}-hour window.` : r.estado === 'pendiente' ? ` ${r.horas} of ${HORAS_RETIRO_PAGO_MOVIL} hours used.` : ''}${noCuadra ? ' NOTE: the ID on the withdrawal does not match the verified one.' : ''}${r.revision && r.revision !== 'ok' ? ` Payment review: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
+      `Retiro del ${cuando(r.creado_en)} por ${monto(r.monto, r.moneda)}: ${r.estado}${r.motivo ? ` (${r.motivo})` : ''}. Banco ${r.banco || 'sin banco'}, cédula que ${cedulaTapada(r.cedula, i)}, celular que ${celularTapado(r.telefono, i)}.${atrasado ? ` Lleva ${r.horas} horas: pasó el plazo de ${HORAS_RETIRO_PAGO_MOVIL} horas.` : r.estado === 'pendiente' ? ` Lleva ${r.horas} de ${HORAS_RETIRO_PAGO_MOVIL} horas de plazo.` : ''}${noCuadra ? ' OJO: la cédula del retiro no es la misma que la de su verificación.' : ''}${r.revision && r.revision !== 'ok' ? ` Revisión del pago: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
+      `Withdrawal on ${cuando(r.creado_en)} for ${monto(r.monto, r.moneda)}: ${r.estado === 'pendiente' ? 'pending' : r.estado === 'pagado' ? 'paid' : 'canceled'}${r.motivo ? ` (${r.motivo})` : ''}. Bank ${r.banco || 'none'}, ID ${cedulaTapada(r.cedula, i)}, phone ${celularTapado(r.telefono, i)}.${atrasado ? ` ${r.horas} hours old: past the ${HORAS_RETIRO_PAGO_MOVIL}-hour window.` : r.estado === 'pendiente' ? ` ${r.horas} of ${HORAS_RETIRO_PAGO_MOVIL} hours used.` : ''}${noCuadra ? ' NOTE: the ID on the withdrawal does not match the verified one.' : ''}${r.revision && r.revision !== 'ok' ? ` Payment review: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
     );
   });
   return {
@@ -488,7 +491,26 @@ const ESTADO_VIAJE: Record<string, [string, string]> = {
   sin_conductor: ['no hubo conductor', 'no driver found'],
 };
 
+/** «Soporte» en la base también es el Gerente que lo cerró desde su panel: no se dice quién fue. */
+const CERRADO_A_MANO = new Map<string | null, [string, string]>([
+  [
+    'cerrado_por_soporte_viaje_hecho',
+    [
+      ' Se cerró a mano desde un panel (el del Gerente o el de Divoox) porque el viaje sí se hizo. Con ese cierre no se cobró ni se pagó nada.',
+      ' It was closed by hand from a panel (the Manager’s or Divoox’s) because the trip did happen. That closing charged and paid nothing.',
+    ],
+  ],
+  [
+    'cancelado_por_soporte_trabado',
+    [
+      ' Se cerró a mano desde un panel (el del Gerente o el de Divoox) porque estaba trabado y no se hizo.',
+      ' It was closed by hand from a panel (the Manager’s or Divoox’s) because it was stuck and did not happen.',
+    ],
+  ],
+]);
+
 async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
+  const cuando = await horaDe(db, p.zonaId, i);
   const d = dice(i);
   const columna = p.rol === 'repartidor' ? 'o.conductor_id' : 'o.cliente_id';
   const [lista5, deudas, alertas] = await Promise.all([
@@ -526,17 +548,22 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
       .catch(() => null),
   ]);
   const lineas = lista5.results.map((v) => {
-    const estado = ESTADO_VIAJE[v.estado]?.[i === 'en' ? 1 : 0] ?? v.estado;
-    const cancelo =
-      v.estado === 'cancelado' || v.estado === 'no_show'
+    const estado =
+      v.motivo_transicion === 'cerrado_por_soporte_viaje_hecho'
+        ? d('cerrado', 'closed')
+        : (ESTADO_VIAJE[v.estado]?.[i === 'en' ? 1 : 0] ?? v.estado);
+    const aMano = CERRADO_A_MANO.get(v.motivo_transicion);
+    const cancelo = aMano
+      ? d(...aMano)
+      : v.estado === 'cancelado' || v.estado === 'no_show'
         ? d(
             ` Lo canceló: ${v.ultimo_actor ?? 'no se sabe'}${v.motivo_transicion ? `. Motivo: ${v.motivo_transicion.replace(/_/g, ' ')}` : ''}.`,
             ` Canceled by: ${v.ultimo_actor ?? 'unknown'}${v.motivo_transicion ? `. Reason: ${v.motivo_transicion.replace(/_/g, ' ')}` : ''}.`,
           )
         : '';
     return d(
-      `Viaje ${v.id.slice(0, 6).toUpperCase()} (${v.servicio_id}) del ${v.creado_en.slice(0, 16)}: ${estado}.${cancelo}`,
-      `Trip ${v.id.slice(0, 6).toUpperCase()} (${v.servicio_id}) on ${v.creado_en.slice(0, 16)}: ${estado}.${cancelo}`,
+      `Viaje ${v.id.slice(0, 6).toUpperCase()} (${v.servicio_id}) del ${cuando(v.creado_en)}: ${estado}.${cancelo}`,
+      `Trip ${v.id.slice(0, 6).toUpperCase()} (${v.servicio_id}) on ${cuando(v.creado_en)}: ${estado}.${cancelo}`,
     );
   });
   for (const x of deudas.results)
@@ -560,6 +587,7 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
 }
 
 async function cuenta(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
+  const cuando = await horaDe(db, p.zonaId, i);
   const d = dice(i);
   const app =
     p.rol === 'repartidor' ? 'repartidor' : p.rol === 'restaurante' ? 'restaurante' : 'cliente';
@@ -617,15 +645,15 @@ async function cuenta(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
   if (r)
     lineas.push(
       d(
-        `${Number(r.conectado) ? (Number(r.pausado) ? 'Conectado, en pausa' : 'Conectado') : 'Desconectado'}. Última ubicación recibida: ${r.ubicacion_en?.slice(0, 16) ?? 'nunca'}.`,
-        `${Number(r.conectado) ? (Number(r.pausado) ? 'Online, paused' : 'Online') : 'Offline'}. Last location received: ${r.ubicacion_en?.slice(0, 16) ?? 'never'}.`,
+        `${Number(r.conectado) ? (Number(r.pausado) ? 'Conectado, en pausa' : 'Conectado') : 'Desconectado'} (última ubicación recibida: ${cuando(r.ubicacion_en) || 'nunca'}).`,
+        `${Number(r.conectado) ? (Number(r.pausado) ? 'Online, paused' : 'Online') : 'Offline'} (last location received: ${cuando(r.ubicacion_en) || 'never'}).`,
       ),
     );
   if (aparato)
     lineas.push(
       d(
-        `App versión ${aparato.version ?? 'desconocida'} en ${aparato.modelo ?? aparato.plataforma ?? 'su teléfono'}, vista por última vez el ${aparato.visto_en?.slice(0, 16) ?? '—'}. La versión mínima es ${version?.minima ?? 'ninguna'} y la última ${version?.ultima ?? '—'}.`,
-        `App version ${aparato.version ?? 'unknown'} on ${aparato.modelo ?? aparato.plataforma ?? 'their phone'}, last seen ${aparato.visto_en?.slice(0, 16) ?? '—'}. Minimum version is ${version?.minima ?? 'none'}, latest ${version?.ultima ?? '—'}.`,
+        `App versión ${aparato.version ?? 'desconocida'} en ${aparato.modelo ?? aparato.plataforma ?? 'su teléfono'} (vista por última vez el ${cuando(aparato.visto_en) || '—'}). La versión mínima es ${version?.minima ?? 'ninguna'} y la última ${version?.ultima ?? '—'}.`,
+        `App version ${aparato.version ?? 'unknown'} on ${aparato.modelo ?? aparato.plataforma ?? 'their phone'} (last seen ${cuando(aparato.visto_en) || '—'}). Minimum version is ${version?.minima ?? 'none'}, latest ${version?.ultima ?? '—'}.`,
       ),
       ...(p.rol === 'repartidor' && aparato.ubic_fondo !== null
         ? [
@@ -638,7 +666,7 @@ async function cuenta(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
     );
   else
     lineas.push(
-      d('No ha abierto la app en ningún teléfono.', 'Has not opened the app on any phone.'),
+      d('No ha abierto esa app en ningún teléfono.', 'Has not opened that app on any phone.'),
     );
   for (const b of bloqueos.results)
     lineas.push(

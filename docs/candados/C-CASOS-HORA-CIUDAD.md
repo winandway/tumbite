@@ -1,0 +1,8 @@
+## C-CASOS-HORA-CIUDAD · lo que Camila contesta sola a una gerencia sale con la hora de su ciudad, no culpa a soporte y no promete botones que no hay (31 dic 2026, Gerencia) — todos los países · servidor y Docs
+
+- **Qué se rompió:** las consultas de cuenta mostraban la hora de la base (universal) como si fuera la de la ciudad: un viaje de las 9:42 a. m. salía a las 13:42, y uno de la noche, con la fecha del día siguiente. Un viaje que el Gerente cerró desde su panel decía «Lo canceló: soporte», aunque se hubiera hecho. El manual del Gerente prometía un botón de WhatsApp en la lista del equipo, que se quitó el 24 dic.
+- **Causa real:** se cortaba `creado_en` sin pasarlo a la zona horaria; en la base, «soporte» es también el panel del Gerente (`cerrarViajeSinEmpezar`); el manual no se tocó al quitar el botón.
+- **Qué se hizo:** `casosSoporte/hora.ts` (`horaDe`) da la hora de la ciudad y, si no tiene zona horaria, dice «(UTC)». La usan `consultas.ts` (viajes, cuenta, retiros, recargas) y `respuestas.ts` (en qué va el caso). Un cierre a mano dice que se cerró desde un panel y por qué. El manual, en español e inglés, solo ofrece «Llamar».
+- **Cómo comprobar (vista en ROJO con el código de antes):** `apps/servidor/src/casosSoporte/hora.test.ts` (cuatro caen) y `manualGerente.test.ts` (cae una).
+- **Alcance medido en producción (solo lectura, 31 dic):** ninguna respuesta guardada salió con la hora equivocada; las del correo y del caso decían «hora universal». Lo que se pregunta desde el buscador del panel no se guarda y no se puede contar.
+- **Qué NO tocar:** no cortar `creado_en` a mano en un texto que lee una persona; no decir quién cerró el viaje: la base no distingue al Gerente del equipo.

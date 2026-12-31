@@ -31,6 +31,17 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
       expect(buscar(idioma, 'business/zone-manager-withdrawals'), idioma).toBeDefined();
   });
 
+  it('C-CASOS-HORA-CIUDAD: en la lista de su equipo solo promete «Llamar», que es el botón que hay', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const g = buscar(idioma, 'business/zone-manager-live-team');
+      const t = JSON.stringify([g?.resumen, g?.explicacion, g?.pasos, g?.capturas?.[1]]);
+      expect(t, idioma).toMatch(/«Llamar»|“Call”/);
+      expect(t, idioma).not.toMatch(
+        /«WhatsApp»|“WhatsApp”|WhatsApp y |WhatsApp and |escribirle o|message or call/,
+      );
+    }
+  });
+
   it('cada parte del índice existe en los dos idiomas y lleva capturas reales', () => {
     for (const idioma of ['es', 'en'] as const)
       for (const ref of INDICE_MANUAL_GERENTE) {
