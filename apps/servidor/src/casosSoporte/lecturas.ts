@@ -206,7 +206,7 @@ async function billetera(
             ? ` en el viaje ${corto(ref.slice(13))}`
             : '';
           // Un retiro se anota al pedirlo, no al pagarlo: lo contesta el equipo.
-          const linea = `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
+          const linea = `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Justo después de eso, sus ganancias quedaron en ${moneda(g.quedo)}.`;
           return /^(retiro-|cobro-efectivo)/.test(ref) ? linea : seCuenta('Ganancias', linea);
         }),
         // Aunque sea viejo y no esté en la lista: con ese cargo, la cuenta no se explica sola.

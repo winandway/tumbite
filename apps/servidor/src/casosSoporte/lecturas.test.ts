@@ -158,7 +158,7 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
       /se le descontó a él\. La app no comprueba si el pasajero se la pagó, -1\.52 USD/,
     );
     expect(t).toContain(CARGO_DE_OTRO);
-    expect(t).toContain('Sus ganancias quedaron en 0.85 USD.');
+    expect(t).toContain('Justo después de eso, sus ganancias quedaron en 0.85 USD.');
   });
 
   it('mientras el equipo revisa ese cobro o ese Saldo Divoox lo dice, y no que no cuadra', async () => {
