@@ -2328,12 +2328,14 @@ viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
     .run();
   if (!r.meta.changes) {
     const ya = await efectivoConfirmado(db, id);
-    if (ya === estado) return c.json({ estado });
-    throw new ErrorDatos(
-      'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
-      undefined,
-      409,
-    );
+    // La misma respuesta otra vez sigue abajo: si la primera vez no se pudo abrir el caso, se abre ahora
+    // (la referencia es única, no se repite).
+    if (ya !== estado)
+      throw new ErrorDatos(
+        'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
+        undefined,
+        409,
+      );
   }
   if (!d.recibido)
     await abrirIncidencia(db, {

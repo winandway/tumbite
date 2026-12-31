@@ -267,6 +267,28 @@ describe('C-PAGO-DIVIDIDO: viaje con saldo, Pago Móvil y efectivo', () => {
     },
   );
 
+  it('C-COBRO-EFECTIVO-CLARO: si el caso no se pudo abrir la primera vez, repetir «No me pagó» lo abre una sola vez', async () => {
+    const p = await preparar();
+    const { id } = await pedirYsubir(p, { metodoPago: 'efectivo' });
+    await p.c.paso(id, 'aceptar');
+    await p.c.paso(id, 'llegue');
+    const pin = (await p.pasajero('GET', `/datos/viajes/${id}`)).datos.viaje.pin;
+    await p.c.paso(id, 'iniciar', { pin });
+    await p.e.m.DB.exec(
+      "CREATE TRIGGER zz_sin_caso BEFORE INSERT ON incidencias_dinero BEGIN SELECT RAISE(ABORT, 'fallo'); END",
+    );
+    expect((await p.c.paso(id, 'efectivo', { recibido: false })).estado).toBe(500);
+    await p.e.m.DB.exec('DROP TRIGGER zz_sin_caso');
+    for (let i = 0; i < 2; i++)
+      expect((await p.c.paso(id, 'efectivo', { recibido: false })).estado).toBe(200);
+    const { results } = await p.e.m.DB.prepare(
+      "SELECT monto_esperado FROM incidencias_dinero WHERE referencia = 'efectivo-viaje:' || ?",
+    )
+      .bind(id)
+      .all();
+    expect(results).toHaveLength(1);
+  });
+
   it('un viaje sin efectivo no se confirma como efectivo', async () => {
     const p = await preparar();
     const { id } = await pedirYsubir(p, { metodoPago: 'pago_movil' });

@@ -1,18 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hayQueCobrarEfectivo, salidaTrasEfectivo } from './cierreViaje';
+import {
+  cierreConEfectivoNoPagado,
+  cierreConRespuesta,
+  empezarCierre,
+  hayQueCobrarEfectivo,
+  salidaTrasEfectivo,
+} from './cierreViaje';
 import { TEXTOS_VIAJE } from './textos';
 
 // C-COBRO-EFECTIVO-CLARO (31 dic 2026, caso C-12 de Valencia): un conductor leyó «Viaje terminado», la
 // palomita y el monto en verde como dinero que Divoox ya le había pagado, y no le cobró al pasajero.
 const base = {
   terminado: true,
+  conPasajero: true,
+  paraOtro: false,
+  enRevision: false,
   metodo: 'efectivo',
   monto: 350,
   sinImporte: false,
   dividido: false,
-  yaCobrado: false,
   sinSenal: false,
 };
 
@@ -27,8 +35,10 @@ describe('C-COBRO-EFECTIVO-CLARO: cuándo se le dice «cóbrale ahora» y se pre
     ['el regalo o el saldo lo cubrió todo', { monto: 0 }],
     ['monto sin confirmar', { sinImporte: true }],
     ['pago dividido (el efectivo ya se confirmó en el viaje)', { dividido: true }],
-    ['viaje para otra persona, cobrado antes de salir', { yaCobrado: true }],
     ['cerrado sin conexión', { sinSenal: true }],
+    ['envío, carga o motocarga: paga quien envía, al recoger', { conPasajero: false }],
+    ['viaje para otra persona: paga quien lo pidió, antes de subir', { paraOtro: true }],
+    ['el monto está en revisión', { enRevision: true }],
   ])('no pregunta: %s', (_n, cambio) => {
     expect(hayQueCobrarEfectivo({ ...base, ...cambio })).toBe(false);
   });
@@ -67,5 +77,16 @@ describe('C-COBRO-EFECTIVO-CLARO: nada tapa la pantalla de cobro', () => {
     const condicion = inicio.slice(desde, inicio.indexOf('return (', desde));
     expect(condicion).toContain('!viajeActivo &&');
     expect(condicion).toContain('!cierreAbierto &&');
+  });
+});
+
+describe('C-COBRO-EFECTIVO-CLARO: lo contestado no se vuelve a preguntar', () => {
+  it('«No me pagó» queda en el cierre aunque cambie de pestaña y vuelva', () => {
+    const c = cierreConRespuesta(empezarCierre({ id: 'v1' }, 'terminado'), {});
+    expect(c.efectivoNoPagado).toBeUndefined();
+    expect(cierreConEfectivoNoPagado(c, 'v1')?.efectivoNoPagado).toBe(true);
+    // El cierre de otro viaje no se toca.
+    expect(cierreConEfectivoNoPagado(c, 'otro')).toBe(c);
+    expect(cierreConEfectivoNoPagado(null, 'v1')).toBeNull();
   });
 });

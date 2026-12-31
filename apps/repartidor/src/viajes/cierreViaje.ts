@@ -24,6 +24,8 @@ export type CierreViaje<V, R = unknown> = {
   respondido: boolean;
   respuesta: R | null;
   estrellas: number;
+  /** C-COBRO-EFECTIVO-CLARO: ya dijo que no le pagaron; no se le vuelve a preguntar. */
+  efectivoNoPagado?: boolean;
 };
 
 export function empezarCierre<V, R = unknown>(viaje: V, final: FinalViaje): CierreViaje<V, R> {
@@ -152,25 +154,31 @@ export function efectivoDelRechazo(error: unknown): MontoEnMano | null {
 /**
  * C-COBRO-EFECTIVO-CLARO (31 dic 2026, caso C-12 de Valencia) — todo país con pago en efectivo. Al
  * cerrar un viaje en efectivo, la pantalla dice en grande «Cóbrale al pasajero ahora» y pregunta si le
- * pagó. No pregunta lo que ya se confirmó antes (dividido, viaje para otra persona) ni lo que todavía
- * no se sabe (sin conexión, monto en revisión).
+ * pagó. Solo en viajes con pasajero que paga él mismo: en envíos, carga y motocarga paga quien envía, al
+ * recoger, y en un viaje para otra persona paga quien lo pidió, antes de que suba; al terminar, el
+ * conductor está con alguien que no debe nada. Tampoco pregunta lo ya confirmado (pago dividido) ni lo
+ * que todavía no se sabe (sin conexión, monto en revisión).
  */
 export function hayQueCobrarEfectivo(p: {
   terminado: boolean;
+  conPasajero: boolean;
+  paraOtro: boolean;
+  enRevision: boolean;
   metodo: string | null | undefined;
   monto: number;
   sinImporte: boolean;
   dividido: boolean;
-  yaCobrado: boolean;
   sinSenal: boolean;
 }): boolean {
   return (
     p.terminado &&
+    p.conPasajero &&
+    !p.paraOtro &&
+    !p.enRevision &&
     p.metodo === 'efectivo' &&
     p.monto > 0 &&
     !p.sinImporte &&
     !p.dividido &&
-    !p.yaCobrado &&
     !p.sinSenal
   );
 }
@@ -185,4 +193,12 @@ export function salidaTrasEfectivo(
 ): 'salir' | 'anotado' | 'fallo' {
   if (recibido) return 'salir';
   return fallo ? 'fallo' : 'anotado';
+}
+
+/** C-COBRO-EFECTIVO-CLARO: guarda en el cierre de ese viaje que no le pagaron. */
+export function cierreConEfectivoNoPagado<V extends { id: string }, R>(
+  c: CierreViaje<V, R> | null,
+  operacionId: string,
+): CierreViaje<V, R> | null {
+  return c?.viaje.id === operacionId ? { ...c, efectivoNoPagado: true } : c;
 }

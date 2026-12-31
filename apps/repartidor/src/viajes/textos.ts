@@ -245,7 +245,6 @@ export const TEXTOS_VIAJE = {
       cobra: 'Cobra en efectivo',
       // C-COBRO-EFECTIVO-CLARO: al terminar en efectivo, la orden en grande y la pregunta.
       cobraAhora: 'Cóbrale al pasajero ahora',
-      cobraAhoraEnvio: 'Cobra el envío ahora',
       cobraAhoraAyuda: 'Te paga a ti, en la mano. Divoox no te lo abona.',
       yaMePago: 'Ya me pagó',
       noMePagoAviso: 'Anotamos que no te pagó. Nuestro equipo lo revisa.',
@@ -524,7 +523,6 @@ export const TEXTOS_VIAJE = {
       permisoCamara: 'We need permission to use the camera.',
       cobra: 'Collect in cash',
       cobraAhora: 'Collect from the rider now',
-      cobraAhoraEnvio: 'Collect for the delivery now',
       cobraAhoraAyuda: 'They pay you by hand. Divoox doesn’t add it to your balance.',
       yaMePago: 'They paid me',
       noMePagoAviso: 'We noted that they didn’t pay you. Our team will look into it.',

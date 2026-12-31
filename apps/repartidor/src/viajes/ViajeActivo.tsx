@@ -15,6 +15,7 @@ import {
   cierreConRespuesta,
   empezarCierre,
   efectivoDelRechazo,
+  cierreConEfectivoNoPagado,
   hayQueCobrarEfectivo,
   salidaTrasEfectivo,
   esCobroDevuelto,
@@ -1078,21 +1079,29 @@ export function ViajeActivo({
     }
   }
   // C-COBRO-EFECTIVO-CLARO: la respuesta a «¿te pagó?» al cerrar un viaje en efectivo.
-  const [trasEfectivo, setTrasEfectivo] = useState<'anotado' | 'fallo' | null>(null);
+  const [trasEfectivo, setTrasEfectivo] = useState<'anotado' | 'fallo' | null>(
+    cierre?.efectivoNoPagado && cierre.viaje.id === viaje.id ? 'anotado' : null,
+  );
   const [anotando, setAnotando] = useState<'si' | 'no' | null>(null);
   async function responderEfectivo(recibido: boolean) {
     if (anotando) return;
     setAnotando(recibido ? 'si' : 'no');
-    let fallo = false;
-    try {
-      await api.pedir('POST', `/datos/conductor/operaciones/${viaje.id}/efectivo`, { recibido });
-    } catch (x) {
-      fallo = true;
-      console.warn('viaje: no se pudo anotar el efectivo', x);
-    }
-    const sigue = salidaTrasEfectivo(recibido, fallo);
+    const envio = api
+      .pedir('POST', `/datos/conductor/operaciones/${viaje.id}/efectivo`, { recibido })
+      .then(
+        () => false,
+        (x: unknown) => {
+          console.warn('viaje: no se pudo anotar el efectivo', x);
+          return true;
+        },
+      );
+    // «Ya me pagó» no espera al internet: se anota por detrás y el conductor sigue.
+    const sigue = salidaTrasEfectivo(recibido, recibido ? false : await envio);
     if (sigue === 'salir') await calificarYSalir();
-    else setTrasEfectivo(sigue);
+    else {
+      setTrasEfectivo(sigue);
+      if (sigue === 'anotado') alCierre((c) => cierreConEfectivoNoPagado(c, viaje.id));
+    }
     setAnotando(null);
   }
   // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla). En un
@@ -1232,11 +1241,13 @@ export function ViajeActivo({
 
   const cobrarAhora = hayQueCobrarEfectivo({
     terminado: cierre?.final === 'terminado',
+    conPasajero: !esEnvio,
+    paraOtro: tercero !== null,
+    enRevision,
     metodo: viaje.metodo_pago,
     monto: cobroEnMano(true)?.monto ?? 0,
     sinImporte,
     dividido,
-    yaCobrado,
     sinSenal: respuesta?.sinSenal === true,
   });
   /** Falta que conteste: la orden de cobrar en grande, sin la palomita de «ya está». */
@@ -1295,7 +1306,7 @@ export function ViajeActivo({
                 accessibilityRole="header"
                 style={{ fontSize: 27, fontWeight: '800', color: DK.negro, textAlign: 'center' }}
               >
-                {esEnvio ? t.cobraAhoraEnvio : t.cobraAhora}
+                {t.cobraAhora}
               </Text>
               <Text style={{ fontSize: 16, color: DK.negro, textAlign: 'center' }}>
                 {t.cobraAhoraAyuda}
