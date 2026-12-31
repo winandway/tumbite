@@ -180,6 +180,7 @@ export const seguroEnPlazo = (g: Pick<Gracia, 'activa' | 'politica'> | undefined
  * para aprobarlo. Es la MISMA regla del disparador `vehiculos_aprobar_exige_documentos`:
  * - ciudad en modo piloto y plazo vigente: ninguno (basta la moto con su placa y sus fotos);
  * - plazo vigente y su país no pide el seguro para empezar: solo el registro (C-SEGURO-EN-PLAZO);
+ * - plazo vencido o cerrado, donde el seguro va aparte: solo el registro (C-SEGURO-NO-FRENA-MOTO);
  * - lo demás: el registro y el seguro.
  * Al vencer el plazo rige lo de siempre: sin los dos papeles no se conecta (vista conductores_elegibles).
  */
@@ -192,19 +193,64 @@ export function papelesParaAprobar(
   // plazo: la moto se aprueba con la cédula, el frente y la placa. El seguro, igual, salvo que su país
   // lo pida para empezar (Perú). Al vencer el plazo rige lo de siempre: los dos.
   if (g?.activa) return g.piloto || seguroEnPlazo(g) ? [] : ['seguro'];
-  return ['registro', 'seguro'];
+  // C-SEGURO-NO-FRENA-MOTO: fuera del plazo, donde el seguro no se pide para empezar, aprobar la moto
+  // (que es ella, con su placa y su registro) ya no mira la póliza. Para salir a trabajar se sigue pidiendo.
+  return g && seguroVaAparte(g.politica) ? ['registro'] : ['registro', 'seguro'];
+}
+
+/**
+ * C-SEGURO-NO-FRENA-MOTO (31 dic 2026, Richard: «yo no sé qué tiene que ver el seguro con la placa»).
+ * En los países con plazo que no piden el seguro para empezar (Venezuela), la póliza es un papel aparte:
+ * nunca decide si el vehículo se aprueba. Perú y los países sin plazo (Estados Unidos) siguen igual.
+ */
+export const seguroVaAparte = (p: Pick<PoliticaPlazoPapeles, 'dias' | 'paraEmpezar'>) =>
+  p.dias > 0 && !p.paraEmpezar.includes('seguro');
+
+const MOTOR_SQL = "('carro', 'moto', 'scooter')";
+const papelAprobadoSql = (v: string, tipo: 'registro' | 'seguro') =>
+  `EXISTS (SELECT 1 FROM vehiculo_documentos pd WHERE pd.vehiculo_id = ${v}.id AND pd.tipo = '${tipo}'
+     AND pd.estado = 'aprobado' AND (pd.vence_en IS NULL OR pd.vence_en > datetime('now')))`;
+
+/**
+ * Tiene un vehículo con motor sin aprobar y ninguno aprobado con sus dos papeles: su plazo todavía le
+ * hace falta. `id` es la expresión SQL con el conductor.
+ */
+export const vehiculoNecesitaPlazoSql = (id: string) =>
+  `(EXISTS (SELECT 1 FROM vehiculos va WHERE va.conductor_id = ${id} AND va.tipo IN ${MOTOR_SQL}
+              AND va.estado IN ('registrado', 'en_revision'))
+    AND NOT EXISTS (SELECT 1 FROM vehiculos vb WHERE vb.conductor_id = ${id} AND vb.tipo IN ${MOTOR_SQL}
+              AND vb.estado = 'aprobado' AND ${papelAprobadoSql('vb', 'registro')} AND ${papelAprobadoSql('vb', 'seguro')}))`;
+
+/**
+ * C-SEGURO-NO-FRENA-MOTO: el plazo que se cerró como «completo» cuando la persona todavía no tenía
+ * vehículo vuelve a correr al registrarlo, con su MISMA fecha de vencimiento: no regala ni un día. Sin
+ * `conductorId` mira a todos (la vuelta del reloj). Escribe solo las filas que cambian.
+ */
+export async function reabrirPlazoConVehiculo(
+  db: D1Database,
+  conductorId?: string,
+): Promise<number> {
+  const sql = `UPDATE plazo_papeles SET estado = 'en_plazo', actualizado_en = datetime('now')
+    WHERE estado = 'completo' AND vence_en > datetime('now')${conductorId ? ' AND conductor_id = ?' : ''}
+      AND ${vehiculoNecesitaPlazoSql('plazo_papeles.conductor_id')}`;
+  const p = db.prepare(sql);
+  const r = await (conductorId ? p.bind(conductorId) : p).run();
+  return Number(r.meta.changes ?? 0);
 }
 
 /**
  * Los papeles que hacen falta para ENVIAR a revisión un vehículo que todavía no tiene sus dos fotos
  * (la regla de antes de C-PLAZO-SIN-TITULO, que sigue igual para el envío): en ciudad piloto ninguno;
- * en su plazo, el registro; fuera de plazo, los dos.
+ * en su plazo, o donde el seguro va aparte, el registro; lo demás, los dos.
  */
 export function papelesParaEnviar(
   g: Pick<Gracia, 'activa' | 'politica' | 'piloto'> | undefined,
 ): ('registro' | 'seguro')[] {
   if (g?.activa && g.piloto) return [];
-  return seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'];
+  // C-SEGURO-NO-FRENA-MOTO: donde el seguro va aparte, tampoco se pide para enviarla.
+  return seguroEnPlazo(g) || (g && seguroVaAparte(g.politica))
+    ? ['registro']
+    : ['registro', 'seguro'];
 }
 
 export function requisitosConGracia(faltan: readonly string[], g: Gracia | undefined): string[] {

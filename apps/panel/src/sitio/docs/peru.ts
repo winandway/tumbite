@@ -289,8 +289,8 @@ const EN: Guias = {
       ),
       fotoUs(
         'moto-us-driver-cobro-efectivo-v2',
-        'The collection screen after ending a cash ride in the United States, with the amount to collect in large green figures.',
-        'After a cash ride you see the amount to collect.',
+        'The screen after ending a cash ride in the United States: “Collect from the rider now,” the amount in large figures, and the “They paid me” and “They didn’t pay” buttons.',
+        'After a cash ride you collect by hand and tap “They paid me.”',
       ),
     ],
     preguntas: [

@@ -2269,6 +2269,7 @@ async function efectivoConfirmado(db: D1Database, id: string) {
 }
 
 /**
+ * C-COBRO-EFECTIVO-CLARO (31 dic 2026): también al cerrar un viaje todo en efectivo.
  * C-PAGO-DIVIDIDO: el conductor confirma la parte en EFECTIVO de un viaje dividido, como confirma el
  * Pago Móvil. «No me pagó» abre un caso del equipo (lo que esperaba y que recibió 0); su pago y la
  * comisión no se tocan mientras el equipo lo revisa, y no se le cobra nada al pasajero sin revisar.
@@ -2327,12 +2328,14 @@ viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
     .run();
   if (!r.meta.changes) {
     const ya = await efectivoConfirmado(db, id);
-    if (ya === estado) return c.json({ estado });
-    throw new ErrorDatos(
-      'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
-      undefined,
-      409,
-    );
+    // La misma respuesta otra vez sigue abajo: si la primera vez no se pudo abrir el caso, se abre ahora
+    // (la referencia es única, no se repite).
+    if (ya !== estado)
+      throw new ErrorDatos(
+        'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
+        undefined,
+        409,
+      );
   }
   if (!d.recibido)
     await abrirIncidencia(db, {
@@ -2343,7 +2346,10 @@ viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
       moneda: f.moneda,
       esperado,
       recibido: 0,
-      detalle: `El conductor dice que no recibió la parte en efectivo del viaje ${id}.`,
+      detalle:
+        f.pago_movil_parte == null
+          ? `El conductor dice que el pasajero no le pagó el efectivo del viaje ${id}.`
+          : `El conductor dice que no recibió la parte en efectivo del viaje ${id}.`,
     });
   return c.json({ estado });
 });

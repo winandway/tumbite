@@ -107,23 +107,19 @@ describe('C-SEGURO-EN-PLAZO: la póliza entra en el plazo de papeles', () => {
     expect(conSeguro.every((s) => !s.puedeActivar)).toBe(true);
   });
 
-  it('Venezuela, plazo vencido: se exige la póliza para enviar y para aprobar', async () => {
+  // C-SEGURO-NO-FRENA-MOTO (31 dic 2026, Richard): la póliza ya no decide si la moto se aprueba. La
+  // sigue pidiendo el reparto (vista conductores_elegibles) cuando el plazo vence.
+  it('Venezuela, plazo vencido: se envía y se aprueba con el registro; sin él, no', async () => {
     const c = await conductor('VE');
     // Vencido ANTES de subir: con el plazo vigente la moto llegaría sola a revisión (C-LLEGA-SOLO-A-REVISION).
     await c.vencerPlazo();
     const id = await c.moto();
-    const envio = await c.yo('POST', `/datos/conductor/vehiculos/${id}/enviar`);
-    expect(envio.estado).toBe(422);
-    expect(envio.datos.error).toBe(
-      'Upload the vehicle’s registration and insurance before submitting it.',
-    );
-    // Aunque llegara a la cola (una app vieja, un cambio a mano), la base no la deja aprobar.
-    await c.m.DB.prepare("UPDATE vehiculos SET estado = 'en_revision' WHERE id = ?").bind(id).run();
+    await c.yo('POST', `/datos/conductor/vehiculos/${id}/enviar`);
     expect((await c.enCola(id))?.seguroEnPlazo).toBeNull();
+    const aprobar = () => c.equipo('PUT', `/datos/admin/vehiculos/${id}`, { estado: 'aprobado' });
+    expect((await aprobar()).estado).toBe(409);
     await c.aprobarRegistro(id);
-    expect(
-      (await c.equipo('PUT', `/datos/admin/vehiculos/${id}`, { estado: 'aprobado' })).estado,
-    ).toBe(409);
+    expect((await aprobar()).estado).toBe(200);
   });
 
   it('Estados Unidos: se exige la póliza como siempre', async () => {

@@ -2925,6 +2925,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'First approve the vehicle’s current registration and insurance.',
   ],
   [
+    'Primero aprueba el registro vigente del vehículo.',
+    'First approve the vehicle’s current registration.',
+  ],
+  [
+    'Primero aprueba el seguro vigente del vehículo.',
+    'First approve the vehicle’s current insurance.',
+  ],
+  [
     'A esta persona todavía le faltan requisitos para este servicio.',
     'This person is still missing requirements for this service.',
   ],

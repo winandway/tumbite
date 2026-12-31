@@ -83,6 +83,34 @@ describe('C-TELEFONO-VUELTA · el teléfono se confirma por SMS al volver', () =
     expect((await conectar()).estado).toBe(200);
   });
 
+  /**
+   * C-TELEFONO-VUELTA-CONFIRMA (31 dic 2026, conductora de Puerto Ordaz): quien vuelve YA había confirmado su
+   * celular al registrarse. La ruta lo daba por «ya confirmado» sin mirar el código ni renovar la fecha:
+   * contestaba que sí y la puerta seguía cerrada para siempre.
+   */
+  it('quien ya lo confirmó al registrarse hace semanas también puede volver', async () => {
+    const sms = espiarTwilio();
+    const { m, rep, conectar } = await vuelve(TWILIO, '(305) 555-9999');
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono_exigido_en = datetime('now','-24 days'), telefono_verificado_en = datetime('now','-24 days') WHERE id = ?",
+    )
+      .bind(rep.id)
+      .run();
+    expect((await conectar()).estado).toBe(409);
+    await m.llamar('POST', '/datos/repartidor/telefono/codigo', {}, rep.token);
+    const codigo = /(\d{6})/.exec(sms.at(-1) ?? '')![1]!;
+    const verificar = (c: string) =>
+      m.llamar('POST', '/datos/repartidor/telefono/verificar', { codigo: c }, rep.token);
+    // Un código equivocado nunca abre la puerta, aunque el celular se haya confirmado hace tiempo.
+    expect((await verificar(codigo === '000000' ? '111111' : '000000')).estado).toBe(409);
+    expect((await verificar(codigo)).estado).toBe(200);
+    const estado = await m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token);
+    expect(estado.datos.telefonoPorVerificar).toBeNull();
+    // C-CELULAR-REINTENTO sigue: el reintento de una respuesta perdida es un sí.
+    expect((await verificar(codigo)).datos.yaConfirmado).toBe(true);
+    expect((await conectar()).estado).toBe(200);
+  });
+
   it('sin SMS posible (sin Twilio o fuera de los países encendidos) no se exige', async () => {
     espiarTwilio();
     const sinTwilio = await vuelve({ SELFIE_CONTROL_SIEMPRE: '0' }, '(305) 555-9999');

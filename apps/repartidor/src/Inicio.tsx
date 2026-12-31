@@ -3962,6 +3962,8 @@ export function Inicio() {
     hojaLugar === 'cerrada' &&
     !estado?.activo &&
     !viajeActivo &&
+    // C-COBRO-EFECTIVO-CLARO: tampoco tapa el cierre; ahí dice cuánto cobrar en mano.
+    !cierreAbierto &&
     vista !== 'ayuda' &&
     vista !== 'papeles'
   )

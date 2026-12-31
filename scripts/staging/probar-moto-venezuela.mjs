@@ -607,7 +607,7 @@ try {
       modelo: 'M150',
       anio: 2023,
       color: 'Negro',
-      placa: `ZZ${Math.floor(Math.random() * 1e6)}`,
+      placa: `ZZ${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`,
     }),
     'registrar la moto',
   ).id;

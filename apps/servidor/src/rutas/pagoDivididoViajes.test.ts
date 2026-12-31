@@ -219,6 +219,76 @@ describe('C-PAGO-DIVIDIDO: viaje con saldo, Pago Móvil y efectivo', () => {
     expect((await p.c.paso(id, 'efectivo', { recibido: true })).estado).toBe(409);
   });
 
+  it.each([
+    [true, 'recibido', 0],
+    [false, 'no_recibido', 1],
+  ])(
+    'C-COBRO-EFECTIVO-CLARO: todo en efectivo y ya terminado, se anota si le pagaron (%s)',
+    async (recibido, estado, casos) => {
+      const p = await preparar();
+      const { id } = await pedirYsubir(p, { metodoPago: 'efectivo' });
+      await p.c.paso(id, 'aceptar');
+      await p.c.paso(id, 'llegue');
+      const pin = (await p.pasajero('GET', `/datos/viajes/${id}`)).datos.viaje.pin;
+      await p.c.paso(id, 'iniciar', { pin });
+      await recorrer(p, id);
+      const fin = await p.c.paso(id, 'terminar');
+      const saldoAntes = await p.e.m.DB.prepare(
+        'SELECT COUNT(*) AS n FROM movimientos WHERE usuario_id = ?',
+      )
+        .bind(p.c.rep.id)
+        .first();
+      const r = await p.c.paso(id, 'efectivo', { recibido });
+      expect(r).toMatchObject({ estado: 200, datos: { estado } });
+      const anotado = await p.e.m.DB.prepare(
+        'SELECT estado, monto FROM viajes_efectivo WHERE operacion_id = ?',
+      )
+        .bind(id)
+        .first();
+      expect(anotado).toEqual({ estado, monto: fin.datos.cobrarEnMano });
+      const { results } = await p.e.m.DB.prepare(
+        "SELECT monto_esperado, detalle FROM incidencias_dinero WHERE referencia = 'efectivo-viaje:' || ?",
+      )
+        .bind(id)
+        .all();
+      expect(results).toHaveLength(casos);
+      if (casos)
+        expect(results[0]).toEqual({
+          monto_esperado: fin.datos.cobrarEnMano,
+          detalle: `El conductor dice que el pasajero no le pagó el efectivo del viaje ${id}.`,
+        });
+      // Contestar no mueve dinero: lo revisa el equipo.
+      const saldoDespues = await p.e.m.DB.prepare(
+        'SELECT COUNT(*) AS n FROM movimientos WHERE usuario_id = ?',
+      )
+        .bind(p.c.rep.id)
+        .first();
+      expect(saldoDespues).toEqual(saldoAntes);
+    },
+  );
+
+  it('C-COBRO-EFECTIVO-CLARO: si el caso no se pudo abrir la primera vez, repetir «No me pagó» lo abre una sola vez', async () => {
+    const p = await preparar();
+    const { id } = await pedirYsubir(p, { metodoPago: 'efectivo' });
+    await p.c.paso(id, 'aceptar');
+    await p.c.paso(id, 'llegue');
+    const pin = (await p.pasajero('GET', `/datos/viajes/${id}`)).datos.viaje.pin;
+    await p.c.paso(id, 'iniciar', { pin });
+    await p.e.m.DB.exec(
+      "CREATE TRIGGER zz_sin_caso BEFORE INSERT ON incidencias_dinero BEGIN SELECT RAISE(ABORT, 'fallo'); END",
+    );
+    expect((await p.c.paso(id, 'efectivo', { recibido: false })).estado).toBe(500);
+    await p.e.m.DB.exec('DROP TRIGGER zz_sin_caso');
+    for (let i = 0; i < 2; i++)
+      expect((await p.c.paso(id, 'efectivo', { recibido: false })).estado).toBe(200);
+    const { results } = await p.e.m.DB.prepare(
+      "SELECT monto_esperado FROM incidencias_dinero WHERE referencia = 'efectivo-viaje:' || ?",
+    )
+      .bind(id)
+      .all();
+    expect(results).toHaveLength(1);
+  });
+
   it('un viaje sin efectivo no se confirma como efectivo', async () => {
     const p = await preparar();
     const { id } = await pedirYsubir(p, { metodoPago: 'pago_movil' });
