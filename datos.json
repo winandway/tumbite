@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-31T19:11:15Z",
+  "actualizado": "2026-12-31T19:54:49Z",
   "version": "3e6bf90",
-  "ahora": "La nueva versión de Driver, con el buscador de equipos grandes, está en revisión de Google.",
+  "ahora": "El aviso claro de cobro en efectivo para conductores está construido y pasa su verificación completa.",
   "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
     {
@@ -763,6 +763,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Google publicó la nueva Driver",
+      "texto": "El buscador de equipos grandes ya está en Google Play para los celulares. Pasa a ser obligatoria sola, cuando los primeros conductores la usen."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Driver nueva en revisión de Google",
