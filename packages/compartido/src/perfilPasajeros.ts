@@ -99,6 +99,11 @@ export type PerfilPasajeros = {
    * cajón) y el cliente puede pedir el servicio Motocarga. Sin valor, no se ofrece.
    */
   motocarga?: boolean;
+  /**
+   * C-SCOOTER-ES-MOTO (30 dic 2026): en ese país un scooter con placa es una moto y trabaja como moto
+   * (lleva pasajeros). Se guarda como «moto», lo mande la app que lo mande. Sin valor, queda «scooter».
+   */
+  scooterEsMoto?: boolean;
   /** Papeles del Motodriver que se piden en ese país. */
   documentosConductor: readonly DocumentoConductor[];
   /** C-CARRO-PAPELES-PAIS: papeles del Autodriver que se piden en ese país. */
@@ -196,6 +201,8 @@ const VENEZUELA: PerfilPasajeros = {
   motocarro: true,
   // C-MOTOCARGA (13 dic 2026, Richard): «lo mismo va a estar en toda Venezuela».
   motocarga: true,
+  // C-SCOOTER-ES-MOTO (30 dic 2026, conductor real de Valencia): su moto automática es una moto.
+  scooterEsMoto: true,
   // C-PLAZO-PAPELES (Richard, 19 nov 2026): en Venezuela NO se piden antecedentes penales ni se
   // muestran como requisito. Quien ya subió su certificado lo conserva (el mapa de abajo sigue).
   documentosConductor: ['licencia_moto'],

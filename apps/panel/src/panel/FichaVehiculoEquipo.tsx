@@ -36,6 +36,14 @@ const T = {
     color: 'Color',
     placa: 'Placa',
     placaEstado: 'Estado que emitió la placa',
+    tipo: 'Tipo de vehículo',
+    tiposVehiculo: {
+      moto: 'Moto',
+      carro: 'Carro, camioneta o camión',
+      scooter: 'Scooter (solo entregas)',
+      bicicleta: 'Bicicleta (solo entregas)',
+      a_pie: 'A pie (solo entregas)',
+    } as Record<string, string>,
     fotos: 'Fotos y papeles',
     subir: 'Subir',
     cambiar: 'Cambiar',
@@ -69,6 +77,14 @@ const T = {
     color: 'Color',
     placa: 'Plate',
     placaEstado: 'State that issued the plate',
+    tipo: 'Vehicle type',
+    tiposVehiculo: {
+      moto: 'Motorcycle',
+      carro: 'Car, pickup or truck',
+      scooter: 'Scooter (deliveries only)',
+      bicicleta: 'Bicycle (deliveries only)',
+      a_pie: 'On foot (deliveries only)',
+    } as Record<string, string>,
     fotos: 'Photos and documents',
     subir: 'Upload',
     cambiar: 'Change',
@@ -140,6 +156,7 @@ export function EditarVehiculoEquipo({
     formulario: `vehiculo-equipo-${v.id}`,
     cuenta: 'superadmin',
     inicial: {
+      tipo: v.tipo,
       marca: v.marca ?? '',
       modelo: v.modelo ?? '',
       anio: v.anio == null ? '' : String(v.anio),
@@ -157,6 +174,8 @@ export function EditarVehiculoEquipo({
     setEnviando(true);
     try {
       await pedir('PUT', `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/datos`, {
+        // C-SCOOTER-ES-MOTO: solo viaja cuando se corrige.
+        ...(b.valores.tipo && b.valores.tipo !== v.tipo ? { tipo: b.valores.tipo } : {}),
         marca: b.valores.marca,
         modelo: b.valores.modelo,
         anio: b.valores.anio ? Number(b.valores.anio) : null,
@@ -197,6 +216,16 @@ export function EditarVehiculoEquipo({
         </button>
       ) : (
         <form className="formulario" noValidate onSubmit={(e) => void guardar(e)}>
+          <label className="campo">
+            <span>{t.tipo}</span>
+            <select value={b.valores.tipo} onChange={(e) => b.cambiar('tipo', e.target.value)}>
+              {[...new Set([v.tipo, 'moto', 'carro'])].map((x) => (
+                <option key={x} value={x}>
+                  {palabra(t.tiposVehiculo, x)}
+                </option>
+              ))}
+            </select>
+          </label>
           {casilla('marca', t.marca, { maxLength: 40 })}
           {casilla('modelo', t.modelo, { maxLength: 40 })}
           {casilla('anio', t.anio, { inputMode: 'numeric', maxLength: 4 })}
