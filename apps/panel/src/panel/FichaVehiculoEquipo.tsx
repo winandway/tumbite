@@ -314,9 +314,7 @@ export function FotosVehiculoEquipo({
     <div className="vehiculo-fotos-equipo" data-testid={`fotos-vehiculo-${v.id}`}>
       <h3>{t.fotos}</h3>
       <ul className="lista">
-        {TIPOS.filter(
-          (x) => x !== 'foto_interior' || v.tipo === 'carro' || v.tipo === 'scooter',
-        ).map((tipo) => {
+        {TIPOS.map((tipo) => {
           const d = documentos.find((x) => x.vehiculoId === v.id && x.tipo === tipo);
           const url = d
             ? `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/documentos/${encodeURIComponent(d.id)}/archivo`

@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CarroceriaVehiculoEquipo, EditarVehiculoEquipo } from './FichaVehiculoEquipo';
+import {
+  CarroceriaVehiculoEquipo,
+  EditarVehiculoEquipo,
+  FotosVehiculoEquipo,
+} from './FichaVehiculoEquipo';
 
 /**
  * C-CAMIONETA (6 dic 2026) — todos los países. En la ficha del conductor, el equipo ve la carrocería y
@@ -111,5 +115,18 @@ describe('C-SCOOTER-ES-MOTO · el equipo corrige el tipo del vehículo', () => {
     expect(cuerpos).toHaveLength(2);
     expect(cuerpos[0]).not.toHaveProperty('tipo');
     expect(cuerpos[1]).toMatchObject({ tipo: 'carro' });
+  });
+
+  it('la foto del interior se puede subir en cualquier vehículo: sin ella no pasa a carro', () => {
+    servidor();
+    render(
+      <FotosVehiculoEquipo
+        v={{ ...CARRO, tipo: 'moto' }}
+        documentos={[]}
+        idioma="es"
+        alCambiar={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Interior del vehículo')).toBeInTheDocument();
   });
 });
