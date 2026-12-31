@@ -34,6 +34,7 @@ const METODO: Record<string, string> = {
 
 type FilaLibro = {
   bolsillo: string;
+  moneda: string;
   monto: number;
   concepto: string;
   referencia: string | null;
@@ -42,6 +43,12 @@ type FilaLibro = {
 /** «reserva_viaje:<viaje>:<conductor>:…» → el viaje. */
 const viajeDe = (f: { referencia: string | null }) =>
   f.referencia?.startsWith('reserva_viaje:') ? (f.referencia.split(':')[1] ?? '') : '';
+/** Lo que Divoox se quedó de lo apartado al terminar el viaje (`cobrarReservaViaje`), con sus dos nombres. */
+const esCobro = (f: FilaLibro) =>
+  f.bolsillo === 'reservado' &&
+  (f.concepto === 'comision_viaje' || f.concepto === 'tarifa_servicio_viaje');
+/** Cuántas filas de la billetera se leen: cada viaje gasta tres o cuatro. */
+const FILAS_LIBRO = 160;
 
 const CARGA: Record<string, string> = {
   carga_regalo_nuevo: 'Regalo de bienvenida',
@@ -51,6 +58,15 @@ const CARGA: Record<string, string> = {
   recarga_agente_anulada: 'Recarga de su Gerente, anulada',
   regalo_cancelacion: 'Compensación por una cancelación',
 };
+/** Las formas de `cancelacionCredito.ts`. La que cobró es dinero que él ya recibió en la mano. */
+const DEUDA: [string, string][] = [
+  [
+    ':cobrador',
+    'Cancelación que cobraste para Divoox (así sale en su app): el pasajero la debía de otro viaje, se la pagó a él dentro de un viaje en efectivo, y por eso se le descuenta',
+  ],
+  [':rechazada', 'El equipo rechazó aquel cobro y se le devolvió lo descontado'],
+  [':anulada', 'Se anuló la cancelación que debía un pasajero'],
+];
 const nombre = (tabla: Record<string, string>, clave: string) =>
   new Map(Object.entries(tabla)).get(clave) ?? enPalabras(clave);
 
@@ -58,9 +74,9 @@ const leerLibro = async (db: D1Database, id: string) =>
   (
     await db
       .prepare(
-        `SELECT bolsillo, monto, concepto, referencia, creado_en FROM libro
+        `SELECT bolsillo, moneda, monto, concepto, referencia, creado_en FROM libro
           WHERE cuenta_id = ? AND bolsillo IN ('prepago', 'reservado')
-          ORDER BY creado_en DESC, rowid DESC LIMIT 120`,
+          ORDER BY creado_en DESC, rowid DESC LIMIT ${FILAS_LIBRO}`,
       )
       .bind(id)
       .all<FilaLibro>()
@@ -79,30 +95,40 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
     .bind(p.id)
     .all<{ monto: number; concepto: string; referencia: string | null; creado_en: string }>();
   const cargas = libro.filter((f) => f.bolsillo === 'prepago' && !viajeDe(f)).slice(0, 8);
-  const comisiones = libro
-    .filter((f) => f.bolsillo === 'reservado' && f.concepto === 'tarifa_servicio_viaje')
-    .slice(0, 8);
+  const comisiones = libro.filter(esCobro).slice(0, 8);
   // Lo apartado para un viaje que no se hizo vuelve entero: se dice cuántas veces, no una por una.
-  const devueltos = new Set(
-    libro.filter((f) => f.concepto.startsWith('devolucion_viaje')).map(viajeDe),
+  const vueltas = libro.filter(
+    (f) => f.bolsillo === 'prepago' && f.concepto.startsWith('devolucion_viaje'),
   );
+  // El cobro que rechazó el equipo puede ser de un viaje terminado: no es «un viaje que no se hizo».
+  const rechazados = vueltas.filter((f) => f.concepto.endsWith('_rechazado'));
+  const devueltos = new Set(vueltas.filter((f) => !rechazados.includes(f)).map(viajeDe));
   return [
     ...cargas.map(
-      (f) => `${cuando(f.creado_en)}: ${nombre(CARGA, f.concepto)}, ${moneda(f.monto)}.`,
+      (f) =>
+        `${cuando(f.creado_en)}: ${nombre(CARGA, f.concepto)}, ${enMoneda(f.moneda)(f.monto)}.`,
     ),
     ...comisiones.map(
       (f) =>
-        `${cuando(f.creado_en)}: comisión de Divoox por el viaje ${corto(viajeDe(f))}, ${moneda(f.monto)}.`,
+        `${cuando(f.creado_en)}: ${f.concepto === 'comision_viaje' ? 'comisión' : 'tarifa de servicio'} de Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+    ),
+    ...rechazados.map(
+      (f) =>
+        `${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
     ),
     devueltos.size
       ? `En ${devueltos.size} viajes que no terminaron con este conductor se le apartó la comisión y se le devolvió completa.`
+      : '',
+    libro.length >= FILAS_LIBRO
+      ? 'Aquí solo están sus movimientos más recientes: puede haber otros antes, no digas que no existen.'
       : '',
     ...ganancias.map((g) => {
       const ref = g.referencia ?? '';
       const que = ref.startsWith('saldo-divoox:')
         ? `Divoox le abonó lo que el pasajero pagó con su Saldo Divoox en el viaje ${corto(ref.slice(13))}`
         : ref.startsWith('deuda-viaje:')
-          ? 'Movimiento por un cargo pendiente del pasajero de otro viaje'
+          ? (DEUDA.find(([fin]) => ref.endsWith(fin))?.[1] ??
+            'Movimiento por la cancelación de otro viaje que debía un pasajero')
           : `Ganancias, ${enPalabras(g.concepto)}`;
       return `${cuando(g.creado_en)}: ${que}, ${moneda(g.monto)}.`;
     }),
@@ -121,6 +147,7 @@ async function cuentaDeViajes(
       `SELECT o.id, v.estado, v.metodo_pago, v.total_final_centavos AS final, v.asignado_en, v.llego_en,
               v.iniciado_en, v.terminado_en, v.distancia_m_real AS metros, v.ref_monto,
               COALESCE(v.saldo_divoox, 0) AS saldo, q.total AS pedido, q.moneda, q.distancia_m AS previstos,
+              COALESCE(CAST(json_extract(q.desglose_json, '$.tarifaServicio') AS INTEGER), 0) AS tarifa,
               COALESCE((SELECT g.monto FROM usos_cupon_divoox g WHERE g.operacion_id = o.id
                  AND g.estado <> 'liberado'), 0)
                 + COALESCE((SELECT f.cubre FROM fundador_viajes f WHERE f.operacion_id = o.id
@@ -130,9 +157,9 @@ async function cuentaDeViajes(
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN llegadas_viaje l ON l.operacion_id = o.id
          LEFT JOIN cobros_viaje_revision r ON r.operacion_id = o.id
-        WHERE ${conductor ? 'o.conductor_id' : 'o.cliente_id'} = ? ORDER BY o.creado_en DESC LIMIT 4`,
+        WHERE ${conductor ? 'o.conductor_id' : 'o.cliente_id'} = ? AND o.zona_id = ? ORDER BY o.creado_en DESC LIMIT 4`,
     )
-    .bind(p.id)
+    .bind(p.id, p.zonaId)
     .all<{
       id: string;
       estado: string;
@@ -148,6 +175,7 @@ async function cuentaDeViajes(
       pedido: number | null;
       moneda: string | null;
       previstos: number | null;
+      tarifa: number;
       regalo: number;
       lejos: number | null;
       cargo_monto: number | null;
@@ -158,8 +186,10 @@ async function cuentaDeViajes(
     const m = enMoneda(v.moneda ?? 'USD');
     const km = (x: number | null) => (x == null ? '' : ` (${(x / 1000).toFixed(1)} km)`);
     const comision = libro
-      .filter((f) => f.concepto === 'tarifa_servicio_viaje' && viajeDe(f) === v.id)
+      .filter((f) => esCobro(f) && viajeDe(f) === v.id)
       .reduce((s, f) => s - f.monto, 0);
+    // C-QUIEN-PAGA-VIAJES: la tarifa de servicio la puso el pasajero dentro del precio.
+    const suya = Math.min(v.tarifa, comision);
     return [
       `Viaje ${corto(v.id)}: se pidió con pago en ${nombre(METODO, v.metodo_pago)}.`,
       v.pedido == null ? '' : `Precio al pedirlo ${m(v.pedido)}${km(v.previstos)}.`,
@@ -169,7 +199,10 @@ async function cuentaDeViajes(
       v.final != null && v.metodo_pago !== 'tarjeta'
         ? `Al conductor le tocaba recibir en mano ${m(pagaEnMano(v.final, { monto: v.regalo }, v.saldo))}${v.ref_monto ? ` (${enMoneda('Bs')(v.ref_monto)})` : ''}. La app no comprueba si el pasajero se lo pagó.`
         : '',
-      conductor && comision ? `Comisión de Divoox ${m(comision)}.` : '',
+      conductor && comision ? `A Divoox le tocaron ${m(comision)}, que salen de su saldo.` : '',
+      conductor && suya
+        ? `De eso, ${m(suya)} son la tarifa de servicio que pagó el pasajero dentro del precio${v.metodo_pago === 'tarjeta' ? '' : ' y que él recibe en la mano'}.`
+        : '',
       ...(
         [
           ['Aceptado', v.asignado_en],
@@ -253,7 +286,7 @@ async function trabada(db: D1Database, p: Afectado, cuando: Cuando): Promise<str
   return results.length
     ? results.map(
         (f) =>
-          `Sale en la lista de seguimiento de «En vivo»: ${nombre(TRABADA, f.motivo)}, desde ${cuando(f.desde)}.${f.avisos ? ` Divoox ya le mandó ${f.avisos} avisos.` : ''}`,
+          `Sale en la lista de seguimiento: ${nombre(TRABADA, f.motivo)}, desde ${cuando(f.desde)}.${f.avisos ? ` Divoox ya le mandó ${f.avisos} avisos.` : ''}`,
       )
     : ['No está en la lista de seguimiento.'];
 }

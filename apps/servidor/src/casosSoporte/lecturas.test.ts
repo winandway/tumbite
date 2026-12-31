@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { type LlamadaModelo, SALIDA_CAMILA, usarModeloCamila } from '../camila/modelo';
 import { usarTransporteCorreo } from '../correo';
+import { cobrarReservaViaje, devolverComisionRechazada } from '../finanzas/conductor';
 import { EL_VIGIA } from '../pruebas/comidaVe';
 import { escenario } from '../pruebas/casosMundo';
 import { olvidarSegundoFactor } from '../segundoFactor';
@@ -47,7 +48,8 @@ async function conViaje(e: Mundo) {
            'efectivo', 366, '2026-12-29 01:13:00')`,
       )
       .bind(VIAJE),
-    libro('l1', 'reservado', -48, 'tarifa_servicio_viaje', `reserva_viaje:${VIAJE}:${c.id}:cobro`),
+    libro('l0', 'prepago', -48, 'reserva_viaje:ride', `reserva_viaje:${VIAJE}:${c.id}:prepago`),
+    libro('l1', 'reservado', 48, 'reserva_viaje:ride', `reserva_viaje:${VIAJE}:${c.id}:reservado`),
     libro('l2', 'prepago', 50, 'regalo_cancelacion', 'cancelacion:1'),
     db
       .prepare(
@@ -60,6 +62,8 @@ async function conViaje(e: Mundo) {
       )
       .bind(c.id, EL_VIGIA.id),
   ]);
+  // El cobro de verdad: escribirlo a mano escondió que la comisión normal no salía (revisor, 31 dic 2026).
+  expect(await cobrarReservaViaje(db, VIAJE, c.id)).toBe(48);
   return c;
 }
 const suCuenta = async (e: Mundo) => {
@@ -77,7 +81,8 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     const visto = e.vistos.at(-1) ?? '';
     expect(visto).toContain('Viaje ABC123: se pidió con pago en efectivo.');
     expect(visto).toContain('Al conductor le tocaba recibir en mano 3.66 USD');
-    expect(visto).toContain('Comisión de Divoox 0.48 USD.');
+    expect(visto).toContain('A Divoox le tocaron 0.48 USD, que salen de su saldo.');
+    expect(visto).toContain('comisión de Divoox por el viaje ABC123, -0.48 USD.');
     expect(visto).toContain('Compensación por una cancelación, 0.50 USD.');
     expect(visto).toContain('el sistema dejó de recibir su señal');
     expect(visto).toContain('tiene un viaje sin finalizar');
@@ -127,6 +132,62 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(t).toMatch(/Servicios abiertos: .*Moto/);
     expect(t).toMatch(/No abiertos .*Carro/);
     expect(t).not.toContain('nota interna');
+  });
+
+  it('un cobro rechazado no se cuenta como un viaje que no se hizo', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    expect(await devolverComisionRechazada(e.m.DB, VIAJE, c.id)).toBe(48);
+    const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
+    expect(t).toContain('el equipo rechazó el cobro del viaje ABC123');
+    expect(t).not.toContain('viajes que no terminaron');
+  });
+
+  it('dice por qué se le descuenta una cancelación que él ya cobró en la mano', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    await e.m.DB.prepare(
+      "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES ('m1', ?, -152, 'ajuste', 'deuda-viaje:d1:cobrador')",
+    )
+      .bind(c.id)
+      .run();
+    const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
+    expect(t).toMatch(/se la pagó a él dentro de un viaje en efectivo.*-1\.52 USD/);
+  });
+
+  it('si hay más movimientos de los que lee, lo dice', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    const p = await suCuenta(e);
+    expect(await lecturasDeCuenta(e.m.DB, p)).not.toContain('puede haber otros antes');
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+       INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto)
+       SELECT 'x' || i, ?, 'prepago', 'VE', 'USD', 1, 'carga_manual' FROM n`,
+    )
+      .bind(c.id)
+      .run();
+    expect(await lecturasDeCuenta(e.m.DB, p)).toContain('puede haber otros antes');
+  });
+
+  it('un viaje que hizo en otra ciudad no se le cuenta a la gerencia de esta', async () => {
+    const e = await escenario();
+    await conViaje(e);
+    const p = await suCuenta(e);
+    await e.m.DB.prepare(
+      'UPDATE operaciones SET zona_id = (SELECT id FROM zonas WHERE id <> ? LIMIT 1) WHERE id = ?',
+    )
+      .bind(EL_VIGIA.id, VIAJE)
+      .run();
+    expect(await lecturasDeCuenta(e.m.DB, p)).not.toContain('Viaje ABC123');
+  });
+
+  it('un final de celular con cero no encuentra a otra persona', async () => {
+    const e = await escenario();
+    const c = await e.m.conductor('Zafiro Conductora');
+    const fin = c.telefono.slice(-4);
+    expect(await buscarAfectados(e.m.DB, `0${fin}`, { zonas: [EL_VIGIA.id] })).toEqual([]);
+    expect(await buscarAfectados(e.m.DB, fin, { zonas: [EL_VIGIA.id] })).toHaveLength(1);
   });
 
   it('encuentra al conductor por el celular como se dice en el país, con el cero', async () => {
@@ -199,24 +260,31 @@ describe('C-CASOS-SOPORTE-LECTURAS: una palabra de la pantalla no es un tema del
   const mira = (t: string) => delicados(sinPalabrasDePantalla(t));
   it.each([
     'En el panel no hay cómo escribirle al conductor desde la tarjeta.',
-    'La app bloqueada en el aviso de más de 1 km.',
-    'Reporte: verificación de carrera.',
+    'No puedo escribirle ni llamarle desde esa misma tarjeta.',
   ])('no la frena: %s', (t) => expect(mira(t)).toEqual([]));
+  // Las del revisor (31 dic 2026): con «panel», «botón» o «seguimiento» cerca seguían siendo dinero.
   it.each([
-    ['dinero', 'Le cobraron en la tarjeta y no sale en el panel.'],
-    ['dinero', 'En el panel dice que pagó con su tarjeta.'],
-    ['dinero', 'Lo pasaron en la tarjeta del cliente, según el panel.'],
-    ['dinero', 'El banco no lo aprueba en la tarjeta; toqué el botón.'],
-    ['dinero', 'No pasa en la tarjeta.'],
+    ['dinero', 'Seguimiento: a Pedro le salió dos veces en la tarjeta.'],
+    ['dinero', 'Reviso el panel: al pasajero le pasaron doble en la tarjeta.'],
+    ['dinero', 'Toqué el botón y no pasa en la tarjeta, le rebotó.'],
+    ['dinero', 'Para dar seguimiento: quiere que le regresen lo que le salió en la tarjeta.'],
+    ['dinero', 'Quiero llamar al banco desde la tarjeta que sale en el panel.'],
+    ['dinero', 'No puedo escribir desde la tarjeta del cliente.'],
+    ['identidad', 'El pasajero no le canceló al conductor, pido verificación de carrera.'],
+    ['identidad', 'Verificación de la carrera: dice que no era ese pasajero.'],
+    ['sancion', 'La app bloqueada en el aviso de que incumplió las normas.'],
+    ['sancion', 'Le sale la aplicación bloqueada en un mensaje de infracción.'],
     ['sancion', 'Tiene la cuenta bloqueada en el aviso.'],
-    ['identidad', 'Falta la verificación de identidad.'],
   ])('%s de verdad sí: %s', (tema, t) => expect(mira(t)).toContain(tema));
   it('en lo que escribimos nosotros, «en su tarjeta» junto a un botón del panel es la pantalla', () => {
     const nuestra = 'Baja en tu panel y toca «WhatsApp» o «Llamar» en su tarjeta.';
     expect(delicados(sinTarjetasDePantalla(nuestra))).toEqual([]);
     expect(mira(nuestra)).toContain('dinero');
-    expect(delicados(sinTarjetasDePantalla('Eso se lo pasaron en su tarjeta.'))).toContain(
-      'dinero',
-    );
+    for (const t of [
+      'Eso se lo pasaron en su tarjeta.',
+      'Toca el botón «Soporte»; lo que salió en la tarjeta se le regresa solo.',
+      'Toca «Soporte» en su tarjeta.',
+    ])
+      expect(delicados(sinTarjetasDePantalla(t))).toContain('dinero');
   });
 });

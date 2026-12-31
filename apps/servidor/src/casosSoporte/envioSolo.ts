@@ -101,37 +101,26 @@ export const promete = (texto: string) =>
  */
 const SIN_RESOLVER =
   /\b(ubicacion\w*|gps|rastreo|senal|pantalla apagada|segundo plano|se (me |le |les )?desconect\w*|desconectad\w*|location|disconnect\w*|background|offline|fuera de linea|sin conexion|(no|ni) (lo|la|me) sigue)\b/;
-/** «La tarjeta de arriba del inicio» es una parte de la pantalla, no una de pagar. */
+/**
+ * C-CASOS-SOPORTE-LECTURAS (31 dic 2026): la tarjeta de un conductor en el panel no es una de pagar (C-28).
+ * Solo la frase entera de escribirle o llamarle «desde la tarjeta»: que el texto hable del panel no basta,
+ * porque «reviso el panel: le pasaron doble en la tarjeta» es dinero (visto por el revisor).
+ */
+export const sinPalabrasDePantalla = (t: string) =>
+  t.replace(
+    /\b(escrib(?:ir|irle|irles)|llamar(?:le|lo|la|los)?)( (?:o|y|ni) (?:escribirle|llamarle|llamarlo|escribir|llamar))?( al conductor| a (?:un|ese|cada) conductor)? desde (?:la|esa|su|cada)(?: misma)? tarjeta\b(?! (?:de(?:l| la)? (?:pasajer|client|credito|crédito|debito|débito|banco)))/gi,
+    '$1$2$3 ',
+  );
+/** En lo que escribimos nosotros: «la tarjeta de arriba del inicio» y «toca «Llamar» en su tarjeta». */
 export const sinTarjetasDePantalla = (t: string) =>
   sinPalabrasDePantalla(
     t
       .replace(/\btarjeta(?= (de arriba|del inicio|«|que (dice|sale|aparece)))/gi, ' ')
-      // Lo que escribimos nosotros: «toca «Llamar» en su tarjeta». En lo que escribe la gerencia, «su» frena.
-      .replace(/(?<=»[^.]{0,30})\ben su tarjeta\b/gi, ' en esta tarjeta'),
+      .replace(
+        /(«(?:WhatsApp|Llamar|Ya lo contacté|Cerrar el viaje trabado)») en (?:su|la|esa) tarjeta\b/g,
+        '$1',
+      ),
   );
-
-/**
- * C-CASOS-SOPORTE-LECTURAS (31 dic 2026): lo mismo en lo que escribe la gerencia, visto en sus casos reales.
- * - «la tarjeta» de un conductor en el panel (C-28), solo si habla del panel o de un botón y no dice de crédito;
- * - «la app bloqueada en el aviso» (C-27) es una pantalla que no avanza, no una cuenta bloqueada;
- * - «verificación de carrera» (C-12) no es la de la identidad.
- * Solo se quita esa palabra: si hay otra delicada, la frena igual. Y la segunda revisión sigue mirándolo.
- */
-const HABLA_DEL_PANEL = /\b(panel|seguimiento|bot[oó]n)\b/i;
-const HABLA_DE_BANCO = /\b(cr[eé]dito|d[eé]bito|banco|visa|mastercard|clave|cobr\w*|cargo)\b/i;
-export const sinPalabrasDePantalla = (t: string) =>
-  (HABLA_DEL_PANEL.test(t) && !HABLA_DE_BANCO.test(t)
-    ? t.replace(
-        /\b(desde|en) (la|esa|esta|cada)( misma)? tarjeta\b(?! del? (pasajer|client))/gi,
-        ' ',
-      )
-    : t
-  )
-    .replace(
-      /\b(app|aplicaci[oó]n|pantalla) bloqueada (?=en (el |un |ese )?(aviso|mensaje)\b)/gi,
-      ' ',
-    )
-    .replace(/\bverificaci[oó]n de (la |una |esta )?(carrera|viaje)\b/gi, ' ');
 
 const DICE_QUE_MIRO =
   /\b(revisamos|comprobamos|verificamos|vimos|vemos|miramos|encontramos|consultamos|buscamos|(nos|en su cuenta|en la cuenta) aparece|confirmamos|we (checked|reviewed|looked|found|see|verified|confirmed))\b/;

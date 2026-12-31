@@ -8,7 +8,8 @@
   - 3000 fichas de salida solo para el borrador (`SALIDA_BORRADOR`); Camila sigue en 700. Una cortada nunca se entrega. En la última llamada ya no puede buscar y se le dice que entregue.
   - Sin razonamiento, a propósito: en esos 18 mensajes, el alto se quedó sin contestar entre 1 y 3 veces y tardó hasta un minuto, y el bajo costó más sin acertar más.
   - Buscar por «0424…» encuentra al que está guardado con el código del país.
-  - El filtro ya no confunde la tarjeta de un conductor en el panel, «la app bloqueada en el aviso» ni «verificación de carrera» con dinero, sanción o identidad. No se quitó ningún tema ni la segunda revisión.
+  - El filtro ya no confunde con dinero la tarjeta de un conductor en el panel, solo en la frase de escribirle o llamarle desde ella. No se quitó ningún tema ni la segunda revisión.
+  - La primera revisión de calidad lo devolvió: la comisión normal (`comision_viaje`) no salía, porque la prueba la sembraba a mano con otro nombre; y tres excepciones del filtro dejaban pasar «le pasaron doble en la tarjeta» con solo decir «panel». La prueba cobra ahora con `cobrarReservaViaje`.
 - **Cómo comprobar:** `lecturas.test.ts`. El 31 dic se reintrodujeron ocho fallos a la vez y cayeron nueve pruebas en rojo. Banco con los mensajes reales: privado, fuera del repositorio (`~/Divoox-privado/soporte-gerentes/banco`).
 - **Límites conocidos:** contesta mejor, pero eso NO hace que salgan más respuestas solas: de los 18 mensajes reales no saldría ninguno, porque casi todos hablan de dinero, papeles, sanciones o ubicación. El Gerente de Operaciones no puede consultar otra ciudad de su Gerente, igual que en su panel. La causa de una señal perdida no se ve desde los datos.
 - **Qué NO tocar:** que vea dinero no le permite moverlo ni contestarlo sola (C-CASOS-SOPORTE-SOLO). No se le da ninguna herramienta que escriba. No se usan estas lecturas en el chat de «Mis casos» sin revisar antes qué se muestra.
