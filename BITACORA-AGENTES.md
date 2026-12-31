@@ -1,3 +1,4 @@
+2026-12-31 · revisor-calidad · C-BURBUJA-DRIVER (fase-burbuja-driver): APROBADO apagado, sin bloqueantes; cuatro huecos de prueba para desarrollador · ok · e0fee5889a9
 2026-12-31 · desarrollador · burbuja de Driver (C-BURBUJA-DRIVER, `fase-burbuja-driver`), experimento apagado de fábrica: ventana, tarjeta del permiso, listas en el servidor, oferta en la burbuja, clase del error de red; pruebas en rojo y verde y emulador con capturas; aparte, la pantalla de Honor · a medias: falta revisión, nube y teléfonos de verdad
 2026-12-30 · revisor-calidad · C-LO-NUEVO-EN-TU-APP en fase-novedades-al-actualizar: APTO · ok · ff804fa3219
 2026-12-30 · revisor-calidad · C-VERSION-A-LA-VISTA: APROBADO (1016843c83a..d33826cc47c), sujeto a la nube en verde con pantallas; novedad retenida hasta que Google publique Driver · ok · d33826cc47c
