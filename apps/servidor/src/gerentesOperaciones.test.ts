@@ -199,6 +199,10 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     // C-CREDITO-SOLO-GRAVES: tampoco ve a quién se le apagó el crédito (es parte de la deuda).
     expect((await m.como(op, 'GET', 'owed')).datos).toEqual({ deudores: [], apagados: [] });
     expect((await m.como(op, 'GET', 'cities')).datos).toEqual({ ciudades: [] });
+    // C-EQUIPO-GRANDE-SE-BUSCA: busca en el equipo sin ver dinero de nadie.
+    const busca = await revisar('POST', '/agent/team/search', 'team/search', { texto: 'gomez' });
+    expect(busca.datos.personas).toHaveLength(1);
+    expect(JSON.stringify(busca.datos)).not.toContain('"dinero":');
     const equipo = await revisar('GET', '/agent/team', 'team');
     expect(JSON.stringify(equipo.datos)).not.toContain('"dinero":');
     expect(equipo.datos).toMatchObject({ esGerente: true, esOperaciones: true });

@@ -106,6 +106,8 @@ export type VistaEquipoLider = {
   linea: boolean;
   contadores: ContadoresEquipo;
   personas: PersonaEquipo[];
+  /** C-EQUIPO-GRANDE-SE-BUSCA: hay más gente que la que trae `personas`; el resto se busca. */
+  parcial: boolean;
   /** C-MIS-COMERCIOS: los comercios del equipo. */
   comercios: ComercioEquipo[];
   /**
@@ -275,15 +277,95 @@ export function olvidarVistasEquipo(db: D1Database) {
   memoria.delete(baseReal(db));
 }
 
-async function armarVista(
+type EquipoLeido = NonNullable<Awaited<ReturnType<typeof equipoDe>>>;
+
+/** C-EQUIPO-GRANDE-SE-BUSCA: cuántas personas devuelve una búsqueda (cada una lleva su luz). */
+export const TOPE_BUSQUEDA_EQUIPO = 30;
+const llano = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * C-EQUIPO-GRANDE-SE-BUSCA (31 dic 2026, caso C-28 de Valencia) — todos los países. Busca por nombre o
+ * placa en TODO el equipo, no solo en las personas que trae la vista. Primero una lectura liviana
+ * (nombre y placas) y después la luz, solo de quienes coinciden: nunca la de todo el equipo.
+ */
+export async function buscarEnEquipo(
   db: D1Database,
   liderId: string,
-  e: NonNullable<Awaited<ReturnType<typeof equipoDe>>>,
-  env?: Env,
-): Promise<VistaEquipoLider> {
+  texto: string,
+  env: Env | undefined,
+  zonaId: string | null,
+  permitidas: (ids: string[]) => Promise<string[]> = async (ids) => ids,
+): Promise<PersonaEquipo[]> {
+  const e = await equipoDe(db, liderId, zonaId);
+  if (!e) return [];
   const { results } = await db
     .prepare(
       `WITH gente AS (
+         SELECT usuario_id AS id FROM miembros_equipo WHERE equipo_id = ?1
+         UNION SELECT p.usuario_id FROM pedidos_linea p
+          WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
+            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
+       SELECT u.id, u.nombre,
+         (SELECT GROUP_CONCAT(v.placa, ' ') FROM vehiculos v
+           WHERE v.conductor_id = u.id AND v.estado NOT IN ('retirado', 'rechazado')) AS placas
+         FROM gente g JOIN usuarios u ON u.id = g.id
+        WHERE u.id <> ?2 ORDER BY u.nombre`,
+    )
+    .bind(e.id, liderId)
+    .all<{ id: string; nombre: string; placas: string | null }>();
+  const palabras = llano(texto).split(/\s+/).filter(Boolean);
+  const coinciden = results
+    .filter((r) => {
+      const donde = llano(`${r.nombre} ${r.placas ?? ''}`);
+      return palabras.every((p) => donde.includes(p));
+    })
+    .map((r) => r.id);
+  if (!coinciden.length) return [];
+  const ids = (await permitidas(coinciden)).slice(0, TOPE_BUSQUEDA_EQUIPO);
+  return ids.length ? (await personasDelEquipo(db, liderId, e, env, ids)).personas : [];
+}
+
+async function armarVista(
+  db: D1Database,
+  liderId: string,
+  e: EquipoLeido,
+  env?: Env,
+): Promise<VistaEquipoLider> {
+  const { personas, parcial } = await personasDelEquipo(db, liderId, e, env);
+  return {
+    id: e.id,
+    nombre: e.nombre,
+    codigo: e.codigo,
+    zonaId: e.zona_id,
+    ciudad: String(e.ciudad ?? e.zona_id),
+    linea: Number(e.linea) === 1,
+    contadores: contarEquipo(personas),
+    personas,
+    parcial,
+    // C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta.
+    comercios: await comerciosDelEquipo(db, e.id),
+    // C-CLIENTES-GERENTE-OFICIAL: sus clientes, si es el oficial de su ciudad o ya tiene alguno.
+    ...(await clientesSiAplica(db, liderId, e.zona_id)),
+  };
+}
+
+/** Las personas del equipo con su luz: las primeras de la vista o, con `ids`, solo esas. */
+async function personasDelEquipo(
+  db: D1Database,
+  liderId: string,
+  e: EquipoLeido,
+  env?: Env,
+  ids?: string[],
+): Promise<{ personas: PersonaEquipo[]; parcial: boolean }> {
+  const { results: leidas } = await db
+    .prepare(
+      `WITH gente AS (
+         -- C-EQUIPO-GRANDE-SE-BUSCA: con ids, solo esas personas.
+         SELECT * FROM (
          SELECT m.usuario_id AS id, 'miembro' AS estado, m.creado_en AS desde FROM miembros_equipo m
           WHERE m.equipo_id = ?1
          UNION ALL
@@ -291,7 +373,8 @@ async function armarVista(
          -- instante; una solicitud vieja que quedara «pendiente» se muestra como miembro, nunca «por aceptar».
          SELECT p.usuario_id, 'miembro', p.creado_en FROM pedidos_linea p
           WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
-            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id)),
+            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
+          WHERE ?4 IS NULL OR id IN (SELECT value FROM json_each(?4))),
        -- C-EQUIPO-SIN-N-MAS-1: las carreras de todo el equipo en UNA lectura agrupada, no una por persona.
        ops AS (
          SELECT o.conductor_id,
@@ -326,9 +409,10 @@ async function armarVista(
          LEFT JOIN repartidores d ON d.usuario_id = g.id
          LEFT JOIN ops ON ops.conductor_id = g.id
         WHERE g.id <> ?2
-        ORDER BY g.desde DESC LIMIT ${TOPE_PERSONAS_EQUIPO}`,
+        -- Los conectados entran siempre; una de más dice que la lista no está completa.
+        ORDER BY COALESCE(d.conectado, 0) DESC, g.desde DESC LIMIT ${TOPE_PERSONAS_EQUIPO + 1}`,
     )
-    .bind(e.id, liderId, e.zona_id)
+    .bind(e.id, liderId, e.zona_id, ids ? JSON.stringify(ids) : null)
     .all<{
       id: string;
       estado: 'miembro' | 'solicitud';
@@ -345,6 +429,8 @@ async function armarVista(
       trabajando: number;
       directo: number;
     }>();
+  const parcial = leidas.length > TOPE_PERSONAS_EQUIPO;
+  const results = leidas.slice(0, TOPE_PERSONAS_EQUIPO);
   // La luz de cada uno: la MISMA barra del superadmin y del reparto. C-EQUIPO-SIN-N-MAS-1: todas a la
   // vez sobre una base que junta cada paso de las 133 barras en UNA tanda (antes, unas 1.700 consultas
   // sueltas por vista).
@@ -387,20 +473,7 @@ async function armarVista(
       activo: Number(r.carreras_7d) > 0,
     };
   });
-  return {
-    id: e.id,
-    nombre: e.nombre,
-    codigo: e.codigo,
-    zonaId: e.zona_id,
-    ciudad: String(e.ciudad ?? e.zona_id),
-    linea: Number(e.linea) === 1,
-    contadores: contarEquipo(personas),
-    personas,
-    // C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta.
-    comercios: await comerciosDelEquipo(db, e.id),
-    // C-CLIENTES-GERENTE-OFICIAL: sus clientes, si es el oficial de su ciudad o ya tiene alguno.
-    ...(await clientesSiAplica(db, liderId, e.zona_id)),
-  };
+  return { personas, parcial };
 }
 
 /**

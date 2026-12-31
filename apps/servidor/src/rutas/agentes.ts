@@ -1,6 +1,6 @@
 import { idiomaDeZona } from '../idiomaCiudad';
 import { flotaZona } from '../flotaZona';
-import { contarEquipo } from '../equipoLider';
+import { type PersonaEquipo, buscarEnEquipo, contarEquipo } from '../equipoLider';
 import { delVehiculo, registrarContacto, seguimientoZona } from '../seguimientoZona';
 import { buscarZona, casoZona, personaZona } from '../fichaZona';
 import { pedirDeNuevo } from './activacion';
@@ -944,6 +944,47 @@ agentes.post('/agent/drivers/:id/correction', limiteIntentos(6, 60000), async (c
     }),
   );
 });
+/** Lo que el panel ve de cada persona: sin documentos, sin ubicación. */
+function paraElPanel(
+  p: PersonaEquipo,
+  dinero: Awaited<ReturnType<typeof dineroDeConductores>> | null,
+) {
+  return {
+    id: p.id,
+    nombre: p.nombre,
+    telefono: p.telefono,
+    conectado: p.conectado,
+    trabajando: p.trabajando,
+    puede: p.puede,
+    enEspera: p.enEspera,
+    faltan: p.faltan,
+    vehiculo: p.vehiculo,
+    carreras: p.carreras,
+    activo: p.activo,
+    ...(dinero ? { dinero: dinero.get(p.id) ?? null } : {}),
+  };
+}
+
+// C-EQUIPO-GRANDE-SE-BUSCA: la vista trae hasta 200 personas; esto busca en todo el equipo. Solo lee.
+agentes.post('/agent/team/search', limiteIntentos(40, 60000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, z.object({ texto: z.string().trim().min(3).max(80) }).strict());
+  if (!(await gerenteActivo(db, a)) || !a.usuario_id) return c.json({ personas: [] });
+  // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones encuentra solo a los de su tipo de vehículo.
+  const personas = await buscarEnEquipo(db, a.usuario_id, d.texto, c.env, a.zona_id, (ids) =>
+    delVehiculo(db, a.operador?.vehiculo, ids, (id) => id),
+  );
+  const dinero =
+    a.operador || !personas.length
+      ? null
+      : await dineroDeConductores(
+          db,
+          personas.map((p) => p.id),
+        );
+  return c.json({ personas: personas.map((p) => paraElPanel(p, dinero)) });
+});
+
 agentes.get('/agent/team', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
@@ -990,34 +1031,8 @@ agentes.get('/agent/team', async (c) => {
           codigo: equipo.codigo,
           flota: await flotaZona(db, a.zona_id, a.operador?.vehiculo),
           contadores: equipo.contadores,
-          personas: equipo.personas.map(
-            ({
-              id,
-              nombre,
-              telefono,
-              conectado,
-              trabajando,
-              puede,
-              enEspera,
-              faltan,
-              vehiculo,
-              carreras,
-              activo,
-            }) => ({
-              id,
-              nombre,
-              telefono,
-              conectado,
-              trabajando,
-              puede,
-              enEspera,
-              faltan,
-              vehiculo,
-              carreras,
-              activo,
-              ...(dinero ? { dinero: dinero.get(id) ?? null } : {}),
-            }),
-          ),
+          parcial: equipo.parcial,
+          personas: equipo.personas.map((p) => paraElPanel(p, dinero)),
         }
       : null,
   });

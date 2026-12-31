@@ -239,3 +239,37 @@ it('la tarjeta y la tabla cuentan la zona completa, incluidos los camiones', () 
   expect(screen.getByTestId('gerente-conectados').textContent).toBe('4');
   expect(screen.getByText('Camiones').parentElement?.textContent).toContain('20541');
 });
+
+describe('C-EQUIPO-GRANDE-SE-BUSCA · el buscador mira a todo el equipo', () => {
+  const grande: VistaEquipo = { ...VISTA, equipo: { ...VISTA.equipo!, parcial: true } };
+
+  it('encuentra a quien no está en la lista cargada', async () => {
+    const pedidos: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (String(url).includes('/agent/team/search')) {
+        pedidos.push(String(init.body));
+        return Response.json({ personas: [persona({ nombre: 'Jesús Márquez' })] });
+      }
+      return Response.json({ cuentas: [], conductores: [], ciudades: [] });
+    });
+    render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    expect(screen.getByTestId('gerente-equipo-parcial')).toBeTruthy();
+    await userEvent.type(screen.getByRole('searchbox'), 'marquez');
+    expect(await screen.findByText('Jesús Márquez')).toBeTruthy();
+    expect(screen.queryByText('Ana Conectada')).toBeNull();
+    // Una sola búsqueda al terminar de escribir, no una por letra.
+    expect(pedidos).toEqual([JSON.stringify({ texto: 'marquez' })]);
+  });
+
+  it('si la búsqueda falla lo dice y deja reintentar, nunca «nadie coincide»', async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      String(url).includes('/agent/team/search')
+        ? new Response(JSON.stringify({ error: 'x' }), { status: 503 })
+        : Response.json({ cuentas: [], conductores: [], ciudades: [] }),
+    );
+    render(<MiEquipo idioma="es" vista={grande} fallo={false} />);
+    await userEvent.type(screen.getByRole('searchbox'), 'marquez');
+    expect(await screen.findByRole('button', { name: 'Volver a buscar' })).toBeTruthy();
+    expect(screen.queryByText('Nadie coincide con ese filtro.')).toBeNull();
+  });
+});
