@@ -6,10 +6,11 @@ import {
   despiertoDeValor,
   esquemaDespierto,
   grupoDe,
-  olvidarDespierto,
   ordenDespierto,
+  recordarDespierto,
   valorDespierto,
 } from './despiertoRastreo';
+import { ZONA_POR_DEFECTO_TABLA } from './cuentaPais';
 import { CONFIG_GLOBAL } from './mudanza';
 import { mundo } from './pruebas/ayuda';
 
@@ -92,13 +93,14 @@ describe('C-MODO-DESPIERTO · va en la respuesta de la posición', () => {
     expect(await punto()).not.toHaveProperty('despierto');
   });
 
-  it('PRESUPUESTO: varias posiciones, una sola lectura del ajuste; vence a los dos minutos', async () => {
-    const { m, rep, punto } = await mesa();
-    olvidarDespierto(m.DB);
+  it('PRESUPUESTO: ni una sentencia más, tampoco recién arrancado; el ajuste se lee cada dos minutos', async () => {
+    const { m, punto } = await mesa();
+    let sentencias = 0;
     let lecturas = 0;
     const base = m.DB as unknown as { prepare(sql: string): { bind(...a: unknown[]): unknown } };
     const original = base.prepare.bind(base);
     base.prepare = (sql: string) => {
+      sentencias++;
       const s = original(sql);
       const bind = s.bind.bind(s);
       s.bind = (...a: unknown[]) => {
@@ -107,26 +109,46 @@ describe('C-MODO-DESPIERTO · va en la respuesta de la posición', () => {
       };
       return s;
     };
-    for (let i = 0; i < 5; i++) await punto();
+    // La misma posición, siempre un rato después (así las dos hacen el mismo trabajo con la ficha).
+    let ahora = Date.now();
+    const medir = async (yaSabido: boolean) => {
+      ahora += DESPIERTO_MEMORIA_MS + 1000;
+      vi.setSystemTime(ahora);
+      if (yaSabido) recordarDespierto(m.DB, null);
+      sentencias = 0;
+      await punto();
+      return sentencias;
+    };
+    for (let i = 0; i < 4; i++) await punto();
     expect(lecturas).toBe(1);
-    await decirDespierto(m.DB, rep.id, Date.now() + DESPIERTO_MEMORIA_MS + 1000);
-    expect(lecturas).toBe(2);
-    base.prepare = original;
+    vi.useFakeTimers({ toFake: ['Date'], now: ahora });
+    try {
+      const sinLeer = await medir(true);
+      expect(lecturas).toBe(1);
+      expect(await medir(false)).toBe(sinLeer);
+      expect(lecturas).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      base.prepare = original;
+    }
   });
 
-  it('si la base no contesta, la posición sigue y vale lo último sabido', async () => {
-    const { m, rep, poner } = await mesa();
-    await poner({ modo: 'grupo' });
-    const ahora = Date.now();
-    const antes = await decirDespierto(m.DB, rep.id, ahora);
-    expect(antes).toHaveProperty('despierto');
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.spyOn(m.DB, 'prepare').mockImplementation(() => {
-      throw new Error('D1 ocupada');
+  it('encendido desde otro servidor, le llega también a quien todavía no tiene zona', async () => {
+    const { m, rep, punto } = await mesa();
+    await m.DB.prepare(
+      'UPDATE repartidores SET zona_id = ?, ciudad_elegida_en = NULL, lat = NULL, lng = NULL WHERE usuario_id = ?',
+    )
+      .bind(ZONA_POR_DEFECTO_TABLA, rep.id)
+      .run();
+    await m.DB.prepare('UPDATE usuarios SET zona_id = NULL WHERE id = ?').bind(rep.id).run();
+    await m.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
+      .bind(CLAVE_DESPIERTO, valorDespierto({ modo: 'grupo', porcentaje: 50, marcas: [] }))
+      .run();
+    expect(decirDespierto(m.DB, rep.id)).toEqual({});
+    // Lejos de cualquier ciudad: la posición tampoco le pone zona.
+    expect(await punto({ lat: 0, lng: -150 })).toMatchObject({
+      despierto: { si: grupoDe(rep.id) < 50, marcas: [] },
     });
-    const tarde = ahora + DESPIERTO_MEMORIA_MS + 1000;
-    expect(await decirDespierto(m.DB, rep.id, tarde)).toEqual(antes);
-    vi.restoreAllMocks();
   });
 });
 

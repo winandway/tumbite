@@ -7,9 +7,9 @@ import { baseReal } from './agrupador';
  * A una parte fija de los conductores se le pide mantener despierto el procesador mientras esté
  * conectado; a los demás, nada. Los dos grupos se comparan el mismo día.
  *
- * Va dentro de la respuesta de la posición, que Driver ya recibe. PRESUPUESTO: ni petición ni lectura por
- * posición; una lectura de `config` cada dos minutos por servidor, y cero escrituras. Apagado (o ilegible,
- * o sin haberlo leído nunca) la respuesta es la de siempre, y para Driver «no lo dice» es apagado.
+ * Va dentro de la respuesta de la posición, que Driver ya recibe. PRESUPUESTO: ni petición ni consulta
+ * de más; el ajuste viaja cada dos minutos dentro de una consulta que la ruta ya hace, y cero escrituras.
+ * Apagado (o ilegible, o sin leer) la respuesta es la de siempre, y para Driver «no lo dice» es apagado.
  *
  * ANTES DE ENCENDERLO: este candado CUENTA para la regla de batería de Google Play (el papel la cita).
  */
@@ -79,26 +79,25 @@ export async function leerDespierto(db: D1Database): Promise<AjusteDespierto> {
 
 // Por la base REAL: la de cada petición es una envoltura nueva y se leería en cada posición.
 const memoria = new WeakMap<D1Database, { hasta: number; ajuste: AjusteDespierto }>();
-export const olvidarDespierto = (db: D1Database) => memoria.delete(baseReal(db));
 
-/** La pieza que se suma a la respuesta de la posición. Nunca lanza ni la frena por un fallo. */
-export async function decirDespierto(
+/**
+ * ¿Toca volver a leer el ajuste? La ruta de la posición lo trae DENTRO de una consulta que ya hace
+ * (`miFicha`): ni una llamada ni una sentencia más, tampoco con el servidor recién arrancado.
+ */
+export const tocaLeerDespierto = (db: D1Database, ahora = Date.now()) =>
+  (memoria.get(baseReal(db))?.hasta ?? 0) <= ahora;
+
+export function recordarDespierto(
   db: D1Database,
-  conductorId: string,
+  valor: string | null | undefined,
   ahora = Date.now(),
-): Promise<OrdenDespierto> {
-  const real = baseReal(db);
-  let m = memoria.get(real);
-  if (!m || m.hasta <= ahora) {
-    const previo = m?.ajuste ?? APAGADO;
-    m = await leerDespierto(db).then(
-      (ajuste) => ({ hasta: ahora + DESPIERTO_MEMORIA_MS, ajuste }),
-      (e: unknown) => {
-        console.error('modo despierto: no se pudo leer el ajuste, vale lo último sabido', e);
-        return { hasta: ahora + 20_000, ajuste: previo };
-      },
-    );
-    memoria.set(real, m);
-  }
-  return ordenDespierto(m.ajuste, conductorId);
+) {
+  memoria.set(baseReal(db), {
+    hasta: ahora + DESPIERTO_MEMORIA_MS,
+    ajuste: despiertoDeValor(valor),
+  });
 }
+
+/** La pieza que se suma a la respuesta de la posición. Solo mira la memoria: no lee ni espera nada. */
+export const decirDespierto = (db: D1Database, conductorId: string): OrdenDespierto =>
+  ordenDespierto(memoria.get(baseReal(db))?.ajuste ?? APAGADO, conductorId);

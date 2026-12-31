@@ -1,6 +1,6 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
-- [ ] [para: revisor-calidad] `fase-ubicacion-vieja` (C-MODO-DESPIERTO, todos los países · Driver Android y servidor): experimento APAGADO de fábrica. Mirar que apagado no cambie nada, que el candado se suelte en todos los caminos y que la prueba de sentencias por posición solo admita la lectura cada dos minutos. Servidor antes o junto con Driver.
+- [ ] [para: revisor-calidad] `fase-ubicacion-vieja` (C-MODO-DESPIERTO, todos los países · Driver Android y servidor): experimento APAGADO de fábrica. Mirar que apagado no cambie nada, que el candado se suelte en todos los caminos y que la posición no sume llamadas ni sentencias. Servidor antes o junto con Driver.
 - [!] [para: jefe-operaciones] C-MODO-DESPIERTO: encenderlo espera el sí de Richard, con la regla de Google Play a la vista (el candado cuenta y puede poner un aviso en la ficha de Driver).
 - [ ] [para: revisor-calidad] `fase-ubicacion-vieja` (C-ENTREGA-EN-BLOQUE, todos los países · Driver Android y servidor): solo medición, no cambia ningún envío. Mirar que las tres medidas no alteren cuándo se cierra un corte y que un servidor viejo las ignore. Servidor antes o junto con Driver.
 - [ ] [para: jefe-operaciones] Decidir si el aviso que despierta a Driver sale antes de los cinco minutos (C-DESPERTAR-NO-APAGA): hoy es lo que termina muchos de esos cortes en HONOR, pero más avisos invisibles pueden hacer que Google baje la prioridad de los que traen ofertas. Empezar por una ciudad y medir.
