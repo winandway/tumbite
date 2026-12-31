@@ -27,6 +27,8 @@ describe('C-LO-NUEVO-EN-TU-APP · Driver', () => {
       '!bateria.ver',
       '!pantallaCompleta.ver',
       "timbre.fase === 'cerrada'",
+      "hojaLugar === 'cerrada'",
+      '!divulgando',
       '!hayQueMostrarAvisoIa(papeles.v)',
       '!ubicacionLider.preguntar',
       '!hojaDestino',
@@ -34,6 +36,8 @@ describe('C-LO-NUEVO-EN-TU-APP · Driver', () => {
       '!hojaCargas.visible',
     ])
       expect(props, x).toContain(x);
+    expect(inicio).toContain('useState(divulgacionAbierta())');
+    expect(inicio).toContain('alCambiarDivulgacion(setDivulgando)');
   });
   it('«Contar cómo me va» abre el chat que ya existe, con la versión y el modelo a la vista', () => {
     const uso = inicio.slice(inicio.indexOf('<LoNuevoEnTuApp'));

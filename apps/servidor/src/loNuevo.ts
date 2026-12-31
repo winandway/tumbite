@@ -126,7 +126,8 @@ export async function loNuevoEnAvisos(
     boton: null,
     textoBoton: null,
     urgente: false,
-    en: `${x.fecha} 12:00:00`,
+    // Inicio del día: con las 12:00, abrirlo antes de mediodía dejaba la campana sin vaciarse.
+    en: `${x.fecha} 00:00:00`,
     abierto: true,
   }));
 }

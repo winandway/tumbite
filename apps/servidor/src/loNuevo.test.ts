@@ -198,6 +198,8 @@ describe('C-LO-NUEVO-EN-TU-APP · guardado en «Avisos» y listo para el Gerente
     const lista = await loNuevoEnAvisos(m.DB, { ...p, instalada: '0.1.251' }, LISTA);
     expect(lista.map((x) => x.id)).toEqual(['lo-nuevo-0-1-251', 'lo-nuevo-0-1-249']);
     expect(lista[1]).toMatchObject({ abierto: true, urgente: false, boton: null });
+    // Con el inicio del día, abrir la campana de mañana sí la deja en cero.
+    for (const x of lista) expect(x.en).toMatch(/ 00:00:00$/);
     expect(lista[1]?.cuerpo).toBe(
       'Cambio uno.\nDónde está: Sitio uno.\n\nCambio dos.\nDónde está: Sitio dos.',
     );

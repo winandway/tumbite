@@ -3,6 +3,7 @@ import { ZoomViaje, useZoomViaje } from './viajes/ZoomViaje';
 import { textosMapaViaje } from './viajes/textosMapa';
 import { avisoSigueValiendo } from './avisoLlegada';
 import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
+import { alCambiarDivulgacion, divulgacionAbierta } from './divulgacionFondo';
 import { useSinRed } from './estadoRed';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
@@ -1988,6 +1989,9 @@ export function Inicio() {
       ),
     [api],
   );
+  // La ventana de «ubicación todo el tiempo» vive en la raíz y se abre sola: nunca una encima de otra.
+  const [divulgando, setDivulgando] = useState(divulgacionAbierta());
+  useEffect(() => alCambiarDivulgacion(setDivulgando), []);
   const loNuevo = useLoNuevo({
     app: 'repartidor',
     pedir: pedirLoNuevo,
@@ -2002,6 +2006,8 @@ export function Inicio() {
       !bateria.ver &&
       !pantallaCompleta.ver &&
       timbre.fase === 'cerrada' &&
+      hojaLugar === 'cerrada' &&
+      !divulgando &&
       !ubicacionLider.preguntar &&
       !hojaDestino &&
       !escaneando &&
