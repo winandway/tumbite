@@ -280,6 +280,15 @@ import {
   leerDespertarRastreo,
   valorDespertar,
 } from '../despertarSinSenal';
+import {
+  CLAVE_DESPIERTO,
+  decirDespierto,
+  esquemaDespierto,
+  leerDespierto,
+  recordarDespierto,
+  tocaLeerDespierto,
+  valorDespierto,
+} from '../despiertoRastreo';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -1555,20 +1564,29 @@ operacion.get('/restaurante/tablero', async (c) => {
 
 // ======================= Repartidor =======================
 
-export async function miFicha(c: Ctx) {
+export async function miFicha(c: Ctx, conDespierto = false) {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  // C-MODO-DESPIERTO: solo la posición lo pide, y solo si su memoria venció. Es una columna más de la
+  // consulta de la zona: ni otra llamada ni otra sentencia (C-MENOS-LLAMADAS).
+  const leerDespiertoAqui = conDespierto && tocaLeerDespierto(db);
   // C-MENOS-LLAMADAS: la ficha y el país de su zona, en una sola llamada. Las dos altas (la fila y el ID
   // de su país) solo corren si de verdad falta algo; antes corrían en cada pregunta sin escribir nada.
   const [filas, zonas] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT * FROM repartidores WHERE usuario_id = ?').bind(u.id),
     db
       .prepare(
-        `SELECT z.pais FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-           JOIN zonas z ON z.id = ${ZONA_REAL_SQL} WHERE u.id = ?`,
+        // LEFT JOIN: sin zona también hay fila, con el país vacío (y el ajuste, si se pidió).
+        `SELECT z.pais${leerDespiertoAqui ? ', (SELECT valor FROM config WHERE clave = ?) AS despierto' : ''}
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+           LEFT JOIN zonas z ON z.id = ${ZONA_REAL_SQL} WHERE u.id = ?`,
       )
-      .bind(u.id),
+      .bind(...(leerDespiertoAqui ? [CLAVE_DESPIERTO] : []), u.id),
   ]);
+  if (leerDespiertoAqui) {
+    const valor = zonas?.results[0]?.despierto;
+    recordarDespierto(db, typeof valor === 'string' ? valor : null);
+  }
   const ya = filas?.results[0];
   const pais = zonas?.results[0]?.pais;
   const codigo = ya?.codigo == null ? null : String(ya.codigo);
@@ -2525,10 +2543,11 @@ async function exigirViajeSuyo(db: D1Database, conductorId: string, viajeId: str
 export const MAX_PUNTOS_LOTE = 300;
 
 operacion.post('/repartidor/ubicacion', async (c) => {
-  const { u, db, ficha } = await miFicha(c);
+  const { u, db, ficha } = await miFicha(c, true);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+  const r = await recibirUbicacion(c, u.id, db, ficha, d);
+  return c.json({ ...r, ...decirDespierto(db, u.id) });
 });
 
 /**
@@ -2585,6 +2604,42 @@ operacion.put('/admin/motor-rastreo', async (c) => {
   return c.json({ ajustes: d });
 });
 
+/** C-MODO-DESPIERTO: el experimento que decide quién calla al teléfono. Apagado de fábrica. Sin pantalla. */
+operacion.get('/admin/despierto-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ajuste: await leerDespierto(base(c)) });
+});
+
+operacion.put('/admin/despierto-rastreo', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotalMotor(accesoDe(c));
+  const db = base(c);
+  const ajuste = await leerCuerpo(c, esquemaDespierto);
+  const valor = valorDespierto(ajuste);
+  const antes = await leerDespierto(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_DESPIERTO, valor),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        yo.id,
+        'despierto_rastreo.cambiar',
+        `config:${CLAVE_DESPIERTO}`,
+        JSON.stringify(antes),
+        JSON.stringify(ajuste),
+      ),
+  ]);
+  recordarDespierto(db, valor);
+  return c.json({ ajuste });
+});
+
 /**
  * C-BITACORA-CORTES: la historia de cortes de ubicación con su causa y las sesiones de conexión, tal
  * como las armó el teléfono. Idempotente y con tope por conductor y día. Sin ubicación.
@@ -2602,7 +2657,7 @@ operacion.post('/repartidor/bitacora-cortes', async (c) => {
  * línea recta no cuenta (C-REGALO-VIAJE-REAL). Nada cambia de dueño por llegar tarde.
  */
 operacion.post('/repartidor/ubicaciones', async (c) => {
-  const { u, db, ficha } = await miFicha(c);
+  const { u, db, ficha } = await miFicha(c, true);
   const d = await leerCuerpo(
     c,
     z.object({
@@ -2642,6 +2697,7 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   }
   return c.json({
     ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    ...decirDespierto(db, u.id),
     recibidos: d.puntos.length,
   });
 });

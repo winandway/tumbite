@@ -196,6 +196,10 @@ describe('C-BITACORA-CORTES · una fila por corte, con su causa', () => {
       avisosRed: 1,
       sinSalida: 3,
       bloqueada: 4,
+      // C-ENTREGA-EN-BLOQUE: cuánto calló Driver, cuánto durmió el procesador y cuánto se atrasó un punto.
+      silencioS: 240,
+      dormidoS: 0,
+      atrasoS: 230,
     };
     const antes = { red: 'wifi', redValidada: false, redBloqueada: true, durante };
     const r = await mandar({
@@ -312,6 +316,40 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
       d_exenta: null,
       d_restringida: null,
     });
+  });
+});
+
+describe('C-MODO-DESPIERTO · cada corte y cada conexión dicen en qué grupo iban', () => {
+  it('el corte lo lleva dentro de «antes» y la conexión pegado al motor, sin columna nueva', async () => {
+    const { mandar, filas } = await conductor();
+    const durante = { silencioS: 9, retenidoS: 200, esperaS: 420, esperaPct: 3 };
+    const r = await mandar({
+      cortes: [
+        corte(1, { antes: { cargando: false, bateria: 80, prueba: 'despierto', durante } }),
+        corte(2, { antes: { bateria: 80, prueba: 'otra cosa' } }),
+      ],
+      sesiones: [
+        sesion(1, { motor: 'nuevo', alDesconectar: { prueba: 'despierto' } }),
+        sesion(2, { motor: 'nuevo', alDesconectar: { prueba: 'control' } }),
+        sesion(3, { motor: 'nuevo', alDesconectar: { exenta: true } }),
+        sesion(4, { motor: 'viejo', alDesconectar: { prueba: 'control' } }),
+      ],
+    });
+    expect(r.datos.descartados ?? []).toEqual([]);
+    const [a, b] = await filas('ubicacion_cortes');
+    expect(JSON.parse(String(a!.antes))).toEqual({
+      cargando: false,
+      bateria: 80,
+      prueba: 'despierto',
+      durante,
+    });
+    expect(JSON.parse(String(b!.antes))).toEqual({ bateria: 80 });
+    expect((await filas('conexion_sesiones')).map((f) => f.motor)).toEqual([
+      'nuevo_despierto',
+      'nuevo_control',
+      'nuevo',
+      'viejo',
+    ]);
   });
 });
 

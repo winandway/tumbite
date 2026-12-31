@@ -597,6 +597,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENTRAR-APP-EQUIVOCADA](docs/candados/C-ENTRAR-APP-EQUIVOCADA.md) · C-ENTRAR-APP-EQUIVOCADA · Una cuenta en la app que no es la suya no abre ni cierra sesiones (conductor real, 23 nov 2026) — todos los países
 - [C-ENTRAR-CON-VIAJE](docs/candados/C-ENTRAR-CON-VIAJE.md) · C-ENTRAR-CON-VIAJE: entrar con un viaje en curso lleva al viaje, no a una pantalla en blanco (27 dic 2026) — todos los países · app Divoox
 - [C-ENTREGA-CON-REPARTIDOR](docs/candados/C-ENTREGA-CON-REPARTIDOR.md) · C-ENTREGA-CON-REPARTIDOR · A domicilio solo con un repartidor disponible, en las zonas con operación comercial (30 nov 2026, tarea del experto en Apple; alcance decidido por Gerencia por orden de Richard) — Venezuela · servidor
+- [C-ENTREGA-EN-BLOQUE](docs/candados/C-ENTREGA-EN-BLOQUE.md) · C-ENTREGA-EN-BLOQUE · Muchas «posiciones viejas» son un teléfono que calló minutos y soltó todo junto; la bitácora dice quién lo calló (30 dic 2026, emergencia declarada por Richard) — todos los países · Driver Android (servidor: solo la bitácora)
 - [C-ENTREGA-PRACTICA](docs/candados/C-ENTREGA-PRACTICA.md) · C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple). Todos los países.
 - [C-ENTREGA-REAL](docs/candados/C-ENTREGA-REAL.md) · C-ENTREGA-REAL (29 oct 2026) — todos los países
 - [C-ENTREGA-REINTENTO](docs/candados/C-ENTREGA-REINTENTO.md) · C-ENTREGA-REINTENTO · Reintentar «entregado» no da error ni paga dos veces (28 oct 2026)
@@ -1037,6 +1038,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MISMO-TOQUE](docs/candados/C-MISMO-TOQUE.md) · C-MISMO-TOQUE — los reintentos de una emergencia del viaje son un solo toque (27 dic 2026, orden de Gerencia) — todos los países · servidor
 - [C-MODELO-GERENTE-ZONA](docs/candados/C-MODELO-GERENTE-ZONA.md) · C-MODELO-GERENTE-ZONA — un solo Gerente de Zona; el modelo de líneas con jefe queda apagado (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-MODERACION](docs/candados/C-MODERACION.md) · C-MODERACION · Reportar, bloquear, filtro de palabras y bandeja del equipo (16 nov 2026, todos los países)
+- [C-MODO-DESPIERTO](docs/candados/C-MODO-DESPIERTO.md) · C-MODO-DESPIERTO · Experimento apagado de fábrica: a la mitad de los conductores se le mantiene despierto el procesador, para saber quién calla al teléfono (30 dic 2026, emergencia declarada por Richard) — todos los países · Driver Android y servidor
 - [C-MODO-DESTINO](docs/candados/C-MODO-DESTINO.md) · C-MODO-DESTINO (2 nov 2026, BRE-6) — todos los países
 - [C-MODO-TABLETA](docs/candados/C-MODO-TABLETA.md) · C-MODO-TABLETA (29 oct 2026) — todos los países
 - [C-MODO-VISITANTE](docs/candados/C-MODO-VISITANTE.md) · C-MODO-VISITANTE · la cuenta viaja con la persona: pide o maneja en cualquier estado sin «fuera de su estado» (18 dic 2026, orden de Richard por Gerencia: «una persona se baja del avión en cualquier lugar del mundo, prende la aplicación y ya pidió un carro») — Venezuela y todos · servidor

@@ -121,7 +121,19 @@ const durante = z.object({
   avisosRed: veces,
   sinSalida: veces,
   bloqueada: veces,
+  // C-ENTREGA-EN-BLOQUE, en segundos: lo más que Driver estuvo sin ejecutar nada, lo que durmió el
+  // procesador y la edad de la lectura más atrasada al llegar. Dicen QUIÉN calló al teléfono.
+  silencioS: veces,
+  dormidoS: veces,
+  atrasoS: veces,
+  // C-MODO-DESPIERTO, en segundos: lo que duró tomado el candado del experimento dentro del corte; y,
+  // desde el corte anterior, cuánto esperó libre y sin cargar y cuántos puntos de batería gastó en eso.
+  retenidoS: veces,
+  esperaS: veces,
+  esperaPct: veces,
 });
+/** C-MODO-DESPIERTO: en qué grupo del experimento iba el teléfono. Sin experimento, falta. */
+const GRUPOS_DESPIERTO = ['despierto', 'control'] as const;
 /** Lo que no se pudo leer, falta. Una clave que no conocemos se ignora. */
 const telefono = z
   .object({
@@ -140,6 +152,7 @@ const telefono = z
     primerPlano: z.boolean().optional(),
     redValidada: z.boolean().optional().catch(undefined),
     redBloqueada: z.boolean().optional().catch(undefined),
+    prueba: z.enum(GRUPOS_DESPIERTO).optional().catch(undefined),
     durante: durante.optional().catch(undefined),
   })
   .nullable();
@@ -213,6 +226,14 @@ function separar<T>(filas: unknown[], esquema: z.ZodType<T>) {
 const texto = (ms: number | null | undefined) =>
   ms == null ? null : new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 const bit = (b: boolean | undefined) => (b == null ? null : Number(b));
+
+/**
+ * C-MODO-DESPIERTO: la conexión no tiene dónde guardar el grupo del experimento sin una columna nueva, así
+ * que va pegado al motor («nuevo_despierto», «nuevo_control»). Sin experimento, el motor de siempre. Quien
+ * cuente conexiones del motor nuevo mientras esté encendido busca `motor LIKE 'nuevo%'`.
+ */
+const motorConGrupo = (motor: string, grupo: string | undefined) =>
+  motor === 'nuevo' && grupo ? `${motor}_${grupo}` : motor;
 
 const SQL_CORTE = `INSERT OR IGNORE INTO ubicacion_cortes (
     usuario_id, id, sesion_id, inicio_en, fin_en, duracion_s, origen, causa, motor, con_viaje,
@@ -333,7 +354,7 @@ export async function guardarBitacoraCortes(
           texto(s.desconectadoEn),
           texto(s.ultimaActividadEn),
           s.cierre,
-          s.motor,
+          motorConGrupo(s.motor, s.alDesconectar?.prueba),
           s.total.lecturas,
           s.total.enviosBuenos,
           s.total.sinRed,
