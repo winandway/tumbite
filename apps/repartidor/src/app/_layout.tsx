@@ -31,6 +31,7 @@ import { ActualizarPlay } from '@tumbite/actualizar-play';
 import { cargaDeEnlace, situacionSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 import { ConTapaBloqueo } from '../TapaBloqueo';
+import { BarraMedida } from '../pruebaTransistor/BarraMedida';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -151,6 +152,7 @@ export default function Raiz() {
               se abre sobre la tapa; la que lo pida espera y sale cuando la tapa se quita. */}
             <ConTapaBloqueo>
               <Stack screenOptions={{ headerShown: false }} />
+              <BarraMedida />
               {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
               <AvisoVersionDriver />
               {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}

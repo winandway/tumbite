@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.windoce.divoox'
+version = '0.1.0'
+
+android {
+  namespace "com.divoox.pruebamotor"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Las reglas, la sesión cifrada y el formato del envío son los del motor de Driver: una sola vara.
+  implementation project(':tumbite-rastreo-nativo')
+  implementation 'androidx.core:core-ktx:1.13.1'
+  implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+}

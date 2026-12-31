@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/prueba-transistor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PRUEBA (rama fase-prueba-transistor, nunca a main ni a las tiendas): adaptador local y medidor para comparar el motor de Transistor con el nuestro, contra el sitio de pruebas.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

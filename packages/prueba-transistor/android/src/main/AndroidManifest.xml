@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Un proveedor nace antes que cualquier servicio: la puerta local ya escucha cuando el motor manda. -->
+    <provider
+      android:name="com.divoox.pruebamotor.ArranquePuerta"
+      android:authorities="${applicationId}.puerta-prueba"
+      android:exported="false"
+      android:initOrder="1000" />
+    <provider
+      android:name="com.divoox.pruebamotor.ArchivoMedida"
+      android:authorities="${applicationId}.medida-prueba"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/medida_prueba" />
+    </provider>
+  </application>
+</manifest>

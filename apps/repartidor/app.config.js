@@ -46,30 +46,37 @@ const {
 const segunElInterruptor = (config) =>
   conCamionesSegunElInterruptor(motorNativo.motor ? conMotorNativo(config, motorNativo) : config);
 
+// PRUEBA DE TRANSISTOR: con DIVOOX_MOTOR_PRUEBA sale una copia de comparación, contra el sitio de pruebas.
+const { copiaDePrueba, conCopiaDePrueba } = require('../../plugins/prueba-motor-android.js');
+const copia = copiaDePrueba(process.env);
+const segunLaCopia = (config) => (copia ? conCopiaDePrueba(config, copia) : config);
+
 module.exports = ({ config }) =>
   segunElInterruptor(
-    conMapaGoogleEnIphone(
-      exigirLlaveMapaReal({
-        ...config,
-        version: versionDeCompilacion(config.version),
-        name: esPruebas ? `${config.name} PRUEBAS` : config.name,
-        ios: {
-          ...config.ios,
-          associatedDomains: enlaces.associatedDomains,
-        },
-        android: {
-          ...config.android,
-          intentFilters: enlaces.intentFilters,
-          ...(process.env.GOOGLE_SERVICES_JSON
-            ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
-            : {}),
-          config: {
-            ...config.android?.config,
-            ...(process.env.GOOGLE_MAPS_ANDROID_KEY
-              ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
-              : {}),
+    segunLaCopia(
+      conMapaGoogleEnIphone(
+        exigirLlaveMapaReal({
+          ...config,
+          version: versionDeCompilacion(config.version),
+          name: esPruebas ? `${config.name} PRUEBAS` : config.name,
+          ios: {
+            ...config.ios,
+            associatedDomains: enlaces.associatedDomains,
           },
-        },
-      }),
+          android: {
+            ...config.android,
+            intentFilters: enlaces.intentFilters,
+            ...(process.env.GOOGLE_SERVICES_JSON
+              ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+              : {}),
+            config: {
+              ...config.android?.config,
+              ...(process.env.GOOGLE_MAPS_ANDROID_KEY
+                ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
+                : {}),
+            },
+          },
+        }),
+      ),
     ),
   );

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import {
-  RastreoNativo,
+  RastreoNativo as NuestroMotor,
   type RespuestaCuadroBateria,
   type RespuestaInicio,
 } from '@tumbite/rastreo-nativo';
@@ -11,6 +11,17 @@ import {
   type ModoRastreo,
   type MuerteDelProceso,
 } from '@tumbite/compartido';
+import { motorDeEstaCopia } from './pruebaTransistor/variante';
+
+/** Para la prueba de Transistor, que no habla con el módulo: recibe el motor de aquí. */
+export type MotorNativo = NonNullable<typeof NuestroMotor>;
+export type {
+  EstadoRastreoNativo as EstadoMotor,
+  PuntoRastreoNativo as PuntoMotor,
+} from '@tumbite/rastreo-nativo';
+
+/** El motor de esta copia: el nuestro, salvo en la copia de prueba de Transistor. */
+const RastreoNativo = motorDeEstaCopia(NuestroMotor);
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026) — todos los países · Driver Android. El ÚNICO archivo de Driver que

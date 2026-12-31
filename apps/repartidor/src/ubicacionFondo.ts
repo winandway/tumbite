@@ -17,6 +17,7 @@ import {
   alPerderViajeNativo,
   tomarMotorNativo,
 } from './motorNativo';
+import { MOTOR_DE_PRUEBA } from './pruebaTransistor/variante';
 import {
   URL_SERVIDOR,
   leerTokenConEstado,
@@ -1525,7 +1526,7 @@ const tareaDeSiempreRegistrada = () =>
   Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION).catch(() => false);
 
 async function esperarNativoVivo(): Promise<boolean> {
-  const hasta = Date.now() + ESPERA_NATIVO_VIVO_MS;
+  const hasta = Date.now() + (MOTOR_DE_PRUEBA ? 15_000 : ESPERA_NATIVO_VIVO_MS);
   for (;;) {
     if (motorNativoVivo() === true) return true;
     if (Date.now() >= hasta) return false;
@@ -1581,6 +1582,11 @@ async function iniciarConMotorNativo(
   const vivo = respuesta === 'pedido' && (await esperarNativoVivo());
   if (turno !== generacion || (recuperacion && !recuperacion.vigente())) return false;
   if (!vivo) {
+    // PRUEBA DE TRANSISTOR: nunca se pasa al motor de siempre, o se medirían dos. El hueco queda medido.
+    if (MOTOR_DE_PRUEBA) {
+      console.warn('prueba de motor: no arrancó', respuesta);
+      return false;
+    }
     // C-MOTOR-UNICO: con la app detrás, Android no deja armar el de siempre. Si no está ya registrado, soltar
     // el nativo dejaría al conductor sin ninguno: se queda elegido, con su sesión y su aviso, y el pulso, el
     // próximo aviso o abrir Driver lo levantan.
