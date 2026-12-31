@@ -10,9 +10,10 @@
 //   confirma con su PIN → el saldo del conductor, la deuda del Gerente y la recarga cuadran → el mismo
 //   toque otra vez no hace otra → la misma referencia no pasa, ni al mismo ni a otro conductor → más del
 //   tope no pasa → una venta igual en efectivo se pregunta una vez, y con «es otro pago» sí entra → se
-//   deshace todo y los saldos vuelven a donde estaban.
+//   deshace todo y los saldos vuelven a donde estaban; el pago deshecho queda en «Pagos reportados», ahí se
+//   confirma otra vez, se deshace y se rechaza, para no dejar ninguna tarjeta abierta.
 // Al terminar (siempre): se anulan las ventas de esta vuelta, el interruptor vuelve a quedar APAGADO y se
-// comprueba que el botón ya no está. No prueba «fondo insuficiente»: esa ciudad vende a cuenta; lo cubre
+// comprueba que el botón ya no está. No prueba «fondo insuficiente» ni el tope de 24 horas: los cubre
 // recargaSinComprobante.test.ts.
 // Nunca toca producción: el servidor es uno solo y está escrito aquí.
 // Uso: PIN_GERENTE=… node scripts/staging/probar-recarga-sin-comprobante.mjs [--ensayo]
@@ -65,14 +66,15 @@ const saldoDe = async (conductor) =>
       )
     )[0].n,
   );
-const deudaDelGerente = async () =>
+const libroDelGerente = async (cuenta) =>
   Number(
     (
       await leerStaging(
-        `SELECT COALESCE(SUM(monto), 0) AS n FROM agente_libro WHERE agente_id = '${GERENTE.id}' AND cuenta = 'deuda'`,
+        `SELECT COALESCE(SUM(monto), 0) AS n FROM agente_libro WHERE agente_id = '${GERENTE.id}' AND cuenta = '${cuenta}'`,
       )
     )[0].n,
   );
+const deudaDelGerente = () => libroDelGerente('deuda');
 
 async function api(metodo, ruta, cuerpo, token) {
   const r = await pedirConReintento(`${URL_PRUEBAS}${ruta}`, {
@@ -137,11 +139,51 @@ async function abrirRecargas() {
     p.locator('.agente-pestanas button', { hasText: 'Recargas' }).first().click(),
   ]);
 }
+/** Las tarjetas que escribió este Gerente con el botón y siguen por atender. */
+const abiertas = () =>
+  leerStaging(
+    `SELECT id, conductor_id FROM recargas_pago_movil WHERE agente_id = '${GERENTE.id}' AND origen = 'gerente' AND estado = 'pendiente'`,
+  );
+async function cerrarTarjetas() {
+  for (const x of await abiertas())
+    ok(
+      await gerente('POST', `recharges/${limpio(x.id)}/reject`, { motivo: 'Prueba completa' }),
+      `rechazar ${x.id}`,
+    );
+  igual((await abiertas()).length, 0, 'tarjetas del botón por atender');
+}
 /** Una captura distinta cada vez: el servidor no acepta la misma dos veces. */
 const captura = () => Buffer.concat([COMPROBANTE, randomBytes(16)]);
 const referenciaNueva = () => String(randomInt(1_000_000_000, 9_999_999_999));
 
 let encendido = false;
+/** La ciudad de demostración tal como estaba, si esta vuelta la puso en prepago. */
+let ciudadAntes = null;
+const ponerCiudad = (c, pagaEn) =>
+  api(
+    'PUT',
+    `/datos/admin/agentes-ciudad/${GERENTE.zona}`,
+    {
+      activo: Boolean(c.activo),
+      pagaEn,
+      minimo: Number(c.minimo),
+      topeConductorDia: Number(c.tope_conductor_dia),
+      comisionBp: c.comision_bp,
+      dobleFirmaDesde: c.doble_firma_desde,
+      comisionSaldo: c.comision_saldo,
+    },
+    equipo,
+  );
+/** «Mi caja» y «Mi billetera» como las ve el Gerente: lo vendido hoy, lo cobrado y si cuadra. */
+async function cajaYBilletera(que) {
+  const { caja, billetera } = ok(await gerente('GET', 'cash'), 'caja');
+  exigir(billetera.cuadre.cuadra, `${que}: la billetera no cuadra con el libro`);
+  igual(caja.deuda, await deudaDelGerente(), `${que}: la deuda de «Mi caja»`);
+  return {
+    cobrado: billetera.cobrado.usd + billetera.cobrado.usdDeBs,
+    ventas: billetera.cobrado.ventas,
+  };
+}
 let fallo = null;
 const ventas = [];
 
@@ -201,6 +243,7 @@ try {
         : 'El servidor de pruebas TODAVÍA no tiene la función.',
     );
   } else {
+    await cerrarTarjetas(); // lo que dejara una vuelta cortada
     const dos = (
       await leerStaging(
         `SELECT u.id, u.telefono FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id WHERE r.zona_id = '${GERENTE.zona}' AND u.activo = 1 AND u.telefono LIKE '+58414000021%' AND u.id <> 'zz-dgz-c7' ORDER BY u.telefono LIMIT 2`,
@@ -212,6 +255,8 @@ try {
       uno: await saldoDe(uno.id),
       otro: await saldoDe(otro.id),
       deuda: await deudaDelGerente(),
+      fondo: await libroDelGerente('fondo'),
+      caja: await cajaYBilletera('antes'),
     };
 
     // ── 3. El equipo lo enciende, solo en el sitio de pruebas. ──
@@ -268,6 +313,10 @@ try {
     );
     igual(await saldoDe(uno.id), antes.uno + acreditado, 'el saldo del conductor');
     igual(await deudaDelGerente(), antes.deuda + acreditado, 'la deuda del Gerente');
+    const conVenta = await cajaYBilletera('acreditada');
+    igual(conVenta.cobrado, antes.caja.cobrado + acreditado, 'lo cobrado en la billetera');
+    igual(conVenta.ventas, antes.caja.ventas + 1, 'las ventas de la billetera');
+    paso('«Mi caja» y la billetera del Gerente muestran esa venta y cuadran');
     paso(`acreditada desde la pantalla: ${acreditado} centavos, y las dos cuentas cuadran`);
 
     // ── 5. Los frenos. ──
@@ -330,6 +379,66 @@ try {
     igual(await saldoDe(otro.id), antes.otro, 'el saldo del segundo tras deshacer');
     igual(await deudaDelGerente(), antes.deuda, 'la deuda del Gerente tras deshacer');
     paso('deshecho: los dos conductores y el Gerente quedaron como estaban');
+
+    // ── 8. Deshecho, el pago espera en «Pagos reportados»: se confirma, se deshace y se rechaza. ──
+    const porAtender = await abiertas();
+    igual(porAtender.length, 2, 'los pagos deshechos, otra vez por atender');
+    const suya = porAtender.find((x) => x.conductor_id === uno.id);
+    const otraVez = ok(
+      await gerente('POST', `recharges/${limpio(suya.id)}/approve`, {
+        pin: PIN,
+        recibido: enviado.bs,
+      }),
+      'confirmar la tarjeta deshecha',
+    ).recibo;
+    ventas.push(otraVez.ventaId);
+    igual(await saldoDe(uno.id), antes.uno + otraVez.monto, 'el saldo tras confirmar la tarjeta');
+    ok(
+      await gerente('POST', `sales/${otraVez.ventaId}/undo`, {
+        pin: PIN,
+        motivo: 'prueba completa',
+      }),
+      'deshacer la confirmada',
+    );
+    ventas.pop();
+    await cerrarTarjetas();
+    igual(await saldoDe(uno.id), antes.uno, 'el saldo del primero al cerrar');
+    igual(await saldoDe(otro.id), antes.otro, 'el saldo del segundo al cerrar');
+    igual(await deudaDelGerente(), antes.deuda, 'la deuda del Gerente al cerrar');
+    const alCerrar = await cajaYBilletera('al cerrar');
+    igual(alCerrar.cobrado, antes.caja.cobrado, 'lo cobrado en la billetera al cerrar');
+    igual(alCerrar.ventas, antes.caja.ventas, 'las ventas de la billetera al cerrar');
+    paso('la tarjeta deshecha se confirma, se deshace y se rechaza; caja y billetera, como antes');
+
+    // ── 9. Donde el saldo es prepago (Ciudad Guayana): sale del fondo y la deuda no sube. ──
+    exigir(
+      antes.fondo >= REGLAS.maximo,
+      'el Gerente de demostración no tiene fondo para el prepago',
+    );
+    ciudadAntes = (
+      await leerStaging(`SELECT * FROM agentes_ciudad WHERE zona_id = '${GERENTE.zona}'`)
+    )[0];
+    await ponerCiudad(ciudadAntes, 'VES');
+    const prepago = await acreditar({ ...base, referencia: referenciaNueva() });
+    igual(prepago.estado, 201, `acreditar en prepago (${prepago.d.error ?? ''})`);
+    const delFondo = prepago.d.recibo.monto;
+    igual(await libroDelGerente('fondo'), antes.fondo - delFondo, 'el fondo del Gerente');
+    igual(await deudaDelGerente(), antes.deuda, 'en prepago, la deuda no sube');
+    igual(await saldoDe(otro.id), antes.otro + delFondo, 'el saldo del conductor en prepago');
+    await cajaYBilletera('prepago');
+    ok(
+      await gerente('POST', `sales/${prepago.d.recibo.ventaId}/undo`, {
+        pin: PIN,
+        motivo: 'prueba completa',
+      }),
+      'deshacer en prepago',
+    );
+    ventas.pop();
+    await cerrarTarjetas();
+    igual(await libroDelGerente('fondo'), antes.fondo, 'el fondo tras deshacer');
+    igual(await deudaDelGerente(), antes.deuda, 'la deuda tras deshacer en prepago');
+    igual(await saldoDe(otro.id), antes.otro, 'el saldo del conductor tras deshacer en prepago');
+    paso('en prepago sale del fondo, la deuda no sube, y al deshacer el fondo vuelve');
     igual(errores.length, 0, `errores de la pantalla: ${errores.join(' | ')}`);
   }
 } catch (e) {
@@ -344,6 +453,19 @@ for (const id of ventas) {
   const r = await gerente('POST', `sales/${id}/undo`, { pin: PIN, motivo: 'cierre de la prueba' });
   if (r.estado >= 300) sinCerrar.push(`venta ${id} sin deshacer: ${r.estado} ${r.d.error ?? ''}`);
 }
+if (encendido)
+  await cerrarTarjetas().catch((e) => sinCerrar.push(`tarjetas de la prueba: ${e.message}`));
+if (ciudadAntes)
+  try {
+    await ponerCiudad(ciudadAntes, ciudadAntes.paga_en);
+    const [ya] = await leerStaging(
+      `SELECT paga_en FROM agentes_ciudad WHERE zona_id = '${GERENTE.zona}'`,
+    );
+    igual(ya.paga_en, ciudadAntes.paga_en, 'la moneda de la ciudad de demostración');
+    paso('la ciudad de demostración quedó como estaba');
+  } catch (e) {
+    sinCerrar.push(`la ciudad de demostración: ${e.message}`);
+  }
 if (encendido)
   try {
     await interruptor({ ...REGLAS, activa: false });
