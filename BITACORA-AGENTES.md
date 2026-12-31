@@ -895,3 +895,5 @@
 - 2026-12-28 · revisor de calidad · C-CAMIONES-ACUERDO-BOTON: DEVUELTO, en iPhone con teclado abierto el botón puede quedar tapado (deducido del código, sin medir); 43 pruebas en verde · falló · cbb23c8c92d
 - 2026-12-30 · revisor-calidad · APROBADO fase-scooter-es-moto, falta verify en verde · ok · f1c8d327188
 - 2026-12-30 · revisor-calidad · APROBADO fase-ubicacion-vieja para publicar apagado, falta compilar y cobertura · ok · 08540d4d852
+- 2026-12-30 · revisor-calidad · APROBADO lista cerrada del scooter, falta verify en verde · ok · 7ed480ad7d5
+- 2026-12-30 · revisor-calidad · APROBADO aviso de prueba piloto, con dos decisiones abiertas · ok · a9960febd1e

@@ -13,7 +13,12 @@
  */
 import type { Env } from './env';
 import { enviarCorreo } from './correo';
-import { type Candidato, avisarCiudadAbierta, pruebaPilotoConductor } from './lugarEspera';
+import {
+  type Candidato,
+  asuntoConductor,
+  avisarCiudadAbierta,
+  estadoCiudadConductor,
+} from './lugarEspera';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import { AVISO } from './whatsappPlantillasAvisos';
 import { nombreRubro } from '@tumbite/compartido';
@@ -128,15 +133,19 @@ export async function marcarContactado(
 }
 
 /** El correo de apertura para quien se anotó en la lista de espera sin cuenta (o con ella). */
-export function correoApertura(tipo: string, nombre: string, ciudad: string, idioma: 'es' | 'en') {
+export function correoApertura(
+  tipo: string,
+  nombre: string,
+  z: { id: string; nombre: string },
+  idioma: 'es' | 'en',
+) {
+  const ciudad = z.nombre;
   const primer = primerNombre(nombre);
   const en = idioma === 'en';
   // C-CIUDAD-EN-PRUEBA-PILOTO: al conductor no se le promete trabajo.
   const asunto =
     tipo === 'repartidor'
-      ? en
-        ? `Divoox pilot test in ${ciudad}`
-        : `Prueba piloto de Divoox en ${ciudad}`
+      ? asuntoConductor(z, idioma)
       : en
         ? `Divoox is now open in ${ciudad}`
         : `Divoox ya llegó a ${ciudad}`;
@@ -147,8 +156,8 @@ export function correoApertura(tipo: string, nombre: string, ciudad: string, idi
         : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}, donde nos pediste que te avisáramos. Nuestro equipo te va a contactar para sumar tu negocio.`
       : tipo === 'repartidor'
         ? en
-          ? `Hi, ${primer}. You asked us to let you know. ${pruebaPilotoConductor(ciudad, idioma)}\n\nTo take part, download Divoox Driver and sign up with this email.`
-          : `Hola, ${primer}. Nos pediste que te avisáramos. ${pruebaPilotoConductor(ciudad, idioma)}\n\nPara participar, descarga Divoox Driver y regístrate con este correo.`
+          ? `Hi, ${primer}. You asked us to let you know. ${estadoCiudadConductor(z, idioma)}\n\nTo take part, download Divoox Driver and sign up with this email.`
+          : `Hola, ${primer}. Nos pediste que te avisáramos. ${estadoCiudadConductor(z, idioma)}\n\nPara participar, descarga Divoox Driver y regístrate con este correo.`
         : en
           ? `Good news, ${primer}: Divoox is now open in ${ciudad}, where you asked us to let you know. Open the Divoox app and place your first order.`
           : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}, donde nos pediste que te avisáramos. Abre la app de Divoox y haz tu primer pedido.`;
@@ -251,7 +260,12 @@ export async function avisarApertura(
       }
       if (!(await marcar(p.id, true, { canales: ['correo'] }))) continue;
       const idioma = l.idioma === 'en' ? 'en' : 'es';
-      const c = correoApertura(l.tipo, l.nombre, l.ciudad || z.nombre, idioma);
+      const c = correoApertura(
+        l.tipo,
+        l.nombre,
+        { id: z.id, nombre: l.ciudad || z.nombre },
+        idioma,
+      );
       const r = await enviarCorreo(env, {
         de: 'hola',
         para: l.correo,

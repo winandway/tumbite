@@ -759,11 +759,39 @@ const primerNombre = (nombre: string) =>
   (nombre.trim().split(/\s+/)[0] || nombre.trim()).slice(0, 30);
 
 /**
+ * Ciudades abiertas por completo, con su publicidad en marcha: ahí ya no se habla de prueba piloto. Una
+ * ciudad entra aquí cuando su Gerente de Zona y su Gerente de Operaciones la abren al 100 %. Las demás
+ * están en prueba piloto.
+ */
+export const ZONAS_ABIERTAS_DEL_TODO: ReadonlySet<string> = new Set([
+  'VE-CAR-VALENCIA',
+  'VE-GUACARA',
+]);
+
+type Ciudad = { id: string; nombre: string };
+
+/** El asunto del correo y el título del aviso al conductor cuando su ciudad queda lista. */
+export function asuntoConductor(z: Ciudad, idioma: 'es' | 'en') {
+  if (ZONAS_ABIERTAS_DEL_TODO.has(z.id))
+    return idioma === 'en'
+      ? `Divoox is running in ${z.nombre}`
+      : `Divoox ya funciona en ${z.nombre}`;
+  return idioma === 'en'
+    ? `Divoox pilot test in ${z.nombre}`
+    : `Prueba piloto de Divoox en ${z.nombre}`;
+}
+
+/**
  * C-CIUDAD-EN-PRUEBA-PILOTO (30 dic 2026, Richard): una ciudad recién abierta está en prueba piloto y
  * tiene muy pocos clientes. Al conductor se le dice así, sin prometerle carreras. La primera frase
  * lleva lo importante: el aviso del celular corta el resto.
  */
-export function pruebaPilotoConductor(ciudad: string, idioma: 'es' | 'en') {
+export function estadoCiudadConductor(z: Ciudad, idioma: 'es' | 'en') {
+  const ciudad = z.nombre;
+  if (ZONAS_ABIERTAS_DEL_TODO.has(z.id))
+    return idioma === 'en'
+      ? `Divoox is already running in ${ciudad}. You can open Divoox Driver, go online and take trips. How many depends on the customers who request each day.`
+      : `Divoox ya funciona en ${ciudad}. Puedes abrir Divoox Driver, conectarte y recibir carreras. Cuántas te lleguen depende de los clientes que pidan cada día.`;
   return idioma === 'en'
     ? `Divoox is in a pilot test in ${ciudad} and there are still very few customers. We are testing the app, the location and the whole system.\n\nYou can open Divoox Driver, go online and take trips: some people may request one. But there will be few, and we cannot guarantee you work yet.\n\nAdvertising to bring in customers is on hold until the Zone Manager and the Operations Manager open the city completely.`
     : `Divoox está en prueba piloto en ${ciudad} y todavía hay muy pocos clientes. Estamos probando la aplicación, la ubicación y todo el sistema.\n\nSí puedes abrir Divoox Driver, conectarte y trabajar: puede que alguna persona pida una carrera. Pero serán pocas, y todavía no podemos garantizarte trabajo.\n\nLa publicidad para traer clientes está detenida hasta que el Gerente de Zona y el Gerente de Operaciones abran la ciudad por completo.`;
@@ -772,14 +800,15 @@ export function pruebaPilotoConductor(ciudad: string, idioma: 'es' | 'en') {
 export function textoCiudadAbierta(
   rol: 'repartidor' | 'cliente',
   nombre: string,
-  ciudad: string,
+  z: Ciudad,
   idioma: 'es' | 'en',
 ) {
   const primer = primerNombre(nombre);
+  const ciudad = z.nombre;
   if (rol === 'repartidor')
     return idioma === 'en'
-      ? `Hi, ${primer}. ${pruebaPilotoConductor(ciudad, idioma)}\n\nIf anything is missing, finish your sign-up in Divoox Driver: your documents and your vehicle.`
-      : `Hola, ${primer}. ${pruebaPilotoConductor(ciudad, idioma)}\n\nSi te falta algo, termina tu registro en Divoox Driver: tus papeles y tu vehículo.`;
+      ? `Hi, ${primer}. ${estadoCiudadConductor(z, idioma)}\n\nIf anything is missing, finish your sign-up in Divoox Driver: your documents and your vehicle.`
+      : `Hola, ${primer}. ${estadoCiudadConductor(z, idioma)}\n\nSi te falta algo, termina tu registro en Divoox Driver: tus papeles y tu vehículo.`;
   return idioma === 'en'
     ? `Good news, ${primer}: Divoox is now open in ${ciudad}. Open the app and place your first order.`
     : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}. Abre la app y haz tu primer pedido.`;
@@ -806,12 +835,10 @@ export async function avisarCiudadAbierta(
         env,
         db,
         persona,
-        textoCiudadAbierta(rol, p.nombre, z.nombre, idioma),
+        textoCiudadAbierta(rol, p.nombre, z, idioma),
         ['app', 'correo'],
         rol === 'repartidor'
-          ? idioma === 'en'
-            ? `Divoox pilot test in ${z.nombre}`
-            : `Prueba piloto de Divoox en ${z.nombre}`
+          ? asuntoConductor(z, idioma)
           : idioma === 'en'
             ? `Divoox is open in ${z.nombre}`
             : `Divoox abrió en ${z.nombre}`,
