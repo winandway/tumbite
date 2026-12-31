@@ -525,6 +525,43 @@ describe('C-VIAJES-FIJOS', () => {
     expect(salidas?.n).toBeGreaterThan(0);
   });
 
+  it('C-SIN-VIAJES-DE-MENORES: en el que ya existía no se pone a otro menor; lo demás se edita', async () => {
+    const e = await escenario();
+    const menor = { nombre: 'Sofía', pin: '2580' };
+    const rid = await fijoDeMenorViejo(e, menor);
+    const ruta = `/datos/rutinas/${rid}`;
+    const guardado = () =>
+      e.m.DB.prepare('SELECT nombre, menor_nombre, pin_menor FROM rutinas_viaje WHERE id = ?')
+        .bind(rid)
+        .first<{ nombre: string; menor_nombre: string | null; pin_menor: string | null }>();
+    const antes = await guardado();
+    const otro = await e.m.llamar(
+      'PUT',
+      ruta,
+      rutinaBase({ nombre: 'Otro nombre', menor: { nombre: 'Mateo', pin: '1357' } }),
+      e.cliente.token,
+    );
+    expect(otro.estado).toBe(409);
+    expect(otro.datos.error).toMatch(/can’t change the minor|no se puede cambiar al menor/);
+    // Nada quedó a medias: ni el nombre del viaje, ni el menor, ni el PIN.
+    expect(await guardado()).toEqual(antes);
+    // El mismo menor escrito distinto (una app vieja) no choca, y queda el nombre que ya estaba.
+    const mismo = await e.m.llamar(
+      'PUT',
+      ruta,
+      rutinaBase({ nombre: 'Al parque', menor: { nombre: ' sofia ', pin: '1357' } }),
+      e.cliente.token,
+    );
+    expect(mismo.estado).toBe(200);
+    expect(await guardado()).toEqual({
+      nombre: 'Al parque',
+      menor_nombre: 'Sofía',
+      pin_menor: '1357',
+    });
+    // Borrarlo sigue abierto.
+    expect((await e.m.llamar('DELETE', ruta, undefined, e.cliente.token)).estado).toBe(200);
+  });
+
   it('el viaje de un menor: PIN fijo, solo vehículo que acepta menores y avisos al responsable', async () => {
     const e = await escenario();
     const avisos = capturarAvisos();

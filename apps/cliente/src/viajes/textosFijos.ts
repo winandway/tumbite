@@ -169,7 +169,7 @@ export const TEXTOS_FIJOS = {
       'El viaje le llega primero a él; si no puede, pasa a otros conductores y te avisamos.',
     sinConductores: 'Cuando tengas conductores de confianza podrás elegirlo aquí.',
     menorNombre: 'Nombre del menor',
-    menorNombreAyuda: 'Nombre de pila',
+    menorNombreAyuda: 'El nombre no se puede cambiar.',
     pin: 'PIN de 4 números',
     pinAyuda:
       'Enséñaselo al menor. El conductor se lo pide al recogerlo para empezar el viaje. Te avisamos cuando lo recojan y cuando lo dejen.',
@@ -316,7 +316,7 @@ export const TEXTOS_FIJOS = {
       'The ride goes to them first; if they can’t make it, it goes to other drivers and we let you know.',
     sinConductores: 'Once you have trusted drivers, you can choose one here.',
     menorNombre: 'Minor’s name',
-    menorNombreAyuda: 'First name',
+    menorNombreAyuda: 'The name can’t be changed.',
     pin: '4-digit PIN',
     pinAyuda:
       'Teach it to the minor. The driver asks for it at pickup to start the ride. We let you know when they’re picked up and dropped off.',

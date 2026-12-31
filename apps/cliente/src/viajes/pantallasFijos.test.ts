@@ -33,6 +33,9 @@ describe('formulario del viaje fijo', () => {
     expect(f).toContain('setMenorGuardado(f.esMenor);');
     expect(f).toMatch(/\) : conMenor \? \(/);
     expect(f).toContain('cuerpoRutina({ ...v, esMenor: conMenor }');
+    // El menor no se cambia por otro: su nombre se lee, no se escribe, y manda el guardado.
+    expect(f).not.toMatch(/onChangeText=\{\(x\) => cambiar\('menorNombre'/);
+    expect(f).toContain("cambiar('menorNombre', nombreBase.current);");
     const textos = leer('textosFijos.ts');
     expect(textos).not.toMatch(/Es para un menor|It’s for a minor|escuela|school/i);
   });

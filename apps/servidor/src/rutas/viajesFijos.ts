@@ -490,6 +490,22 @@ function sinMenorNuevo(d: Pick<DatosRutina, 'menor'>, yaEraDeMenor: boolean) {
     );
 }
 
+const mismoNombre = (a: string, b: string) =>
+  a.trim().localeCompare(b.trim(), 'es', { sensitivity: 'base' }) === 0;
+
+/**
+ * C-SIN-VIAJES-DE-MENORES: en un viaje que ya era de un menor no se pone a otro (sería ofrecer uno nuevo).
+ * El mismo nombre con otras mayúsculas o sin tilde no choca, y se guarda siempre el que ya estaba.
+ */
+function sinOtroMenor(d: Pick<DatosRutina, 'menor'>, guardado: string | null) {
+  if (d.menor && guardado != null && !mismoNombre(d.menor.nombre, guardado))
+    throw new ErrorDatos(
+      'En este viaje fijo no se puede cambiar al menor. Puedes cambiar lo demás, su PIN, o borrarlo.',
+      'menor',
+      409,
+    );
+}
+
 viajesFijos.post('/rutinas', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -631,6 +647,7 @@ viajesFijos.put('/rutinas/:id', async (c) => {
   const actual = await miRutina(db, c.req.param('id'), u.id);
   const d = await leerCuerpo(c, esquemaRutina);
   sinMenorNuevo(d, actual.menor_nombre != null);
+  sinOtroMenor(d, actual.menor_nombre);
   const zona = await validarRutina(c.env, db, u.id, d);
   await db
     .prepare(
@@ -658,7 +675,7 @@ viajesFijos.put('/rutinas/:id', async (c) => {
       d.horaVuelta,
       d.metodoPago,
       d.conductorId,
-      d.menor?.nombre ?? null,
+      d.menor ? actual.menor_nombre : null,
       d.menor?.pin ?? null,
       d.paquete ? JSON.stringify(d.paquete) : null,
     )

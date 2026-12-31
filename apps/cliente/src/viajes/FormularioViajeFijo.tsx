@@ -141,6 +141,7 @@ export function FormularioViajeFijo({
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(id != null);
   const pinBase = useRef('');
+  const nombreBase = useRef('');
   const envio = !SOLO_VIAJES && v.servicio === 'envios';
   // C-SIN-VIAJES-DE-MENORES: ninguna app ofrece viajes para un menor. El que ya estaba guardado se sigue
   // viendo y editando con su nombre y su PIN: lo decide lo guardado en el servidor. Si no se pudo leer,
@@ -163,6 +164,7 @@ export function FormularioViajeFijo({
           if (!rutina) return setError(t.falta.nombre ?? '');
           const f = formularioDe(rutina);
           pinBase.current = f.pin;
+          nombreBase.current = f.menorNombre;
           setMenorGuardado(f.esMenor);
           b.cargarBase(f);
         })
@@ -179,6 +181,12 @@ export function FormularioViajeFijo({
   useEffect(() => {
     if (b.recuperado && conMenor && !v.pin && pinBase.current) cambiar('pin', pinBase.current);
   }, [b.recuperado, conMenor, v.pin, cambiar]);
+
+  // El menor no se cambia por otro: un borrador viejo con otro nombre vuelve al que está guardado.
+  useEffect(() => {
+    if (conMenor && nombreBase.current && v.menorNombre !== nombreBase.current)
+      cambiar('menorNombre', nombreBase.current);
+  }, [conMenor, v.menorNombre, cambiar]);
 
   // Las formas de pago y el tipo de carro salen de la cotización de esa ruta en esa ciudad.
   const claveRuta =
@@ -563,15 +571,12 @@ export function FormularioViajeFijo({
             padding: ESPACIO.l,
           }}
         >
-          <Campo
-            tipo="nombre"
-            etiqueta={t.menorNombre}
-            value={v.menorNombre}
-            onChangeText={(x) => cambiar('menorNombre', x)}
-            placeholder={t.menorNombreAyuda}
-            maxLength={40}
-            testID="fijo-menor-nombre"
-          />
+          <View style={{ gap: ESPACIO.s }}>
+            <Etiqueta texto={t.menorNombre} ayuda={t.menorNombreAyuda} />
+            <Text style={[LETRA.cuerpo, { color: col.texto }]} testID="fijo-menor-nombre">
+              {v.menorNombre}
+            </Text>
+          </View>
           <View style={{ gap: ESPACIO.s }}>
             <Etiqueta texto={t.pin} ayuda={t.pinAyuda} />
             <TextInput
