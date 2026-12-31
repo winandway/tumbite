@@ -1096,7 +1096,7 @@ export async function venderSaldo(
           -- C-RECARGA-MONTO-RECIBIDO: si alguien dijo «No llegó» mientras tanto, no se acredita.
           AND (?16 IS NULL OR EXISTS (SELECT 1 FROM recargas_pago_movil rp WHERE rp.id = ?16 AND rp.estado = 'pendiente'))
           -- C-RECARGA-SIN-COMPROBANTE: ese pago móvil ya lo registró el Gerente a mano.
-          AND (?16 IS NOT NULL OR ?13 <> 'pago_movil' OR NOT EXISTS (${recargaDelGerenteParecida({ conductor: '?3', monto: '?7' })}))`,
+          AND (?16 IS NOT NULL OR (?13 <> 'pago_movil' AND ?8 <> 'VES') OR NOT EXISTS (${recargaDelGerenteParecida({ conductor: '?3', monto: '?7' })}))`,
     )
     .bind(
       id,
@@ -1137,7 +1137,7 @@ export async function venderSaldo(
       );
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
     const registrada =
-      !p.deRecarga && p.medio === 'pago_movil'
+      !p.deRecarga && (p.medio === 'pago_movil' || cobradoEn === 'VES')
         ? await ventaYaRegistrada(db, p.conductorId, p.monto)
         : null;
     if (registrada) throw registrada;

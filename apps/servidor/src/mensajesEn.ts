@@ -3969,6 +3969,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
       `In the last ${m[1]} hours you already sold this driver that same amount in “Sell balance.” It was not credited again. If it is another payment, ask them to send it from their app.`,
   ],
   [
+    /^En las últimas (\d+) horas ya le vendiste ese mismo monto a este conductor, anotado en efectivo\. No se acreditó otra vez\. Si este es otro pago, confírmalo con tu PIN\.$/,
+    (m) =>
+      `In the last ${m[1]} hours you already sold this driver that same amount, recorded as cash. It was not credited again. If this is another payment, confirm it with your PIN.`,
+  ],
+  [
     /^Ese pago móvil ya se registró sin el comprobante del conductor, con la referencia (.+)\. No se acreditó otra vez\. Revisa «Recargas»\.$/,
     (m) =>
       `This mobile payment was already registered without the driver’s receipt, with reference ${m[1]}. It was not credited again. Check “Top-ups.”`,

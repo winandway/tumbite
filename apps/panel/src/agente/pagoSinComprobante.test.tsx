@@ -185,4 +185,48 @@ describe('C-RECARGA-SIN-COMPROBANTE: el botón del Gerente', () => {
     expect((screen.getByTestId('sin-comprobante-referencia') as HTMLInputElement).value).toBe('');
     expect(screen.queryByText('Captura lista')).toBeNull();
   });
+
+  it('si ya le vendió ese monto en efectivo, pregunta y el siguiente toque dice que es otro pago', async () => {
+    servidor(OPCION);
+    render(<Recargas idioma="es" dinero={dinero} />);
+    await hastaElPago();
+    await llenar();
+    await userEvent.click(boton('sin-comprobante-revisar'));
+    respuestas = [
+      () => Response.json({ error: 'Ya le vendiste.', campo: 'efectivo' }, { status: 409 }),
+      () => Response.json({ recarga: { acreditado: 500, monto: 500 } }, { status: 201 }),
+    ];
+    await userEvent.type(screen.getByTestId('sin-comprobante-pin'), '2580');
+    await userEvent.click(boton('sin-comprobante-acreditar'));
+    await waitFor(() =>
+      expect(boton('sin-comprobante-acreditar').textContent).toBe(
+        'Es otro pago: acreditar $5.00 a Conductor De Ejemplo',
+      ),
+    );
+    await userEvent.type(screen.getByTestId('sin-comprobante-pin'), '2580');
+    await userEvent.click(boton('sin-comprobante-acreditar'));
+    await screen.findByText(/ya están en la cuenta/);
+    const enviados = llamadas.filter((l) => l.ruta === MISSING).map((l) => l.cuerpo?.esOtroPago);
+    expect(enviados).toEqual([undefined, true]);
+  });
+
+  it('si el tope bajó mientras confirmaba, lo dice ahí mismo y no deja un botón que no hace nada', async () => {
+    const opcion = structuredClone(OPCION);
+    servidor(opcion);
+    render(<Recargas idioma="es" dinero={dinero} />);
+    await hastaElPago();
+    await llenar();
+    await userEvent.click(boton('sin-comprobante-revisar'));
+    respuestas = [
+      () => {
+        opcion.maximo = 300;
+        return Response.json({ error: 'Pasa el tope.', campo: 'bs' }, { status: 409 });
+      },
+    ];
+    await userEvent.type(screen.getByTestId('sin-comprobante-pin'), '2580');
+    await userEvent.click(boton('sin-comprobante-acreditar'));
+    expect(await screen.findByText('Aquí puedes acreditar hasta $3.00 de una vez.')).toBeTruthy();
+    await userEvent.type(screen.getByTestId('sin-comprobante-pin'), '2580');
+    expect(boton('sin-comprobante-acreditar').disabled).toBe(true);
+  });
 });

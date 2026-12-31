@@ -3165,6 +3165,7 @@ agentes.post('/agent/recharges/missing', limiteIntentos(10, 60_000), async (c) =
       tasaVista: z.number().positive(),
       referencia: z.string().trim().min(1).max(60),
       captura: z.string().trim().min(1).max(200),
+      esOtroPago: z.boolean().optional(),
       pin: zPin,
     }),
   );

@@ -8,6 +8,7 @@ import {
   bandejaRecargas,
   rechazarRecarga,
   recargaDelConductor,
+  recargasParaGerencia,
 } from './recargasPagoMovil';
 import { acreditarSinComprobante } from './recargaSinComprobante';
 
@@ -395,6 +396,9 @@ describe('C-RECARGA-SIN-COMPROBANTE', () => {
     const r = await p.enviar(await p.cuerpo());
     expect(r.estado).toBe(409);
     expect(r.datos.campo).toBe('referencia');
+    // Pidió 2.000,00 y llegaron 2.001,00: se compara con lo que LLEGÓ.
+    await p.m.DB.prepare('UPDATE recargas_pago_movil SET recibido = 200100').run();
+    expect((await p.enviar(await p.cuerpo({ bs: 200_100 }))).estado).toBe(409);
     // Cuatro cifras iguales con otros bolívares es otro pago.
     expect((await p.enviar(await p.cuerpo({ bs: 240_000 }))).estado).toBe(201);
   });
@@ -418,7 +422,7 @@ describe('C-RECARGA-SIN-COMPROBANTE', () => {
     expect(await p.saldo()).toBe(500);
   });
 
-  it('el efectivo es otro dinero: no estorba en ningún sentido', async () => {
+  it('ya le vendió ese monto en efectivo: pregunta una vez; si es otro pago, entra', async () => {
     const p = await listo();
     const efectivo = () =>
       p.m.como(p.a.cookie, 'POST', 'sales', {
@@ -429,7 +433,12 @@ describe('C-RECARGA-SIN-COMPROBANTE', () => {
         cobradoEn: 'USD',
       });
     expect((await efectivo()).estado).toBe(201);
-    expect((await p.enviar(await p.cuerpo())).estado).toBe(201);
+    const d = await p.cuerpo();
+    const r = await p.enviar(d);
+    expect(r.estado).toBe(409);
+    expect(r.datos.campo).toBe('efectivo');
+    expect(await p.saldo()).toBe(500);
+    expect((await p.enviar({ ...d, esOtroPago: true })).estado).toBe(201);
     expect((await efectivo()).estado).toBe(201);
     expect(await p.saldo()).toBe(1_500);
   });
@@ -439,6 +448,9 @@ describe('C-RECARGA-SIN-COMPROBANTE', () => {
     await p.m.DB.prepare('UPDATE agentes SET tope_deuda = 400 WHERE id = ?').bind(p.a.id).run();
     const d = await p.cuerpo();
     expect((await p.enviar(d)).estado).toBe(409);
+    // Su Gerente de Operaciones ve la rechazada, pero ninguna cifra de lo que debe el Gerente.
+    const { atendidas } = await bandejaRecargas(p.m.DB, p.a.id, true);
+    expect(atendidas[0]?.motivo).toBe('No se acreditó: la venta no pasó en ese momento.');
     const suyas = async () => (await recargaDelConductor(p.m.DB, p.c.id)).recargas;
     expect(await suyas()).toEqual([]);
     await p.m.DB.prepare('UPDATE agentes SET tope_deuda = 9000 WHERE id = ?').bind(p.a.id).run();
@@ -486,14 +498,38 @@ describe('C-RECARGA-SIN-COMPROBANTE', () => {
     expect((await p.yaPague(p.c, '555500001111')).estado).toBe(201);
     const { pendientes } = await bandejaRecargas(p.m.DB, p.a.id);
     expect(pendientes[0]?.parecida).toBe('004512345678');
+    await p.m.DB.prepare(
+      "UPDATE recargas_pago_movil SET escalada_en = datetime('now') WHERE estado = 'pendiente'",
+    ).run();
+    expect((await recargasParaGerencia(p.m.DB))[0]?.parecida).toBe('004512345678');
   });
 
   it('si ya quedó acreditado y lo escribe de nuevo, le dice que el saldo ya está', async () => {
-    const p = await listo();
+    // Con el saldo justo: el segundo intento ya no tiene saldo, y aun así le dice la verdad.
+    const p = await listo({ fondo: 500 });
     expect((await p.enviar(await p.cuerpo())).estado).toBe(201);
     const r = await p.enviar(await p.cuerpo());
     expect(r.estado).toBe(409);
     expect(r.datos.error).toMatch(/ya lo registraste|already registered/);
     expect(await p.saldo()).toBe(500);
+  });
+
+  it('en bolívares pero anotado «efectivo» (la opción de fábrica) es el mismo pago, en los dos sentidos', async () => {
+    const p = await listo();
+    const enBs = (monto: number) =>
+      p.m.como(p.a.cookie, 'POST', 'sales', {
+        conductorId: p.c.id,
+        monto,
+        idem: crypto.randomUUID(),
+        medio: 'efectivo',
+        cobradoEn: 'VES',
+      });
+    expect((await enBs(500)).estado).toBe(201);
+    const r = await p.enviar(await p.cuerpo({ esOtroPago: true }));
+    expect(r.estado).toBe(409);
+    expect(r.datos.campo).toBe('conductor');
+    expect((await p.enviar(await p.cuerpo({ bs: 320_000 }))).estado).toBe(201);
+    expect((await enBs(800)).estado).toBe(409);
+    expect(await p.saldo()).toBe(1_300);
   });
 });

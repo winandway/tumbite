@@ -749,19 +749,22 @@ export async function capturaDeRecarga(db: D1Database, id: string, agenteId: str
 export async function recargasParaGerencia(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad, z.pais FROM recargas_pago_movil r
+      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad, z.pais,
+              (${recargaDelGerenteParecida({ conductor: 'r.conductor_id', monto: 'r.monto' })} AND g.id <> r.id LIMIT 1) AS parecida
+         FROM recargas_pago_movil r
          JOIN usuarios u ON u.id = r.conductor_id JOIN agentes a ON a.id = r.agente_id JOIN zonas z ON z.id = r.zona_id
         WHERE r.estado = 'pendiente' AND (r.escalada_en IS NOT NULL OR r.creado_en <= datetime('now', ?))
         ORDER BY r.creado_en LIMIT 100`,
     )
     .bind(`-${MINUTOS_ESCALAR} minutes`)
-    .all<DeGerencia & { pais: string }>();
+    .all<DeGerencia & { pais: string; parecida: string | null }>();
   const maximos = new Map<string, Awaited<ReturnType<typeof maximoRecibido>>>();
   for (const pais of new Set(results.map((r) => r.pais)))
     maximos.set(pais, await maximoRecibido(db, pais));
   return results.map((r) => ({
     ...vistaGerencia(r),
     recibidoMax: maximos.get(r.pais)?.(r) ?? null,
+    parecida: r.parecida,
   }));
 }
 

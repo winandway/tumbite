@@ -43,17 +43,22 @@ export const mismoPago = (p: {
     WHERE r.estado <> 'rechazada' AND z.pais = ${p.pais}
       AND (${R} = ${p.ref}
            OR (((r.conductor_id = ${p.conductor} AND MIN(LENGTH(${R}), LENGTH(${p.ref})) >= 4)
-                OR (r.agente_id = ${p.agente} AND MIN(LENGTH(${R}), LENGTH(${p.ref})) >= CASE WHEN r.bs = ${p.bs} THEN 4 ELSE 6 END))
+                OR (r.agente_id = ${p.agente} AND MIN(LENGTH(${R}), LENGTH(${p.ref})) >= CASE WHEN COALESCE(r.recibido, r.bs) = ${p.bs} THEN 4 ELSE 6 END))
                AND (SUBSTR(${R}, -LENGTH(${p.ref})) = ${p.ref} OR SUBSTR(${p.ref}, -LENGTH(${R})) = ${R})))`;
 
 /**
  * Las ventas directas no guardan referencia: se comparan por conductor y monto. Una venta viva, que no
- * nació de una recarga, por pago móvil, de las últimas horas y del mismo monto es el mismo pago. Lo que se
- * cobró en efectivo es otro dinero y no estorba.
+ * nació de una recarga, de las últimas horas y del mismo monto es el mismo pago si fue por pago móvil o en
+ * bolívares: «Vender saldo» arranca en «efectivo» y es fácil no cambiarlo. En efectivo y en dólares lo más
+ * probable es que sea otro dinero: no se prohíbe, se pregunta una vez (`enEfectivo`).
  */
-export const ventaDirectaParecida = (p: { conductor: string; monto: string }) =>
+export const ventaDirectaParecida = (p: {
+  conductor: string;
+  monto: string;
+  enEfectivo?: boolean;
+}) =>
   `SELECT 1 FROM ventas_saldo_agente v
-    WHERE v.conductor_id = ${p.conductor} AND v.medio = 'pago_movil' AND SUBSTR(v.id, 13, 4) <> 'rpm-'
+    WHERE v.conductor_id = ${p.conductor} AND ${p.enEfectivo ? 'NOT ' : ''}(v.medio IS 'pago_movil' OR v.paga_en = 'VES') AND SUBSTR(v.id, 13, 4) <> 'rpm-'
       AND v.creado_en > datetime('now', '-${HORAS_VENTA_PARECIDA} hours')
       AND ABS(v.monto - ${p.monto}) * 10000 <= ${p.monto} * ${PARECIDO_PB}
       AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id)`;

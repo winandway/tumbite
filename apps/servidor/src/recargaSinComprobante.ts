@@ -87,6 +87,8 @@ export type PagoSinComprobante = {
   tasaVista: number;
   referencia: string;
   captura: string;
+  /** Ya le vendió ese monto en efectivo hace poco y el Gerente dijo que este es otro pago. */
+  esOtroPago?: boolean;
 };
 
 export async function acreditarSinComprobante(
@@ -121,6 +123,8 @@ export async function acreditarSinComprobante(
     if (!mismo(ya)) throw otroIntento();
     return terminar();
   }
+  // Antes que el saldo o los topes: si ya la acreditó, eso es lo que hay que decirle.
+  if (await yaAcreditada(db, a, { ...p, referencia })) throw yaRegistrada();
   if (!(await loTieneDelante(db, a.id, p.conductorId)))
     throw new ErrorDatos('Busca de nuevo al conductor.', 'conductor', 409);
   const t = await tasaVigente(db, ciudad.pais);
@@ -164,6 +168,7 @@ export async function acreditarSinComprobante(
          SELECT ?1, ?2, ?3, ?4, ?5, 'VES', ?6, ?7, ?8, ?9, '', ?10, 'gerente'
           WHERE NOT EXISTS (${mismoPago({ ref: '?11', conductor: '?2', agente: '?4', pais: '?12', bs: '?8' })})
             AND NOT EXISTS (${ventaDirectaParecida({ conductor: '?2', monto: '?5' })})
+            AND (?14 = 1 OR NOT EXISTS (${ventaDirectaParecida({ conductor: '?2', monto: '?5', enEfectivo: true })}))
             AND NOT EXISTS (${PENDIENTE})
             AND NOT EXISTS (${CAPTURA_USADA})
             AND (${EN_EL_DIA}) + ?5 <= ?13`,
@@ -182,6 +187,7 @@ export async function acreditarSinComprobante(
         sinCeros(referencia),
         ciudad.pais,
         reglas.maximoDia,
+        p.esOtroPago ? 1 : 0,
       )
       .run();
     guardada = Boolean(u.meta.changes);
@@ -201,7 +207,8 @@ export async function acreditarSinComprobante(
     // caída, se queda como está: el mismo toque la termina.
     if (e instanceof ErrorDatos)
       await rechazarSinVenta(db, (await filaRecarga(db, id))!, {
-        motivo: `No se acreditó. ${e.message}`.slice(0, 200),
+        // Sin cifras: el motivo lo leen también su Gerente de Operaciones y el equipo. A él ya se lo dice el error.
+        motivo: 'No se acreditó: la venta no pasó en ese momento.',
         autorId: o.autorId,
       });
     throw e;
@@ -218,6 +225,26 @@ const EN_EL_DIA = `SELECT COALESCE(SUM(d.monto), 0) AS usado FROM recargas_pago_
 const otroIntento = () =>
   new ErrorDatos('Ese pago ya quedó registrado. Empieza uno nuevo.', undefined, 409);
 
+/** Se cayó la red, canceló y lo escribió de nuevo: ¿ya quedó acreditada en OTRO intento? */
+const yaAcreditada = (
+  db: D1Database,
+  a: Agente,
+  p: { idem: string; conductorId: string; bs: number; referencia: string },
+) =>
+  db
+    .prepare(
+      `SELECT 1 FROM recargas_pago_movil WHERE agente_id = ? AND conductor_id = ? AND bs = ? AND origen = 'gerente'
+          AND estado = 'aprobada' AND LTRIM(referencia, '0') = ? AND id <> ?`,
+    )
+    .bind(a.id, p.conductorId, p.bs, sinCeros(p.referencia), `rpm-${p.idem.toLowerCase()}`)
+    .first();
+const yaRegistrada = () =>
+  new ErrorDatos(
+    'Ese pago ya lo registraste y el saldo ya está en la cuenta del conductor. No hace falta hacer nada más.',
+    'referencia',
+    409,
+  );
+
 /** Por qué no se guardó, en palabras: se mira en el mismo orden de la sentencia. */
 async function porQueNo(
   db: D1Database,
@@ -233,22 +260,7 @@ async function porQueNo(
     .prepare(mismoPago({ ref: '?1', conductor: '?2', agente: '?3', pais: '?4', bs: '?5' }))
     .bind(sinCeros(p.referencia), p.conductorId, a.id, p.pais, p.bs)
     .first();
-  // Se cayó la red, canceló y lo escribió de nuevo: ya está acreditado, y eso es lo que hay que decirle.
-  const suya = repetida
-    ? await db
-        .prepare(
-          `SELECT 1 FROM recargas_pago_movil WHERE agente_id = ? AND conductor_id = ? AND bs = ? AND origen = 'gerente'
-              AND estado = 'aprobada' AND LTRIM(referencia, '0') = ?`,
-        )
-        .bind(a.id, p.conductorId, p.bs, sinCeros(p.referencia))
-        .first()
-    : null;
-  if (suya)
-    return new ErrorDatos(
-      'Ese pago ya lo registraste y el saldo ya está en la cuenta del conductor. No hace falta hacer nada más.',
-      'referencia',
-      409,
-    );
+  if (repetida && (await yaAcreditada(db, a, p))) return yaRegistrada();
   if (repetida)
     return new ErrorDatos(
       'Esa referencia ya se usó en otra recarga. No se acreditó nada. Revisa el número en tu banco.',
@@ -275,6 +287,18 @@ async function porQueNo(
     return new ErrorDatos(
       `En las últimas ${HORAS_VENTA_PARECIDA} horas ya le vendiste ese mismo monto a este conductor en «Vender saldo». No se acreditó otra vez. Si es otro pago, pídele que lo envíe desde su app.`,
       'conductor',
+      409,
+    );
+  const enEfectivo = p.esOtroPago
+    ? null
+    : await db
+        .prepare(ventaDirectaParecida({ conductor: '?1', monto: '?2', enEfectivo: true }))
+        .bind(p.conductorId, p.monto)
+        .first();
+  if (enEfectivo)
+    return new ErrorDatos(
+      `En las últimas ${HORAS_VENTA_PARECIDA} horas ya le vendiste ese mismo monto a este conductor, anotado en efectivo. No se acreditó otra vez. Si este es otro pago, confírmalo con tu PIN.`,
+      'efectivo',
       409,
     );
   const dia = await db.prepare(EN_EL_DIA.replace('?4', '?1')).bind(a.id).first<{ usado: number }>();

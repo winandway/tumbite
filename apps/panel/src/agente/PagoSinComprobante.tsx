@@ -56,6 +56,7 @@ const TEXTOS = {
     confirma: 'Revisa y confirma',
     pin: 'Escribe tu PIN para confirmar',
     acreditar: (m: string, c: string) => `Acreditar ${m} a ${c}`,
+    esOtro: (m: string, c: string) => `Es otro pago: acreditar ${m} a ${c}`,
     corregir: 'Corregir',
     cancelar: 'Cancelar',
     momento: 'Un momento…',
@@ -91,6 +92,7 @@ const TEXTOS = {
     confirma: 'Review and confirm',
     pin: 'Enter your PIN to confirm',
     acreditar: (m: string, c: string) => `Credit ${m} to ${c}`,
+    esOtro: (m: string, c: string) => `It is another payment: credit ${m} to ${c}`,
     corregir: 'Fix it',
     cancelar: 'Cancel',
     momento: 'One moment…',
@@ -132,6 +134,7 @@ export function PagoSinComprobante({
   const [revisando, setRevisando] = useState(false);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
+  const [esOtroPago, setEsOtroPago] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   // Una llave por intento: con la red caída el mismo toque termina el mismo pago, no hace otro.
   const idem = useRef(crypto.randomUUID());
@@ -158,6 +161,7 @@ export function PagoSinComprobante({
     setRevisando(false);
     setPin('');
     setError('');
+    setEsOtroPago(false);
     idem.current = crypto.randomUUID();
   }
   /** Cancelar borra lo escrito (era de ese conductor) y mira si el último toque sí alcanzó a guardar. */
@@ -217,6 +221,7 @@ export function PagoSinComprobante({
         tasaVista: opcion.tasa.tasa,
         referencia: v.referencia.trim(),
         captura,
+        ...(esOtroPago ? { esOtroPago } : {}),
         pin,
       });
       const texto = t.hecho(dinero(r.recarga.acreditado ?? r.recarga.monto), conductor.nombre);
@@ -229,6 +234,7 @@ export function PagoSinComprobante({
       // Con respuesta clara del servidor no quedó nada hecho: lo próximo es otro intento.
       if (x instanceof ErrorApi && x.estado >= 400 && x.estado < 500)
         idem.current = crypto.randomUUID();
+      if (x instanceof ErrorApi && x.campo === 'efectivo') setEsOtroPago(true);
       // La tasa, el tope o el saldo cambiaron: se leen otra vez y la pantalla muestra lo de ahora.
       if (x instanceof ErrorApi && ['tasa', 'bs', 'saldo'].includes(x.campo ?? '')) alActualizar();
     } finally {
@@ -409,16 +415,22 @@ export function PagoSinComprobante({
                 cambiar={setPin}
                 autoFocus
               />
+              {falloMonto ? <p className="error-campo">{falloMonto}</p> : null}
               {fallo}
               <div className="agente-botones">
                 <button
                   type="button"
                   className="boton exito"
                   data-testid="sin-comprobante-acreditar"
-                  disabled={ocupado || pin.length !== 4}
+                  disabled={ocupado || !listo || pin.length !== 4}
                   onClick={() => void acreditar()}
                 >
-                  {ocupado ? t.momento : t.acreditar(dinero(saldo ?? 0), conductor?.nombre ?? '')}
+                  {ocupado
+                    ? t.momento
+                    : (esOtroPago ? t.esOtro : t.acreditar)(
+                        dinero(saldo ?? 0),
+                        conductor?.nombre ?? '',
+                      )}
                 </button>
                 <button
                   type="button"
@@ -427,6 +439,7 @@ export function PagoSinComprobante({
                   onClick={() => {
                     setError('');
                     setPin('');
+                    setEsOtroPago(false);
                     setRevisando(false);
                   }}
                 >
