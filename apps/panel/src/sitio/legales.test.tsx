@@ -25,7 +25,7 @@ const BITACORA_ES = [
   'Tus conexiones: a qué hora te conectaste y te desconectaste, tu última actividad, cómo terminó la conexión y cuántos cortes tuvo.',
   'Cada corte: cuándo empezó y terminó, cuánto duró, por qué pasó, cómo volvió y si tenías un viaje en curso.',
   'Conteos: cuántas veces el teléfono leyó la ubicación (solo el número), cuántos envíos llegaron y cuántos fallaron y por qué, y la hora de la última lectura.',
-  'Cómo estaba el teléfono antes y después: pantalla, reposo, tipo de red, nivel de batería, si estaba cargando, ahorro de energía, si la app estaba libre del ahorro de batería o tenía la batería restringida (también al conectarte y al desconectarte), el permiso de ubicación en segundo plano, qué tan seguido usas la app según el teléfono, y si el servicio de la app seguía activo y con prioridad.',
+  'Cómo estaba el teléfono antes y después: pantalla, reposo, tipo de red, nivel de batería, si estaba cargando, ahorro de energía, si la app estaba libre del ahorro de batería o tenía la batería restringida (también al conectarte y al desconectarte), el permiso de ubicación en segundo plano, qué tan seguido usas la app según el teléfono, si el botón flotante estaba a la vista y si diste ese permiso, y si el servicio de la app seguía activo y con prioridad.',
   'Si el sistema cerró la app: la hora, el motivo en un código fijo, el código de salida y qué tan activa estaba la app en ese momento.',
   'La usamos solo para encontrar y corregir fallos y ayudarte. No la compartimos ni la usamos para publicidad. Se borra después de 90 días, y también cuando borras tu cuenta.',
 ];
@@ -35,7 +35,7 @@ const BITACORA_EN = [
   'Your sessions: what time you went online and offline, your last activity, how the session ended and how many interruptions it had.',
   'Each interruption: when it started and ended, how long it lasted, why it happened, how it resumed and whether you had a trip in progress.',
   'Counts: how many times the phone read the location (just the number), how many updates arrived, how many failed and why, and the time of the last reading.',
-  'How the phone was before and after: screen, idle state, network type, battery level, whether it was charging, power saving, whether the app was exempt from battery optimization or had its battery use restricted (also when you went online and offline), background location permission, how often you use the app according to the phone, and whether the app’s service was still running and had priority.',
+  'How the phone was before and after: screen, idle state, network type, battery level, whether it was charging, power saving, whether the app was exempt from battery optimization or had its battery use restricted (also when you went online and offline), background location permission, how often you use the app according to the phone, whether the floating button was visible and whether you granted that permission, and whether the app’s service was still running and had priority.',
   'If the system closed the app: the time, the reason as a fixed code, the exit code and how active the app was at that moment.',
   'We use it only to find and fix problems and to help you. We don’t share it or use it for advertising. It is deleted after 90 days, and also when you delete your account.',
 ];
