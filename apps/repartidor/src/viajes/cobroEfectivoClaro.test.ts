@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { hayQueCobrarEfectivo, salidaTrasEfectivo } from './cierreViaje';
+import { TEXTOS_VIAJE } from './textos';
+
+// C-COBRO-EFECTIVO-CLARO (31 dic 2026, caso C-12 de Valencia): un conductor leyó «Viaje terminado», la
+// palomita y el monto en verde como dinero que Divoox ya le había pagado, y no le cobró al pasajero.
+const base = {
+  terminado: true,
+  metodo: 'efectivo',
+  monto: 350,
+  sinImporte: false,
+  dividido: false,
+  yaCobrado: false,
+  sinSenal: false,
+};
+
+describe('C-COBRO-EFECTIVO-CLARO: cuándo se le dice «cóbrale ahora» y se pregunta si le pagaron', () => {
+  it('en efectivo con algo que cobrar, siempre', () => {
+    expect(hayQueCobrarEfectivo(base)).toBe(true);
+  });
+  it.each([
+    ['el pasajero no se presentó', { terminado: false }],
+    ['pago móvil (ya se confirma aparte)', { metodo: 'pago_movil' }],
+    ['tarjeta', { metodo: 'tarjeta' }],
+    ['el regalo o el saldo lo cubrió todo', { monto: 0 }],
+    ['monto sin confirmar', { sinImporte: true }],
+    ['pago dividido (el efectivo ya se confirmó en el viaje)', { dividido: true }],
+    ['viaje para otra persona, cobrado antes de salir', { yaCobrado: true }],
+    ['cerrado sin conexión', { sinSenal: true }],
+  ])('no pregunta: %s', (_n, cambio) => {
+    expect(hayQueCobrarEfectivo({ ...base, ...cambio })).toBe(false);
+  });
+});
+
+describe('C-COBRO-EFECTIVO-CLARO: nadie queda atrapado en la pregunta', () => {
+  it('«Ya me pagó» sale siempre, aunque falle el internet o el servidor', () => {
+    for (const fallo of [false, true]) expect(salidaTrasEfectivo(true, fallo)).toBe('salir');
+  });
+  it('«No me pagó» anotado enseña el aviso; si no se pudo anotar, lo dice y deja salir', () => {
+    expect(salidaTrasEfectivo(false, false)).toBe('anotado');
+    expect(salidaTrasEfectivo(false, true)).toBe('fallo');
+  });
+});
+
+describe('C-COBRO-EFECTIVO-CLARO: lo que lee el conductor', () => {
+  it('dice que le cobre ahora y que se lo pagan en la mano, en los dos idiomas', () => {
+    expect(TEXTOS_VIAJE.es.activo.cobraAhora).toBe('Cóbrale al pasajero ahora');
+    expect(TEXTOS_VIAJE.es.activo.cobraAhoraAyuda).toMatch(/en la mano/);
+    expect(TEXTOS_VIAJE.es.activo.cobraAhoraAyuda).toMatch(/Divoox no te lo abona/);
+    expect(TEXTOS_VIAJE.en.activo.cobraAhora).toMatch(/now/);
+    expect(TEXTOS_VIAJE.en.activo.cobraAhoraAyuda).toMatch(/Divoox doesn’t add it/);
+  });
+  it('la palomita de «terminado» no sale mientras falte cobrar', () => {
+    const f = readFileSync(join(import.meta.dirname, 'ViajeActivo.tsx'), 'utf8');
+    expect(f).toMatch(/cierre\.final === 'terminado' && !pideEfectivo \?/);
+    expect(f).toContain('testID="viaje-efectivo-si"');
+    expect(f).toContain('testID="viaje-efectivo-no"');
+  });
+});

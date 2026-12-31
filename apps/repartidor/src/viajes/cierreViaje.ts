@@ -148,3 +148,41 @@ export function efectivoDelRechazo(error: unknown): MontoEnMano | null {
     ? (m as MontoEnMano)
     : null;
 }
+
+/**
+ * C-COBRO-EFECTIVO-CLARO (31 dic 2026, caso C-12 de Valencia) — todo país con pago en efectivo. Al
+ * cerrar un viaje en efectivo, la pantalla dice en grande «Cóbrale al pasajero ahora» y pregunta si le
+ * pagó. No pregunta lo que ya se confirmó antes (dividido, viaje para otra persona) ni lo que todavía
+ * no se sabe (sin conexión, monto en revisión).
+ */
+export function hayQueCobrarEfectivo(p: {
+  terminado: boolean;
+  metodo: string | null | undefined;
+  monto: number;
+  sinImporte: boolean;
+  dividido: boolean;
+  yaCobrado: boolean;
+  sinSenal: boolean;
+}): boolean {
+  return (
+    p.terminado &&
+    p.metodo === 'efectivo' &&
+    p.monto > 0 &&
+    !p.sinImporte &&
+    !p.dividido &&
+    !p.yaCobrado &&
+    !p.sinSenal
+  );
+}
+
+/**
+ * C-COBRO-EFECTIVO-CLARO: la pregunta nunca atrapa. «Ya me pagó» sale aunque no se haya podido anotar;
+ * «No me pagó» se queda para decirle que quedó anotado, o que no se pudo (y ahí también puede salir).
+ */
+export function salidaTrasEfectivo(
+  recibido: boolean,
+  fallo: boolean,
+): 'salir' | 'anotado' | 'fallo' {
+  if (recibido) return 'salir';
+  return fallo ? 'fallo' : 'anotado';
+}
