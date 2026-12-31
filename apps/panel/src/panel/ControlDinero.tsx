@@ -358,8 +358,8 @@ type ConfigPais = {
   /** C-RECARGA-SIN-COMPROBANTE: sin escribir = apagado. Topes en centavos de dólar. */
   recargaSinComprobante?: { activa: boolean; maximo: number; maximoDia: number };
 };
-/** Con lo que abre la pantalla: apagado, 10 dólares por recarga y 50 al día. */
-const SIN_COMPROBANTE = { activa: false, maximo: 500, maximoDia: 2_000 };
+/** Con lo que abre la pantalla: apagado, 6 dólares por recarga y 20 al día (Richard, 31 dic 2026). */
+const SIN_COMPROBANTE = { activa: false, maximo: 600, maximoDia: 2_000 };
 type Punto = {
   id: string;
   nombre: string;

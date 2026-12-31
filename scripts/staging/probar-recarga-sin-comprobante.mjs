@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* eslint-disable security/detect-non-literal-fs-filename -- guion de la Mac del equipo: rutas fijas del propio guion, sin entrada de terceros */
-/* global document -- lo que corre dentro de la página */
+/* global document, scrollY, window -- lo que corre dentro de la página */
 // La recarga sin comprobante, de punta a punta y en tamaño de celular (C-RECARGA-SIN-COMPROBANTE,
 // 31 dic 2026) — países con pago móvil, hoy Venezuela. Es la prueba que pide el tesorero ANTES de que
 // alguien encienda el botón en producción. Con el Gerente de demostración (armar-gerente-demo.mjs) y sus
 // conductores ficticios, en el SITIO DE PRUEBAS:
-//   apagado, el botón no existe → el equipo lo enciende ahí con 5 US$ por recarga y 20 al día → el Gerente
+//   apagado, el botón no existe → el equipo lo enciende ahí con 6 US$ por recarga y 20 al día → el Gerente
 //   entra a su panel a 375 px, busca al conductor, escribe bolívares y referencia, sube la captura y
 //   confirma con su PIN → el saldo del conductor, la deuda del Gerente y la recarga cuadran → el mismo
 //   toque otra vez no hace otra → la misma referencia no pasa, ni al mismo ni a otro conductor → más del
@@ -16,8 +16,9 @@
 // comprueba que el botón ya no está. No prueba «fondo insuficiente» ni el tope de 24 horas: los cubre
 // recargaSinComprobante.test.ts.
 // Nunca toca producción: el servidor es uno solo y está escrito aquí.
-// Uso: PIN_GERENTE=… node scripts/staging/probar-recarga-sin-comprobante.mjs [--ensayo]
+// Uso: PIN_GERENTE=… node scripts/staging/probar-recarga-sin-comprobante.mjs [--ensayo] [--guia]
 //   --ensayo: no cambia nada; entra, mira que el botón no esté y sale.
+//   --guia: además rehace las capturas de la guía pública del Gerente (docs/capturas-almacen).
 // Las lecturas de saldos usan ~/.config/tumbite/leer-staging-solo-lectura.mjs (un SELECT, solo pruebas).
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -25,6 +26,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import sharp from 'sharp';
 import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL_PRUEBAS = 'https://staging.tumbite.com';
@@ -34,8 +36,10 @@ if (!/^\d{4}$/.test(PIN)) {
   console.error('Falta PIN_GERENTE (el del Gerente de demostración).');
   process.exit(2);
 }
+const GUIA = process.argv.includes('--guia');
+const RAIZ = join(import.meta.dirname, '..', '..');
 const GERENTE = { id: 'zz-dgz-ag', celular: '0412-0000201', zona: 'VE-ZZ-DEMO-GERENTE' };
-const REGLAS = { activa: true, maximo: 500, maximoDia: 2_000 };
+const REGLAS = { activa: true, maximo: 600, maximoDia: 2_000 };
 const FOTOS = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'recarga-sin-comprobante');
 const COMPROBANTE = readFileSync(
   join(import.meta.dirname, '..', '..', 'e2e', 'recorrido', 'fotos', 'comprobante-pago-es.jpg'),
@@ -131,6 +135,32 @@ const foto = async (nombre) => {
   );
   exigir(sobra <= 1, `${nombre}: la pantalla se sale ${sobra} px a lo ancho`);
 };
+/** Una captura de la guía: la pantalla real del celular, con la pieza arriba (datos ficticios). */
+async function fotoGuia(nombre, pieza, soloLaPieza = false) {
+  if (!GUIA) return;
+  await pieza.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 16));
+  // Las fotos cargan al asomarse y empujan la pantalla: se espera a las de la pieza.
+  for (const img of soloLaPieza ? await pieza.locator('img').all() : [])
+    await img.evaluate((e) => e.decode());
+  await p.waitForTimeout(400);
+  const png = await (soloLaPieza ? pieza : p).screenshot();
+  await sharp(png)
+    .resize({ width: 480 })
+    .webp({ quality: 55, effort: 6 })
+    .toFile(join(RAIZ, 'docs', 'capturas-almacen', `recarga-sc-${nombre}-es.webp`));
+}
+/** El comprobante de ejemplo que dice lo mismo que la pantalla (la guía pide compararlos). */
+const comprobanteIgual = (bs, referencia) => {
+  const linea = (y, titulo, valor) =>
+    `<text x="30" y="${y}" font-size="22" fill="#666b73">${titulo}</text><text x="30" y="${y + 36}" font-size="28" fill="#101010">${valor}</text>`;
+  return sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="760" font-family="Helvetica, Arial, sans-serif"><rect width="540" height="760" fill="#fff"/><rect width="540" height="110" fill="#101010"/><text x="30" y="66" font-size="30" fill="#fff">Pago recibido (ejemplo)</text>${linea(190, 'Operación', 'Pago móvil')}${linea(295, 'Monto', bs)}${linea(400, 'Referencia', referencia)}</svg>`,
+    ),
+  )
+    .jpeg()
+    .toBuffer();
+};
 async function abrirRecargas() {
   await p.goto('/es/gerente');
   await p.locator('.agente-pestanas').waitFor({ timeout: 30_000 });
@@ -154,7 +184,8 @@ async function cerrarTarjetas() {
 }
 /** Una captura distinta cada vez: el servidor no acepta la misma dos veces. */
 const captura = () => Buffer.concat([COMPROBANTE, randomBytes(16)]);
-const referenciaNueva = () => String(randomInt(1_000_000_000, 9_999_999_999));
+// Empieza por ceros: se ve que es de ejemplo.
+const referenciaNueva = () => `000${randomInt(1_000_000_000, 9_999_999_999)}`;
 
 let encendido = false;
 /** La ciudad de demostración tal como estaba, si esta vuelta la puso en prepago. */
@@ -274,6 +305,7 @@ try {
     // ── 4. La recarga, en la pantalla del celular. ──
     const monto = Math.max(300, opcion.minimo);
     const referencia = referenciaNueva();
+    await fotoGuia('boton', p.getByTestId('agente-recargas'));
     await p.getByTestId('sin-comprobante-abrir').click();
     const tarjeta = p.getByTestId('sin-comprobante');
     await foto('1-buscar-conductor');
@@ -284,18 +316,25 @@ try {
       .getByTestId('sin-comprobante-bs')
       .fill((enBs(monto) / 100).toFixed(2).replace('.', ','));
     await p.getByTestId('sin-comprobante-referencia').fill(referencia);
-    await p
-      .getByTestId('sin-comprobante-captura')
-      .setInputFiles({ name: 'captura.jpg', mimeType: 'image/jpeg', buffer: captura() });
+    await p.getByTestId('sin-comprobante-captura').setInputFiles({
+      name: 'captura.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await comprobanteIgual(
+        `Bs ${(enBs(monto) / 100).toLocaleString('es-VE', { minimumFractionDigits: 2 })}`,
+        referencia,
+      ),
+    });
     await p.waitForFunction(
       () => !document.querySelector('[data-testid="sin-comprobante-revisar"]')?.disabled,
       undefined,
       { timeout: 30_000 },
     );
     await foto('2-datos-del-pago');
+    await fotoGuia('pago', tarjeta);
     await p.getByTestId('sin-comprobante-revisar').click();
     await p.locator('#sin-comprobante-pin').fill(PIN);
     await foto('3-confirmar-con-pin');
+    await fotoGuia('confirmar', tarjeta);
     const [respuesta] = await Promise.all([
       p.waitForResponse((r) => r.url().endsWith('/datos/agent/recharges/missing')),
       p.getByTestId('sin-comprobante-acreditar').click(),
@@ -305,6 +344,7 @@ try {
     ventas.push(hecho.recibo.ventaId);
     await p.waitForLoadState('networkidle');
     await foto('4-acreditada');
+    await fotoGuia('acreditada', p.getByTestId('agente-recargas'));
     const enviado = respuesta.request().postDataJSON();
     const acreditado = hecho.recibo.monto;
     exigir(
@@ -383,6 +423,12 @@ try {
     // ── 8. Deshecho, el pago espera en «Pagos reportados»: se confirma, se deshace y se rechaza. ──
     const porAtender = await abiertas();
     igual(porAtender.length, 2, 'los pagos deshechos, otra vez por atender');
+    if (GUIA) {
+      await abrirRecargas();
+      const ficha = p.locator('article', { hasText: referencia }).first();
+      await ficha.getByTestId('recarga-no').waitFor({ timeout: 20_000 });
+      await fotoGuia('deshecha', ficha, true);
+    }
     const suya = porAtender.find((x) => x.conductor_id === uno.id);
     const otraVez = ok(
       await gerente('POST', `recharges/${limpio(suya.id)}/approve`, {
@@ -419,9 +465,13 @@ try {
       await leerStaging(`SELECT * FROM agentes_ciudad WHERE zona_id = '${GERENTE.zona}'`)
     )[0];
     await ponerCiudad(ciudadAntes, 'VES');
-    const prepago = await acreditar({ ...base, referencia: referenciaNueva() });
+    // De paso, el caso del redondeo: 5 dólares en bolívares subidos al centenar, que con tope 5 no cabía.
+    const redondo = Math.ceil(enBs(500) / 10_000 + 0.01) * 10_000;
+    const prepago = await acreditar({ ...base, bs: redondo, referencia: referenciaNueva() });
     igual(prepago.estado, 201, `acreditar en prepago (${prepago.d.error ?? ''})`);
     const delFondo = prepago.d.recibo.monto;
+    exigir(delFondo > 500 && delFondo <= REGLAS.maximo, `el redondeo dio ${delFondo} centavos`);
+    paso(`un pago de 5 dólares redondeado (${delFondo} centavos) entra con el tope de 6`);
     igual(await libroDelGerente('fondo'), antes.fondo - delFondo, 'el fondo del Gerente');
     igual(await deudaDelGerente(), antes.deuda, 'en prepago, la deuda no sube');
     igual(await saldoDe(otro.id), antes.otro + delFondo, 'el saldo del conductor en prepago');

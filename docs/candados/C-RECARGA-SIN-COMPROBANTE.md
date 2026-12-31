@@ -16,6 +16,8 @@
 - **Si el conductor envía después un pago igual con otro número**, entra, y la tarjeta se lo advierte al Gerente antes de confirmar.
 - **Cómo comprobar (cada freno visto en ROJO al quitarlo):** `npx vitest run --project servidor apps/servidor/src/recargaSinComprobante.test.ts` y `npx vitest run --project panel apps/panel/src/agente/pagoSinComprobante.test.tsx apps/panel/src/panel/ControlDineroPais.test.tsx`.
 - **Antes de encenderlo en producción:** `PIN_GERENTE=… node scripts/staging/probar-recarga-sin-comprobante.mjs` en verde. Es la prueba de punta a punta a 375 px en el sitio de pruebas: acredita desde la pantalla, prueba los frenos, deshace todo y deja el interruptor apagado. Con `--ensayo` solo entra y mira. Después, el visto bueno del tesorero; encenderlo lo decide Richard.
+- **Topes (Richard, 31 dic 2026):** 6 dólares por recarga y 20 por Gerente en 24 horas, en toda Venezuela. La pantalla de Control de dinero ya abre con esos dos. Con 5, un pago de 5 dólares en bolívares redondeados hacia arriba no entraba.
+- **Deshacer no cierra el pago:** la venta anulada lo devuelve a «Pagos reportados». Si fue un error, se cierra con «No llegó». Lo dice la guía pública «Cómo confirmar recargas por pago móvil», y sus capturas se rehacen con `--guia` en el guion de la prueba.
 - **Qué NO tocar:**
   - No sacar los frenos de la sentencia para comprobarlos antes: entre comprobar y guardar cabe otro toque.
   - La llave del intento la pone la pantalla y se repite solo si se cayó la red; con un «no» claro del servidor se cambia.

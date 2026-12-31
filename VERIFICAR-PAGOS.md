@@ -7,7 +7,7 @@
 🔴 **Publicada y APAGADA. Sin ningún pago real.** El 31 dic 2026 pasó de punta a punta en el sitio de pruebas a 375 px, con datos ficticios (versión 0bfb5c1): pantalla, frenos, caja, billetera, deshacer, confirmar otra vez, rechazar y ciudad prepago. Fondo insuficiente y tope de 24 horas, solo con pruebas automáticas. No anunciarla.
 
 - El Gerente acredita un pago móvil cuyo comprobante nunca llegó, con referencia, captura y PIN. Usa la venta de saldo de siempre. Donde su saldo no es prepago, sube lo que le debe a Divoox.
-- El tesorero dio el visto bueno técnico el 31 dic. Antes de encenderla: decide Richard, con el tope por recarga (5 o 6 dólares; 20 por Gerente en 24 horas); se nombra a quien revisa cada día; y se avisa a los Gerentes que deshacer no cierra la recarga: si fue un error, hay que tocar «No llegó».
+- El tesorero dio el visto bueno técnico el 31 dic. Richard decidió encenderla el 31 dic, con 6 dólares por recarga y 20 por Gerente en 24 horas; la revisa cada día Gerencia. Antes de encenderla, en este orden: se publica la guía y se avisa a los Gerentes que deshacer no cierra la recarga: si fue un error, hay que tocar «No llegó».
 - El día que se encienda, la primera recarga real se revisa contra la captura y el banco del Gerente.
 - Encendida, revisar cada día las que registró el Gerente: captura, referencia y monto; pagos iguales al mismo conductor en 7 días; y las que lleven más de una hora esperando. Ver [el candado](docs/candados/C-RECARGA-SIN-COMPROBANTE.md).
 
