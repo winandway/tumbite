@@ -593,6 +593,9 @@ const es: Guia[] = [
       'A veces el conductor transfiere un monto distinto, casi siempre redondo. En ese caso no toques «No llegó»: corrige «Monto que llegó» con lo que ves en tu banco. La pantalla te dice al momento cuánto saldo se acredita, a la tasa BCV que quedó fija al pedir. Por ejemplo, si pidió 5 dólares a una tasa de 400 y llegaron Bs 2.200,00, se acreditan 5,50 dólares. En tu «Billetera de ventas» quedan los bolívares que de verdad llegaron, y al conductor le llega el aviso con lo pedido y lo acreditado.',
       'Si lo que llegó no alcanza para la recarga mínima de tu ciudad, no se acredita nada: pídele al conductor lo que falta y confirma con el total. Si escribes mucho más de lo que él reportó, la pantalla te pide revisar los ceros. Si llegó menos de lo pedido, marcas una casilla aparte que dice cuánto se acredita en vez de cuánto, y después escribes tu PIN. En «Últimas atendidas» ves lo pedido y lo que llegó cuando fueron distintos.',
       'Si confirmaste con un monto equivocado, anula la venta desde «Historial» en los primeros 10 minutos, siempre que el conductor no haya usado ese saldo. La recarga vuelve a esperar en «Recargas» y la confirmas de nuevo con el monto correcto, a la misma tasa.',
+      'Si un conductor te pagó por pago móvil y no pudo enviar su comprobante, su pago no aparece en la lista. Cuando ya lo veas en tu banco, toca «Un conductor me pagó y no aparece aquí»: lo buscas por su celular, escribes los bolívares y la referencia completa, adjuntas la captura de tu banco y confirmas con tu PIN. El saldo sale de tu cuenta, como en cualquier venta. Puedes acreditar hasta 6 dólares por recarga y 20 dólares en 24 horas. Cada referencia sirve una sola vez.',
+      'Si ese conductor ya tiene un pago esperando en «Pagos reportados», atiende primero esa tarjeta. Si hace poco le vendiste el mismo monto en efectivo, la pantalla te pregunta si es otro pago: acéptalo solo si de verdad te pagó dos veces.',
+      'Anular la venta no cierra ese pago. Vuelve a «Pagos reportados» como pendiente. Si lo registraste por error, toca «No llegó» en su tarjeta para cerrarlo. Si el pago es bueno, confírmalo otra vez con «Sí llegó».',
       'Si no llegó, toca «No llegó» y elige el motivo. El conductor lo ve en su app y puede corregir la solicitud y enviarla de nuevo. Una misma referencia no se puede usar dos veces contigo.',
       'Si una recarga lleva media hora esperando, te llega un recordatorio. A la hora, la ve la Gerencia de Divoox, que puede confirmarla en tu nombre. Para recibir recargas tienes que tener cargado tu pago móvil en «Datos para mi equipo» y saldo para vender: si te falta alguno, a tus conductores no les aparece «Ya pagué» y a ti te llega el aviso.',
     ],
@@ -617,11 +620,38 @@ const es: Guia[] = [
         alt: 'La lista de motivos para decir que el pago no llegó y el botón Avisar al conductor.',
         pie: '«No llegó» lleva su motivo. Datos de ejemplo.',
       },
+      {
+        src: '/docs/recarga-sc-boton-es.webp',
+        alt: 'La pestaña Recargas con el botón Un conductor me pagó y no aparece aquí, encima de Recarga directa.',
+        pie: 'El botón para un pago que ya está en tu banco y no aparece en la lista. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-sc-pago-es.webp',
+        alt: 'El segundo paso con el conductor encontrado, los bolívares que llegaron, el saldo que recibe en verde, el número de referencia y la captura lista.',
+        pie: 'Escribes lo que ves en tu banco y adjuntas la captura. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-sc-confirmar-es.webp',
+        alt: 'El tercer paso con el conductor, el saldo, los bolívares, la referencia, la casilla del PIN y el botón verde para acreditar.',
+        pie: 'Revisas y confirmas con tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-sc-acreditada-es.webp',
+        alt: 'El aviso verde que dice que el saldo ya está en la cuenta del conductor.',
+        pie: 'El saldo ya está en la cuenta del conductor. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-sc-deshecha-es.webp',
+        alt: 'La tarjeta de un pago anulado, otra vez pendiente, con los botones Sí llegó y No llegó.',
+        pie: 'Un pago anulado vuelve a esperar. Si fue un error, ciérralo con «No llegó». Datos de ejemplo.',
+      },
     ],
     preguntas: [
       '¿Cómo confirmo una recarga por pago móvil?',
       '¿Qué hago si el conductor me mandó otro monto?',
       '¿Qué hago si el pago no llegó a mi banco?',
+      '¿Qué hago si un conductor me pagó y su pago no aparece?',
+      '¿Cómo cierro un pago que registré por error?',
       '¿Por qué mis conductores no ven «Ya pagué»?',
     ],
     pasos: [
@@ -629,6 +659,9 @@ const es: Guia[] = [
       'Toca «Ver la captura» para ampliarla sin salir del panel. Toca «Cerrar» para volver a la solicitud. Compara el monto y la referencia con el ingreso en tu banco.',
       'Si llegó, toca «Sí llegó», deja en «Monto que llegó» lo que ves en tu banco, escribe tu PIN y toca «Acreditar el saldo».',
       'Si no llegó, toca «No llegó», elige el motivo y toca «Avisar al conductor».',
+      'Si el pago está en tu banco y no aparece en la lista, toca «Un conductor me pagó y no aparece aquí», busca al conductor por su celular y toca «Seguir».',
+      'Escribe los bolívares y la referencia completa, adjunta la captura de tu banco y toca «Seguir». Revisa, escribe tu PIN y toca «Acreditar».',
+      'Si lo registraste por error, anula la venta desde «Historial» en los primeros 10 minutos y después toca «No llegó» en la tarjeta que vuelve a «Pagos reportados».',
     ],
     nota: 'Acredita solo lo que ya ves en tu banco. Una captura no es el pago.',
   },
@@ -1490,6 +1523,7 @@ const en: Guia[] = [
       'In the United States drivers don’t keep a fee balance, so there are no top-ups for you to confirm. This tool is used only in countries where drivers pay the Divoox fee from a prepaid balance.',
     explicacion: [
       'In countries where drivers collect orders in person, the Divoox fee comes out of a prepaid balance. There, a driver can pay their Zone Manager from a distance and send the receipt; the Zone Manager checks it in their bank, enters the amount that actually arrived and credits that balance with their PIN, only once.',
+      'There, if a driver paid but couldn’t send the receipt, the Zone Manager can register the payment once it is in their bank, with the reference and a screenshot. Reversing that sale does not close the payment: it goes back to “Reported payments,” and if it was a mistake it has to be marked as not received.',
       'In the United States customers pay by card in the app and drivers are paid out by Stripe Connect, so there is no balance to top up and nothing to confirm.',
     ],
     capturas: [

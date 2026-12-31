@@ -125,9 +125,12 @@ describe('C-RECARGA-SIN-COMPROBANTE: el interruptor y los topes en Control de di
     expect(activa).not.toBeChecked();
     await userEvent.click(activa);
     const maximo = screen.getByTestId('sin-comprobante-maximo');
+    // Lo que decidió Richard el 31 dic 2026: quien solo marca la casilla enciende con 6 y 20.
+    expect(maximo).toHaveValue('6');
+    expect(screen.getByTestId('sin-comprobante-maximoDia')).toHaveValue('20');
     for (const [escrito, queda] of [
-      ['101', '5'],
-      ['nada', '5'],
+      ['101', '6'],
+      ['nada', '6'],
       ['15', '15'],
     ] as const) {
       await userEvent.clear(maximo);
