@@ -52,10 +52,12 @@ export function VersionInstalada() {
 
 /**
  * C-VERSION-A-LA-VISTA (Richard, 30 dic 2026): el número de versión arriba en el perfil, sin tener que
- * bajar hasta el final ni conocer el truco. Solo «Versión 0.1.248»; la compilación y el commit siguen abajo.
+ * bajar hasta el final. Solo «Versión 0.1.248»; la compilación y el commit siguen abajo. En la web no sale:
+ * ahí no hay versión instalada y un «0.1.0» se leería como una app vieja.
  */
 export function VersionArriba() {
   const { idioma } = useSesion();
+  if (!COMPILACION_APP) return null;
   return (
     <Text
       testID="version-arriba"

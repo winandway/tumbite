@@ -350,7 +350,6 @@ import {
   OpcionesCuenta,
   PersonasBloqueadas,
   AjusteMapa,
-  VersionArriba,
   VersionInstalada,
   MisCasos,
   selectorDeCapturas,
@@ -5077,8 +5076,6 @@ export function Inicio() {
     return lienzo(
       'perfil',
       <View style={{ padding: 16, gap: 12 }}>
-        {/* C-VERSION-A-LA-VISTA: qué versión tiene, sin bajar hasta el final. */}
-        <VersionArriba />
         {/* Tramo 1: mientras falte algo del registro, arriba SOLO lo que falta, con su botón. */}
         {registroIncompleto ? (
           <QueTeFalta

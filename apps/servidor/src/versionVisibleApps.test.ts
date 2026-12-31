@@ -28,12 +28,21 @@ describe('versión visible en las tres apps (C-VERSION-VISIBLE)', () => {
   it.each([
     ['cliente', 'src', 'app', 'account.tsx'],
     ['cliente', 'src', 'soloViajes', 'CuentaViajes.tsx'],
-    ['repartidor', 'src', 'Inicio.tsx'],
+    ['repartidor', 'src', 'rediseno', 'CuentaDriver.tsx'],
     ['restaurante', 'src', 'Mas.tsx'],
-  ])('%s la dice también arriba del perfil, antes que las opciones', (...ruta) => {
+  ])('%s la dice también arriba de la cuenta, antes que las opciones', (...ruta) => {
     const s = leer(...ruta);
-    expect(s).toMatch(/<VersionArriba \/>/);
-    expect(s.indexOf('<VersionArriba />')).toBeLessThan(s.indexOf('<VersionInstalada />'));
+    const donde = s.indexOf('<VersionArriba />');
+    expect(donde).toBeGreaterThan(0);
+    expect(donde).toBeLessThan(
+      s.search(/<(TarjetaRegalo|RegaloComercio|FilaCuenta|Pressable|VersionInstalada)\b/),
+    );
+  });
+  it('en la web no sale: un «0.1.0» se leería como una app vieja', () => {
+    const v = leer('..', 'packages', 'movil', 'src', 'version.tsx');
+    expect(v.slice(v.indexOf('export function VersionArriba'))).toMatch(
+      /if \(!COMPILACION_APP\) return null;/,
+    );
   });
   it('se lee sin esfuerzo: ni letra diminuta ni gris claro', () => {
     const v = leer('..', 'packages', 'movil', 'src', 'version.tsx');
