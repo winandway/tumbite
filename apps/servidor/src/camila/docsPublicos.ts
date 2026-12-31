@@ -2533,7 +2533,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/earnings-activity",
   "titulo": "Entiende tus movimientos de Ganancias",
-  "resumen": "Cada movimiento dice qué fue. Si cobraste una cancelación que el pasajero debía, ese monto es de Divoox; si tu saldo sale en negativo, no tienes que pagar nada ahora.",
+  "resumen": "Cada movimiento dice qué fue. Lo que un pasajero debe de otro viaje no se suma al tuyo ni se te descuenta. Si tu saldo sale en negativo, no tienes que pagar nada ahora.",
   "preguntas": [
    "¿Qué es «Cancelación que cobraste para Divoox»?",
    "¿Por qué mi saldo está en negativo?",
@@ -2546,7 +2546,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Baja a «Movimientos»: cada uno dice qué fue y cuándo.",
    "Si algo no te cuadra, escríbenos desde «Ayuda» con la fecha del movimiento."
   ],
-  "cuerpo": "En «Ganancias», en «Billetera», cada movimiento tiene su nombre y su fecha: entregas, propinas, propina extra del cliente, premios por tus metas, retiros y lo que Divoox te abona por los regalos o el Saldo Divoox de un pasajero. A veces un pasajero debe una cancelación de un viaje anterior y la paga contigo, junto con tu carrera. Esa parte es de Divoox y no de tu carrera. Por eso la ves como «Cancelación que cobraste para Divoox», con la fecha del viaje. El resto es tuyo. Al terminar un viaje así cobrado en efectivo o a tu celular, la pantalla del cobro te muestra el total, cuánto es tu carrera y cuánto es la cancelación anterior. Si lo que tienes que devolver es más que lo que tienes abonado, el saldo sale como «Se descontará de tus ganancias». Se descuenta solo de lo próximo que Divoox te abone. No tienes que pagar nada ahora."
+  "cuerpo": "En «Ganancias», en «Billetera», cada movimiento tiene su nombre y su fecha: entregas, propinas, propina extra del cliente, premios por tus metas, retiros y lo que Divoox te abona por los regalos o el Saldo Divoox de un pasajero. Si un pasajero debe la cancelación de otro viaje, esa deuda es con Divoox. No se suma a tu carrera, no tienes que cobrarla y no sale de tus ganancias. Hasta el 31 de diciembre de 2026 podía sumarse a un viaje en efectivo. Si la cobraste en uno de esos viajes, la ves en tu historial como «Cancelación que cobraste para Divoox», con la fecha del viaje. Si lo que tienes que devolver es más que lo que tienes abonado, el saldo sale como «Se descontará de tus ganancias». Se descuenta solo de lo próximo que Divoox te abone. No tienes que pagar nada ahora."
  },
  {
   "idioma": "es",
@@ -6433,7 +6433,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/earnings-activity",
   "titulo": "Understand your Earnings activity",
-  "resumen": "Every line says what it was. If you collected a cancellation fee the rider owed, that amount belongs to Divoox; if your balance shows negative, you don’t have to pay anything now.",
+  "resumen": "Every line says what it was. What a rider owes from another ride isn’t added to yours or taken out of your earnings. If your balance shows negative, you don’t have to pay anything now.",
   "preguntas": [
    "What is “Cancellation fee you collected for Divoox”?",
    "Why is my balance negative?",
@@ -6446,7 +6446,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Scroll to “Activity”: every line says what it was and when.",
    "If something doesn’t add up, message us from “Help” with the date of the line."
   ],
-  "cuerpo": "In “Earnings,” under “Wallet,” every line has its own name and date: deliveries, tips, extra tips from customers, rewards for your goals, withdrawals, and what Divoox adds for a rider’s gift or Divoox Balance. Sometimes a rider owes a cancellation fee from an earlier trip and pays it to you along with your fare. That part belongs to Divoox, not to your fare. You see it as “Cancellation fee you collected for Divoox,” with the trip date. The rest is yours. When you finish a trip like that paid in cash or to your phone, the collection screen shows the total, how much is your fare, and how much is the earlier fee. If what goes back is more than what you have added, the balance shows as “Will come out of your earnings.” It comes out of the next money Divoox adds. You don’t have to pay anything now."
+  "cuerpo": "In “Earnings,” under “Wallet,” every line has its own name and date: deliveries, tips, extra tips from customers, rewards for your goals, withdrawals, and what Divoox adds for a rider’s gift or Divoox Balance. If a rider owes a fee for canceling another ride, they owe it to Divoox. It isn’t added to your fare, you don’t have to collect it, and it doesn’t come out of your earnings. Until December 31, 2026, it could be added to a cash ride. If you collected it on one of those rides, you see it in your history as “Cancellation fee you collected for Divoox,” with the trip date. If what goes back is more than what you have added, the balance shows as “Will come out of your earnings.” It comes out of the next money Divoox adds. You don’t have to pay anything now."
  },
  {
   "idioma": "en",

@@ -115,7 +115,7 @@ viajesProgramados.get('/viajes/programados', async (c) => {
 
 /**
  * Cancelar una reserva: gratis hasta 60 minutos antes; después, el cargo de cancelación de la
- * tarifa de la ciudad queda como deuda que se suma al próximo viaje (como Uber Reserve). Repetir la
+ * tarifa de la ciudad queda como deuda del pasajero y se paga de su Saldo Divoox. Repetir la
  * cancelación devuelve lo mismo.
  */
 viajesProgramados.post('/viajes/programados/:id/cancelar', async (c) => {
