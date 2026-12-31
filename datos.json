@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-31T17:11:18Z",
+  "actualizado": "2026-12-31T17:49:03Z",
   "version": "3e6bf90",
-  "ahora": "Venezuela: se publica el arreglo para que la cancelación anterior de un pasajero nunca se le descuente al conductor que cobra en efectivo. Está en su verificación completa.",
-  "proximo": "Comprobar el arreglo en vivo y repetir la medición del botón flotante de Driver a las nueve de la noche de Venezuela.",
+  "ahora": "Venezuela: el arreglo de la cancelación ajena pasó su verificación y se está publicando. También se corrigen los textos de la comisión de los comercios.",
+  "proximo": "Comprobar el arreglo en vivo, terminar el buscador de equipos grandes y medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
     {
       "id": "estudio-profundo-codigo-ridein",
@@ -754,6 +754,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Barquisimeto tiene su propia comisión",
+      "texto": "Venezuela. La comisión de Barquisimeto quedó configurada en todos los servicios, sin tocar las demás ciudades. Se comprobó leyendo la configuración; todavía no hay una carrera real."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "La deuda de un pasajero nunca se le descuenta al conductor",
