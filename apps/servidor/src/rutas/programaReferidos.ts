@@ -25,7 +25,7 @@ import {
 } from '../programaReferidos';
 import { esEquipoDeGerente, esLinea, usarCodigoDeConductor } from '../lineas';
 import { socioDeCodigo } from '../socioFlota';
-import { equipoDelLider, pedirQueSeConecte } from '../equipoLider';
+import { buscarEnEquipo, equipoDelLider, pedirQueSeConecte, zBusquedaEquipo } from '../equipoLider';
 
 /**
  * C-REFERIDOS-EQUIPOS: las rutas del superadmin (programas y equipos), la página pública de una
@@ -272,6 +272,16 @@ programaReferidos.get('/repartidor/mi-equipo', async (c) => {
       await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),
     ),
   });
+});
+
+/**
+ * C-EQUIPO-GRANDE-SE-BUSCA: «Mi equipo» trae hasta 200 personas; esto busca en todo SU equipo (pedir
+ * otro es 403). Solo lee.
+ */
+programaReferidos.post('/repartidor/mi-equipo/buscar', limiteIntentos(40, 60_000), async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(c, zBusquedaEquipo);
+  return c.json(await buscarEnEquipo(base(c), u.id, d.texto, c.env, { pedido: d.equipo }));
 });
 
 /**

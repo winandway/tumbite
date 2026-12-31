@@ -1206,6 +1206,8 @@ export async function misInvitaciones(
           carreras: vista.contadores.carreras,
           contadores: vista.contadores,
           personas: vista.personas,
+          // C-EQUIPO-GRANDE-SE-BUSCA: hay más gente que la que va aquí; Driver la busca.
+          parcial: vista.parcial,
           // La forma de siempre, para la app que ya está en las tiendas.
           miembros: vista.personas.map((p) => ({
             id: p.id,

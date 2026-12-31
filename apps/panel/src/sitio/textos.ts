@@ -137,7 +137,7 @@ const es = {
     etiqueta: 'Divoox Merchant',
     titulo: 'Vende más con una comisión baja y publicidad que te trae clientes',
     texto:
-      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Un solo modelo para todos, con todas las funciones incluidas, sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
+      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Todas las funciones incluidas, sin contratos de permanencia y con el desglose exacto de cada pedido. En algunas ciudades la comisión es un solo porcentaje fijo desde el primer día. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
     // C-COMISION-10-13: [título, cifra, a qué se aplica, lo que cobran otras plataformas, texto].
     planes: [
       [
@@ -242,7 +242,7 @@ const es = {
       ],
       [
         '¿Cuánto cobra Divoox a los comercios?',
-        '10 % por pedido los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Las grandes plataformas cobran del 15 al 30 %. Sin contratos de permanencia.',
+        '10 % por pedido los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. En algunas ciudades es un solo porcentaje fijo desde el primer día. Las grandes plataformas cobran del 15 al 30 %. Sin contratos de permanencia.',
       ],
       [
         '¿La propina es para el repartidor?',
@@ -517,7 +517,7 @@ const en: Textos = {
     etiqueta: 'Divoox Merchant',
     titulo: 'Sell more with a low commission and advertising that brings you customers',
     texto:
-      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. One model for everyone, with every feature included, no long-term contracts, and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
+      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. Every feature included, no long-term contracts, and an exact breakdown of every order. In some cities the commission is a single fixed rate from day one. Get orders on a tablet, your phone, or your computer.',
     planes: [
       [
         'Your first three months',
@@ -621,7 +621,7 @@ const en: Textos = {
       ],
       [
         'How much does Divoox charge merchants?',
-        'A 10% commission per order for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The big platforms charge 15% to 30%. No long-term contracts.',
+        'A 10% commission per order for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. In some cities it is a single fixed rate from day one. The big platforms charge 15% to 30%. No long-term contracts.',
       ],
       [
         'Does the driver get the tip?',

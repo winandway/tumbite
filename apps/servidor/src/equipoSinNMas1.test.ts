@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equipoDelLider } from './equipoLider';
+import { buscarEnEquipo, equipoDelLider, TOPE_BUSQUEDA_EQUIPO } from './equipoLider';
 import { mundo } from './pruebas/ayuda';
 
 /**
@@ -94,5 +94,62 @@ describe('C-EQUIPO-SIN-N-MAS-1 · el equipo del Gerente no hace una lectura por 
     await equipoDelLider(db, lider.id);
     // Solo la lectura del equipo (quién es el líder) vuelve a la base; las personas salen guardadas.
     expect(consultas.n).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('C-EQUIPO-GRANDE-SE-BUSCA · en un equipo de más de 200 se encuentra a cualquiera', () => {
+  it('250 personas: quien no cabe en la vista sale al buscarlo, sin acento o por su placa, y sin cargar la base', async () => {
+    const { m, lider, equipoId } = await equipoGrande(250);
+    const [viejo, conectado] = (
+      await m.DB.prepare('SELECT usuario_id AS id FROM miembros_equipo WHERE equipo_id = ? LIMIT 2')
+        .bind(equipoId)
+        .all<{ id: string }>()
+    ).results.map((x) => x.id);
+    await m.DB.batch([
+      m.DB.prepare(
+        "UPDATE miembros_equipo SET creado_en = '2020-01-01 00:00:00' WHERE usuario_id IN (?, ?)",
+      ).bind(viejo, conectado),
+      m.DB.prepare("UPDATE usuarios SET nombre = 'Jesús Márquez' WHERE id = ?").bind(viejo),
+      // De último en el orden alfabético: solo entra en la búsqueda si los conectados van primero.
+      m.DB.prepare("UPDATE usuarios SET nombre = 'Zulma Conductor' WHERE id = ?").bind(conectado),
+      m.DB.prepare(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, placa, marca, modelo) VALUES ('v-viejo', ?, 'moto', 'AN4N11E', 'Marca', 'Modelo')",
+      ).bind(viejo),
+      m.DB.prepare('UPDATE repartidores SET conectado = 1 WHERE usuario_id = ?').bind(conectado),
+    ]);
+    const vista = await equipoDelLider(m.DB, lider.id);
+    expect(vista?.personas).toHaveLength(200);
+    expect(vista?.parcial).toBe(true);
+    expect(vista?.personas.some((p) => p.id === viejo)).toBe(false);
+    // Quien está conectado entra siempre, aunque lleve años en el equipo.
+    expect(vista?.personas.some((p) => p.id === conectado)).toBe(true);
+    const db = contar(m.DB);
+    for (const texto of ['marquez jesus', 'an4n11e']) {
+      consultas.n = 0;
+      const r = await buscarEnEquipo(db, lider.id, texto);
+      expect(r.personas.map((p) => p.id)).toEqual([viejo]);
+      expect(r.hayMas).toBe(false);
+      expect(consultas.n).toBeLessThanOrEqual(TOPE_CONSULTAS);
+    }
+    // Un texto que coincide con todos no arma la luz de todo el equipo, y dice que hay más.
+    const todos = await buscarEnEquipo(db, lider.id, 'conductor');
+    expect(todos.personas).toHaveLength(TOPE_BUSQUEDA_EQUIPO);
+    expect(todos.hayMas).toBe(true);
+    // El conectado entra antes del corte: el filtro «Conectados» no lo pierde.
+    expect(todos.personas.some((p) => p.id === conectado)).toBe(true);
+    // Solo su equipo.
+    const otro = await m.cuenta('repartidor', 'Otro Líder');
+    expect((await buscarEnEquipo(db, otro.id, 'marquez')).personas).toEqual([]);
+    await expect(
+      buscarEnEquipo(db, otro.id, 'marquez', undefined, { pedido: equipoId }),
+    ).rejects.toThrow('Solo puedes ver a tu propio equipo.');
+    // Lo que se cuenta sin la luz sale de todo el equipo, no de las 200 personas de la vista.
+    expect(vista?.contadores.registrados).toBe(250);
+    expect(vista!.contadores.listos + vista!.contadores.lesFalta).toBe(200);
+  });
+
+  it('un equipo que cabe entero no se anuncia como incompleto', async () => {
+    const { m, lider } = await equipoGrande(5);
+    expect((await equipoDelLider(m.DB, lider.id))?.parcial).toBe(false);
   });
 });

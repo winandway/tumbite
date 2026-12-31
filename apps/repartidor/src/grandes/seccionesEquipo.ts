@@ -1,3 +1,5 @@
+import { coincideEnEquipo } from '@tumbite/compartido';
+
 /**
  * C-FICHA-FALTA (30 nov 2026, orden de Richard por Gerencia) — todos los países. Cómo se reparte la
  * gente en «Mi equipo» del Gerente de Zona: arriba «Pueden trabajar» (luz verde, el MISMO cálculo que
@@ -58,13 +60,6 @@ export function haceCuanto(
 /** C-EQUIPO-CONTACTAR: los filtros de arriba de «Mi equipo». */
 export type FiltroEquipo = 'todos' | 'conectados' | 'carros' | 'motos';
 
-const sinAcentos = (x: string) =>
-  x
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[\s-]+/g, '');
-
 /**
  * C-EQUIPO-CONTACTAR (6 dic 2026, Richard: a Yusbaldo le piden carros y no sabe a quién llamar) — todos
  * los países. Filtra la gente del equipo: conectados ahora (o en una carrera), carros, motos, y la
@@ -78,12 +73,12 @@ export function filtrarEquipo<
     vehiculo?: { tipo: string; placa: string } | null;
   },
 >(personas: readonly P[], filtro: FiltroEquipo, busqueda: string): P[] {
-  const q = sinAcentos(busqueda.trim());
+  const q = busqueda.trim();
   return personas.filter((p) => {
     if (filtro === 'conectados' && !(p.conectado || p.trabajando)) return false;
     if (filtro === 'carros' && p.vehiculo?.tipo !== 'carro') return false;
     if (filtro === 'motos' && p.vehiculo?.tipo !== 'moto') return false;
-    if (!q) return true;
-    return sinAcentos(p.nombre).includes(q) || sinAcentos(p.vehiculo?.placa ?? '').includes(q);
+    // C-EQUIPO-GRANDE-SE-BUSCA: la misma regla del servidor y del panel.
+    return !q || coincideEnEquipo(q, p.nombre, p.vehiculo?.placa ?? '');
   });
 }

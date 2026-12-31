@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cobrarDeudaComoAntes } from '../pruebas/deudaEnMano';
 import { mundo } from '../pruebas/ayuda';
 import { avanzarConductor } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
@@ -417,7 +418,11 @@ describe('M2: pedir, ver y cancelar un viaje (efectivo)', () => {
     ).toEqual({ motivo: 'cancelacion', monto: 150, estado: 'pendiente' });
     const luego = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token))
       .datos;
-    expect(luego).toMatchObject({ viaje: null, deudaPendiente: { monto: 150, moneda: 'USD' } });
+    expect(luego).toMatchObject({
+      viaje: null,
+      deudaPendiente: null,
+      cargoPendiente: { monto: 150, moneda: 'USD' },
+    });
     // El conductor quedó libre.
     expect(
       await uno(e, 'SELECT 1 AS x FROM conductor_ocupacion WHERE conductor_id = ?', cond.id),
@@ -817,7 +822,7 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     expect(await bolsillo(e, cond.id, 'reservado')).toBe(0);
   });
 
-  it('la espera pasada la gratis y la deuda anterior se suman a lo que se cobra en efectivo', async () => {
+  it('en efectivo se suma la espera pasada la gratis, nunca la deuda anterior del pasajero (C-DEUDA-NUNCA-AL-CONDUCTOR)', async () => {
     const e = await listo(false);
     const cond = await conductorDeMoto(e.m, ORIGEN);
     // Una deuda pendiente de un viaje anterior.
@@ -845,15 +850,16 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const { cot, id } = await pedir(e);
     // 400 s esperando: 100 s pasados de los 300 gratis = 2 minutos empezados × 20.
     const r = await hacerViaje(e, cond, id, 400);
-    expect(r.totalFinal).toBe(cot.total + 40 + 150);
+    expect(r.totalFinal).toBe(cot.total + 40);
     expect(
       await e.m.DB.prepare('SELECT estado, cobrada_en FROM deudas_pasajero WHERE operacion_id = ?')
         .bind(viejo.id)
         .first(),
-    ).toEqual({ estado: 'cobrada', cobrada_en: id });
+    ).toEqual({ estado: 'pendiente', cobrada_en: null });
     const luego = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token))
       .datos;
     expect(luego.deudaPendiente).toBeNull();
+    expect(luego.cargoPendiente).toMatchObject({ monto: 150 });
   });
 
   it('el cargo de cancelación es del conductor que fue a buscarlo (al instante, en su saldo para trabajar), no del que cobra el viaje siguiente (C-CARGO-AL-AFECTADO)', async () => {
@@ -883,9 +889,20 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const otro = await conductorDeMoto(e.m, ORIGEN);
     const { id } = await pedir(e);
     const cierre = await hacerViaje(e, otro, id);
-    // C-AJUSTE-CON-NOMBRE: al terminar, el que cobra sabe cuánto de lo cobrado era una cancelación
-    // anterior, y en su billetera el movimiento dice qué fue, de qué viaje y cómo se pagó.
-    expect(cierre.deudaAnterior).toBe(150);
+    // C-DEUDA-NUNCA-AL-CONDUCTOR: la cancelación anterior no entra en el viaje del otro conductor.
+    expect(cierre.deudaAnterior).toBe(0);
+    const deuda = await e.m.DB.prepare(
+      "SELECT id FROM deudas_pasajero WHERE operacion_id = ? AND estado = 'pendiente'",
+    )
+      .bind(viejo.id)
+      .first<{ id: string }>();
+    // C-AJUSTE-CON-NOMBRE: en los viajes cerrados antes, la billetera dice qué fue ese descuento, de qué
+    // viaje y cómo se pagó.
+    await cobrarDeudaComoAntes(e.m.DB, {
+      deudaId: String(deuda?.id),
+      operacionId: id,
+      conductorId: otro.id,
+    });
     const billetera = (await e.m.llamar('GET', '/datos/billetera', undefined, otro.token)).datos;
     expect(billetera.movimientos).toEqual([
       expect.objectContaining({
@@ -906,7 +923,7 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
           .all()
       ).results;
     // C-CANCELACION-JUSTA (ajuste de Richard): el afectado lo recibió AL CANCELAR, en su saldo para
-    // trabajar; el que cobró la deuda en efectivo la tiene en la mano y se le descuenta (vuelve a Divoox).
+    // trabajar.
     const credito = await e.m.DB.prepare(
       "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago' AND concepto = 'regalo_cancelacion'",
     )

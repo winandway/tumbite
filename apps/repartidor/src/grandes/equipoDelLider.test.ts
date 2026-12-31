@@ -61,7 +61,7 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   });
   it('C-ESTADO-MIEMBRO: una sola lista ordenada, chulito o X, bombillo y la ficha al tocar, con la ficha única y sin «+N»', () => {
     expect(s).toContain('testID="equipo-gente"');
-    expect(s).toContain('ordenEquipo(filtrarEquipo(personas, filtro, busqueda))');
+    expect(s).toMatch(/ordenEquipo\(\[\s*\.\.\.filtrarEquipo\(personas, filtro, busqueda\)/);
     expect(s).toContain("nombre={p.puede ? 'checkmark-circle' : 'close-circle'}");
     expect(s).toContain('testID={`equipo-bombillo-${p.id}`}');
     expect(s).toContain('testID={`equipo-ficha-${p.id}`}');
@@ -248,5 +248,29 @@ describe('C-EQUIPO-CONTACTAR', () => {
     );
     // El mapa solo con quien trae ubicación (el servidor la manda solo de conectados y libres).
     expect(s).toContain('.filter((p) => p.ubicacion)');
+  });
+});
+
+describe('C-EQUIPO-GRANDE-SE-BUSCA · Driver busca en todo el equipo', () => {
+  const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+  it('con el equipo incompleto pregunta al servidor y junta lo que encuentra', () => {
+    expect(s).toContain("'/datos/repartidor/mi-equipo/buscar'");
+    expect(s).toContain('useBuscarEquipo(busqueda, Boolean(equipo.parcial), buscar, equipo)');
+    expect(s).toMatch(/\.\.\.filtrarEquipo\(encontradas, filtro, ''\)/);
+  });
+  it('dice a quiénes cuentan los números y no dice «nadie» si hay más, si falla o si faltan letras', () => {
+    expect(s).toContain('testID="equipo-solo-vistos"');
+    expect(s).toMatch(
+      /!lista\.length &&\s*!enTodo\.buscando &&\s*!enTodo\.fallo &&\s*!enTodo\.faltanLetras &&\s*!enTodo\.hayMas/,
+    );
+  });
+  it('lo encontrado respeta el filtro elegido, y el nombre se busca en cualquier orden', () => {
+    const p = {
+      nombre: 'Jesús Márquez',
+      conectado: false,
+      vehiculo: { tipo: 'moto', placa: 'A1' },
+    };
+    expect(filtrarEquipo([p], 'carros', '')).toEqual([]);
+    expect(filtrarEquipo([p], 'todos', 'marquez jesus')).toEqual([p]);
   });
 });

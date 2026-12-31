@@ -21,7 +21,7 @@ export const BORRADORES_VIAJES_2: Record<Idioma, { cliente: Guia[]; conductor: G
         explicacion: [
           'Puedes reservar un viaje en Moto o Carro, o un envío, desde 30 minutos hasta 7 días antes. El precio que ves al reservar es el que pagas.',
           'Unos minutos antes de la hora buscamos a tu conductor y te avisamos. Si a la hora no encontramos a nadie, la reserva se cancela sin ningún cargo y te avisamos.',
-          'Cancelar es gratis hasta 60 minutos antes. Después de ese momento se cobra el cargo de cancelación de tu ciudad, que se suma a tu próximo viaje.',
+          'Cancelar es gratis hasta 60 minutos antes. Después de ese momento se cobra el cargo de cancelación de tu ciudad, que se paga de tu Saldo Divoox, ahora o cuando tengas.',
         ],
         preguntas: [
           '¿Cómo reservo un viaje para mañana?',
@@ -86,7 +86,7 @@ export const BORRADORES_VIAJES_2: Record<Idioma, { cliente: Guia[]; conductor: G
         explicacion: [
           'You can schedule a Moto or Car ride, or a delivery, from 30 minutes to 7 days ahead. The price you see when you book is the price you pay.',
           'A few minutes before your time, we start finding your driver and let you know. If no driver is found by then, the reservation is canceled at no charge and we notify you.',
-          'Canceling is free up to 60 minutes before. After that, your city’s cancellation fee applies and is added to your next ride.',
+          'Canceling is free up to 60 minutes before. After that, your city’s cancellation fee applies and is paid from your Divoox Balance, now or once you have one.',
         ],
         preguntas: [
           'How do I book a ride for tomorrow?',

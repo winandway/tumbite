@@ -18,8 +18,7 @@ import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
-import { CUENTA_TUMBITE, escribirEnLibro } from '../internacional/libro';
-import { acreditarCancelacion, despuesDelCargo, refCobroDeuda } from '../cancelacionCredito';
+import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   esIdPrueba,
@@ -2467,22 +2466,7 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
     );
 }
 
-/**
- * Una cancelación anterior del pasajero se cobra dentro de un viaje solo si el conductor recibe ese
- * dinero en la mano y a la vista.
- * - C-DEUDA-TARJETA-NO-DESCUENTA: con tarjeta no. La autorización es por el precio cotizado y la
- *   captura nunca la pasa.
- * - C-DEUDA-SOLO-SI-LA-RECIBE: con pago a celular (Pago Móvil, Yape, Plin) tampoco. El conductor
- *   confirma el precio del viaje con el pasajero a bordo, y la deuda se sumaba después, al terminar:
- *   se le descontaba aunque hubiera confirmado un monto sin ella o reportado que no le llegó.
- * - Con el viaje pagado entero con Saldo Divoox («saldo») tampoco: el conductor no cobra el viaje en
- *   la mano (como mucho, la espera de más) y no tiene cómo confirmar ni reportar un pago. Esa deuda
- *   se cobra del saldo del pasajero.
- */
-const deudaSeCobraEnMano = (metodoPago: string | null | undefined) =>
-  metodoPago !== 'tarjeta' && metodoPago !== 'saldo' && !esPagoACelular(metodoPago);
-
-/** Cuánto del total de un viaje es una cancelación anterior del pasajero (es de Divoox). */
+/** Cuánto del total de un viaje YA cerrado fue una cancelación anterior del pasajero (es de Divoox). */
 async function deudaAnteriorDe(db: D1Database, operacionId: string) {
   const f = await db
     .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
@@ -2515,8 +2499,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       inicio_lejos: number;
       espera_s: number | null;
     }>();
-  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el cobro va a revisión, la comisión sigue apartada y no se junta
-  // con lo que el pasajero debía de antes (eso se cobra en su próximo viaje).
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el cobro va a revisión, la comisión sigue apartada.
   const retenido = await revisarCobroAlTerminar(db, { operacionId, conductorId });
   if (!retenido) await cobrarReservaViaje(db, operacionId, conductorId);
   // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
@@ -2552,31 +2535,16 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   } catch {
     console.error('viajes: copia de tarifa dañada al cerrar', operacionId);
   }
-  // C-DEUDA-TARJETA-NO-DESCUENTA: la deuda anterior del pasajero solo se suma a un viaje donde el
-  // conductor la recibe en mano. Con tarjeta se captura lo autorizado (el precio cotizado) y nada más:
-  // sumarla la marcaba cobrada y se la descontaba al conductor sin que nadie la hubiera pagado.
+  // C-DEUDA-NUNCA-AL-CONDUCTOR (31 dic 2026, Richard; todos los países y formas de pago): una cancelación
+  // anterior del pasajero no se suma al viaje ni se le descuenta a quien lo lleva. Ese conductor aceptó
+  // y cobró un precio que no la mostraba. Sigue pendiente y se paga del Saldo Divoox del pasajero.
   await db.batch([
     db
       .prepare(
-        `UPDATE deudas_pasajero SET estado = 'cobrada', resuelta_en = datetime('now'), cobrada_en = ?1
-          WHERE cliente_id = ?2 AND estado = 'pendiente' AND moneda = ?3 AND operacion_id != ?1
-            AND ?4 = 1`,
-      )
-      // Ni en un viaje cuyo cobro quedó en revisión (C-COBRO-EN-REVISION), ni donde el conductor no
-      // recibe la deuda en la mano.
-      .bind(
-        operacionId,
-        f.cliente_id,
-        f.moneda,
-        !retenido && deudaSeCobraEnMano(f.metodo_pago) ? 1 : 0,
-      ),
-    db
-      .prepare(
-        `UPDATE viajes SET total_final_centavos = ? + ? +
-           (SELECT COALESCE(SUM(monto), 0) FROM deudas_pasajero WHERE cobrada_en = ?)
+        `UPDATE viajes SET total_final_centavos = ? + ?
           WHERE operacion_id = ? AND total_final_centavos IS NULL`,
       )
-      .bind(f.total, espera, operacionId, operacionId),
+      .bind(f.total, espera, operacionId),
     // El cobro en revisión lleva el total de verdad (con la espera de las paradas).
     db
       .prepare(
@@ -2585,7 +2553,8 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       )
       .bind(operacionId),
   ]);
-  await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
+  if (!retenido && f.metodo_pago === 'efectivo')
+    await acreditarAfectadosPendientes(c.env, db, f.cliente_id, f.moneda);
   const fin = await db
     .prepare('SELECT total_final_centavos FROM viajes WHERE operacion_id = ?')
     .bind(operacionId)
@@ -2594,51 +2563,23 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
 }
 
 /**
- * C-CARGO-AL-AFECTADO (30 oct 2026) con el ajuste de C-CANCELACION-JUSTA (2 dic 2026, Richard): el
- * conductor afectado ya recibió el cargo al cancelar, en su saldo para trabajar (si una deuda vieja no
- * lo tenía, se le acredita ahora). Lo que el cliente paga en el viaje siguiente es de Divoox: quien lo
- * cobra (en efectivo lo tiene en la mano; con tarjeta va en su total) lo devuelve de sus ganancias. Una
- * vez por deuda.
+ * C-CARGO-AL-AFECTADO: el conductor afectado por una cancelación la recibe al instante, en su saldo para
+ * trabajar. Si aquel abono se cortó, se completa aquí. Una vez por deuda; no la paga este conductor.
  */
-async function pasarDeudasAlAfectado(
+async function acreditarAfectadosPendientes(
   env: Env | undefined,
   db: D1Database,
-  operacionId: string,
-  cobradorId: string,
+  clienteId: string,
+  moneda: string | null,
 ) {
   const { results } = await db
     .prepare(
-      `SELECT d.id, d.monto, (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = ?1) AS pais,
-              d.moneda FROM deudas_pasajero d WHERE d.cobrada_en = ?1`,
+      `SELECT id FROM deudas_pasajero WHERE cliente_id = ? AND estado = 'pendiente' AND moneda = ?
+        ORDER BY creado_en LIMIT 20`,
     )
-    .bind(operacionId)
-    .all<{ id: string; monto: number; pais: string | null; moneda: string }>();
-  for (const d of results) {
-    await acreditarCancelacion(env, db, d.id);
-    const ref = await refCobroDeuda(db, d.id, operacionId);
-    await db.batch([
-      db
-        .prepare(
-          `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
-           SELECT ?, ?, ?, 'ajuste', ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
-        )
-        .bind(nuevoId(), cobradorId, -d.monto, ref, ref),
-      escribirEnLibro(
-        db,
-        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
-           SELECT ?, ?, 'comisiones', ?, ?, ?, 'cancelacion_recuperada', ?
-            WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      ).bind(
-        crypto.randomUUID(),
-        CUENTA_TUMBITE,
-        d.pais ?? 'VE',
-        d.moneda,
-        d.monto,
-        `${ref}:recuperada`,
-        `${ref}:recuperada`,
-      ),
-    ]);
-  }
+    .bind(clienteId, moneda)
+    .all<{ id: string }>();
+  for (const d of results) await acreditarCancelacion(env, db, d.id);
 }
 
 /**

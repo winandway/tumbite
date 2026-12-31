@@ -168,6 +168,25 @@ describe('C-ESPERA-CON-TOPE: la espera del pasajero tiene tope y el Gerente de l
     expect((await leer()).cuentas).toContainEqual(expect.objectContaining({ estado: 'pendiente' }));
   });
 
+  it('C-EQUIPO-GRANDE-SE-BUSCA: el viaje trabado sale primero, aunque haya seguimientos más viejos', async () => {
+    const m = await mundo();
+    const g = await gerenteDeLaZona(m);
+    const v = await esperando(m, g, MINUTOS_ESPERA_TRABADA + 5);
+    await revisarCuentasTrabadas(undefined, m.DB, await detectarTrabadas(m.DB, []));
+    const otro = await m.conductor('Otro Conductor', 0);
+    await m.DB.prepare(
+      `INSERT INTO cuentas_trabadas (id, conductor_id, motivo, referencia, zona_id, desde)
+       VALUES ('vieja', ?, 'sin_conectarse', 'vieja', ?, '2020-01-01 00:00:00')`,
+    )
+      .bind(otro.id, EL_VIGIA.id)
+      .run();
+    const { cuentas } = (await m.como(g.cookie, 'GET', 'team/stuck')).datos;
+    expect(cuentas.map((x: { conductorId: string }) => x.conductorId)).toEqual([
+      v.conductor.id,
+      otro.id,
+    ]);
+  });
+
   it('el Gerente de la zona lo cierra desde su panel: sin cargo, sin deuda y el conductor queda libre', async () => {
     const m = await mundo();
     const gerente = await gerenteDeLaZona(m);

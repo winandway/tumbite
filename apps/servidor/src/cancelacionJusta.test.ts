@@ -234,7 +234,7 @@ describe('C-CANCELACION-JUSTA', () => {
       acreditado: 150,
       cancelaciones: [{ motivo: 'cancelacion', monto: 150 }],
     });
-    // Divoox no lo bloquea: puede seguir pidiendo; la deuda se suma a su próximo viaje.
+    // Divoox no lo bloquea: puede seguir pidiendo; la deuda se paga al recargar su saldo.
     expect((await e.pedir()).estado).toBe(201);
     // Nunca se le acredita dos veces al conductor.
     expect(await e.ganado()).toBe(150);

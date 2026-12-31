@@ -2,6 +2,7 @@ import { anularDeudaPasajero, refCobroDeuda } from '../cancelacionCredito';
 import { leerHistorial } from '../historialDinero';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../env';
+import { cobrarDeudaComoAntes } from '../pruebas/deudaEnMano';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarPaisesDePuntos } from '../destinoEnElPais';
@@ -680,6 +681,13 @@ describe('Una decisión cortada, y las deudas anteriores', { timeout: 60_000 }, 
     await e.recorrer(6000, 700);
     expect((await e.paso('terminar')).estado).toBe(200);
     expect((await e.noEstoy()).estado).toBe(200);
+    // Un viaje en efectivo cerrado antes del 31 dic 2026, con la deuda sumada (C-DEUDA-NUNCA-AL-CONDUCTOR).
+    if (deuda && metodo === 'efectivo')
+      await cobrarDeudaComoAntes(e.m.DB, {
+        deudaId: 'deuda-vieja',
+        operacionId: e.id,
+        conductorId: e.c.id,
+      });
     const ganancias = async () =>
       Number(
         (
@@ -807,7 +815,7 @@ describe('Una decisión cortada, y las deudas anteriores', { timeout: 60_000 }, 
           "SELECT estado, cobrada_en FROM deudas_pasajero WHERE id = 'deuda-vieja'",
         ).first();
       // C-DEUDA-TARJETA-NO-DESCUENTA: con tarjeta la deuda ni siquiera llega a sumarse (se captura solo
-      // el precio cotizado); en efectivo sí se suma y el rechazo la deshace.
+      // el precio cotizado); en efectivo se sumaba hasta el 31 dic 2026 y el rechazo la deshace.
       const enMano = metodo !== 'tarjeta';
       expect(await deuda()).toEqual(
         enMano

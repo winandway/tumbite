@@ -251,3 +251,5 @@ export * from './conCorte';
 export * from './subidas';
 // C-PAQUETE-SIN-PIEZAS-AJENAS: la bandera que quita al compilar lo que la app de solo viajes no lleva.
 export * from './variante';
+// C-EQUIPO-GRANDE-SE-BUSCA: buscar a cualquiera en un equipo de más de 200 personas.
+export * from './buscarEquipo';

@@ -606,7 +606,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
   });
 
   // C-DEUDA-TARJETA-NO-DESCUENTA: la invitación cubre la carrera, nunca una cancelación anterior del
-  // pasajero. Esa deuda la paga él en mano; si la invitación la cubriera, la pondría el conductor.
+  // pasajero. Esa deuda la paga él de su Saldo Divoox (C-DEUDA-NUNCA-AL-CONDUCTOR): no entra en el viaje.
   it('la invitación no cubre una deuda anterior del pasajero: cubre solo la carrera', async () => {
     const e = await ciudad();
     const c = await fundadorListo(e, 1000);
@@ -636,8 +636,8 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
     )
       .bind(v.id)
       .first<{ cubre: number; total: number; deuda: number }>();
-    expect(f?.deuda).toBe(150);
-    expect(f?.cubre).toBe(Number(f?.total) - 150);
+    expect(f?.deuda).toBe(0);
+    expect(f?.cubre).toBe(Number(f?.total));
   });
 
   it('nunca hay vuelto: un viaje de 1,35 $ queda cubierto en 1,35 $ (lo demás desaparece)', async () => {

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bike, Car, Phone, Radio, Share2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import {
+  type HallazgoEquipo,
+  MAX_LETRAS_BUSQUEDA,
   type MotivoTrabada,
   DIAS_SIN_CONECTARSE,
   type Idioma,
+  coincideEnEquipo,
   enIdioma,
+  useBuscarEquipo,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 import { VehiculosSinFotos } from '../panel/VehiculosSinFotos';
@@ -68,6 +72,8 @@ export type VistaEquipo = {
     flota?: Flota;
     codigo: string;
     contadores: Contadores;
+    /** C-EQUIPO-GRANDE-SE-BUSCA: hay más gente en el equipo que en `personas`. */
+    parcial?: boolean;
     personas: PersonaEquipo[];
   } | null;
 };
@@ -175,6 +181,17 @@ export const TEXTOS_EQUIPO = {
     buscar: 'Buscar por nombre o placa',
     vacio: 'Todavía no hay nadie en tu equipo. Quien se registre en tu ciudad aparece aquí.',
     nadie: 'Nadie coincide con ese filtro.',
+    parcial:
+      'Tu equipo es grande: aquí ves a los conectados y a los más recientes. Para encontrar a cualquier otra persona, escribe su nombre o su placa.',
+    soloVistos: (n: number) =>
+      `«Pueden trabajar» y «Les falta algo» cuentan solo a las ${n} personas de la lista, no a todo tu equipo.`,
+    listosVistos: (n: number) => `Pueden trabajar, de ${n} revisados`,
+    masLetras: 'Escribe al menos 3 letras para buscar en todo tu equipo.',
+    hayMas: 'Hay más personas que coinciden. Escribe el apellido o la placa para encontrarla.',
+    esperaBusca: 'Hiciste muchas búsquedas seguidas. Espera un minuto y vuelve a intentar.',
+    buscando: 'Buscando en todo tu equipo…',
+    errorBusca: 'No pudimos buscar en todo tu equipo. Revisa tu internet y vuelve a intentar.',
+    reintentar: 'Volver a buscar',
     tuCiudad: 'Tu equipo se arma por tu ciudad',
     porCiudad: 'Todo el que se registra en tu ciudad queda contigo.',
     compartir: 'Compartir la app',
@@ -214,6 +231,17 @@ export const TEXTOS_EQUIPO = {
     buscar: 'Search by name or plate',
     vacio: 'Nobody is on your team yet. Anyone who signs up in your city shows up here.',
     nadie: 'Nobody matches that filter.',
+    parcial:
+      'Your team is large: here you see who is online and who joined most recently. To find anyone else, type their name or plate.',
+    soloVistos: (n: number) =>
+      `“Ready to work” and “Missing something” only count the ${n} people on this list, not your whole team.`,
+    listosVistos: (n: number) => `Ready to work, out of ${n} checked`,
+    masLetras: 'Type at least 3 letters to search your whole team.',
+    hayMas: 'More people match. Type their last name or plate to find them.',
+    esperaBusca: 'That was a lot of searches in a row. Wait a minute and try again.',
+    buscando: 'Searching your whole team…',
+    errorBusca: 'We couldn’t search your whole team. Check your internet and try again.',
+    reintentar: 'Search again',
     tuCiudad: 'Your team is built from your city',
     porCiudad: 'Everyone who signs up in your city is yours.',
     compartir: 'Share the app',
@@ -338,7 +366,9 @@ export function TarjetaEnVivo({
         </div>
         <div className="gerente-numero">
           <strong>{c?.listos ?? 0}</strong>
-          <span>{t.listos}</span>
+          <span>
+            {vista.equipo?.parcial ? t.listosVistos(vista.equipo.personas.length) : t.listos}
+          </span>
         </div>
         <div className="gerente-numero">
           <strong>{c?.registrados ?? 0}</strong>
@@ -374,6 +404,10 @@ export function TarjetaEnVivo({
 
 type Filtro = 'todos' | 'conectados' | 'falta';
 
+/** C-EQUIPO-GRANDE-SE-BUSCA: busca en todo el equipo, no solo en las personas de la vista. */
+const buscarEnTodo = (texto: string) =>
+  pedir<HallazgoEquipo<PersonaEquipo>>('POST', '/datos/agent/team/search', { texto });
+
 /** «Mi equipo»: cada persona con su estado, lo que le falta y cómo hablarle. */
 export function MiEquipo({
   ficha,
@@ -394,6 +428,9 @@ export function MiEquipo({
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [busca, setBusca] = useState('');
   const [copiado, setCopiado] = useState(false);
+  const texto = busca.trim();
+  // Se repite cuando la vista se refresca (cada minuto), como el resto de la lista.
+  const enTodo = useBuscarEquipo(texto, Boolean(vista?.equipo?.parcial), buscarEnTodo, vista);
   if (!vista)
     return (
       <p className={fallo ? 'agente-aviso peligro' : 'pista'} role="status">
@@ -414,16 +451,15 @@ export function MiEquipo({
       {t.reintentando}
     </p>
   ) : null;
-  const texto = busca.trim().toLowerCase();
-  const lista = personas
+  const yaEstan = new Set(personas.map((p) => p.id));
+  const lista = [...personas, ...enTodo.personas.filter((p) => !yaEstan.has(p.id))]
     .filter((p) =>
       filtro === 'conectados' ? p.conectado : filtro === 'falta' ? !p.puede && !p.enEspera : true,
     )
     .filter(
       (p) =>
-        !texto ||
-        p.nombre.toLowerCase().includes(texto) ||
-        (p.vehiculo?.placa ?? '').toLowerCase().includes(texto),
+        // Lo que encontró el servidor ya coincide (puede ser por otra placa suya).
+        !texto || !yaEstan.has(p.id) || coincideEnEquipo(texto, p.nombre, p.vehiculo?.placa ?? ''),
     )
     .sort((a, b) => Number(b.conectado) - Number(a.conectado) || Number(b.puede) - Number(a.puede));
   async function compartir() {
@@ -464,6 +500,11 @@ export function MiEquipo({
           <strong>{c.activos}</strong>
         </div>
       </div>
+      {vista.equipo.parcial ? (
+        <p className="pista" data-testid="gerente-solo-vistos">
+          {t.soloVistos(personas.length)}
+        </p>
+      ) : null}
       {vista.equipo.flota && <PorVehiculo idioma={idioma} flota={vista.equipo.flota} />}
       <div className="gerente-codigo">
         <div>
@@ -506,16 +547,43 @@ export function MiEquipo({
           <input
             type="search"
             value={busca}
+            maxLength={MAX_LETRAS_BUSQUEDA}
             onChange={(e) => setBusca(e.target.value)}
             placeholder={t.buscar}
             aria-label={t.buscar}
           />
         )}
       </div>
+      {vista.equipo.parcial && !ficha && !texto ? (
+        <p className="pista" data-testid="gerente-equipo-parcial">
+          {t.parcial}
+        </p>
+      ) : null}
+      {enTodo.buscando ? (
+        <p className="pista" role="status">
+          {t.buscando}
+        </p>
+      ) : null}
+      {enTodo.faltanLetras ? <p className="pista">{t.masLetras}</p> : null}
+      {enTodo.hayMas ? (
+        <p className="pista" role="status">
+          {t.hayMas}
+        </p>
+      ) : null}
+      {enTodo.fallo ? (
+        <p role="alert">
+          {enTodo.fallo === 'espera' ? t.esperaBusca : t.errorBusca}{' '}
+          <button type="button" className="boton secundario" onClick={enTodo.reintentar}>
+            {t.reintentar}
+          </button>
+        </p>
+      ) : null}
       {personas.length === 0 ? (
         <p className="pista">{t.vacio}</p>
       ) : lista.length === 0 ? (
-        <p className="pista">{t.nadie}</p>
+        enTodo.buscando || enTodo.fallo || enTodo.faltanLetras || enTodo.hayMas ? null : (
+          <p className="pista">{t.nadie}</p>
+        )
       ) : (
         <ul className="gerente-personas">
           {lista.map((p) => {
