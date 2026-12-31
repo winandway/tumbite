@@ -346,6 +346,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COBRO-DIRECTO-LOCAL](docs/candados/C-COBRO-DIRECTO-LOCAL.md) · C-COBRO-DIRECTO-LOCAL: el repartidor paga la comida en el local y todo queda registrado (18 oct 2026)
 - [C-COBRO-DIRECTO-STAGING](docs/candados/C-COBRO-DIRECTO-STAGING.md) · C-COBRO-DIRECTO-STAGING: el cobro en mano se recorre completo también en staging (19 oct 2026)
 - [C-COBRO-DIRECTO](docs/candados/C-COBRO-DIRECTO.md) · C-COBRO-DIRECTO: libro mayor, saldo prepago, cobro directo y recargas (Fase 2, 18 oct 2026)
+- [C-COBRO-EFECTIVO-CLARO](docs/candados/C-COBRO-EFECTIVO-CLARO.md) · C-COBRO-EFECTIVO-CLARO · al terminar en efectivo, Driver dice «Cóbrale al pasajero ahora» y pregunta si le pagó (31 dic 2026, autorizado por Richard; caso C-12 de Valencia) — todo país con pago en efectivo · Driver y servidor
 - [C-COBRO-EN-MANO](docs/candados/C-COBRO-EN-MANO.md) · C-COBRO-EN-MANO · Pedido que se cobra al recibir: textos fieles a cómo se cerró (14 nov 2026) — Venezuela y Colombia (todo pago directo)
 - [C-COBRO-SEGUNDO-PLANO](docs/candados/C-COBRO-SEGUNDO-PLANO.md) · C-COBRO-SEGUNDO-PLANO (26 nov 2026) — el dinero que ya empezó a moverse no depende de que la pantalla espere — todos los países
 - [C-CODIGO-A-LA-VISTA](docs/candados/C-CODIGO-A-LA-VISTA.md) · C-CODIGO-A-LA-VISTA · El código se pide arriba, a la vista (prueba real, Gerencia, 24 nov 2026) — todos los países · necesita app nueva de Driver

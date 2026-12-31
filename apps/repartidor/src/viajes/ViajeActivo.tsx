@@ -15,6 +15,9 @@ import {
   cierreConRespuesta,
   empezarCierre,
   efectivoDelRechazo,
+  cierreConEfectivoNoPagado,
+  hayQueCobrarEfectivo,
+  salidaTrasEfectivo,
   esCobroDevuelto,
   sinImporteConfirmado,
 } from './cierreViaje';
@@ -1075,6 +1078,32 @@ export function ViajeActivo({
       setError(mensajeDe(x));
     }
   }
+  // C-COBRO-EFECTIVO-CLARO: la respuesta a «¿te pagó?» al cerrar un viaje en efectivo.
+  const [trasEfectivo, setTrasEfectivo] = useState<'anotado' | 'fallo' | null>(
+    cierre?.efectivoNoPagado && cierre.viaje.id === viaje.id ? 'anotado' : null,
+  );
+  const [anotando, setAnotando] = useState<'si' | 'no' | null>(null);
+  async function responderEfectivo(recibido: boolean) {
+    if (anotando) return;
+    setAnotando(recibido ? 'si' : 'no');
+    const envio = api
+      .pedir('POST', `/datos/conductor/operaciones/${viaje.id}/efectivo`, { recibido })
+      .then(
+        () => false,
+        (x: unknown) => {
+          console.warn('viaje: no se pudo anotar el efectivo', x);
+          return true;
+        },
+      );
+    // «Ya me pagó» no espera al internet: se anota por detrás y el conductor sigue.
+    const sigue = salidaTrasEfectivo(recibido, recibido ? false : await envio);
+    if (sigue === 'salir') await calificarYSalir();
+    else {
+      setTrasEfectivo(sigue);
+      if (sigue === 'anotado') alCierre((c) => cierreConEfectivoNoPagado(c, viaje.id));
+    }
+    setAnotando(null);
+  }
   // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla). En un
   // viaje para otra persona se confirma ANTES de que suba (C-VIAJE-TERCERO), así que se recuerda.
   const [pagoMovil, setPagoMovil] = useState<'recibido' | 'no_recibido' | null>(
@@ -1210,6 +1239,20 @@ export function ViajeActivo({
       </AnchoDriver>
     );
 
+  const cobrarAhora = hayQueCobrarEfectivo({
+    terminado: cierre?.final === 'terminado',
+    conPasajero: !esEnvio,
+    paraOtro: tercero !== null,
+    enRevision,
+    metodo: viaje.metodo_pago,
+    monto: cobroEnMano(true)?.monto ?? 0,
+    sinImporte,
+    dividido,
+    sinSenal: respuesta?.sinSenal === true,
+  });
+  /** Falta que conteste: la orden de cobrar en grande, sin la palomita de «ya está». */
+  const pideEfectivo = cobrarAhora && trasEfectivo !== 'anotado';
+
   // C-CIERRE-VIAJE-QUEDA: con el cierre de este viaje ya respondido, la pantalla arranca en él (aunque
   // se haya vuelto a montar).
   if (cierre?.respondido && cierre.viaje.id === viaje.id)
@@ -1230,7 +1273,7 @@ export function ViajeActivo({
             </Text>
           ) : null}
           {/* C-REDISENO-DRIVER: el círculo verde con la palomita y el título centrado. */}
-          {cierre.final === 'terminado' ? (
+          {cierre.final === 'terminado' && !pideEfectivo ? (
             <View
               style={{
                 width: 64,
@@ -1247,10 +1290,38 @@ export function ViajeActivo({
           ) : null}
           <Text
             accessibilityRole="header"
-            style={{ fontSize: 21, fontWeight: '700', color: DK.negro, textAlign: 'center' }}
+            style={{
+              fontSize: pideEfectivo ? 16 : 21,
+              fontWeight: '700',
+              color: pideEfectivo ? '#666B73' : DK.negro,
+              textAlign: 'center',
+            }}
           >
             {cierre.final === 'terminado' ? t.terminado : t.noShow}
           </Text>
+          {/* C-COBRO-EFECTIVO-CLARO: qué hacer ahora, antes que nada más. */}
+          {pideEfectivo ? (
+            <View testID="viaje-cobra-ahora" style={{ gap: 4 }}>
+              <Text
+                accessibilityRole="header"
+                style={{ fontSize: 27, fontWeight: '800', color: DK.negro, textAlign: 'center' }}
+              >
+                {t.cobraAhora}
+              </Text>
+              <Text style={{ fontSize: 16, color: DK.negro, textAlign: 'center' }}>
+                {t.cobraAhoraAyuda}
+              </Text>
+            </View>
+          ) : null}
+          {trasEfectivo ? (
+            <Text
+              testID="viaje-efectivo-aviso"
+              accessibilityRole="alert"
+              style={{ color: COLOR.aviso, fontWeight: '700', fontSize: 16, textAlign: 'center' }}
+            >
+              {trasEfectivo === 'anotado' ? t.noMePagoAviso : t.noMePagoFallo}
+            </Text>
+          ) : null}
           {sinImporte && respuesta?.sinSenal ? cobroPorConfirmar : null}
           {sinImporte && !respuesta?.sinSenal ? (
             <Text
@@ -1392,7 +1463,37 @@ export function ViajeActivo({
           ) : null}
           {/* C-BOTON-SOBRE-BARRA: la acción principal de cada paso va fija sobre la barra de abajo. */}
           <AccionFija testID="accion-fija-viaje-listo">
-            <BotonDriver texto={t.listo} alTocar={() => void calificarYSalir()} variante="negro" />
+            {pideEfectivo ? (
+              <View style={{ gap: 8 }}>
+                <BotonDriver
+                  testID="viaje-efectivo-si"
+                  texto={t.yaMePago}
+                  alTocar={() => void responderEfectivo(true)}
+                  cargando={anotando === 'si'}
+                  variante="negro"
+                />
+                <BotonDriver
+                  testID="viaje-efectivo-no"
+                  texto={t.efectivoNo}
+                  alTocar={() => void responderEfectivo(false)}
+                  cargando={anotando === 'no'}
+                  variante="borde"
+                />
+                {trasEfectivo === 'fallo' ? (
+                  <BotonDriver
+                    texto={t.listo}
+                    alTocar={() => void calificarYSalir()}
+                    variante="texto"
+                  />
+                ) : null}
+              </View>
+            ) : (
+              <BotonDriver
+                texto={t.listo}
+                alTocar={() => void calificarYSalir()}
+                variante="negro"
+              />
+            )}
           </AccionFija>
         </View>
       </AnchoDriver>

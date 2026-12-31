@@ -44,7 +44,7 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
       /^\s+\/>\s*\{\/\*[^*]*\*\/\}\s*\{hojasVisibles\}\s*<\/>$/m,
     );
     expect(antes.slice(antes.lastIndexOf('  if ('))).toMatch(
-      /^ {2}if \(\s*hayQueMostrarAvisoIa\(papeles\.v\) &&\s*hojaLugar === 'cerrada' &&\s*!estado\?\.activo &&\s*!viajeActivo &&\s*vista !== 'ayuda' &&\s*vista !== 'papeles'\s*\)/,
+      /^ {2}if \(\s*hayQueMostrarAvisoIa\(papeles\.v\) &&\s*hojaLugar === 'cerrada' &&\s*!estado\?\.activo &&\s*!viajeActivo &&\s*\/\/ C-COBRO-EFECTIVO-CLARO[^\n]*\n\s*!cierreAbierto &&\s*vista !== 'ayuda' &&\s*vista !== 'papeles'\s*\)/,
     );
   });
 
