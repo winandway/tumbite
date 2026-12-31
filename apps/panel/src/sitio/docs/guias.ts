@@ -22,6 +22,7 @@ import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificar
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
+import { ACTUALIZAR_DRIVER_PUBLICADA, GUIA_ACTUALIZAR_DRIVER } from './actualizarDriver';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIAS_RECIBO_VIAJE, RECIBO_VIAJE_PUBLICADA } from './reciboViaje';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
@@ -14265,6 +14266,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-LO-NUEVO-EN-TU-APP: qué mejora cada versión de Driver y «Esperar al wifi».
+  const actualizarDriver = ACTUALIZAR_DRIVER_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ACTUALIZAR_DRIVER.es : GUIA_ACTUALIZAR_DRIVER.en]
+    : [];
   // C-RECIBO-VIAJE: el recibo de viaje (pasajero) y «Entregar recibo» con código QR (conductor).
   const rv = idioma === 'es' ? GUIAS_RECIBO_VIAJE.es : GUIAS_RECIBO_VIAJE.en;
   const reciboPasajero = RECIBO_VIAJE_PUBLICADA ? [rv.pasajero] : [];
@@ -14381,6 +14386,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroConductor,
           ...motocargaConductor,
           ...destinoConductor,
+          ...actualizarDriver,
           ...reciboConductor,
           ...recogidaConductor,
           ...pinConductor,

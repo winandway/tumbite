@@ -13,4 +13,12 @@ export default {
   cuerpoEn:
     'On Android, update Divoox Driver from Google Play. From that version on, the number shows at the top of Account and in What’s new on Google Play: if they match, you’re up to date.',
   boton: 'actualizar',
+  enApp: {
+    version: '0.1.249',
+    orden: 3,
+    queEs: 'Tu número de versión se ve apenas abres «Cuenta».',
+    dondeEs: 'En «Cuenta», arriba de todo.',
+    queEn: 'Your version number shows as soon as you open Account.',
+    dondeEn: 'In Account, at the very top.',
+  },
 } satisfies NovedadConductores;

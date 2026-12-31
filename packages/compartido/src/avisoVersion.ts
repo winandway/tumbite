@@ -1,6 +1,8 @@
 import { SOLO_VIAJES } from './variante';
 import type { Idioma } from './idiomas';
 import { GOOGLE_PLAY } from './enlacesTiendas';
+import { type MinimaPuesta, minimaVigente } from './madrugada';
+import type { MejoraDeApp } from './novedadesApp';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026, orden de Richard por Gerencia, tras el caso de Heriberto del 1 dic:
@@ -36,6 +38,13 @@ export type VersionesTienda = {
   pendiente?: { version: string; desde: string } | null;
   /** C-ACTUALIZAR-COMO-LOS-GRANDES: por debajo de esta, Driver no recibe nada nuevo ni conectado. */
   critica?: string | null;
+  /**
+   * C-LO-NUEVO-EN-TU-APP: solo Driver en Android. Cada mínima y desde cuándo está puesta: la de rutina
+   * empieza a obligar de madrugada (`madrugada.ts`). Sin la lista, `minima` obliga al ponerse.
+   */
+  minimas?: MinimaPuesta[];
+  /** C-LO-NUEVO-EN-TU-APP: lo que mejora cada versión de Driver, para la tarjeta de actualizar. */
+  mejoras?: MejoraDeApp[];
   tienda: { android: string; ios: string | null };
 };
 
@@ -80,15 +89,22 @@ export function decidirAviso(p: {
   cerrada?: string | null;
   canal?: string | null;
   plataforma: string;
+  /** Lo que hay que sumarle a la hora UTC para la del teléfono, en minutos (C-LO-NUEVO-EN-TU-APP). */
+  desfaseMin?: number;
+  ahora?: number;
 }): AvisoVersion {
   if (p.plataforma === 'web') return null;
   const v = p.versiones;
   // Sin ficha en la tienda de este teléfono no hay a dónde mandarlo: no se avisa.
   if (v && !enlaceTienda(v, p.plataforma)) return null;
-  if (v?.minima && versionMenor(p.instalada, v.minima))
+  const ahora = p.ahora ?? Date.now();
+  const minima = v
+    ? minimaVigente(v, p.desfaseMin ?? -new Date(ahora).getTimezoneOffset(), ahora)
+    : null;
+  if (v && minima && versionMenor(p.instalada, minima))
     return {
       tipo: 'obligatorio',
-      version: v.ultima && !versionMenor(v.ultima, v.minima) ? v.ultima : v.minima,
+      version: v.ultima && !versionMenor(v.ultima, minima) ? v.ultima : minima,
     };
   if (p.plataforma === 'android' && p.canal === 'apk') return { tipo: 'pasarse-a-play' };
   if (v?.ultima && versionMenor(p.instalada, v.ultima) && p.cerrada !== v.ultima)
@@ -142,6 +158,14 @@ export function horaDelCorte(
   if (idioma === 'en') return `${hora} ${tarde ? 'PM' : 'AM'}`;
   return `${hora} ${tarde ? 'p. m.' : 'a. m.'}`;
 }
+
+const DIAS = {
+  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+} as const;
+/** El día de la semana de ese instante en el teléfono. Sin Intl, por lo mismo que `horaDelCorte`. */
+export const diaDelCorte = (ms: number, idioma: Idioma): string =>
+  DIAS[idioma === 'en' ? 'en' : 'es'][new Date(ms).getDay()] ?? '';
 
 /**
  * C-VERSION-SOLA (22 dic 2026): ¿tiene trabajo en curso según su sesión? Mientras la sesión carga no
@@ -205,6 +229,9 @@ export const TEXTOS_AVISO_VERSION = {
     tarjetaSinApuro: 'Sigue trabajando. Actualiza cuando no tengas viajes.',
     tarjetaConHora: (hora: string) =>
       `Desde las ${hora} la necesitarás para conectarte. Si ya estás conectado, sigues recibiendo.`,
+    // C-LO-NUEVO-EN-TU-APP: en Driver la de rutina empieza de madrugada.
+    tarjetaConMadrugada: (dia: string) =>
+      `Desde la madrugada del ${dia} la necesitarás para conectarte. Si ya estás conectado, sigues recibiendo.`,
     tarjetaNecesaria:
       'La necesitarás la próxima vez que te conectes. Mientras sigas conectado, sigues recibiendo.',
     descargando: (p: number | null) =>
@@ -218,6 +245,8 @@ export const TEXTOS_AVISO_VERSION = {
     aviso: (app: string) => `Hay una versión nueva de ${app}. Actualiza para recibir lo último.`,
     avisoConPlazo: (app: string, horas: number) =>
       `Hay una versión nueva de ${app}. Actualízala cuanto antes: en ${horas === 1 ? 'una hora' : `unas ${horas} horas`} será necesaria para seguir usando la app.`,
+    avisoConMadrugada: (app: string) =>
+      `Hay una versión nueva de ${app}. Actualízala cuando tengas wifi: desde la madrugada será necesaria para conectarte.`,
   },
   en: {
     tituloNueva: (app: string) => `A new version of ${app} is available`,
@@ -243,6 +272,8 @@ export const TEXTOS_AVISO_VERSION = {
     tarjetaSinApuro: 'Keep working. Update when you have no trips.',
     tarjetaConHora: (hora: string) =>
       `From ${hora} you’ll need it to go online. If you’re already online, you keep getting offers.`,
+    tarjetaConMadrugada: (dia: string) =>
+      `From early ${dia} morning you’ll need it to go online. If you’re already online, you keep getting offers.`,
     tarjetaNecesaria:
       'You’ll need it the next time you go online. While you stay online, you keep getting offers.',
     descargando: (p: number | null) =>
@@ -256,6 +287,8 @@ export const TEXTOS_AVISO_VERSION = {
     aviso: (app: string) => `There’s a new version of ${app}. Update to get the latest.`,
     avisoConPlazo: (app: string, horas: number) =>
       `There’s a new version of ${app}. Update as soon as you can: in about ${horas === 1 ? 'an hour' : `${horas} hours`} it will be required to keep using the app.`,
+    avisoConMadrugada: (app: string) =>
+      `There’s a new version of ${app}. Update when you have Wi-Fi: from early morning you’ll need it to go online.`,
   },
 } as const;
 

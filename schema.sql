@@ -108,7 +108,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   pendiente_desde TEXT,
   -- C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la versión por debajo de la que Driver no recibe nada
   -- nuevo aunque esté conectado. Solo la pone el equipo a mano; el reloj nunca la toca. También en COLUMNAS.
-  minima_critica TEXT
+  minima_critica TEXT,
+  -- C-LO-NUEVO-EN-TU-APP (30 dic 2026): solo Driver. Cada mínima y desde cuándo está puesta (JSON corto):
+  -- la de rutina empieza a obligar de madrugada, a la hora de cada ciudad. También en COLUMNAS.
+  minima_historial TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en

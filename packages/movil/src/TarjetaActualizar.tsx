@@ -4,13 +4,18 @@ import {
   type AppConVersion,
   type SituacionApp,
   decidirAviso,
+  diaDelCorte,
   enlaceTienda,
   horaDelCorte,
+  madrugadaDelCorte,
+  mejorasEntre,
   nombreApp,
   textosAvisoVersion,
+  textosLoNuevo,
   versionMenor,
 } from '@tumbite/compartido';
 import { abrirOtraApp } from './abrirOtraApp';
+import { almacenTelefono } from './almacen';
 import {
   type EstadoPlay,
   type PlayDescarga,
@@ -22,23 +27,36 @@ import {
 } from './actualizarDentro';
 import { Icono, Text } from './diseno';
 import { AnchoDriver } from './driverKit';
+import {
+  type RedDelTelefono,
+  bajarSiHayWifi,
+  seOfreceEsperar,
+  sigueEsperando,
+} from './esperarWifi';
+import { llaveEsperarWifi } from './loNuevo';
 import { useSesion } from './sesion';
 import { COLOR } from './tokens';
 import { Boton, C } from './ui';
 import { VERSION_APP } from './version';
 import { useVersionesTienda } from './versionesVistas';
 
+const CADA_CUANTO_MIRA_EL_WIFI_MS = 60_000;
+
 /**
  * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026, Richard: «la gente trabaja normal con la app; le sale un
  * botón arriba para actualizar y lo usa cuando ya no esté haciendo nada»). La tarjeta va en su lugar,
  * arriba del Inicio (el mapa se acomoda debajo), y no sale con un viaje ni con una oferta. «Actualizar»
  * baja la versión nueva dentro de la app; el reinicio para instalarla nunca corta trabajo.
+ *
+ * C-LO-NUEVO-EN-TU-APP (30 dic 2026): dice qué mejora y deja «Esperar al wifi» a quien no quiere gastar sus
+ * datos en la calle, solo si esa versión todavía no es obligatoria para él.
  */
 export function TarjetaActualizar({
   app,
   play,
   situacion,
   ocupado,
+  red,
 }: {
   app: AppConVersion;
   /** El módulo de Google Play; null en iPhone, en la web o en una compilación sin él. */
@@ -47,15 +65,20 @@ export function TarjetaActualizar({
   situacion: () => Promise<SituacionApp>;
   /** Con un viaje, pedido, ruta u oferta a la vista. */
   ocupado: boolean;
+  /** Por dónde sale a internet; sin saberlo, no se ofrece esperar al wifi. */
+  red?: () => RedDelTelefono | null;
 }) {
   const { idioma } = useSesion();
   const t = textosAvisoVersion(idioma);
+  const n = textosLoNuevo(idioma);
   const versiones = useVersionesTienda();
   const [cerrada, setCerrada] = useState(false);
   const [estado, setEstado] = useState<EstadoPlay | null>(null);
   const [nota, setNota] = useState('');
   const [trabajando, setTrabajando] = useState(false);
   const salioEn = useRef<number | null>(null);
+  // La versión para la que eligió esperar (undefined mientras se lee del teléfono).
+  const [espera, setEspera] = useState<string | null | undefined>(undefined);
 
   const aviso = decidirAviso({
     instalada: VERSION_APP.version,
@@ -91,6 +114,57 @@ export function TarjetaActualizar({
   }, [descargando, mirar]);
 
   const descargada = estado?.descarga === 'descargada';
+  const ultima = aviso?.tipo === 'nueva' ? aviso.version : null;
+  const esperando = Boolean(play && red) && sigueEsperando(espera ?? null, ultima);
+  useEffect(() => {
+    if (!hayNueva) return;
+    let vivo = true;
+    void Promise.resolve()
+      .then(() => almacenTelefono.leer(llaveEsperarWifi(app)))
+      .then(
+        (v) => vivo && setEspera(v),
+        () => vivo && setEspera(null),
+      );
+    return () => {
+      vivo = false;
+    };
+  }, [hayNueva, app]);
+
+  const ocupadoAhora = useRef(ocupado);
+  useEffect(() => {
+    ocupadoAhora.current = ocupado;
+  }, [ocupado]);
+  // Una sola vez por apertura: si cancela el cuadro de Google Play, no se le insiste.
+  const pedida = useRef(false);
+  useEffect(() => {
+    if (!esperando || !play || !red || descargada || descargando) return;
+    let vivo = true;
+    let mirando = false;
+    const probar = async () => {
+      if (pedida.current || mirando) return;
+      mirando = true;
+      const r = await bajarSiHayWifi({
+        play,
+        red,
+        situacion,
+        libre: () => vivo && AppState.currentState === 'active' && !ocupadoAhora.current,
+      }).finally(() => (mirando = false));
+      if (r === 'esperando') return;
+      pedida.current = true;
+      if (vivo && r === 'descargando') mirar();
+    };
+    void probar();
+    const cada = setInterval(() => void probar(), CADA_CUANTO_MIRA_EL_WIFI_MS);
+    const s = AppState.addEventListener('change', (e) => {
+      if (e === 'active') void probar();
+    });
+    return () => {
+      vivo = false;
+      clearInterval(cada);
+      s.remove();
+    };
+  }, [esperando, play, red, situacion, descargada, descargando, mirar]);
+
   if (!versiones || !mostrarTarjeta({ hayNueva, ocupado, cerrada, descargada })) return null;
 
   const actualizar = async () => {
@@ -103,6 +177,13 @@ export function TarjetaActualizar({
     } finally {
       setTrabajando(false);
     }
+  };
+  const esperar = () => {
+    setEspera(ultima);
+    // Si el teléfono no deja guardar, la elección vale mientras la app siga abierta.
+    void Promise.resolve()
+      .then(() => almacenTelefono.guardar(llaveEsperarWifi(app), ultima ?? ''))
+      .catch(() => undefined);
   };
   const instalar = async () => {
     if (!play) return;
@@ -121,6 +202,26 @@ export function TarjetaActualizar({
   const hora = versionMenor(VERSION_APP.version, versiones.pendiente?.version)
     ? horaDelCorte(versiones.pendiente?.desde ?? '', idioma)
     : null;
+  // En Driver, la de rutina empieza de madrugada: se dice el día.
+  const madrugada = madrugadaDelCorte(
+    VERSION_APP.version,
+    versiones,
+    -new Date().getTimezoneOffset(),
+  );
+  const [mejora] = versiones.ultima
+    ? mejorasEntre(versiones.mejoras ?? [], VERSION_APP.version, versiones.ultima, 1)
+    : [];
+  const quieta = !descargada && !descargando;
+  const ofreceEsperar =
+    quieta &&
+    ultima !== null &&
+    espera !== undefined &&
+    seOfreceEsperar({
+      obligatoria: aviso?.tipo === 'obligatorio',
+      conPlay: play !== null,
+      red: red?.() ?? null,
+      esperando,
+    });
   const avance = estado ? porcentaje(estado) : null;
   const titulo = descargada
     ? t.lista
@@ -133,9 +234,13 @@ export function TarjetaActualizar({
       ? t.descargandoDetalle
       : aviso?.tipo === 'obligatorio'
         ? t.tarjetaNecesaria
-        : hora
-          ? t.tarjetaConHora(hora)
-          : t.tarjetaSinApuro;
+        : esperando
+          ? n.esperando
+          : madrugada !== null
+            ? t.tarjetaConMadrugada(diaDelCorte(madrugada, idioma))
+            : hora
+              ? t.tarjetaConHora(hora)
+              : t.tarjetaSinApuro;
 
   return (
     <AnchoDriver estilo={{ paddingHorizontal: 12 }}>
@@ -155,6 +260,14 @@ export function TarjetaActualizar({
           <Icono nombre="download-outline" tamano={20} color={C.secundario} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontWeight: '700', fontSize: 15, color: C.secundario }}>{titulo}</Text>
+            {quieta && mejora ? (
+              <Text
+                testID="tarjeta-actualizar-mejora"
+                style={{ fontSize: 13, color: C.secundario }}
+              >
+                {n.trae} {mejora[idioma === 'en' ? 'en' : 'es'].que}
+              </Text>
+            ) : null}
             <Text style={{ fontSize: 13, color: COLOR.textoSuave }}>{detalle}</Text>
           </View>
           {descargada ? null : (
@@ -181,13 +294,23 @@ export function TarjetaActualizar({
             />
           </View>
         ) : (
-          <Boton
-            texto={descargada ? t.instalar : t.actualizar}
-            alTocar={() => void (descargada ? instalar() : actualizar())}
-            cargando={trabajando}
-            exito
-            testID={descargada ? 'tarjeta-actualizar-instalar' : 'tarjeta-actualizar-boton'}
-          />
+          <View>
+            <Boton
+              texto={descargada ? t.instalar : n.ahora}
+              alTocar={() => void (descargada ? instalar() : actualizar())}
+              cargando={trabajando}
+              exito
+              testID={descargada ? 'tarjeta-actualizar-instalar' : 'tarjeta-actualizar-boton'}
+            />
+            {ofreceEsperar ? (
+              <Boton
+                texto={n.esperar}
+                alTocar={esperar}
+                secundario
+                testID="tarjeta-actualizar-esperar"
+              />
+            ) : null}
+          </View>
         )}
         {nota ? (
           <Text accessibilityRole="alert" style={{ fontSize: 13, color: '#664300' }}>

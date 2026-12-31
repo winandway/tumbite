@@ -17,6 +17,8 @@ import {
 import { leerSegundosOferta } from '../tiempoOferta';
 import { type AvisoGeneralConductor, CONFIANZA } from '@tumbite/compartido';
 import { bandejaConductor } from '../avisosGenerales';
+import { loNuevoEnAvisos } from '../loNuevo';
+import { leerCabeceraApp, plataformaDeCabeceraApp } from '../versionApp';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { z } from 'zod';
 import {
@@ -647,6 +649,24 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       centavos: null,
       en: g.en,
       general: { ...g, imagen: g.imagen ? new URL(g.imagen, origen).toString() : null },
+    });
+  // C-LO-NUEVO-EN-TU-APP: lo que trajo su versión queda guardado aquí. Se calcula al leer; no escribe nada.
+  const cabApp = leerCabeceraApp(c.req.header('x-tumbite-app'));
+  for (const g of await loNuevoEnAvisos(db, {
+    usuarioId: u.id,
+    plataforma: plataformaDeCabeceraApp(c.req.header('x-tumbite-app')),
+    instalada: cabApp?.app === 'repartidor' ? cabApp.version.join('.') : null,
+    idioma: idiomaCampana,
+  }))
+    lista.push({
+      tipo: 'aviso_general',
+      pedidoId: null,
+      codigo: null,
+      restaurante: null,
+      detalle: '',
+      centavos: null,
+      en: g.en,
+      general: g,
     });
   lista.sort((a, b) => b.en.localeCompare(a.en));
   // C-CAMPANA-SE-VACIA: cada aviso dice si ya lo vio, y `sinLeer` es el punto de la campana (baja a

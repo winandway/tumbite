@@ -1,5 +1,8 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] `fase-novedades-al-actualizar` (C-LO-NUEVO-EN-TU-APP, todos los países · Driver, servidor y panel del Gerente): mirar que la ventana nunca tape trabajo, que la mínima de rutina espere la madrugada y la crítica no, y que mirar no escriba. El servidor va antes o junto con Driver.
+- [ ] [para: tiendas-lanzamientos] C-LO-NUEVO-EN-TU-APP: sus dos novedades dicen Driver 0.1.249. Si la versión que lleva esta rama sale con otro número, corregir `version` en los dos archivos antes de publicar el servidor.
+- [ ] [para: desarrollador] C-LO-NUEVO-EN-TU-APP: con la versión instalada desde Google Play, tomar las cuatro capturas (español e inglés) y encender la guía `actualizarDriver.ts`.
 - [ ] [para: revisor-calidad] `fase-ubicacion-vieja` (C-MODO-DESPIERTO, todos los países · Driver Android y servidor): experimento APAGADO de fábrica. Mirar que apagado no cambie nada, que el candado se suelte en todos los caminos y que la posición no sume llamadas ni sentencias. Servidor antes o junto con Driver.
 - [!] [para: jefe-operaciones] C-MODO-DESPIERTO: encenderlo espera el sí de Richard, con la regla de Google Play a la vista (el candado cuenta y puede poner un aviso en la ficha de Driver).
 - [ ] [para: revisor-calidad] `fase-ubicacion-vieja` (C-ENTREGA-EN-BLOQUE, todos los países · Driver Android y servidor): solo medición, no cambia ningún envío. Mirar que las tres medidas no alteren cuándo se cierra un corte y que un servidor viejo las ignore. Servidor antes o junto con Driver.

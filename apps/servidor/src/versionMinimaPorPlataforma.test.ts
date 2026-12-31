@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
+import { pasaLaMadrugada } from './pruebas/madrugada';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { conductoresConAppVieja } from './appVieja';
 import { usarTransporteAvisos } from './notificaciones';
@@ -39,6 +40,7 @@ async function escenario(extra: Record<string, unknown> = {}, critica = false) {
     { app: 'repartidor', ultima: '0.1.116', minima: '0.1.115', critica, confirmar: true },
     admin.token,
   );
+  await pasaLaMadrugada(m.DB);
   const telefono = (id: string, version: string, plataforma: string) =>
     m.DB.prepare(
       "INSERT INTO dispositivos (token, usuario_id, plataforma, activo, app, version) VALUES (?, ?, ?, 1, 'repartidor', ?)",

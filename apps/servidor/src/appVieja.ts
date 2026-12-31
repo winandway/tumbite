@@ -1,4 +1,11 @@
-import { type AppConVersion, versionMenor } from '@tumbite/compartido';
+import {
+  type AppConVersion,
+  type VersionesTienda,
+  minimaVigente,
+  versionMenor,
+} from '@tumbite/compartido';
+import { ZONA_REAL_SQL } from './cuentaPais';
+import { desfaseMinutos } from './registrosCiudad';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import { MOTIVOS_AJENOS } from './historialConexion';
@@ -17,7 +24,8 @@ import { leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
  * Sin mínima puesta, nada cambia. Una versión que no se entiende nunca frena a nadie.
  *
  * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026, Richard por Gerencia): hay dos clases de mínima.
- *  - RUTINA (la que sube el reloj, y la variable APP_VERSION_MINIMA): se exige solo en la puerta, al
+ *  - RUTINA (la que sube el reloj, y la variable APP_VERSION_MINIMA): la de Configuración empieza a exigirse
+ *    de madrugada, a la hora de la ciudad (C-LO-NUEVO-EN-TU-APP), y solo en la puerta, al
  *    conectarse estando desconectado, sin trabajo y fuera de su turno. A un conectado nunca se le quitan las ofertas.
  *  - CRÍTICA (`versiones_app.minima_critica`, solo a mano): no recibe nada nuevo ni se conecta, aunque
  *    ya estuviera conectado; termina lo que lleva hasta el cobro.
@@ -221,6 +229,54 @@ export async function situacionConductor(
   };
 }
 
+/**
+ * C-LO-NUEVO-EN-TU-APP: cuánto se le suma a la hora UTC en la ciudad de este conductor. Sin ciudad todavía,
+ * la de una del país donde vive; sin nada, la de Venezuela.
+ */
+async function desfaseDelConductor(db: D1Database, conductorId: string): Promise<number> {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(z.zona_horaria,
+                (SELECT p.zona_horaria FROM zonas p WHERE p.pais = u.lugar_pais ORDER BY p.id LIMIT 1)) AS zona
+         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+         LEFT JOIN zonas z ON z.id = ${ZONA_REAL_SQL}
+        WHERE u.id = ?`,
+    )
+    .bind(conductorId)
+    .first<{ zona: string | null }>();
+  return desfaseMinutos(f?.zona || 'America/Caracas');
+}
+
+/**
+ * ¿La mínima ya obliga a este conductor? La de rutina empieza de madrugada, a la hora de su ciudad; la
+ * crítica, al ponerse. Al día, no lee nada más.
+ */
+export async function minimaLeRige(
+  db: D1Database,
+  v: VersionesTienda,
+  version: string,
+  conductorId: string,
+): Promise<boolean> {
+  if (!versionMenor(version, v.minima)) return false;
+  if (!v.minimas || versionMenor(version, v.critica)) return true;
+  return versionMenor(version, minimaVigente(v, await desfaseDelConductor(db, conductorId)));
+}
+
+/** Está por debajo de la mínima, pero la madrugada en que empieza a obligar todavía no llegó. */
+export async function minimaTodaviaNoRige(
+  db: D1Database,
+  env: Pick<Env, 'APP_VERSION_MINIMA'>,
+  cabecera: string | undefined,
+  conductorId: string,
+): Promise<boolean> {
+  const cab = leerCabeceraApp(cabecera);
+  const plataforma = plataformaDeCabeceraApp(cabecera);
+  if (cab?.app !== 'repartidor' || plataforma === 'web') return false;
+  const v = await versionesDe(db, env, 'repartidor', plataforma);
+  const version = cab.version.join('.');
+  return versionMenor(version, v.minima) && !(await minimaLeRige(db, v, version, conductorId));
+}
+
 /** ¿Viene de afuera? Solo a él se le exige la mínima de rutina: ni conectado, ni con trabajo, ni en su turno. */
 export const vieneDeAfuera = (s: SituacionConductor): boolean =>
   !s.conectado && !s.trabajando && !s.recienTermino && !s.enTurno;
@@ -238,6 +294,7 @@ export async function debeActualizarParaConectarse(
 ): Promise<boolean> {
   if (!(await appDebajoDeMinima(db, env, cabecera))) return false;
   if (await appDebajoDeMinima(db, env, cabecera, 'repartidor', 'critica')) return true;
+  if (await minimaTodaviaNoRige(db, env, cabecera, conductorId)) return false;
   return vieneDeAfuera(await situacionConductor(db, conductorId));
 }
 
