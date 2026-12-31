@@ -1477,7 +1477,7 @@ export async function anotarDecisionHumana(
 
 /** ¿Ya puede trabajar con la regla completa, sin plazo? Entonces el plazo se cierra. */
 export async function plazoCumplido(db: D1Database, conductorId: string) {
-  // C-SEGURO-NO-FRENA-MOTO: con su moto o su carro todavía sin aprobar, el plazo le hace falta.
+  // C-SEGURO-NO-FRENA-MOTO: con su moto o su carro sin sus dos papeles aprobados, el plazo le hace falta.
   if (
     await db
       .prepare(`SELECT 1 FROM (SELECT ? AS id) yo WHERE ${vehiculoNecesitaPlazoSql('yo.id')}`)

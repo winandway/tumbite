@@ -3,11 +3,11 @@
 - **Qué se rompió.** Un conductor con la identidad, el registro, el frente y la placa de su moto aprobados no podía trabajar: «Aprobar» respondía «Primero aprueba el registro y el seguro vigentes del vehículo». Richard: «yo no sé qué tiene que ver el seguro con la placa».
 - **Causa real.** Se registró sin vehículo. La vuelta diaria del plazo, a los quince días, solo le vio Comida (que casi no pide papeles) y cerró su plazo como «completo», aunque su fecha seguía por delante. Al registrar después su moto ya no tenía plazo, y sin plazo la base exigía el seguro para aprobarla.
 - **Qué se hizo.**
-  - `reabrirPlazoConVehiculo` (`plazoPapeles.ts`): al registrar un vehículo con motor, el plazo «completo» que no ha vencido vuelve a «en plazo» con su MISMA fecha. También corre cada hora antes de `vehiculosApruebanSolos`, que destraba solo a los que ya estaban así.
-  - `plazoCumplido` (`rutas/verificacionConductor.ts`): con una moto o un carro sin aprobar y ninguno completo, el plazo no se da por cumplido.
+  - `reabrirPlazoConVehiculo` (`plazoPapeles.ts`): al registrar un vehículo con motor, el plazo «completo» que no ha vencido vuelve a «en plazo» con su MISMA fecha. También corre al aprobarlo a mano y cada hora antes de `vehiculosApruebanSolos`, que destraba solo a los que ya estaban así.
+  - `plazoCumplido` (`rutas/verificacionConductor.ts`): con una moto o un carro (aprobado o no) y ninguno con sus dos papeles aprobados, el plazo no se da por cumplido.
   - `seguroVaAparte`: donde el país tiene plazo y no pide el seguro para empezar, ni aprobar ni enviar el vehículo miran la póliza, tampoco con el plazo vencido. El disparador `vehiculos_aprobar_exige_documentos` dice lo mismo (`schema.sql` y `esquemaPlazo.ts`); las bases con el viejo lo cambian una vez al arrancar.
   - `exigirPapelesAprobados` (`rutas/servicios.ts`): el error nombra solo el papel que falta.
-- **Candado.** `apps/servidor/src/rutas/seguroNoFrenaMoto.test.ts` (seis pruebas, vistas en ROJO sin el arreglo) y `seguroEnPlazo.test.ts` al día.
+- **Candado.** `apps/servidor/src/rutas/seguroNoFrenaMoto.test.ts` (siete pruebas; seis en ROJO sin el arreglo). La de aprobar a mano salió de producción el mismo día: aprobada antes de la vuelta del reloj, el plazo seguía cerrado y el reparto no lo tomaba y `seguroEnPlazo.test.ts` al día.
 - **Cómo comprobar.** En producción no debe quedar ningún vehículo con motor `en_revision` de Venezuela con identidad, frente, placa y registro aprobados después de una vuelta del reloj.
 - **Qué NO tocar.**
   - El reparto (`conductores_elegibles`) sigue pidiendo registro y seguro aprobados al vencer el plazo: aprobar la moto no es dejar trabajar sin póliza para siempre.

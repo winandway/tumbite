@@ -2972,8 +2972,11 @@ export async function decidirVehiculo(
       falta.push('seguro');
     if (falta.length) return { faltaParaAprobar: falta };
   }
-  if (d.estado === 'aprobado' && antes.estado !== 'aprobado' && MOTORIZADOS.has(antes.tipo))
+  if (d.estado === 'aprobado' && antes.estado !== 'aprobado' && MOTORIZADOS.has(antes.tipo)) {
+    // C-SEGURO-NO-FRENA-MOTO: el plazo vuelve antes de aprobar, sin esperar la vuelta del reloj.
+    await reabrirPlazoConVehiculo(db, antes.conductor_id);
     await exigirPapelesAprobados(db, antes.conductor_id, id);
+  }
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';
   const categoria =
     d.estado === 'aprobado'
