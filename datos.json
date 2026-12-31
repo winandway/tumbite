@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-31T09:56:26Z",
+  "actualizado": "2026-12-31T12:05:47Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.250, con el botón flotante para volver a Driver con un toque, ya está publicada en Google Play. Hoy se enciende la recarga sin comprobante, después de avisar a los Gerentes.",
-  "proximo": "Medir a los conductores que tienen el botón flotante contra el grupo de comparación.",
+  "ahora": "Driver 0.1.250, con el botón flotante, ya está publicada en Google Play. La recarga sin comprobante está encendida en Venezuela.",
+  "proximo": "Medir a los conductores que tienen el botón flotante contra el grupo de comparación, y revisar la primera recarga sin comprobante.",
   "esperando": [
     {
       "id": "estudio-profundo-codigo-ridein",
@@ -754,6 +754,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Encendida la recarga sin comprobante",
+      "texto": "Venezuela. Si un conductor paga y su comprobante no llega, el Gerente que confirma las recargas de la ciudad la registra con la referencia, la captura de su banco y su PIN. Hasta 6 dólares por recarga y 20 en 24 horas. La guía está publicada y los Gerentes fueron avisados por correo antes de encenderla. Todavía no la ha usado nadie."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Driver 0.1.250, con el botón flotante, publicada en Google Play",
