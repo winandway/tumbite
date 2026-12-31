@@ -8,4 +8,6 @@
   3. `scripts/tiendas/notas-version.mjs`: las novedades de cada versión empiezan por «Versión 0.1.N» en los dos idiomas, aunque nadie escriba notas. Si pasan de 500 letras, falla antes de subir.
 - **Cómo comprobar (vistas en ROJO):** `npx vitest run --coverage=false apps/servidor/src/versionVisibleApps.test.ts packages/compartido/src/version.test.ts scripts/tiendas/notasVersion.test.mjs`; en pantalla, `e2e/recorrido/versionVisible.spec.ts`.
 - **Límites:** hace falta una versión nueva de cada app. En iPhone la tienda sigue diciendo su propia versión (C-VERSION-VISIBLE); dentro de la app el número es el de la compilación.
+- **Al pasar a la 1.0:** `versionDePlay` lee la base de `app.json` al subir. No promover con `YA_SUBIDA` una compilación hecha con la base vieja: Google diría un número y la app otro.
+- **Sin ver todavía:** el número de arriba en una compilación instalada (en la web no sale).
 - **Qué NO tocar:** no volver a esconderla solo al final ni en letra chica; no escribir el número a mano en las novedades.

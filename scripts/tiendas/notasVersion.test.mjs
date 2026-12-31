@@ -23,10 +23,14 @@ describe('C-VERSION-A-LA-VISTA: Google Play dice el número de versión', () => 
   it('si pasa del tope de Google, avisa en vez de cortar', () => {
     expect(() => notasConVersion('0.1.249', { es: 'a'.repeat(490) })).toThrow(/500/);
   });
-  it('la subida a producción las usa siempre', () => {
-    const s = readFileSync('scripts/tiendas/publicar-google-play.mjs', 'utf8');
-    expect(s).toMatch(
-      /releaseNotes: notasConVersion\(versionDePlay\(paquete, subido\.versionCode\)/,
-    );
-  });
+  it.each(['publicar-google-play.mjs', 'borrador-produccion-google-play.mjs'])(
+    '%s: los dos caminos a producción las usan, y el tope se mira antes de subir',
+    (guion) => {
+      const s = readFileSync(`scripts/tiendas/${guion}`, 'utf8');
+      expect(s).toMatch(/notasConVersion\(versionDePlay\(paquete, subido\.versionCode\), textos\)/);
+      const antes = s.indexOf('notasConVersion(versionDePlay(paquete, 99999), textos)');
+      expect(antes).toBeGreaterThan(0);
+      expect(antes).toBeLessThan(s.indexOf('/bundles`'));
+    },
+  );
 });

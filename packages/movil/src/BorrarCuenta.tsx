@@ -118,7 +118,7 @@ export function MenuCuenta({ soloAjustes = false }: { soloAjustes?: boolean }) {
       )}
       {abierto && (
         // La versión instalada, discreta, para saber en el teléfono qué se está probando.
-        <Text testID="version-app" style={{ padding: 10, fontSize: 11, color: '#9a9a9a' }}>
+        <Text testID="version-app" style={{ padding: 10, fontSize: 14, color: '#666B73' }}>
           {textoVersion(VERSION_APP, idioma, COMPILACION_APP)}
         </Text>
       )}

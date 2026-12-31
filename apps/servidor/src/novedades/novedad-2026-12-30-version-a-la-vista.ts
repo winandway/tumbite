@@ -1,14 +1,15 @@
 import type { NovedadConductores } from './tipo';
 
 // Las reglas del texto están en ./tipo.ts. La clave es el nombre del archivo y no cambia nunca.
+// NO se manda hasta que Google publique la versión de Driver que la trae: antes no sería verdad.
 export default {
   clave: 'novedad-2026-12-30-version-a-la-vista',
   desde: 'Driver dice su número de versión arriba en «Cuenta» (30 dic 2026)',
   tituloEs: 'Mira qué versión tienes',
   cuerpoEs:
-    'Abre «Cuenta» en Divoox Driver: el número de tu versión ahora sale arriba. Compáralo con el de las novedades en Google Play para saber si estás al día.',
+    'En Android, actualiza Divoox Driver desde Google Play. Desde esa versión, el número sale arriba en «Cuenta» y en las novedades de Google Play: si son iguales, estás al día.',
   tituloEn: 'See which version you have',
   cuerpoEn:
-    'Open Account in Divoox Driver: your version number is now at the top. Compare it with the one in What’s new on Google Play to know if you’re up to date.',
+    'On Android, update Divoox Driver from Google Play. From that version on, the number shows at the top of Account and in What’s new on Google Play: if they match, you’re up to date.',
   boton: 'actualizar',
 } satisfies NovedadConductores;
