@@ -125,9 +125,12 @@ const FECHA_RESTAURANTES = {
 // exención, motivo de cierre de una lista fija y envíos), sin ubicación (sección 2, «Datos técnicos»).
 // Versión 2 del auditor (28 dic 2026): ocho párrafos seguidos después de «Datos técnicos», que nombran todo lo
 // que guardan las dos tablas; la página no pinta listas, así que cada punto es un párrafo.
+// C-PRIVACIDAD-MENORES (30 dic 2026, auditor de tiendas, autorizado por Richard): los datos de un menor en
+// los viajes fijos que ya existían y que ya no se crean nuevos (C-SIN-VIAJES-DE-MENORES), en las secciones
+// 2, 6 y 10.
 const FECHA_PRIVACIDAD = {
-  es: 'Actualizado: 28 de diciembre de 2026',
-  en: 'Last updated: December 28, 2026',
+  es: 'Actualizado: 31 de diciembre de 2026',
+  en: 'Last updated: December 31, 2026',
 };
 // C-BORRAR-CUENTA-PAPELES: /delete-account cambió el 25 nov 2026 (papeles y dueño de restaurante).
 const FECHA_BORRAR = {
@@ -217,6 +220,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Ambulancia (donde está disponible): si eres dueño de una ambulancia y la registras en Divoox Driver, guardamos su placa, sus fotos, su permiso sanitario, su seguro, la zona donde trabaja y tu celular de contacto. Los revisa una persona de nuestro equipo y se guardan en un almacén privado. Tu celular de contacto lo ven los clientes de tu zona en la lista de ambulancias, para llamarte. Si eres cliente y pides una ambulancia desde la app, guardamos tu celular, tu ubicación en ese momento y la nota que escribas, con la hora de la solicitud. Todo se borra cuando borras tu cuenta.',
           'Lista de espera: si te anotas en divoox.com, tu nombre, correo, ciudad y, si lo das, tu teléfono.',
           'Postulación a Gerente de Zona (opcional): si llenas el formulario, en la app o en la web, guardamos tu nombre, celular o correo, país y ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, el tiempo que puedes dedicar, si invertirías en publicidad local y en qué rango, por qué te interesa y cuándo llamarte; en el formulario de la web, además, tu documento de identidad, si tienes local u oficina y su dirección, a qué te dedicas, cómo conseguirías clientes y conductores y tus redes sociales. Lo usa el equipo de Divoox para evaluar tu postulación y contactarte. Se borra cuando borras tu cuenta o si nos lo pides.',
+          'Datos de un menor en un viaje fijo: Divoox ya no ofrece viajes para un menor que va solo y no se pueden crear viajes fijos nuevos para un menor. Si antes creaste un viaje fijo para un menor, sigue activo hasta que lo pauses o lo borres. De él guardamos el nombre del menor y un PIN de 4 números, junto con lo de cualquier viaje fijo: el nombre que le pusiste, las direcciones y los puntos de salida y de llegada, los días y las horas, la forma de pago y, si elegiste uno, tu conductor de confianza. Esos datos nos los dio el adulto dueño de la cuenta, no el menor. Los usamos para reservar y hacer esos viajes, ofrecerlos solo a conductores que aceptan menores, comprobar el PIN al recogerlo y avisarte de cada paso. El conductor de confianza que elegiste ve el nombre del menor, las direcciones y el horario mientras tenga asignado ese viaje fijo. A los demás conductores la oferta les dice que viaja un menor, sin su nombre; lo ve quien acepta el viaje. El equipo de Divoox puede ver el nombre y los datos del viaje para dar soporte y seguridad. El PIN lo ves tú en tu cuenta. Si el conductor escribe un código que no coincide, te mandamos un aviso con el PIN, y el equipo de Divoox puede verlo en el historial de avisos de tu cuenta. No se lo mostramos al conductor, que lo escribe cuando el menor se lo dice.',
         ],
       },
       {
@@ -274,6 +278,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Las conversaciones con soporte: el chat de soporte de la app y de la web (con nuestra asistente virtual y con el equipo) se borra entero al borrar tu cuenta. Cuando nos reportas un fallo por ese chat, guardamos lo que nos cuentas y, sin preguntarte, la versión de la app, el modelo y sistema de tu teléfono, tu idioma, tu ciudad, el pedido o viaje reciente y los errores técnicos que registró la app, para poder arreglarlo. Si mandas una captura de pantalla, la ve nuestro equipo y la lee la asistente virtual para entender el problema (en el chat propio de la app para iPhone, solo si diste tu permiso); se guarda en privado, se borra a los 90 días y también al borrar tu cuenta. Antes de mandarla, tapa cualquier contraseña o número de tarjeta. Al borrar tu cuenta se borra tu reporte; del fallo queda solo una descripción corta, sin tu nombre, para poder arreglarlo. Solo conservamos, sin tu nombre ni tus datos de contacto, el texto de los casos que tienen dinero o un reclamo de por medio (un cobro, un reembolso, un incidente), durante el tiempo que exija la ley y como máximo siete años.',
           'Copias de seguridad: guardamos copias diarias durante 30 días. Lo que borres desaparece de ellas cuando caducan, como máximo 30 días después.',
           'De Stripe solo guardamos la referencia de tu cuenta de Stripe (nunca tus números de tarjeta ni bancarios), junto con los registros de pagos que exige la ley. Stripe guarda los datos de tus pagos según su propia política y las leyes financieras.',
+          'Datos de un menor en tus viajes fijos: los guardamos mientras tu cuenta esté abierta, aunque borres el viaje fijo. Al borrar tu cuenta, borramos de inmediato el nombre del menor de tus viajes fijos y de tus viajes hechos, y el PIN, las direcciones y el nombre de tus viajes fijos. Los avisos con el nombre del menor se borran a los 30 días; los tuyos, también al borrar tu cuenta. Los códigos usados o escritos en viajes ya hechos quedan en el registro del viaje, sin fecha de borrado y sin el nombre del menor ni el tuyo.',
         ],
       },
       {
@@ -302,7 +307,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
       {
         titulo: '10. Menores de edad',
         parrafos: [
-          `Para crear una cuenta hay que tener al menos 18 años. Divoox no está dirigido a menores de 13 años y no recogemos sus datos a sabiendas. Si crees que un menor nos dio sus datos, escríbenos a ${CONTACTO} y los borramos.`,
+          `Para crear una cuenta hay que tener al menos 18 años. Divoox no está dirigido a menores: no les pedimos datos directamente a sabiendas y ya no ofrecemos viajes para un menor que va solo. En los viajes fijos para un menor que se crearon antes, un adulto nos dio el nombre del menor, que puede tener cualquier edad, incluso menos de 13 años, como explica la sección 2. Ese adulto puede ver, corregir o pedir que borremos esos datos escribiendo a ${CONTACTO}. Si crees que un menor nos dio sus datos, escríbenos y los borramos.`,
         ],
       },
       {
@@ -396,6 +401,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Ambulance (where available): if you own an ambulance and register it in Divoox Driver, we store its license plate, photos, health permit, insurance, the zone where it works, and your contact phone number. A person on our team reviews them and they are kept in private storage. Customers in your zone see your contact phone number in the ambulance list so they can call you. If you are a customer and request an ambulance in the app, we store your phone number, your location at that moment, and any note you write, with the time of the request. All of it is deleted when you delete your account.',
           'Waitlist: if you sign up on divoox.com, your name, email, city, and, if you share it, your phone number.',
           'Zone Manager application (optional): if you fill out the form, in the app or on the website, we keep your name, phone number or email, country and city, your experience, whether you know drivers or taxi or motorcycle groups, the time you can put in, whether you would invest in local advertising and in what range, why you are interested and when to call you; on the website form, also your ID number, whether you have a shop or office and its address, what you do for a living, how you would bring in customers and drivers, and your social media. The Divoox team uses it to review your application and contact you. It is deleted when you delete your account or if you ask us to.',
+          'A minor’s information in a regular ride: Divoox no longer offers rides for a minor traveling alone, and new regular rides for a minor can’t be created. If you set up a regular ride for a minor before, it stays active until you pause or delete it. For that ride we store the minor’s name and a 4-digit PIN, along with what any regular ride has: the name you gave it, the pickup and drop-off addresses and points, the days and times, the payment method and, if you chose one, your trusted driver. The adult who owns the account gave us this information, not the minor. We use it to book and provide those rides, offer them only to drivers who accept minors, check the PIN at pickup, and notify you of each step. The trusted driver you chose sees the minor’s name, the addresses, and the schedule while assigned to that regular ride. For other drivers, the request says a minor is riding, without their name; the driver who accepts the ride sees it. The Divoox team can see the name and ride details for support and safety. You see the PIN in your account. If the driver types a code that doesn’t match, we send you a notification with the PIN, and the Divoox team can see it in your account’s notification history. We don’t show it to the driver, who types it when the minor says it.',
         ],
       },
       {
@@ -453,6 +459,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Support conversations: the support chat in the app and on the web (with our virtual assistant and with the team) is deleted in full when you delete your account. When you report an issue through that chat, we store what you tell us and, without asking you, the app version, your phone model and system, your language, your city, your recent order or trip, and the technical errors the app recorded, so we can fix it. If you send a screenshot, our team sees it and the virtual assistant reads it to understand the problem (in the iPhone app’s own chat, only if you gave your permission); it is stored privately, deleted after 90 days and also when you delete your account. Before sending it, cover any password or card number. When you delete your account your report is deleted; only a short description of the issue remains, without your name, so we can fix it. We only keep, without your name or contact details, the text of cases that involve money or a claim (a charge, a refund, an incident), for as long as the law requires and for no more than seven years.',
           'Backups: we keep daily backups for 30 days. Deleted data disappears from them as they expire, at most 30 days later.',
           'From Stripe we only keep the reference to your Stripe account (never your card or bank numbers), along with the payment records the law requires. Stripe keeps your payment data under its own policy and financial regulations.',
+          'A minor’s information in your regular rides: we keep it while your account is open, even if you delete the regular ride. When you delete your account, we immediately delete the minor’s name from your regular rides and past rides, along with the PIN, addresses, and name of your regular rides. Notifications with the minor’s name are deleted after 30 days; yours are also deleted when you delete your account. Codes used or typed on past rides stay in the ride record, with no set deletion date and without the minor’s name or yours.',
         ],
       },
       {
@@ -481,7 +488,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
       {
         titulo: '10. Children',
         parrafos: [
-          `You must be at least 18 to create an account. Divoox is not directed to children under 13 and we don’t knowingly collect their data. If you believe a child gave us their data, email ${CONTACTO} and we’ll delete it.`,
+          `You must be at least 18 to create an account. Divoox is not directed to children: we don’t knowingly ask them for information directly, and we no longer offer rides for a minor traveling alone. For regular rides for a minor created before, an adult gave us the name of the minor, who may be any age, including under 13, as explained in section 2. That adult can view, correct, or ask us to delete that information by emailing ${CONTACTO}. If you believe a child gave us their data, email us and we’ll delete it.`,
         ],
       },
       {

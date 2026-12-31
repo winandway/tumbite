@@ -3,8 +3,11 @@ import type { Captura, Guia } from './guias';
 
 /**
  * C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS (16 nov 2026) — todos los países. Las guías públicas:
- * «Tu conductor de confianza» y «Viajes fijos (también para menores)» del pasajero (sección «Para
+ * «Tu conductor de confianza» y «Viajes fijos» del pasajero (sección «Para
  * pedir») y «Tus clientes fijos» del conductor (sección «Repartidores»), en español e inglés.
+ *
+ * C-SIN-VIAJES-DE-MENORES (30 dic 2026, orden de Richard): ya no se crean viajes para un menor. Las
+ * guías no los ofrecen; una línea dice que los que ya existían siguen igual.
  *
  * Las capturas REALES las toma `scripts/recorrido/capturas-viajes-fijos.mjs` (español en El Vigía,
  * inglés en Novi, C-CAPTURAS-POR-IDIOMA) y las deja en
@@ -20,7 +23,6 @@ export const CAPTURAS_VIAJES_FIJOS = [
   'pedir-confianza',
   'fijos-lista',
   'fijos-formulario',
-  'fijos-menor',
   'fijos-acciones',
   'driver-agenda',
   'driver-oferta',
@@ -84,21 +86,21 @@ const ES: Guias = {
   },
   fijos: {
     id: 'regular-rides',
-    titulo: 'Viajes fijos: la escuela, el trabajo y más',
+    titulo: 'Viajes fijos: el trabajo, el gimnasio y más',
     resumen:
-      'Programa una vez el viaje que haces siempre (por ejemplo, la escuela de lunes a viernes a las 7:00 y la vuelta al mediodía) y Divoox lo pide solo cada día.',
+      'Programa una vez el viaje que haces siempre (por ejemplo, el trabajo de lunes a viernes a las 7:00 y la vuelta en la tarde) y Divoox lo pide solo cada día.',
     explicacion: [
       'Un viaje fijo es un viaje que se repite: eliges de dónde a dónde, los días de la semana, la hora de ida y, si quieres, la hora de vuelta. Sirve para Moto, Carro y envíos.',
       'Cada viaje se reserva solo un día antes, con el precio fijo de ese momento, y aparece en tus viajes programados. Puedes cancelar sin cargo hasta 1 hora antes, como cualquier viaje programado.',
       'Si eliges a tu conductor de confianza, él recibe tu viaje fijo en su agenda, un aviso 30 minutos antes y la oferta antes que nadie. Si un día no puede, te avisamos y el viaje lo hace otro conductor.',
-      'Viajes de un menor: activa «Es para un menor», escribe su nombre y un PIN de 4 números que tú le enseñas. El conductor tiene que escribir ese PIN para empezar el viaje, y tú recibes un aviso cuando el conductor acepta, cuando llega, cuando lo recoge y cuando lo deja, con la hora. Estos viajes solo los hacen conductores que aceptan llevar menores.',
-      '¿Vacaciones o un día sin clases? Pausa el viaje fijo (con fecha de regreso o hasta que lo reanudes) o salta solo un día.',
+      'Los viajes fijos son para personas adultas: Divoox no ofrece viajes para un menor que va solo. Si ya tenías uno guardado, sigue igual, con su PIN y tus avisos, y puedes cambiar su ruta, su horario y su PIN, o borrarlo cuando quieras. Lo que no se cambia es el menor.',
+      '¿Vacaciones o un día libre? Pausa el viaje fijo (con fecha de regreso o hasta que lo reanudes) o salta solo un día.',
     ],
     capturas: [
       foto(
         'fijos-lista',
         'es',
-        'La pantalla Viajes fijos con un viaje a la escuela de lunes a viernes, sus horas de ida y vuelta, el conductor de confianza y la próxima salida.',
+        'La pantalla Viajes fijos con un viaje al trabajo de lunes a viernes, sus horas de ida y vuelta, el conductor de confianza y la próxima salida.',
         'Tus viajes fijos, con sus días, horas y la próxima salida.',
       ),
       foto(
@@ -108,31 +110,23 @@ const ES: Guias = {
         'Eliges los días, la ida y la vuelta una sola vez.',
       ),
       foto(
-        'fijos-menor',
-        'es',
-        'La parte «Es para un menor» del formulario con el nombre del menor y su PIN de 4 números.',
-        'Para un menor: su nombre y el PIN que le enseñas.',
-      ),
-      foto(
         'fijos-acciones',
         'es',
-        'El menú de un viaje fijo con pausar, saltar el próximo viaje, editar, cambiar el PIN y borrar.',
+        'El menú de un viaje fijo con pausar, saltar el próximo viaje, editar y borrar.',
         'Pausa, salta un día o cámbialo cuando quieras.',
       ),
     ],
     preguntas: [
       '¿Cómo programo un viaje que se repite todos los días?',
-      '¿Cómo llevo a mi hijo a la escuela con Divoox?',
-      '¿Qué avisos recibo cuando mi hijo viaja?',
+      '¿Divoox ofrece viajes para un menor que va solo?',
       '¿Cómo pauso un viaje fijo en vacaciones?',
       '¿Cuándo se cobra un viaje fijo?',
     ],
     pasos: [
       'En tu cuenta, entra a «Viajes fijos» y toca «Nuevo viaje fijo».',
-      'Ponle un nombre (por ejemplo, «Escuela de Sofía») y escribe la recogida y el destino.',
+      'Ponle un nombre (por ejemplo, «Al trabajo») y escribe la recogida y el destino.',
       'Marca los días, la hora de ida y, si hay, la de vuelta.',
       'Elige la forma de pago y, si quieres, a tu conductor de confianza.',
-      'Si es para un menor, activa «Es para un menor», escribe su nombre y su PIN, y enséñale el PIN.',
       'Toca «Guardar». Cada viaje aparecerá en tus viajes programados un día antes.',
     ],
     nota: 'Cada viaje se paga como siempre, con la forma de pago que elegiste. Si un día el servicio no está disponible o no se pudo reservar, te avisamos para que lo arregles a tiempo.',
@@ -144,9 +138,9 @@ const ES: Guias = {
       'Los clientes que te eligen de confianza te ven primero cuando piden, y sus viajes fijos aparecen en tu agenda de la semana.',
     explicacion: [
       'Cuando un cliente te elige como su conductor de confianza, te llega un aviso. Desde ese momento, cuando pide y estás conectado y cerca, su viaje te llega primero a ti, solo a ti, durante 1 minuto. El aviso del celular y la oferta lo dicen en grande, con su nombre: «Cliente fijo: Marta». La oferta sale y suena en cualquier pantalla de la app, también si estás mirando tu agenda o tus ganancias.',
-      'Si el cliente arma un viaje fijo contigo (por ejemplo, la escuela de lunes a viernes), lo ves en «Clientes fijos»: la agenda de los próximos 7 días con la hora, de dónde a dónde y la forma de pago. 30 minutos antes de cada viaje te llega un aviso: conéctate para recibirlo primero.',
+      'Si el cliente arma un viaje fijo contigo (por ejemplo, el trabajo de lunes a viernes), lo ves en «Clientes fijos»: la agenda de los próximos 7 días con la hora, de dónde a dónde y la forma de pago. 30 minutos antes de cada viaje te llega un aviso: conéctate para recibirlo primero.',
       'Si un día no puedes, toca «No puedo» en ese viaje: el cliente recibe un aviso y el viaje pasa a otro conductor. Si ya no vas a hacer ese viaje fijo, usa «Dejar este viaje fijo».',
-      'Viajes de menores: la oferta dice «Recoges a un menor» con su nombre. Pídele su PIN de 4 números para empezar el viaje. Para recibirlos, activa «Acepto llevar menores» en tu vehículo.',
+      'Divoox ya no ofrece viajes nuevos para un menor que va solo. Los viajes fijos de un menor que ya existían siguen: la oferta avisa «Recoges a un menor», ves su nombre al aceptar y empieza con su PIN de 4 números. Solo llegan a quien tiene activado «Acepto llevar menores» en su vehículo.',
       'Cada viaje se cobra y se registra como siempre en la app. Así queda tu historial, tus calificaciones y la protección de Divoox.',
     ],
     capturas: [
@@ -159,14 +153,14 @@ const ES: Guias = {
       foto(
         'driver-oferta',
         'es',
-        'La oferta de un viaje con «Cliente de confianza · solo para ti» y «Recoges a un menor», la ganancia y la recogida.',
+        'La oferta de un viaje con «Cliente de confianza · solo para ti», la ganancia y la recogida.',
         'La oferta de un cliente de confianza te llega solo a ti.',
       ),
     ],
     preguntas: [
       '¿Cómo veo los viajes fijos de mis clientes?',
       '¿Qué hago si no puedo hacer un viaje fijo?',
-      '¿Cómo recibo viajes de menores?',
+      '¿Qué pasa con los viajes fijos de un menor que ya existían?',
     ],
     pasos: [
       'En la app Driver, abre «Clientes fijos».',
@@ -228,21 +222,21 @@ const EN: Guias = {
   },
   fijos: {
     id: 'regular-rides',
-    titulo: 'Regular rides: school, work, and more',
+    titulo: 'Regular rides: work, the gym, and more',
     resumen:
-      'Set up the ride you always take once (for example, school Monday to Friday at 7:00 and the ride back at noon) and Divoox requests it for you every day.',
+      'Set up the ride you always take once (for example, work Monday to Friday at 7:00 and the ride back in the afternoon) and Divoox requests it for you every day.',
     explicacion: [
       'A regular ride is a ride that repeats: you choose where from and where to, the days of the week, the outbound time, and, if you want, the return time. It works for Moto, Car, and deliveries.',
       'Each ride is booked automatically one day ahead, at that moment’s upfront price, and shows up in your scheduled rides. You can cancel at no charge up to 1 hour before, like any scheduled ride.',
       'If you choose your trusted driver, they get your regular ride in their schedule, a reminder 30 minutes before, and the request before anyone else. If they can’t make it one day, we let you know and another driver takes the ride.',
-      'Rides for a minor: turn on “It’s for a minor,” enter their name and a 4-digit PIN that you teach them. The driver has to enter that PIN to start the ride, and you get a notification when the driver accepts, arrives, picks them up, and drops them off, with the time. Only drivers who accept minors take these rides.',
-      'Vacation or a day off from school? Pause the regular ride (until a date or until you resume it) or skip just one day.',
+      'Regular rides are for adults: Divoox doesn’t offer rides for a minor traveling alone. If you already had one saved, it stays the same, with its PIN and your notifications, and you can change its route, schedule, and PIN, or delete it whenever you want. The minor can’t be changed.',
+      'Vacation or a day off? Pause the regular ride (until a date or until you resume it) or skip just one day.',
     ],
     capturas: [
       foto(
         'fijos-lista',
         'en',
-        'The Regular rides screen with a school ride Monday to Friday, its outbound and return times, the trusted driver, and the next ride.',
+        'The Regular rides screen with a ride to work Monday to Friday, its outbound and return times, the trusted driver, and the next ride.',
         'Your regular rides, with their days, times, and the next ride.',
       ),
       foto(
@@ -252,31 +246,23 @@ const EN: Guias = {
         'Choose the days, the outbound ride, and the return once.',
       ),
       foto(
-        'fijos-menor',
-        'en',
-        'The “It’s for a minor” part of the form with the minor’s name and their 4-digit PIN.',
-        'For a minor: their name and the PIN you teach them.',
-      ),
-      foto(
         'fijos-acciones',
         'en',
-        'A regular ride’s menu with pause, skip the next ride, edit, change PIN, and delete.',
+        'A regular ride’s menu with pause, skip the next ride, edit, and delete.',
         'Pause, skip a day, or change it whenever you want.',
       ),
     ],
     preguntas: [
       'How do I schedule a ride that repeats every day?',
-      'How do I take my child to school with Divoox?',
-      'What notifications do I get when my child rides?',
+      'Does Divoox offer rides for a minor traveling alone?',
       'How do I pause a regular ride during vacation?',
       'When am I charged for a regular ride?',
     ],
     pasos: [
       'In your account, go to “Regular rides” and tap “New regular ride.”',
-      'Give it a name (for example, “Sofía’s school”) and enter the pickup and destination.',
+      'Give it a name (for example, “To work”) and enter the pickup and destination.',
       'Select the days, the outbound time, and, if there is one, the return time.',
       'Choose the payment method and, if you want, your trusted driver.',
-      'If it’s for a minor, turn on “It’s for a minor,” enter their name and PIN, and teach them the PIN.',
       'Tap “Save.” Each ride shows up in your scheduled rides one day ahead.',
     ],
     nota: 'Each ride is paid as usual, with the payment method you chose. If the service isn’t available one day or the ride couldn’t be booked, we let you know so you can fix it in time.',
@@ -288,9 +274,9 @@ const EN: Guias = {
       'Riders who choose you as their trusted driver reach you first when they request, and their regular rides show up in your weekly schedule.',
     explicacion: [
       'When a rider chooses you as their trusted driver, you get a notification. From then on, when they request and you’re online and nearby, their ride reaches you first, and only you, for 1 minute. The notification and the request say it in large type, with their name: “Regular rider: Emily.” The request shows up and rings on any screen of the app, even while you’re checking your schedule or your earnings.',
-      'If the rider sets up a regular ride with you (for example, school Monday to Friday), you see it in “Regular riders”: your schedule for the next 7 days with the time, where from and where to, and the payment method. 30 minutes before each ride you get a reminder: go online to receive it first.',
+      'If the rider sets up a regular ride with you (for example, work Monday to Friday), you see it in “Regular riders”: your schedule for the next 7 days with the time, where from and where to, and the payment method. 30 minutes before each ride you get a reminder: go online to receive it first.',
       'If you can’t make it one day, tap “Can’t make it” on that ride: the rider gets a notification and the ride goes to another driver. If you’ll no longer do that regular ride, use “Leave this regular ride.”',
-      'Rides for minors: the request says “You’re picking up a minor” with their name. Ask for their 4-digit PIN to start the ride. To receive them, turn on “I accept minors” for your vehicle.',
+      'Divoox no longer offers new rides for a minor traveling alone. Regular rides for a minor that already existed continue: the request says “You’re picking up a minor,” you see their name when you accept, and the ride starts with their 4-digit PIN. They only reach drivers who have “I accept minors” turned on for their vehicle.',
       'Every ride is paid and recorded in the app as usual. That keeps your history, your ratings, and Divoox protection.',
     ],
     capturas: [
@@ -303,14 +289,14 @@ const EN: Guias = {
       foto(
         'driver-oferta',
         'en',
-        'A ride request with “Trusted rider · just for you” and “You’re picking up a minor,” the earnings, and the pickup.',
+        'A ride request with “Trusted rider · just for you,” the earnings, and the pickup.',
         'A trusted rider’s request reaches only you.',
       ),
     ],
     preguntas: [
       'How do I see my riders’ regular rides?',
       'What do I do if I can’t make a regular ride?',
-      'How do I receive rides for minors?',
+      'What happens with regular rides for a minor that already existed?',
     ],
     pasos: [
       'In the Driver app, open “Regular riders.”',

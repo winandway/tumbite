@@ -153,6 +153,23 @@ const rutinaBase = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/**
+ * Un viaje fijo de un menor de los que ya existían antes de C-SIN-VIAJES-DE-MENORES (30 dic 2026): hoy
+ * ninguna ruta lo crea, así que la prueba lo deja en la base como quedó guardado entonces.
+ */
+async function fijoDeMenorViejo(
+  e: Awaited<ReturnType<typeof escenario>>,
+  menor: { nombre: string; pin: string },
+) {
+  const r = await e.m.llamar('POST', '/datos/rutinas', rutinaBase(), e.cliente.token);
+  expect(r.estado).toBe(201);
+  const id = r.datos.rutina.id as string;
+  await e.m.DB.prepare('UPDATE rutinas_viaje SET menor_nombre = ?, pin_menor = ? WHERE id = ?')
+    .bind(menor.nombre, menor.pin, id)
+    .run();
+  return id;
+}
+
 describe('C-VIAJES-FIJOS-HORA: las pruebas no dependen de la hora a la que corren', () => {
   it('a cualquier minuto del día, la vuelta queda después de la ida el mismo día', () => {
     // Un día entero de Miami, minuto a minuto (incluye 20:00-21:00, cuando fallaba).
@@ -454,6 +471,97 @@ describe('C-VIAJES-FIJOS', () => {
     expect(vivas?.n).toBe(0);
   });
 
+  it('C-SIN-VIAJES-DE-MENORES: no nace ninguno nuevo, tampoco desde una app vieja; el que ya estaba sigue', async () => {
+    const e = await escenario();
+    const menor = { nombre: 'Sofía', pin: '2580' };
+    const nuevo = await e.m.llamar(
+      'POST',
+      '/datos/rutinas',
+      rutinaBase({ menor }),
+      e.cliente.token,
+    );
+    expect(nuevo.estado).toBe(409);
+    expect(nuevo.datos.error).toMatch(
+      /no longer offers rides for a minor|ya no ofrece viajes para un menor/,
+    );
+    const n = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM rutinas_viaje').first<{
+      n: number;
+    }>();
+    expect(n?.n).toBe(0);
+    // Tampoco se convierte en uno de menor el viaje fijo de un adulto.
+    const adulto = await e.m.llamar('POST', '/datos/rutinas', rutinaBase(), e.cliente.token);
+    expect(adulto.estado).toBe(201);
+    const ruta = `/datos/rutinas/${adulto.datos.rutina.id}`;
+    expect((await e.m.llamar('PUT', ruta, rutinaBase({ menor }), e.cliente.token)).estado).toBe(
+      409,
+    );
+    const igual = await e.m.DB.prepare('SELECT menor_nombre FROM rutinas_viaje WHERE id = ?')
+      .bind(adulto.datos.rutina.id)
+      .first<{ menor_nombre: string | null }>();
+    expect(igual?.menor_nombre).toBeNull();
+    // El que ya existía se ve, se edita, cambia su PIN y sigue naciendo cada día.
+    const rid = await fijoDeMenorViejo(e, menor);
+    const editado = await e.m.llamar(
+      'PUT',
+      `/datos/rutinas/${rid}`,
+      rutinaBase({ nombre: 'Otro nombre', menor }),
+      e.cliente.token,
+    );
+    expect(editado.estado).toBe(200);
+    expect(editado.datos.rutina).toMatchObject({ nombre: 'Otro nombre', menor });
+    const pin = await e.m.llamar(
+      'PUT',
+      `/datos/rutinas/${rid}/pin`,
+      { pin: '1357' },
+      e.cliente.token,
+    );
+    expect(pin.estado).toBe(200);
+    await correrViajesFijos(env(e.m), e.m.DB);
+    const salidas = await e.m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM viajes_programados WHERE rutina_id = ?',
+    )
+      .bind(rid)
+      .first<{ n: number }>();
+    expect(salidas?.n).toBeGreaterThan(0);
+  });
+
+  it('C-SIN-VIAJES-DE-MENORES: en el que ya existía no se pone a otro menor; lo demás se edita', async () => {
+    const e = await escenario();
+    const menor = { nombre: 'Sofía', pin: '2580' };
+    const rid = await fijoDeMenorViejo(e, menor);
+    const ruta = `/datos/rutinas/${rid}`;
+    const guardado = () =>
+      e.m.DB.prepare('SELECT nombre, menor_nombre, pin_menor FROM rutinas_viaje WHERE id = ?')
+        .bind(rid)
+        .first<{ nombre: string; menor_nombre: string | null; pin_menor: string | null }>();
+    const antes = await guardado();
+    const otro = await e.m.llamar(
+      'PUT',
+      ruta,
+      rutinaBase({ nombre: 'Otro nombre', menor: { nombre: 'Mateo', pin: '1357' } }),
+      e.cliente.token,
+    );
+    expect(otro.estado).toBe(409);
+    expect(otro.datos.error).toMatch(/can’t change the minor|no se puede cambiar al menor/);
+    // Nada quedó a medias: ni el nombre del viaje, ni el menor, ni el PIN.
+    expect(await guardado()).toEqual(antes);
+    // El mismo menor escrito distinto (una app vieja) no choca, y queda el nombre que ya estaba.
+    const mismo = await e.m.llamar(
+      'PUT',
+      ruta,
+      rutinaBase({ nombre: 'Al parque', menor: { nombre: ' sofia ', pin: '1357' } }),
+      e.cliente.token,
+    );
+    expect(mismo.estado).toBe(200);
+    expect(await guardado()).toEqual({
+      nombre: 'Al parque',
+      menor_nombre: 'Sofía',
+      pin_menor: '1357',
+    });
+    // Borrarlo sigue abierto.
+    expect((await e.m.llamar('DELETE', ruta, undefined, e.cliente.token)).estado).toBe(200);
+  });
+
   it('el viaje de un menor: PIN fijo, solo vehículo que acepta menores y avisos al responsable', async () => {
     const e = await escenario();
     const avisos = capturarAvisos();
@@ -461,10 +569,11 @@ describe('C-VIAJES-FIJOS', () => {
     const v = await viajeCompleto(e, fiel);
     await e.m.llamar('PUT', `/datos/viajes/${v}/confianza`, {}, e.cliente.token);
     const menor = { nombre: 'Sofía', pin: '2580' };
+    const rid = await fijoDeMenorViejo(e, menor);
     // «Acepto llevar menores» nace APAGADO (no es el interruptor de categorías de Carro): no se puede.
     const no = await e.m.llamar(
-      'POST',
-      '/datos/rutinas',
+      'PUT',
+      `/datos/rutinas/${rid}`,
       rutinaBase({ conductorId: fiel.id, menor }),
       e.cliente.token,
     );
@@ -478,14 +587,13 @@ describe('C-VIAJES-FIJOS', () => {
     );
     expect(enc.estado).toBe(200);
     const r = await e.m.llamar(
-      'POST',
-      '/datos/rutinas',
+      'PUT',
+      `/datos/rutinas/${rid}`,
       rutinaBase({ conductorId: fiel.id, menor }),
       e.cliente.token,
     );
-    expect(r.estado).toBe(201);
+    expect(r.estado).toBe(200);
     expect(r.datos.rutina.menor).toEqual(menor);
-    const rid = r.datos.rutina.id as string;
     await correrViajesFijos(env(e.m), e.m.DB);
     const p = await e.m.DB.prepare('SELECT id FROM viajes_programados WHERE rutina_id = ?')
       .bind(rid)
@@ -700,12 +808,7 @@ describe('C-VIAJES-FIJOS', () => {
 
   it('el monitoreo del equipo los ve; el reloj la tiene y sin nada que vencer no escribe', async () => {
     const e = await escenario();
-    const r = await e.m.llamar(
-      'POST',
-      '/datos/rutinas',
-      rutinaBase({ menor: { nombre: 'Sofía', pin: '1234' } }),
-      e.cliente.token,
-    );
+    const rid = await fijoDeMenorViejo(e, { nombre: 'Sofía', pin: '1234' });
     await correrViajesFijos(env(e.m), e.m.DB);
     const mon = await e.m.llamar(
       'GET',
@@ -714,7 +817,7 @@ describe('C-VIAJES-FIJOS', () => {
       e.admin.token,
     );
     expect(mon.estado).toBe(200);
-    expect(mon.datos.rutinas[0]).toMatchObject({ id: r.datos.rutina.id, cliente: 'Marta Madre' });
+    expect(mon.datos.rutinas[0]).toMatchObject({ id: rid, cliente: 'Marta Madre' });
     // El equipo no ve el PIN del menor.
     expect(mon.datos.rutinas[0].menor).toEqual({ nombre: 'Sofía', pin: null });
     expect(mon.datos.resumen.salidas7d.creada).toBe(1);
@@ -729,12 +832,7 @@ describe('C-VIAJES-FIJOS', () => {
 
   it('borrar la cuenta borra sus viajes fijos (direcciones, menor y PIN) y sus conductores de confianza', async () => {
     const e = await escenario();
-    const r = await e.m.llamar(
-      'POST',
-      '/datos/rutinas',
-      rutinaBase({ menor: { nombre: 'Sofía', pin: '1234' } }),
-      e.cliente.token,
-    );
+    const rid = await fijoDeMenorViejo(e, { nombre: 'Sofía', pin: '1234' });
     await e.m.DB.prepare(
       'INSERT INTO conductores_confianza (cliente_id, conductor_id) VALUES (?, ?)',
     )
@@ -745,7 +843,7 @@ describe('C-VIAJES-FIJOS', () => {
     const f = await e.m.DB.prepare(
       'SELECT estado, origen_direccion, menor_nombre, pin_menor FROM rutinas_viaje WHERE id = ?',
     )
-      .bind(r.datos.rutina.id)
+      .bind(rid)
       .first();
     expect(f).toMatchObject({
       estado: 'borrada',
