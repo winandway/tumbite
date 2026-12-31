@@ -151,7 +151,7 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
   const hay = cargas.length + comisiones.length + ganancias.length > 0;
   let mov = 0;
   // Solo lo que consta en su cuenta y tiene nombre se puede contar tal cual (`explicarDinero.ts`).
-  const marca = () => `[mov ${++mov}] `;
+  const marca = (bolsa: string) => `[mov ${++mov}] ${bolsa}, `;
   return !hay && !vueltas.length
     ? []
     : [
@@ -160,19 +160,19 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${marca()}${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${marca('Saldo para trabajar')}${cuando(f.creado_en)}: ${new Map(Object.entries(CARGA)).get(f.concepto) ?? SIN_NOMBRE}, ${enMoneda(f.moneda)(f.monto)}.`,
           ),
         ...comisiones
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${marca()}${cuando(f.creado_en)}: lo que le tocó a Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${marca('Saldo para trabajar')}${cuando(f.creado_en)}: lo que le tocó a Divoox por el viaje ${corto(viajeDe(f))}, ${enMoneda(f.moneda)(f.monto)}.`,
           ),
         ...rechazados
           .slice(0, EN_LISTA)
           .map(
             (f) =>
-              `${marca()}${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}.`,
+              `${cuando(f.creado_en)}: el equipo rechazó el cobro del viaje ${corto(viajeDe(f))} y la comisión volvió a su saldo, ${enMoneda(f.moneda)(f.monto)}. ${CARGO_DE_OTRO}`,
           ),
         devueltos.size
           ? `En ${devueltos.size} viajes que no terminaron con este conductor se le apartó la comisión y se le devolvió completa.`
@@ -191,7 +191,9 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           const viaje = ref.startsWith('saldo-divoox:')
             ? ` en el viaje ${corto(ref.slice(13))}`
             : '';
-          return `${marca()}${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
+          // Un retiro se anota al pedirlo, no al pagarlo: lo contesta el equipo.
+          const seCuenta = !/^(retiro-|cobro-efectivo)/.test(ref);
+          return `${seCuenta ? marca('Ganancias') : ''}${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
         }),
         // Aunque sea viejo y no esté en la lista: con ese cargo, la cuenta no se explica sola.
         ganancias[0]?.ajeno

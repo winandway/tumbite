@@ -141,6 +141,7 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(await devolverComisionRechazada(e.m.DB, VIAJE, c.id)).toBe(48);
     const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
     expect(t).toContain('el equipo rechazó el cobro del viaje ABC123');
+    expect(t).toContain(CARGO_DE_OTRO);
     expect(t).not.toContain('viajes que no terminaron');
   });
 
@@ -207,6 +208,25 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(await lecturasDeCuenta(e.m.DB, await suCuenta(e))).toContain(
       'Carga del equipo de Divoox, 9.00 COP.',
     );
+  });
+
+  it('cada línea que puede salir dice su bolsa, y un retiro no se puede señalar', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    await e.m.DB.batch(
+      ['retiro-pago-movil:r1', 'cobro-efectivo:c1', 'saldo-divoox:v1'].map((ref) =>
+        e.m.DB.prepare(
+          "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES (?, ?, -10, 'ajuste', ?)",
+        ).bind(ref, c.id, ref),
+      ),
+    );
+    const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
+    const marcadas = t.split('\n').filter((l) => l.includes('[mov'));
+    expect(marcadas.length).toBeGreaterThan(1);
+    for (const l of marcadas) expect(l).toMatch(/^- \[mov \d+\] (Saldo para trabajar|Ganancias), /);
+    expect(marcadas.join()).toContain('Ganancias, ');
+    expect(marcadas.join()).not.toMatch(/Retiro|cobrarlo en efectivo/);
+    expect(t).toContain('Retiro por pago móvil');
   });
 
   it('a un movimiento que no conoce no le inventa un nombre', async () => {
