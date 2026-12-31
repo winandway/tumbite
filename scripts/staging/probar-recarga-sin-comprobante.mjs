@@ -106,6 +106,7 @@ const ctx = await navegador.newContext({
   hasTouch: true,
   locale: 'es-VE',
   baseURL: URL_PRUEBAS,
+  extraHTTPHeaders: { 'x-idioma': 'es' }, // como la pantalla: los avisos, en español
 });
 await ctx.addInitScript(() => localStorage.setItem('tumbite.idioma', 'es'));
 const p = await ctx.newPage();
