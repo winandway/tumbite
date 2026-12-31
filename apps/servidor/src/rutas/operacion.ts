@@ -2823,10 +2823,17 @@ async function recibirUbicacion(
     segundos > 0 &&
     Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
   ) {
-    // Repetición del mismo punto: confirmar sin renovar la señal.
-    return ficha.lat === d.lat && ficha.lng === d.lng
-      ? { ok: true, guardado: false, ...decirConectado(ficha, null) }
-      : { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
+    if (ficha.lat !== d.lat || ficha.lng !== d.lng)
+      return { ok: true, lecturaVieja: true, guardado: false, ...decirConectado(ficha, null) };
+    // Repetición del mismo punto: no renueva la señal. C-PUERTA-LECTURA-REPETIDA: sí cuenta para la
+    // llegada. Con el celular quieto Android repite la misma lectura, y el redondeo a segundos (o un
+    // envío más rápido) la hace parecer anterior: antes se descartaba y la puerta no se abría.
+    const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
+    if (!salto && !libre)
+      await registrarHitos(c.env, db, u.id, d, muestras).catch((e: unknown) =>
+        console.error('hitos', e),
+      );
+    return { ok: true, guardado: false, ...decirConectado(ficha, null) };
   }
   const { muestras, salto, libre, ocupado } = await guardarMuestra(db, u.id, d, ficha);
   const conectado = decirConectado(ficha, ocupado);

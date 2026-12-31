@@ -1,4 +1,6 @@
+import { tipoVehiculoDelPais } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
+import { paisDelConductor } from '../paisConductor';
 
 /**
  * C-FLEX-VEHICULO-DRIVER (1 nov 2026): el conductor registra su vehículo en Divoox Driver (en
@@ -27,13 +29,23 @@ export async function asegurarVehiculoDesdeDriver(db: D1Database, usuarioId: str
       placa: string;
     }>();
   if (!d) return;
+  // C-SCOOTER-ES-MOTO: en Venezuela un scooter se guarda como moto, también por aquí.
+  const { pais } = await paisDelConductor(db, usuarioId);
   const id = nuevoId();
   await db
     .prepare(
       `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, origen)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'migracion')`,
     )
-    .bind(id, usuarioId, d.vehiculo_tipo, d.marca, d.modelo, d.color, d.placa)
+    .bind(
+      id,
+      usuarioId,
+      tipoVehiculoDelPais(d.vehiculo_tipo, pais),
+      d.marca,
+      d.modelo,
+      d.color,
+      d.placa,
+    )
     .run();
   // Queda como vehículo activo solo si no tenía uno y NO está en plena operación: el candado
   // repartidores_vehiculo_fijo_en_operacion no deja cambiarlo con un pedido o una ruta en curso

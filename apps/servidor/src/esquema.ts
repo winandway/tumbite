@@ -58,6 +58,7 @@ import {
   SQL_CANDIDATOS_CREDITO_AVISOS,
   anotarDevolucionCredito,
 } from './senalesCredito';
+import { SQL_CANDIDATOS_SCOOTER_ES_MOTO, repararScooterEsMoto } from './reparacionScooterEsMoto';
 import {
   SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
   repararVehiculoQueDaTrabajo,
@@ -1296,6 +1297,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         SQL_CANDIDATOS_CREDITO_AVISOS(sqlLimiteCredito),
         String(repararVehiculoQueDaTrabajo),
         SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
+        String(repararScooterEsMoto),
+        SQL_CANDIDATOS_SCOOTER_ES_MOTO,
         String(repararVehiculosDeReparto),
         SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
         String(repararServiciosVehiculo),
@@ -1549,6 +1552,10 @@ async function migrarCompleto(
   // ciudad y otro aprobado que sí, queda con ese.
   await repararVehiculoQueDaTrabajo(db).catch((e: unknown) =>
     console.error('esquema: la reparación «vehículo que da trabajo» falló', e),
+  );
+  // C-SCOOTER-ES-MOTO: una sola vez, en Venezuela, el «scooter» con placa de moto queda como moto.
+  await repararScooterEsMoto(db).catch((e: unknown) =>
+    console.error('esquema: la reparación «scooter es moto» falló', e),
   );
   // C-VEHICULO-DE-REPARTO: una sola vez, el vehículo escrito en «Datos para Comida y Envíos» de quien
   // no tenía ninguno real se vuelve su vehículo (el caso de Richard, 27 nov 2026).

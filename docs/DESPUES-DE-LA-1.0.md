@@ -84,3 +84,8 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         el audio la llamada nueva queda «en curso» y quien llama espera sin fin. Antes de subirlo: saltar solo
         si la tocada quedó «colgada» (el borrador solo excluye la rechazada). Flex y Camiones tienen su propia
         ruta con el mismo 409.
+25. [ ] 31 dic · `camila` · Que Camila lea el estado real del conductor antes de contestar por su activación.
+        Reportado por Gerencia: a un conductor con todo aprobado le dijo que el equipo aún debía revisar sus
+        papeles y abrió dos casos (F-A3AB3 y S-5E0B9A). Módulo congelado: solo anotado, sin investigar la causa
+        ni medir a cuántos les pasó. Al tomarlo: reproducirlo en rojo con una cuenta aprobada, contestar desde
+        la ficha y no abrir caso si no falta nada. Falta que el dueño diga si puede esperar a la 1.0.

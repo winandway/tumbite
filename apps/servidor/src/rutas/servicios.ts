@@ -94,6 +94,7 @@ import {
   SERVICIOS_VIAJE,
   carroCumpleCategoria,
   perfilPasajeros,
+  tipoVehiculoDelPais,
   PAPEL_SEGURO,
   tipoDePapelSeguro,
 } from '@tumbite/compartido';
@@ -1053,6 +1054,14 @@ export function conPlacaDelPais<T extends { placaEstado: string }>(
 }
 
 /**
+ * C-SCOOTER-ES-MOTO (30 dic 2026): donde el país lo dice (Venezuela), un «scooter» se guarda como moto.
+ * Con «scooter» solo podía hacer Comida y la ficha decía «abrir el servicio en su ciudad».
+ */
+export function conTipoDelPais<T extends { tipo: string }>(d: T, donde: { pais: string }): T {
+  return { ...d, tipo: tipoVehiculoDelPais(d.tipo, donde.pais) };
+}
+
+/**
  * C-QUE-TE-FALTA (23 nov 2026): un vehículo con motor se guarda CON su placa (y el estado que la emitió,
  * donde aplica). Antes se guardaba sin placa y «Enviar a revisión» fallaba después; un conductor de
  * Venezuela quedó con su moto sin placa y sin poder corregirla.
@@ -1324,7 +1333,7 @@ export async function registrarVehiculoDeConductor(
       422,
     );
   const donde = await paisDelConductor(db, conductorId);
-  const d = conPlacaDelPais(leido.data, donde);
+  const d = conTipoDelPais(conPlacaDelPais(leido.data, donde), donde);
   exigirPlaca(d, donde.pais, idioma);
   const cp = carroceriaYPlazas(d);
   const vivos = await db
@@ -1383,7 +1392,7 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
       409,
     );
   const donde = await paisDelConductor(db, u.id);
-  const d = conPlacaDelPais(await leerCuerpo(c, datosVehiculo), donde);
+  const d = conTipoDelPais(conPlacaDelPais(await leerCuerpo(c, datosVehiculo), donde), donde);
   exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
   const cp = carroceriaYPlazas(d);
   await conRestricciones(
@@ -2502,6 +2511,8 @@ function cumpleDocumento(
  * Qué NO tocar: un vehículo retirado no se edita; la placa nunca se guarda sin `exigirPlaca`.
  */
 const datosVehiculoEquipo = z.object({
+  // C-SCOOTER-ES-MOTO: el equipo corrige un vehículo guardado con el tipo equivocado (sin mandarlo, queda igual).
+  tipo: z.enum(['carro', 'moto', 'scooter', 'bicicleta', 'a_pie']).optional(),
   marca: z.string().trim().min(2, { error: 'Escribe la marca.' }).max(40),
   modelo: z.string().trim().max(40).default(''),
   anio: zAnioVehiculo().nullable().optional(),
@@ -2514,6 +2525,16 @@ const datosVehiculoEquipo = z.object({
     .regex(/^[A-Za-z]{0,2}$/, 'El estado de la placa son dos letras (por ejemplo, FL).')
     .default(''),
 });
+
+const FALTA_DICHA: ReadonlyMap<string, string> = new Map([
+  ['placa', 'la placa'],
+  ['placa_estado', 'el estado de la placa'],
+  ['foto_frente', 'la foto del frente'],
+  ['foto_placa', 'la foto de la placa'],
+  ['foto_interior', 'la foto del interior'],
+  ['registro', 'el título o carnet de circulación'],
+  ['seguro', 'el seguro'],
+]);
 
 async function vehiculoParaEquipo(db: Db, id: string) {
   const v = await db
@@ -2544,17 +2565,50 @@ servicios.put('/admin/vehiculos/:id/datos', async (c) => {
   const db = base(c);
   const antes = await vehiculoParaEquipo(db, c.req.param('id'));
   const donde = await paisDelConductor(db, antes.conductor_id);
-  const d = conPlacaDelPais(
-    { tipo: antes.tipo, ...(await leerCuerpo(c, datosVehiculoEquipo)) },
-    donde,
-  );
+  const leido = await leerCuerpo(c, datosVehiculoEquipo);
+  const d = conPlacaDelPais({ ...leido, tipo: leido.tipo ?? antes.tipo }, donde);
+  const cambiaTipo = d.tipo !== antes.tipo;
+  if (cambiaTipo && d.tipo !== 'moto' && d.tipo !== 'carro')
+    throw new ErrorDatos('El tipo solo se corrige a moto o a carro.', 'tipo', 422);
   exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+  // Ya aprobado, no pasa a otro tipo sin las fotos y los papeles que ESE tipo pide para aprobarse.
+  if (cambiaTipo && antes.estado === 'aprobado') {
+    const { results: docs } = await db
+      .prepare(
+        "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado != 'reemplazado'",
+      )
+      .bind(antes.id)
+      .all<{ tipo: string; estado: string }>();
+    const falta = faltaParaAprobarSinEnviar(
+      { tipo: d.tipo, placa: d.placa, placa_estado: d.placaEstado },
+      docs,
+      papelesParaAprobar(await graciaDe(db, antes.conductor_id)),
+    );
+    if (falta.length)
+      throw new ErrorDatos(
+        `Para pasarlo a ${d.tipo}, primero sube en su ficha: ${falta.map((f) => FALTA_DICHA.get(f) ?? f).join(', ')}.`,
+        'tipo',
+        409,
+      );
+  }
+  const enUso = await db
+    .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ? AND vehiculo_activo_id = ?')
+    .bind(antes.conductor_id, antes.id)
+    .first<{ conectado: number }>();
+  if (cambiaTipo && Number(enUso?.conectado) === 1)
+    throw new ErrorDatos(
+      'Está conectado con este vehículo. Para corregir el tipo, primero tiene que desconectarse.',
+      'tipo',
+      409,
+    );
   await conRestricciones(
     db
       .prepare(
-        "UPDATE vehiculos SET marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, actualizado_en = datetime('now') WHERE id = ?",
+        // Con otro tipo, la carrocería y las plazas vuelven a las de siempre (se eligen aparte).
+        "UPDATE vehiculos SET carroceria = CASE WHEN tipo = ?1 THEN carroceria ELSE 'auto' END, plazas = CASE WHEN tipo = ?1 THEN plazas ELSE NULL END, tipo = ?1, marca = ?2, modelo = ?3, anio = ?4, color = ?5, placa = ?6, placa_estado = ?7, actualizado_en = datetime('now') WHERE id = ?8",
       )
       .bind(
+        d.tipo,
         d.marca,
         d.modelo,
         d.anio ?? null,
@@ -2566,6 +2620,12 @@ servicios.put('/admin/vehiculos/:id/datos', async (c) => {
       .run(),
   );
   await auditar(db, admin.id, 'vehiculo.datos_equipo', `vehiculo:${antes.id}`, antes, d);
+  // Con el tipo corregido en el vehículo que usa, su servicio queda encendido si ya puede darlo.
+  if (cambiaTipo && enUso && antes.estado === 'aprobado')
+    await encenderServiciosDelVehiculo(db, antes.conductor_id, [
+      d.tipo,
+      ...SERVICIOS_SIN_SEGUNDO_REGISTRO,
+    ]);
   return c.json({ ok: true });
 });
 
@@ -2639,6 +2699,8 @@ servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
 /** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */
 const FOTOS_EQUIPO = z.enum([
   'foto_frente',
+  // C-SCOOTER-ES-MOTO: la pide un carro; el equipo la sube al corregir el tipo.
+  'foto_interior',
   'foto_lado',
   'foto_placa',
   'registro',
