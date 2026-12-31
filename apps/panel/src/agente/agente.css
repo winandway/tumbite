@@ -2657,3 +2657,51 @@ small.agente-op-perfil.completo {
     display: none !important;
   }
 }
+/* C-RECARGA-SIN-COMPROBANTE: se usa desde el celular: botones a todo el ancho y casillas grandes. */
+.pago-suelto-abrir {
+  width: 100%;
+  max-width: 560px;
+  min-height: 48px;
+  margin: 0 0 16px;
+  white-space: normal;
+}
+.pago-suelto {
+  max-width: 560px;
+}
+.pago-suelto .recarga-recibido-saldo {
+  margin: 0 0 14px;
+}
+.pago-suelto h3 {
+  margin: 4px 0 12px;
+}
+.pago-suelto-paso {
+  color: #666b73;
+  font-weight: 600;
+}
+.pago-suelto-persona {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.pago-suelto-persona small,
+.pago-suelto-persona span {
+  color: #666b73;
+}
+.pago-suelto .agente-botones {
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .pago-suelto .agente-botones > .boton {
+    flex: 1 1 100%;
+    min-height: 48px;
+    white-space: normal;
+    text-align: center;
+  }
+  .pago-suelto .agente-botones > .enlace {
+    min-height: 44px;
+  }
+}

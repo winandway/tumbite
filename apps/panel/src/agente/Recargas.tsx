@@ -12,6 +12,7 @@ import { CircleCheck } from 'lucide-react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { pedir, verFotoAgente } from './zonaPanel';
 import { CampoPin } from './Caja';
+import { type OpcionSinComprobante, PagoSinComprobante } from './PagoSinComprobante';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard): la bandeja «Recargas por confirmar» del Gerente. Cada
@@ -33,6 +34,10 @@ export type Recarga = RecargaRecibida & {
   telefonoFinal: string;
   /** C-TARJETA-POR-CASO: la ciudad de este agente. */
   ciudad?: string | null;
+  /** C-RECARGA-SIN-COMPROBANTE: la escribió el Gerente, no el conductor. */
+  delGerente?: boolean;
+  /** Referencia de un pago igual que el Gerente ya registró a mano. */
+  parecida?: string | null;
 };
 
 export const TEXTOS_RECARGAS = {
@@ -72,6 +77,9 @@ export const TEXTOS_RECARGAS = {
     tasa: (t: string) => `a tasa BCV ${t}`,
     trabajando: 'Un momento…',
     esperan: (n: number) => (n === 1 ? '1 recarga esperando' : `${n} recargas esperando`),
+    delGerente: 'Lo registraste tú, sin el comprobante del conductor',
+    parecida: (ref: string) =>
+      `Ojo: ya registraste un pago igual de este conductor, con la referencia ${ref}. Confírmalo solo si en tu banco hay dos pagos.`,
   },
   en: {
     pestana: 'Top-ups',
@@ -109,6 +117,9 @@ export const TEXTOS_RECARGAS = {
     tasa: (t: string) => `at BCV rate ${t}`,
     trabajando: 'One moment…',
     esperan: (n: number) => (n === 1 ? '1 top-up waiting' : `${n} top-ups waiting`),
+    delGerente: 'You registered it, without the driver’s receipt',
+    parecida: (ref: string) =>
+      `Careful: you already registered an equal payment from this driver, with reference ${ref}. Confirm it only if your bank shows two payments.`,
   },
 };
 
@@ -236,18 +247,31 @@ function Tarjeta({
         </dd>
         <dt>{t.referencia}</dt>
         <dd data-testid="recarga-referencia">{r.referencia}</dd>
-        <dt>{t.banco}</dt>
-        <dd>{r.bancoOrigenNombre}</dd>
+        {r.bancoOrigenNombre ? (
+          <>
+            <dt>{t.banco}</dt>
+            <dd>{r.bancoOrigenNombre}</dd>
+          </>
+        ) : null}
       </dl>
+      {r.delGerente ? <p className="pista">{t.delGerente}</p> : null}
+      {r.parecida ? (
+        <p className="agente-aviso" role="status" data-testid="recarga-parecida">
+          {t.parecida(r.parecida)}
+        </p>
+      ) : null}
       {modo === 'si' ? (
         <div className="agente-confirmar">
-          <MontoRecibido
-            id={`recarga-recibido-${r.id}`}
-            r={r}
-            idioma={idioma}
-            dinero={dinero}
-            monto={llego}
-          />
+          {/* La que escribió el Gerente se confirma por lo escrito: el servidor no acepta otro monto. */}
+          {r.delGerente ? null : (
+            <MontoRecibido
+              id={`recarga-recibido-${r.id}`}
+              r={r}
+              idioma={idioma}
+              dinero={dinero}
+              monto={llego}
+            />
+          )}
           {llego.cuerpo ? (
             <CampoPin id={`recarga-pin-${r.id}`} etiqueta={t.pin} valor={pin} cambiar={setPin} />
           ) : null}
@@ -322,6 +346,13 @@ function Tarjeta({
   );
 }
 
+type Bandeja = {
+  pendientes: Recarga[];
+  atendidas: Recarga[];
+  /** Sin valor o null = el botón no existe (apagado, o no es quien confirma las recargas). */
+  sinComprobante?: OpcionSinComprobante | null;
+};
+
 export function Recargas({
   alVender,
   alPerfil,
@@ -337,12 +368,13 @@ export function Recargas({
   alCambiar?: () => void;
 }) {
   const t = TEXTOS_RECARGAS[idioma === 'en' ? 'en' : 'es'];
-  const [datos, setDatos] = useState<{ pendientes: Recarga[]; atendidas: Recarga[] } | null>(null);
+  const [datos, setDatos] = useState<Bandeja | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [okSuelto, setOkSuelto] = useState('');
   const cargar = useCallback(
     () =>
-      pedir<{ pendientes: Recarga[]; atendidas: Recarga[] }>('GET', '/datos/agent/recharges')
+      pedir<Bandeja>('GET', '/datos/agent/recharges')
         .then((r) => setDatos(r))
         .catch((x: unknown) => setError(mensaje(x))),
     [],
@@ -350,9 +382,32 @@ export function Recargas({
   useEffect(() => {
     void cargar();
   }, [cargar]);
+  const terminado = (texto: string) => {
+    setOk(texto);
+    setOkSuelto('');
+    void cargar();
+    alCambiar?.();
+  };
   return (
     <section data-testid="agente-recargas">
       <h1>{t.titulo}</h1>
+      {okSuelto ? (
+        <p className="agente-aviso exito" role="status">
+          <CircleCheck size={18} aria-hidden="true" /> {okSuelto}
+        </p>
+      ) : null}
+      {datos?.sinComprobante && !alPerfil ? (
+        <PagoSinComprobante
+          opcion={datos.sinComprobante}
+          idioma={idioma}
+          dinero={dinero}
+          alActualizar={() => void cargar()}
+          alTerminar={(texto) => {
+            terminado('');
+            setOkSuelto(texto);
+          }}
+        />
+      ) : null}
       <article className="agente-op-bloque">
         <h2>{idioma === 'en' ? 'Direct top-up' : 'Recarga directa'}</h2>
         <p>
@@ -406,17 +461,7 @@ export function Recargas({
       ) : datos.pendientes.length ? (
         <ListaCasos testId="agente-recargas-pendientes">
           {datos.pendientes.map((r) => (
-            <Tarjeta
-              key={r.id}
-              r={r}
-              idioma={idioma}
-              dinero={dinero}
-              alTerminar={(texto) => {
-                setOk(texto);
-                void cargar();
-                alCambiar?.();
-              }}
-            />
+            <Tarjeta key={r.id} r={r} idioma={idioma} dinero={dinero} alTerminar={terminado} />
           ))}
         </ListaCasos>
       ) : (
@@ -433,6 +478,7 @@ export function Recargas({
                 {r.conductor} · {dinero(r.acreditado ?? r.monto)} · {r.referencia} ·{' '}
                 <strong>{t.estado[r.estado]}</strong>
                 {textoPedidoYRecibido(r, idioma, dinero, ' · ')}
+                {r.delGerente ? ` · ${t.delGerente}` : ''}
                 {r.motivo ? ` · ${r.motivo}` : ''}
               </li>
             ))}

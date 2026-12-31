@@ -59,6 +59,17 @@ export const esquemaConfigPais = z.object({
    * «monto que llegó», en puntos base. Sin escribir = 20 000 (el doble).
    */
   recargaRecibidaMaxPb: z.number().int().min(10_000).max(100_000).optional(),
+  /**
+   * C-RECARGA-SIN-COMPROBANTE (30 dic 2026): el Gerente acredita un pago cuyo comprobante no llegó.
+   * Sin escribir = APAGADO. Los topes van en centavos de dólar: por recarga y por Gerente en 24 horas.
+   */
+  recargaSinComprobante: z
+    .object({
+      activa: z.boolean(),
+      maximo: z.number().int().min(100).max(10_000),
+      maximoDia: z.number().int().min(100).max(50_000),
+    })
+    .optional(),
   recargasSemanaMax: z.number().int().min(1).max(200),
   /** Lo que gana el punto de venta por cada recarga vendida, en puntos base. */
   comisionPuntoPb: z.number().int().min(0).max(5000),

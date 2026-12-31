@@ -827,6 +827,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-RECARGA-MONTO-RECIBIDO (24 dic 2026): lo que llegó de verdad y el saldo que se acreditó.
   ['recargas_pago_movil', 'recibido', 'INTEGER'],
   ['recargas_pago_movil', 'acreditado', 'INTEGER'],
+  // C-RECARGA-SIN-COMPROBANTE (30 dic 2026): 'gerente' = la escribió el Gerente, no el conductor.
+  ['recargas_pago_movil', 'origen', 'TEXT'],
   // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
   // de destinos (video, pantalla, guía) sin perder filas.
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],

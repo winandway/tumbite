@@ -2,6 +2,14 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Recarga sin el comprobante del conductor · 30 dic 2026 · países con pago móvil
+
+🔴 **Construida y APAGADA. Sin prueba de punta a punta ni pago real.** Solo se probó en local con datos simulados. No anunciarla.
+
+- El Gerente acredita un pago móvil cuyo comprobante nunca llegó, con referencia, captura y PIN. Usa la venta de saldo de siempre. Donde su saldo no es prepago, sube lo que le debe a Divoox.
+- Antes de encenderla: el tesorero da el visto bueno; topes en 5 dólares por recarga y 20 por Gerente en 24 horas; y en el sitio de pruebas, desde un celular, acreditar, mirar billetera y caja, deshacer y confirmar.
+- Encendida, revisar cada día las que registró el Gerente: captura, referencia y monto; pagos iguales al mismo conductor en 7 días; y las que lleven más de una hora esperando. Ver [el candado](docs/candados/C-RECARGA-SIN-COMPROBANTE.md).
+
 ## Valencia · fondo propio en bolívares para retiros · 24 dic 2026
 
 🔴 **El circuito real de pagos por Pago Móvil con este fondo sigue sin prueba de extremo a extremo.** No anunciarlo como probado. La autorización de carga no autoriza pagar, aprobar ni repetir un retiro. El saldo que se vende y las comisiones no cambian.

@@ -35,6 +35,10 @@ type RecargaG = RecargaRecibida & {
   ciudad: string;
   estado?: 'pendiente' | 'aprobada' | 'rechazada';
   motivo?: string | null;
+  /** C-RECARGA-SIN-COMPROBANTE: la escribió el Gerente, no el conductor. */
+  delGerente?: boolean;
+  /** Referencia de un pago igual que el Gerente ya registró a mano. */
+  parecida?: string | null;
 };
 
 export const TEXTOS_RECARGAS_GERENCIA = {
@@ -60,6 +64,9 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     aprobada: (m: string) => `${m}Listo: el saldo ya está en la cuenta del conductor.`,
     rechazada: 'Listo: el conductor ya sabe que no llegó.',
     de: (c: string, r: string, ciudad: string) => `${c} le pagó a ${r} (${ciudad})`,
+    delGerente: 'La registró el Gerente, sin el comprobante del conductor',
+    parecida: (ref: string) =>
+      `Ojo: el Gerente ya registró un pago igual de este conductor, con la referencia ${ref}. Confírmalo solo si en su banco hay dos pagos.`,
   },
   en: {
     titulo: 'Mobile payment top-ups',
@@ -83,6 +90,9 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     aprobada: (m: string) => `${m}Done: the balance is already in the driver’s account.`,
     rechazada: 'Done: the driver knows it did not arrive.',
     de: (c: string, r: string, ciudad: string) => `${c} paid ${r} (${ciudad})`,
+    delGerente: 'Registered by the Manager, without the driver’s receipt',
+    parecida: (ref: string) =>
+      `Careful: the Manager already registered an equal payment from this driver, with reference ${ref}. Confirm it only if their bank shows two payments.`,
   },
 };
 
@@ -200,8 +210,15 @@ function Fila({
     >
       <p>
         {r.pagadoEn === 'VES' && r.bs != null ? `${bsTexto(r.bs, idioma)} · ` : ''}
-        {r.referencia} · {r.bancoOrigenNombre}
+        {r.referencia}
+        {r.bancoOrigenNombre ? ` · ${r.bancoOrigenNombre}` : ''}
       </p>
+      {r.delGerente ? <p className="pista">{t.delGerente}</p> : null}
+      {r.parecida ? (
+        <p className="agente-aviso" role="status">
+          {t.parecida(r.parecida)}
+        </p>
+      ) : null}
       <CapturaRecarga
         idioma={idioma}
         cargar={api.verFoto}

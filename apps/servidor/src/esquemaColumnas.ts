@@ -4623,7 +4623,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "escalada_en",
     "creado_en",
     "recibido",
-    "acreditado"
+    "acreditado",
+    "origen"
   ],
   "archivos_por_borrar": [
     "carpeta",

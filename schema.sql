@@ -7059,6 +7059,9 @@ CREATE TABLE IF NOT EXISTS recargas_pago_movil (
   -- y los centavos de saldo acreditados. Sin valor = de antes: llegó y se acreditó lo pedido.
   recibido INTEGER,
   acreditado INTEGER,
+  -- C-RECARGA-SIN-COMPROBANTE (30 dic 2026): 'gerente' = la escribió el Gerente porque el comprobante
+  -- del conductor nunca llegó. Sin valor = la envió el conductor.
+  origen TEXT,
   CHECK (pagado_en = 'USD' OR (tasa IS NOT NULL AND bs IS NOT NULL))
 );
 -- Una referencia no se usa dos veces con el mismo responsable (salvo la que dijo «No llegó»).

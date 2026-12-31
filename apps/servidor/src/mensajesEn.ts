@@ -3972,6 +3972,42 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) =>
       `That amount is much higher than what the driver reported: the most you can confirm here is ${dolaresEn(m[1])}. Check the zeros. If that much really arrived, write to Divoox.`,
   ],
+  // C-RECARGA-SIN-COMPROBANTE (30 dic 2026).
+  [
+    /^Lo que llegó alcanza para (.+) de saldo y la recarga mínima en tu ciudad es de (.+)\. No se acreditó nada\.$/,
+    (m) =>
+      `What arrived covers ${dolaresEn(m[1])} of balance and the minimum top-up in your city is ${dolaresEn(m[2])}. Nothing was credited.`,
+  ],
+  [
+    /^Sin el comprobante del conductor, lo más que puedes acreditar de una vez es (.+) y este pago es de (.+)\. No se acreditó nada: escríbele a Divoox\.$/,
+    (m) =>
+      `Without the driver’s receipt, the most you can credit at once is ${dolaresEn(m[1])} and this payment is ${dolaresEn(m[2])}. Nothing was credited: write to Divoox.`,
+  ],
+  [
+    /^Tu saldo para vender es de (.+) y este pago es de (.+)\. No se acreditó nada: pídele a Divoox que te lo recargue\.$/,
+    (m) =>
+      `Your balance to sell is ${dolaresEn(m[1])} and this payment is ${dolaresEn(m[2])}. Nothing was credited: ask Divoox to top it up.`,
+  ],
+  [
+    /^Sin el comprobante del conductor puedes acreditar hasta (.+) en 24 horas y ya llevas (.+)\. No se acreditó nada\.$/,
+    (m) =>
+      `Without the driver’s receipt you can credit up to ${dolaresEn(m[1])} in 24 hours and you have already credited ${dolaresEn(m[2])}. Nothing was credited.`,
+  ],
+  [
+    /^En las últimas (\d+) horas ya le vendiste ese mismo monto a este conductor en «Vender saldo»\. No se acreditó otra vez\. Si es otro pago, pídele que lo envíe desde su app\.$/,
+    (m) =>
+      `In the last ${m[1]} hours you already sold this driver that same amount in “Sell balance.” It was not credited again. If it is another payment, ask them to send it from their app.`,
+  ],
+  [
+    /^En las últimas (\d+) horas ya le vendiste ese mismo monto a este conductor, anotado en efectivo\. No se acreditó otra vez\. Si este es otro pago, confírmalo con tu PIN\.$/,
+    (m) =>
+      `In the last ${m[1]} hours you already sold this driver that same amount, recorded as cash. It was not credited again. If this is another payment, confirm it with your PIN.`,
+  ],
+  [
+    /^Ese pago móvil ya se registró sin el comprobante del conductor, con la referencia (.+)\. No se acreditó otra vez\. Revisa «Recargas»\.$/,
+    (m) =>
+      `This mobile payment was already registered without the driver’s receipt, with reference ${m[1]}. It was not credited again. Check “Top-ups.”`,
+  ],
   [
     /^Lo que llegó alcanza para (.+) de saldo y la recarga mínima en tu ciudad es de (.+)\. No se acreditó nada: pídele al conductor que te mande lo que falta y confirma con el total que llegó\.$/,
     (m) =>

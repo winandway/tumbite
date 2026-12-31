@@ -170,6 +170,12 @@ import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { prefijoDeSesion } from '../celdas';
 import { entornoDe } from '../entorno';
+import {
+  acreditarSinComprobante,
+  exigirCapturaSinComprobante,
+  opcionSinComprobante,
+  prefijoCapturaGerente,
+} from '../recargaSinComprobante';
 import type { Env } from '../env';
 import { contarIntento, limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -3071,9 +3077,8 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
 
 // ───────────────────────────── C-RECARGA-PAGO-MOVIL ─────────────────────────────
 
-/** El conductor sube la captura del pago (privada). La solicitud la nombra después. */
-agentes.post('/repartidor/recargas-pago-movil/captura', limiteIntentos(10, 60_000), async (c) => {
-  const u = exigir(c, 'repartidor');
+/** Guarda la foto de un pago en el almacén privado y devuelve su llave. */
+async function subirCaptura(c: C, prefijo: string) {
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'captura', 400);
   if (bytes.byteLength > MAX_FOTO_BYTES)
@@ -3086,9 +3091,15 @@ agentes.post('/repartidor/recargas-pago-movil/captura', limiteIntentos(10, 60_00
       undefined,
       503,
     );
-  const clave = `${PREFIJO_CAPTURA}${u.id}/${nuevoId()}`;
+  const clave = `${prefijo}${nuevoId()}`;
   await guardarFoto(c.env.BUCKET, clave, bytes, tipo, { cacheControl: 'private, no-store' });
-  return c.json({ captura: clave }, 201);
+  return clave;
+}
+
+/** El conductor sube la captura del pago (privada). La solicitud la nombra después. */
+agentes.post('/repartidor/recargas-pago-movil/captura', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c, 'repartidor');
+  return c.json({ captura: await subirCaptura(c, `${PREFIJO_CAPTURA}${u.id}/`) }, 201);
 });
 
 /** Lo que ve el conductor: a quién le paga, la tasa, los montos y sus solicitudes. */
@@ -3122,7 +3133,60 @@ agentes.post('/repartidor/recargas-pago-movil', limiteIntentos(10, 60_000), asyn
 agentes.get('/agent/recharges', async (c) => {
   const a = await exigirAgente(c);
   c.header('Cache-Control', 'no-store');
-  return c.json(await bandejaRecargas(base(c), a.id));
+  const db = base(c);
+  const [bandeja, sinComprobante] = await Promise.all([
+    bandejaRecargas(db, a.id, Boolean(a.operador)),
+    // Si esto falla, la bandeja de siempre sigue: solo no aparece el botón.
+    opcionSinComprobante(db, a).catch((e: unknown) => {
+      console.error('recargas: opción sin comprobante', String(e));
+      return null;
+    }),
+  ]);
+  return c.json({ ...bandeja, sinComprobante });
+});
+
+/** C-RECARGA-SIN-COMPROBANTE: la captura que sube el Gerente (privada, en la carpeta del conductor). */
+agentes.post('/agent/recharges/missing/photo', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const conductorId = c.req.query('conductor') ?? '';
+  await exigirCapturaSinComprobante(base(c), a, conductorId);
+  return c.json({ captura: await subirCaptura(c, prefijoCapturaGerente(conductorId)) }, 201);
+});
+
+/** C-RECARGA-SIN-COMPROBANTE: «Un conductor me pagó y no aparece aquí», con su PIN. */
+agentes.post('/agent/recharges/missing', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { pin, ...d } = await leerCuerpo(
+    c,
+    z.object({
+      idem: z.uuid(),
+      conductorId: z.string().min(1).max(64),
+      bs: z.number().int().min(1).max(1_000_000_000_000),
+      tasaVista: z.number().positive(),
+      referencia: z.string().trim().min(1).max(60),
+      captura: z.string().trim().min(1).max(200),
+      esOtroPago: z.boolean().optional(),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPinDeSesion(db, a, pin);
+  await exigirPagoMovilParaVender(db, a);
+  if (!c.env.BUCKET || !(await c.env.BUCKET.head(d.captura)))
+    throw new ErrorDatos('Adjunta la captura del pago.', 'captura', 422);
+  const hecho = await acreditarSinComprobante(c.env, db, a, d, {
+    autorId: a.usuario_id ?? a.id,
+    ip: ipDe(c),
+  });
+  if (hecho.nueva)
+    await firmar(db, a, {
+      tipo: 'venta',
+      objeto: hecho.recibo.ventaId,
+      persona: hecho.recibo.conductor,
+      monto: hecho.recibo.monto,
+      efectivo: 0,
+    });
+  return c.json({ recarga: hecho.recarga, recibo: reciboPara(a, hecho.recibo) }, 201);
 });
 
 /** La captura de una recarga de su bandeja. */
