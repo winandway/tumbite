@@ -33,6 +33,14 @@ class PruebaMotorModule : Module() {
       if (Sesion.leer(c)?.token != token) Puerta.olvidar()
       Sesion.guardar(c, token, Puerta.SERVIDOR)
     }
+    /**
+     * La copia con nuestro motor: su sesión apunta a la puerta de este teléfono. Va directo a `Sesion`
+     * porque el puente, con razón, solo acepta direcciones seguras; de aquí hacia afuera sale con https.
+     */
+    Function("guardarSesionPropia") { token: String ->
+      if (token.isBlank()) false
+      else Sesion.guardar(c, token, "http://127.0.0.1:${Puerta.puerto(c)}/paso/${Puerta.secreto(c)}")
+    }
     Function("ponerViaje") { viajeId: String?, modo: String -> Sesion.ponerViaje(c, viajeId, Modo.de(modo)) }
     Function("borrarSesion") { motivo: String ->
       Sesion.borrar(c, motivo)

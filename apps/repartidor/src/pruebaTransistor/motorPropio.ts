@@ -10,7 +10,11 @@ export function conMedida(nuestro: Motor): Motor {
   if (!medidor) return nuestro;
   return Object.assign(Object.create(nuestro) as Motor, {
     estado: () => nuestro.estado(),
-    ponerViaje: (viajeId, modo) => nuestro.ponerViaje(viajeId, modo),
+    ponerViaje: (viajeId, modo) => {
+      // Al desconectarse, Driver lo apaga por aquí: el motor ya no está elegido cuando toca «detener».
+      if (modo === 'apagado') medidor.desconectar('desconectado');
+      return nuestro.ponerViaje(viajeId, modo);
+    },
     elegirMotor: (si) => nuestro.elegirMotor(si),
     prepararRelevo: (...a) => nuestro.prepararRelevo(...a),
     solicitarUbicacionAhora: () => nuestro.solicitarUbicacionAhora(),
@@ -23,8 +27,7 @@ export function conMedida(nuestro: Motor): Motor {
       nuestro.addListener(e, f)) as Motor['addListener'],
     actualizarSesion: (token, servidor) => {
       if (servidor.replace(/\/+$/, '') !== 'https://staging.tumbite.com') return false;
-      const { puerto, secreto } = medidor.puerta();
-      return nuestro.actualizarSesion(token, `http://127.0.0.1:${puerto}/paso/${secreto}`);
+      return medidor.guardarSesionPropia(token);
     },
     iniciar: (causa) => {
       const r = nuestro.iniciar(causa);

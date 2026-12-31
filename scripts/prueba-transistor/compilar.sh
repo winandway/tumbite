@@ -9,7 +9,8 @@ MOTOR="${1:?transistor o propio}"
 cd "$(dirname "$0")/../.."
 RAIZ=$(pwd)
 libres() { df -k "$RAIZ" | awk 'NR==2{printf "%d", $4*1024/1000000000}'; } # GB
-[ "$(libres)" -ge 25 ] || { echo "Hacen falta más de 25 GB libres; hay $(libres)."; exit 2; }
+MINIMO="${MINIMO_GB:-25}"
+[ "$(libres)" -gt "$MINIMO" ] || { echo "Hacen falta más de $MINIMO GB libres; hay $(libres)."; exit 2; }
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 JAVA_HOME=$(node -e "import('./scripts/tiendas/guardia-nube.mjs').then(g=>console.log(g.javaDeEstaMac()))")
 export JAVA_HOME
@@ -27,7 +28,7 @@ cp "$SALIDA/package.json.antes" package.json
 TMPDIR="$(mktemp -d)"
 export TMPDIR
 cd android
-./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a > "$SALIDA/compila-$MOTOR.log" 2>&1 &
+./gradlew assembleDebug --no-daemon -PreactNativeArchitectures="${ARQUITECTURAS:-arm64-v8a,armeabi-v7a}" > "$SALIDA/compila-$MOTOR.log" 2>&1 &
 GRADLE=$!
 while kill -0 "$GRADLE" 2>/dev/null; do
   if [ "$(libres)" -lt 16 ]; then

@@ -35,6 +35,8 @@ type PruebaMotor = {
   puerta(): { puerto: number; cabecera: string; secreto: string };
   /** false si el servidor no es el sitio de pruebas o si el token no se pudo guardar cifrado. */
   guardarSesion(token: string, servidor: string): boolean;
+  /** La sesión de la copia con nuestro motor: manda por la puerta local, para medirse igual. */
+  guardarSesionPropia(token: string): boolean;
   ponerViaje(viajeId: string | null, modo: string): boolean;
   borrarSesion(motivo: string): void;
   conectar(causa: string): void;
