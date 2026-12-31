@@ -82,7 +82,8 @@ export function explicacion({ nombre, movimientos }: CuentaLeida, elegidos: stri
     return null;
   const lineas = [...movimientos].filter(([n]) => pedidos.includes(n)).map(([, linea]) => linea);
   return {
-    entendimos: `Nos preguntas por la cuenta de ${nombre}.`,
+    // Entre comillas: el nombre lo escribió esa persona, no nosotros.
+    entendimos: `Nos preguntas por la cuenta de «${nombre.replace(/[«»\s]+/g, ' ').trim()}».`,
     // En el orden de su cuenta, no en el que los dijo el modelo.
     hicimos: [
       'Esto es lo que se ve en sus movimientos:',

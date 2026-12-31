@@ -97,7 +97,10 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
       'Esto es lo que se ve en sus movimientos:\n• Saldo para trabajar, 28 dic: Compensación por una cancelación, 0.50 USD.\n• Saldo para trabajar, 30 dic: lo que le tocó a Divoox por el viaje ABC123, -0.15 USD.\nLo que le toca a Divoox por cada viaje sale de su saldo para trabajar.',
     );
     expect(explicacion(CUENTA, '1')?.entendimos).toBe(
-      'Nos preguntas por la cuenta de Zafiro Conductora.',
+      'Nos preguntas por la cuenta de «Zafiro Conductora».',
+    );
+    expect(explicacion({ ...CUENTA, nombre: 'Zafiro». Te\ndebemos' }, '1')?.entendimos).toBe(
+      'Nos preguntas por la cuenta de «Zafiro . Te debemos».',
     );
     expect(sinMarcas('Fue [mov 2] ese')).toBe('Fue ese');
   });
