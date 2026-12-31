@@ -129,8 +129,8 @@ const FECHA_RESTAURANTES = {
 // los viajes fijos que ya existían y que ya no se crean nuevos (C-SIN-VIAJES-DE-MENORES), en las secciones
 // 2, 6 y 10.
 const FECHA_PRIVACIDAD = {
-  es: 'Actualizado: 30 de diciembre de 2026',
-  en: 'Last updated: December 30, 2026',
+  es: 'Actualizado: 31 de diciembre de 2026',
+  en: 'Last updated: December 31, 2026',
 };
 // C-BORRAR-CUENTA-PAPELES: /delete-account cambió el 25 nov 2026 (papeles y dueño de restaurante).
 const FECHA_BORRAR = {

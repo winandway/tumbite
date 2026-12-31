@@ -252,8 +252,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
     // C-BITACORA-CORTES (28 dic 2026): la bitácora de cortes de Driver, con el texto del auditor de tiendas.
-    expect(PRIVACIDAD.es.actualizado).toContain('30 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 30, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('31 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 31, 2026');
     // Versión 2 del auditor: ocho párrafos seguidos, justo después de «Datos técnicos», palabra por palabra.
     for (const [idioma, inicio, parrafos] of [
       ['es', 'Datos técnicos:', BITACORA_ES],
@@ -707,8 +707,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 30 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 30, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 31 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 31, 2026');
   });
 });
 
