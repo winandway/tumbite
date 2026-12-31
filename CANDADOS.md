@@ -155,6 +155,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BOTONES-SOBRE-LA-BARRA](docs/candados/C-BOTONES-SOBRE-LA-BARRA.md) · C-BOTONES-SOBRE-LA-BARRA · En Android ninguna ventana deja un botón debajo de la barra del sistema (21 dic 2026) — todos los países · apps Divoox, Driver y Merchant (Android) · necesita app nueva
 - [C-BS-EN-MANO](docs/candados/C-BS-EN-MANO.md) · C-BS-EN-MANO · Lo que se cobra en mano, en dólares y en bolívares con la tasa fijada (18 nov 2026) — Venezuela (en Estados Unidos no aplica)
 - [C-BS-REFERENCIA](docs/candados/C-BS-REFERENCIA.md) · C-BS-REFERENCIA · Bolívares de referencia con la tasa del equipo (13 nov 2026) — Venezuela
+- [C-BURBUJA-DRIVER](docs/candados/C-BURBUJA-DRIVER.md) · C-BURBUJA-DRIVER · Experimento apagado de fábrica: un círculo con el isotipo encima de las otras apps, para saber si con una ventana a la vista el teléfono deja de callar a Driver (31 dic 2026, autorizado por Richard) — todos los países · Driver Android y servidor
 - [C-BURBUJA-NO-TAPA](docs/candados/C-BURBUJA-NO-TAPA.md) · C-BURBUJA-NO-TAPA · La burbuja de ayuda no deja texto tapado (1 dic 2026, Gerencia) — todos los países
 - [C-BUSCADOR-APELLIDO](docs/candados/C-BUSCADOR-APELLIDO.md) · C-BUSCADOR-APELLIDO: el buscador de arriba encuentra a toda cuenta por cualquier palabra de su nombre (22 nov 2026, Gerencia) — todos los países
 - [C-BUSCADOR-CUOTA](docs/candados/C-BUSCADOR-CUOTA.md) · C-BUSCADOR-CUOTA · el buscador de direcciones avisa antes de quedarse sin cuota, y la salud lo dice (27 dic 2026, Gerencia) — todos los países · servidor

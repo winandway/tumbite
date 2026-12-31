@@ -335,6 +335,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/despierto-rastreo': 'config.ver',
   'PUT /admin/motor-rastreo': 'config.editar',
   'PUT /admin/despierto-rastreo': 'config.editar',
+  'GET /admin/burbuja-driver': 'config.ver',
+  'PUT /admin/burbuja-driver': 'config.editar',
   // C-SIN-FOTO-AL-CONECTAR: la palanca de la foto de control al conectarse (apagada por defecto).
   'GET /admin/foto-al-conectar': 'config.ver',
   'PUT /admin/foto-al-conectar': 'config.editar',
@@ -1329,6 +1331,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/motor-rastreo': CONFIG,
   'GET /admin/despierto-rastreo': CONFIG,
   'PUT /admin/despierto-rastreo': CONFIG,
+  'GET /admin/burbuja-driver': CONFIG,
+  'PUT /admin/burbuja-driver': CONFIG,
   'GET /admin/foto-al-conectar': CONFIG,
   'PUT /admin/foto-al-conectar': CONFIG,
   'GET /admin/one': CONFIG,

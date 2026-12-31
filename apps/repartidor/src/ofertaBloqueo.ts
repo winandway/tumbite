@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { OfertaBloqueo } from '@tumbite/oferta-bloqueo';
+import { ofertaEnBurbuja } from './motorNativo';
 import {
   CANAL_OFERTAS,
   CAPACIDAD_OFERTA_PANTALLA_COMPLETA,
@@ -48,7 +49,8 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
   } catch (e) {
     console.warn('oferta sobre el bloqueo: no se pudo poner el aviso', e);
   }
-  if (!puesto)
+  if (puesto) ofertaEnBurbuja();
+  else
     await Notifications.scheduleNotificationAsync({
       content: {
         title: o.titulo,

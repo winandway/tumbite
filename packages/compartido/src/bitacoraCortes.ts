@@ -105,7 +105,12 @@ export type EstadoTelefonoCorte = {
   primerPlano?: boolean;
   /** C-MODO-DESPIERTO: el grupo del experimento en que iba. Sin experimento, falta. */
   prueba?: 'despierto' | 'control';
+  /** C-BURBUJA-DRIVER: cómo iba la burbuja. Sin experimento, falta. */
+  burbuja?: EstadoBurbujaCorte;
 };
+
+export const ESTADOS_BURBUJA = ['visible', 'oculta', 'sin_permiso', 'control'] as const;
+export type EstadoBurbujaCorte = (typeof ESTADOS_BURBUJA)[number];
 
 /**
  * La causa del corte con lo que dice el teléfono al volver. Si el servicio seguía vivo pero Android le
@@ -157,12 +162,14 @@ export function telefonoLimpio(crudo: unknown): EstadoTelefonoCorte | null {
   const grupoUso = entero(dato.get('grupoUso'), 0, 100);
   const red = dato.get('red');
   const prueba = dato.get('prueba');
+  const burbuja = ESTADOS_BURBUJA.find((x) => x === dato.get('burbuja'));
   return {
     ...Object.fromEntries(
       CLAVES_SI_NO.flatMap((k) => (typeof dato.get(k) === 'boolean' ? [[k, dato.get(k)]] : [])),
     ),
     ...(REDES.includes(red) ? { red: red as EstadoTelefonoCorte['red'] } : {}),
     ...(prueba === 'despierto' || prueba === 'control' ? { prueba } : {}),
+    ...(burbuja ? { burbuja } : {}),
     ...(bateria === null ? {} : { bateria }),
     ...(grupoUso === null ? {} : { grupoUso }),
   };

@@ -11,6 +11,7 @@ const tel = vi.hoisted(() => ({
   rompe: false,
   /** El servicio nativo ya está corriendo (Driver se reabre con el conductor en línea). */
   vivo: false,
+  burbuja: null as unknown,
 }));
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android', Version: 35 } }));
@@ -29,10 +30,25 @@ vi.mock('@tumbite/rastreo-nativo', () => ({
       tel.elegidos.push(si);
       return si;
     },
+    burbuja: () => {
+      if (tel.rompe) throw new Error('módulo a medias');
+      return tel.burbuja;
+    },
+    pedirPermisoBurbuja: () => {
+      throw new Error('módulo a medias');
+    },
+    ofertaEnBurbuja: () => {
+      throw new Error('módulo a medias');
+    },
   },
 }));
 
-import { tomarMotorNativo } from './motorNativo';
+import {
+  estadoBurbuja,
+  ofertaEnBurbuja,
+  pedirPermisoBurbuja,
+  tomarMotorNativo,
+} from './motorNativo';
 
 const red = vi.fn();
 const datos = { enViaje: false };
@@ -85,5 +101,25 @@ describe('C-MOTOR-UNICO · Driver toma el motor nativo sin interruptores', () =>
   it('con el módulo a medias no lanza', async () => {
     tel.rompe = true;
     await expect(tomarMotorNativo(datos)).resolves.toBeUndefined();
+  });
+});
+
+describe('C-BURBUJA-DRIVER · el puente nunca tumba Driver', () => {
+  it('solo pasa los estados que conoce; un módulo a medias (o viejo) es «fuera del experimento»', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const [dice, espera] of [
+      ['sin_permiso', 'sin_permiso'],
+      ['control', 'control'],
+      [null, null],
+      ['otra cosa', null],
+    ]) {
+      tel.burbuja = dice;
+      expect(estadoBurbuja()).toBe(espera);
+    }
+    tel.rompe = true;
+    expect(estadoBurbuja()).toBeNull();
+    expect(pedirPermisoBurbuja()).toBe(false);
+    expect(() => ofertaEnBurbuja()).not.toThrow();
+    vi.restoreAllMocks();
   });
 });

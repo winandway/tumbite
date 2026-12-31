@@ -463,6 +463,9 @@ describe('C-BITACORA-CORTES · del teléfono solo sale lo que la bitácora conoc
     // C-MODO-DESPIERTO: el grupo del experimento viaja; una palabra que no es suya, no.
     expect(telefonoLimpio({ prueba: 'control' })).toEqual({ prueba: 'control' });
     expect(telefonoLimpio({ prueba: 'x' })).toEqual({});
+    // C-BURBUJA-DRIVER: igual.
+    expect(telefonoLimpio({ burbuja: 'sin_permiso' })).toEqual({ burbuja: 'sin_permiso' });
+    expect(telefonoLimpio({ burbuja: true })).toEqual({});
   });
   it('sin objeto es «sin dato», y nunca lanza', () => {
     for (const x of [null, undefined, 'x', 3, true]) expect(telefonoLimpio(x)).toBeNull();

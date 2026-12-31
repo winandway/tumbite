@@ -80,6 +80,8 @@ export type TelefonoNativo = {
   servicio?: boolean;
   primerPlano?: boolean;
 };
+/** C-BURBUJA-DRIVER: «control» = grupo de comparación, sin burbuja. */
+export type EstadoBurbuja = 'visible' | 'oculta' | 'sin_permiso' | 'control';
 export type MuerteNativa = {
   razon: string;
   importancia: number;
@@ -115,6 +117,12 @@ type RastreoNativo = {
   anotarParadaDeSiempre(motivo: string): boolean;
   /** El cuadro directo de exención de batería de Android, si esta compilación lo lleva. */
   pedirExencionBateria(): RespuestaCuadroBateria;
+  /** C-BURBUJA-DRIVER: cómo está la burbuja. null = esta persona no está en el experimento. */
+  burbuja(): EstadoBurbuja | null;
+  /** Abre la pantalla de Android del permiso. false = no tocaba o Android no la abrió. */
+  pedirPermisoBurbuja(): boolean;
+  /** Driver acaba de poner el aviso de una oferta: la burbuja a la vista lo muestra. */
+  ofertaEnBurbuja(): void;
   /**
    * C-BITACORA-CORTES: cómo está el teléfono ahora, leído de Android. Solo lee; sirve con cualquiera de
    * los dos motores. Lo que no se pudo leer, falta.

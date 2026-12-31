@@ -127,8 +127,14 @@ class SensorCortes(
   }
 
   @Synchronized
-  fun fallo(codigo: Int? = null, error: Exception? = null) {
+  fun fallo(codigo: Int? = null, error: Exception? = null, clase: String? = null) {
     enCurso = null
+    // C-BURBUJA-DRIVER: «sin internet» no decía cuál de las cinco era (`ClaseRed`).
+    if (clase != null) {
+      val d = estado.optJSONObject("durante") ?: JSONObject().also { estado.put("durante", it) }
+      val clases = d.optJSONObject("clase") ?: JSONObject().also { d.put("clase", it) }
+      clases.put(clase, (clases.optInt(clase) + 1).coerceAtMost(1_000_000))
+    }
     val ahora = if (error != null) telefono() else null
     if (ahora?.opt("redValidada") == false) durante("sinSalida")
     if (ahora?.opt("redBloqueada") == true) durante("bloqueada")

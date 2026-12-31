@@ -67,6 +67,8 @@ object Bitacora {
   const val SESION_ILEGIBLE = "sesion_ilegible"
   const val SESION_TERMINADA = "sesion_terminada"
   const val DESCONECTADO_POR_SERVIDOR = "desconectado_por_servidor"
+  const val BURBUJA = "burbuja"
+  const val BURBUJA_FALLO = "burbuja_fallo"
 
   data class Nota(val en: Long, val que: String, val detalle: String?)
 

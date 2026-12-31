@@ -173,9 +173,11 @@ async function reponerAviso(oferta: OfertaViva) {
     if (
       OfertaBloqueo?.avisoPuesto?.(oferta.id) ||
       (OfertaBloqueo && ponerAviso(OfertaBloqueo, oferta.id, oferta))
-    )
+    ) {
       avisoRepuesto = oferta.id;
-    else
+      // C-BURBUJA-DRIVER: si la burbuja está a la vista, también lo dice.
+      (await import('./motorNativo')).ofertaEnBurbuja();
+    } else
       console.warn('alarma de oferta: sin su aviso, la oferta quedó sin sonido con la app detrás');
   } catch (e) {
     console.warn('alarma de oferta: no se pudo poner el aviso con la app detrás', e);

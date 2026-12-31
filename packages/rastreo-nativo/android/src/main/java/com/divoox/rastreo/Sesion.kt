@@ -21,6 +21,7 @@ object Sesion {
   private const val VIAJE = "viaje"
   private const val REANUDAR = "reanudar"
   private const val PARADO_POR = "parado_por"
+  private const val BURBUJA_ESCONDIDA = "burbuja_escondida"
 
   @Volatile
   private var enMemoria: DatosSesion? = null
@@ -82,6 +83,17 @@ object Sesion {
   }
 
   fun reanudarPedido(ctx: Context): Boolean = archivo(ctx).getBoolean(REANUDAR, false)
+
+  /**
+   * C-BURBUJA-DRIVER: el conductor la quitó. Vale hasta que se desconecte (`borrar` lo limpia), aunque
+   * Android mate y reponga el servicio en medio. Sin sesión no se anota: sería de la conexión siguiente.
+   */
+  @Synchronized
+  fun esconderBurbuja(ctx: Context) {
+    if (leer(ctx) != null) archivo(ctx).edit().putBoolean(BURBUJA_ESCONDIDA, true).apply()
+  }
+
+  fun burbujaEscondida(ctx: Context): Boolean = archivo(ctx).getBoolean(BURBUJA_ESCONDIDA, false)
 
   /** Desconectarse, cerrar sesión o la sesión terminada por el servidor: no queda nada. */
   @Synchronized

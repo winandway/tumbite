@@ -215,7 +215,7 @@ describe('C-RASTREO-NATIVO: el interruptor de compilación y las tres combinacio
     });
   });
 
-  it('el único permiso nuevo posible es el del cuadro de batería; nada de alarmas exactas ni burbuja', () => {
+  it('el único permiso nuevo posible es el del cuadro de batería; nada de alarmas exactas; el de la burbuja no lo pone el motor', () => {
     const plugin = leer('plugins/rastreo-nativo-android.js');
     const permisos = [...plugin.matchAll(/'(android\.permission\.[A-Z_]+)'/g)].map((x) => x[1]);
     expect(permisos).toEqual(['android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']);
@@ -442,6 +442,9 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Avisos',
       'Candado',
       'ModoDespierto',
+      'ModoBurbuja',
+      'BurbujaVentana',
+      'ClaseRed',
       'Telefono',
       'RevivirReceiver',
       'Bateria',
@@ -477,6 +480,9 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'elegirMotor',
       'anotarParadaDeSiempre',
       'pedirExencionBateria',
+      'burbuja',
+      'pedirPermisoBurbuja',
+      'ofertaEnBurbuja',
     ];
     // C-BITACORA-CORTES: tres lecturas del teléfono, que no pasan por `Puente` ni arrancan nada.
     const LECTURAS = ['telefono', 'aparato', 'ultimaMuerte'];
@@ -695,6 +701,46 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
     expect(cortes).toContain('leer = { leerDe(archivo).para(dueno) }');
     expect(cortes).toMatch(/a\.edit\(\)\.clear\(\)\.apply\(\)\s*guardada\.alCerrar\(motivo\)/);
     expect(DESPIERTO_TOPE_MS).toBeGreaterThanOrEqual(2 * RELOJ_ENVIO_MS);
+  });
+
+  // C-BURBUJA-DRIVER: la burbuja del experimento, apagada de fábrica.
+  it('la burbuja es del servicio de rastreo, vive en una pieza y nunca va delante de la posición', () => {
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      const dibuja = /TYPE_APPLICATION_OVERLAY|\.addView\(|canDrawOverlays/.test(
+        sinComentarios(texto),
+      );
+      expect(dibuja, pieza).toBe(pieza === 'BurbujaVentana');
+    }
+    // Ni otro servicio ni nada que arranque uno.
+    expect(codigo.match(/: Service\(\)/g)).toHaveLength(1);
+    const ventana = sinComentarios(kotlin.BurbujaVentana!);
+    expect(ventana).not.toMatch(/startService|startForegroundService/);
+    expect(ventana).toContain('WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or banderas');
+    // Quitar borra la referencia antes de hablar con Android: un fallo no deja una segunda encima.
+    expect(ventana).toMatch(
+      /burbuja = null\s+letrero = null\s+puesta = null\s+ventanas\.removeViewImmediate\(vista\)/,
+    );
+    // El aviso de la oferta solo se lee: ni se pone, ni se quita, ni otra etiqueta.
+    expect(ventana).not.toMatch(/\.notify\(|\.cancel\(|cancelAll/);
+    const etiqueta = /AVISO_OFERTA = "([^"]+)"/.exec(ventana)?.[1];
+    expect(etiqueta).toBeTruthy();
+    expect(
+      leer(
+        'packages/oferta-bloqueo/android/src/main/java/expo/modules/ofertabloqueo/OfertaBloqueoModule.kt',
+      ),
+    ).toContain(`const val TAG = "${etiqueta}"`);
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    expect(servicio).toContain('v.crearModo { vigente() != null && vivo() }');
+    // Si no se puede crear, el rastreo sigue.
+    expect(servicio).toMatch(
+      /\} catch \(e: Exception\) \{\s*Bitacora\.anotar\(Bitacora\.BURBUJA_FALLO/,
+    );
+    // En el reloj, primero la posición y el despierto; después, la burbuja.
+    expect(servicio).toMatch(/despierto\.renovar\(\)\s*burbuja\?\.mirar\(\)/);
+    const desde = servicio.indexOf('private fun desarmarNucleo()');
+    expect(servicio.slice(desde, servicio.indexOf('\n  }\n', desde))).toContain('ventana?.parar()');
+    // La que quitó la persona no vuelve hasta desconectarse: `borrar` limpia todo el archivo.
+    expect(sinComentarios(kotlin.Sesion!)).toContain('putBoolean(BURBUJA_ESCONDIDA, true)');
   });
 
   it('las lecturas se vuelven a pedir quitando siempre la suscripción anterior, con espera creciente', () => {

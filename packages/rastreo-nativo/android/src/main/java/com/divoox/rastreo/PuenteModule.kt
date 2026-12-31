@@ -90,6 +90,16 @@ class PuenteModule : Module() {
       Puente.pedirExencionBateria(c)
     }
 
+    // C-BURBUJA-DRIVER
+    Function("burbuja") { Puente.burbuja() }
+
+    Function("pedirPermisoBurbuja") {
+      val c = contexto ?: return@Function false
+      Puente.pedirPermisoBurbuja(c)
+    }
+
+    Function("ofertaEnBurbuja") { Puente.ofertaEnBurbuja() }
+
     // C-BITACORA-CORTES: solo leen. Sirven con cualquiera de los dos motores, también con este apagado.
     Function("telefono") {
       val c = contexto ?: return@Function null

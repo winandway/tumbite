@@ -48,6 +48,8 @@ class ServicioRastreo : Service() {
   private var envio: Envio? = null
   private var latido: Latido? = null
   private var modoDespierto: ModoDespierto? = null
+  private var ventana: BurbujaVentana? = null
+  @Volatile private var modoBurbuja: ModoBurbuja? = null
   private var oyenteRed: ConnectivityManager.NetworkCallback? = null
   private val manejador = Handler(Looper.getMainLooper())
   private var alLeer: ((Lectura) -> Unit)? = null
@@ -183,6 +185,16 @@ class ServicioRastreo : Service() {
       monotono = { SystemClock.elapsedRealtime() },
       alFallar = { detalle -> Bitacora.anotar(Envio.DESPIERTO_FALLO, detalle) },
     )
+    // C-BURBUJA-DRIVER: si no se puede ni crear, el rastreo sigue igual que sin ella.
+    val burbuja = try {
+      BurbujaVentana(this).let { v ->
+        ventana = v
+        v.crearModo { vigente() != null && vivo() }
+      }
+    } catch (e: Exception) {
+      Bitacora.anotar(Bitacora.BURBUJA_FALLO, "crear · ${e.javaClass.simpleName}")
+      null
+    }
     val transporte = TransporteOkHttp { vigente() != null }
     val nuevoEnvio = Envio(
       transporte = transporte,
@@ -206,6 +218,7 @@ class ServicioRastreo : Service() {
       alResponder = { cuerpo ->
         despierto.alResponder(cuerpo)
         if (vigente() != null) grupoPrueba = despierto.grupo
+        burbuja?.alResponder(cuerpo)
       },
     )
     val nueva = Fuentes.para(this) { sirvio -> enFila("rescate") { nuevoEnvio.alRescatar(sirvio) } }
@@ -248,6 +261,7 @@ class ServicioRastreo : Service() {
         // La posición primero: el experimento nunca va delante de un envío.
         enFila("reloj_envio") { nuevoEnvio.tocaEnvio() }
         despierto.renovar()
+        burbuja?.mirar()
       },
       alTocarVida = { enFila("reloj_vida") { if (nuevoEnvio.tocaVida()) fresca.pedir() } },
     )
@@ -262,6 +276,7 @@ class ServicioRastreo : Service() {
     envio = nuevoEnvio
     latido = relojes
     modoDespierto = despierto
+    modoBurbuja = burbuja
     relojes.arrancar()
     escucharRed {
       transporte.renovarRed()
@@ -276,6 +291,9 @@ class ServicioRastreo : Service() {
     conexion = null
     modoDespierto?.parar()
     modoDespierto = null
+    ventana?.parar()
+    ventana = null
+    modoBurbuja = null
     solicitudFresca = null
     empujarYa = null
     tocarRelojes = null
@@ -552,6 +570,14 @@ class ServicioRastreo : Service() {
     @Volatile
     var grupoPrueba: String? = null
       private set
+
+    /** C-BURBUJA-DRIVER: cómo está la burbuja ahora. null = sin experimento o sin servicio. */
+    val burbuja: String? get() = instancia?.modoBurbuja?.estado
+
+    /** Driver acaba de poner el aviso de una oferta: si la burbuja está a la vista, lo dice. */
+    fun avisarOfertaALaBurbuja() {
+      instancia?.modoBurbuja?.alAvisarOferta()
+    }
 
     val ultimoEnvioEn: Long? get() = instancia?.envio?.ultimoRecibidoEn
     val ultimoLatidoEn: Long? get() = instancia?.envio?.ultimoLatidoEn

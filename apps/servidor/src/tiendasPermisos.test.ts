@@ -50,15 +50,20 @@ describe('permisos de las apps para las tiendas', () => {
   // otras apps») en el manifiesto; ninguna app lo usa y el auditor de Google Play lo marcó como
   // permiso de más que no se envía. Visto en el .aab de producción (cliente 25, Driver 23,
   // Restaurants 16) antes de bloquearlo.
-  it('ninguna app pide mostrarse encima de otras apps ni almacenamiento', () => {
+  // C-BURBUJA-DRIVER (31 dic 2026, autorizado por Richard): Driver sí lo declara, para la burbuja del
+  // experimento. Solo Driver: en las otras dos sigue bloqueado.
+  it('solo Driver pide mostrarse encima de otras apps; ninguna pide almacenamiento', () => {
     for (const app of ['cliente', 'repartidor', 'restaurante']) {
       const bloqueados = leer(app, 'app.json').expo.android.blockedPermissions as string[];
       for (const p of [
-        'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
       ])
         expect(bloqueados, `${app}: ${p}`).toContain(p);
+      const pedidos = (leer(app, 'app.json').expo.android.permissions ?? []) as string[];
+      const esDriver = app === 'repartidor';
+      expect(bloqueados.includes('android.permission.SYSTEM_ALERT_WINDOW'), app).toBe(!esDriver);
+      expect(pedidos.join().includes('SYSTEM_ALERT_WINDOW'), app).toBe(esDriver);
     }
     // El cliente no sigue la ubicación con la app cerrada: sin servicio de ubicación en primer plano.
     expect(plugin(leer('cliente', 'app.json').expo, 'expo-location')?.[1]).toMatchObject({
@@ -86,7 +91,7 @@ describe('permisos de las apps para las tiendas', () => {
   // C-OFERTA-SUENA-EN-BUCLE (18 nov 2026): Driver toca el tono de la oferta con expo-audio sin audio
   // en segundo plano. C-LLAMADA-APP (16 dic 2026, sí de Richard por Gerencia): Driver usa el micrófono
   // SOLO para la llamada por la app con el pasajero o el cliente, y lo explica igual en todos los
-  // complementos y en los dos idiomas. La ventana encima de otras apps sigue bloqueada.
+  // complementos y en los dos idiomas.
   it('el repartidor suena la oferta sin audio de fondo y usa el micrófono solo para la llamada por la app', () => {
     const e = leer('repartidor', 'app.json').expo;
     const audio = plugin(e, 'expo-audio')?.[1] as Record<string, unknown>;
@@ -98,7 +103,6 @@ describe('permisos de las apps para las tiendas', () => {
     expect(leer('repartidor', 'idiomas/es.json').ios.NSMicrophoneUsageDescription).toMatch(
       /micrófono solo durante una llamada por la app.*sin compartir números/,
     );
-    expect(e.android.blockedPermissions).toContain('android.permission.SYSTEM_ALERT_WINDOW');
     expect(e.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
   });
 

@@ -276,7 +276,7 @@ class Envio(
   private inline fun pedir(hacer: () -> RespuestaHttp): RespuestaHttp = try {
     hacer().also { sinRespuesta = 0 }
   } catch (e: IOException) {
-    medir { fallo(error = e) }
+    medir { fallo(error = e, clase = ClaseRed.de(e)) }
     sinRespuesta += 1
     val t = monotono()
     if (Reglas.tocaAvisarRed(sinRespuesta, avisoRedEn?.let { t - it })) {

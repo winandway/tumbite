@@ -7,6 +7,7 @@ import {
 import {
   muerteLimpia,
   telefonoLimpio,
+  type EstadoBurbujaCorte,
   type EstadoTelefonoCorte,
   type ModoRastreo,
   type MuerteDelProceso,
@@ -217,6 +218,38 @@ export function pedirExencionBateriaNativa(): RespuestaCuadroBateria {
   } catch (e) {
     console.warn('batería: no se pudo abrir el cuadro directo', e);
     return 'negado';
+  }
+}
+
+/** C-BURBUJA-DRIVER: cómo está la burbuja. null = fuera del experimento (o iPhone, web, sin el módulo). */
+export function estadoBurbuja(): EstadoBurbujaCorte | null {
+  if (Platform.OS !== 'android' || !RastreoNativo) return null;
+  try {
+    return telefonoLimpio({ burbuja: RastreoNativo.burbuja() })?.burbuja ?? null;
+  } catch (e) {
+    console.warn('burbuja: no se pudo leer su estado', e);
+    return null;
+  }
+}
+
+/** C-BURBUJA-DRIVER: abre la pantalla de Android «Mostrar sobre otras apps». */
+export function pedirPermisoBurbuja(): boolean {
+  if (Platform.OS !== 'android' || !RastreoNativo) return false;
+  try {
+    return RastreoNativo.pedirPermisoBurbuja();
+  } catch (e) {
+    console.warn('burbuja: no se pudo abrir el permiso', e);
+    return false;
+  }
+}
+
+/** C-BURBUJA-DRIVER: el aviso de una oferta quedó puesto; la burbuja a la vista lo muestra. Nunca lanza. */
+export function ofertaEnBurbuja(): void {
+  if (Platform.OS !== 'android' || !RastreoNativo) return;
+  try {
+    RastreoNativo.ofertaEnBurbuja();
+  } catch (e) {
+    console.warn('burbuja: no se pudo mostrar la oferta', e);
   }
 }
 

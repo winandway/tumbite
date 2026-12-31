@@ -235,6 +235,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^despertar_rastreo$/,
   // C-MODO-DESPIERTO: la posición la atiende la base del estado; el experimento se apaga en todos.
   /^despierto_rastreo$/,
+  // C-BURBUJA-DRIVER: por lo mismo.
+  /^burbuja_driver$/,
   /^dinero$/,
   /^edad_minima_por_pais$/,
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: cuántos minutos después de terminar cuenta como «en curso».

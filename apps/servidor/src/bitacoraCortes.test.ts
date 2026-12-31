@@ -322,11 +322,22 @@ describe('C-BITACORA-CORTES · una fila por conexión', () => {
 describe('C-MODO-DESPIERTO · cada corte y cada conexión dicen en qué grupo iban', () => {
   it('el corte lo lleva dentro de «antes» y la conexión pegado al motor, sin columna nueva', async () => {
     const { mandar, filas } = await conductor();
-    const durante = { silencioS: 9, retenidoS: 200, esperaS: 420, esperaPct: 3 };
+    // C-BURBUJA-DRIVER: la clase de cada envío sin respuesta viaja contada.
+    const clase = { dns: 4, rechazada: 1, tls: 1, tiempo: 7, otra: 2 };
+    const durante = { silencioS: 9, retenidoS: 200, esperaS: 420, esperaPct: 3, clase };
     const r = await mandar({
       cortes: [
-        corte(1, { antes: { cargando: false, bateria: 80, prueba: 'despierto', durante } }),
-        corte(2, { antes: { bateria: 80, prueba: 'otra cosa' } }),
+        corte(1, {
+          antes: { cargando: false, bateria: 80, prueba: 'despierto', burbuja: 'visible', durante },
+        }),
+        corte(2, {
+          antes: {
+            bateria: 80,
+            prueba: 'otra cosa',
+            burbuja: 'otra cosa',
+            durante: { clase: 'dns' },
+          },
+        }),
       ],
       sesiones: [
         sesion(1, { motor: 'nuevo', alDesconectar: { prueba: 'despierto' } }),
@@ -341,9 +352,10 @@ describe('C-MODO-DESPIERTO · cada corte y cada conexión dicen en qué grupo ib
       cargando: false,
       bateria: 80,
       prueba: 'despierto',
+      burbuja: 'visible',
       durante,
     });
-    expect(JSON.parse(String(b!.antes))).toEqual({ bateria: 80 });
+    expect(JSON.parse(String(b!.antes))).toEqual({ bateria: 80, durante: {} });
     expect((await filas('conexion_sesiones')).map((f) => f.motor)).toEqual([
       'nuevo_despierto',
       'nuevo_control',

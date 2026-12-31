@@ -63,6 +63,8 @@ object Telefono {
     }
     // C-MODO-DESPIERTO: el grupo del experimento. Queda dicho hasta la próxima conexión.
     pon("prueba", ServicioRastreo.grupoPrueba)
+    // C-BURBUJA-DRIVER: a la vista, oculta, sin permiso o en el grupo de comparación.
+    pon("burbuja", ServicioRastreo.burbuja)
     pon("red", leer { red(app) })
     pon(
       "permisoFondo",

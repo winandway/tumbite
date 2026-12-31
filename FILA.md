@@ -1,5 +1,8 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] `fase-burbuja-driver` (C-BURBUJA-DRIVER, todos los países · Driver Android y servidor): experimento APAGADO de fábrica. Mirar que apagado no cambie nada, que un fallo de la ventana nunca toque lecturas, envíos ni la parada, que la posición no sume llamadas ni sentencias y que la oferta solo se LEA. Va aparte un commit pequeño de Honor (C-BATERIA-AL-CONECTAR). Servidor antes o junto con Driver.
+- [ ] [para: tiendas-lanzamientos] C-BURBUJA-DRIVER: Driver declara «mostrar sobre otras aplicaciones». Antes de enviarla, la ficha de Google Play tiene que nombrar la burbuja, y pasa por el auditor de tiendas.
+- [!] [para: jefe-operaciones] C-BURBUJA-DRIVER: encenderla y armar las dos listas (al menos cien con burbuja, y su comparación) lo hace Gerencia. Los ids nunca van al repositorio.
 - [ ] [para: revisor-calidad] `fase-novedades-al-actualizar` (C-LO-NUEVO-EN-TU-APP, todos los países · Driver, servidor y panel del Gerente): mirar que la ventana nunca tape trabajo, que la mínima de rutina espere la madrugada y la crítica no, y que mirar no escriba. El servidor va antes o junto con Driver.
 - [ ] [para: tiendas-lanzamientos] C-LO-NUEVO-EN-TU-APP: sus dos novedades dicen Driver 0.1.249. Si la versión que lleva esta rama sale con otro número, corregir `version` en los dos archivos antes de publicar el servidor.
 - [ ] [para: desarrollador] C-LO-NUEVO-EN-TU-APP: con la versión instalada desde Google Play, tomar las cuatro capturas (español e inglés) y encender la guía `actualizarDriver.ts`.

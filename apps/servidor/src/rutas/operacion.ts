@@ -281,6 +281,15 @@ import {
   valorDespertar,
 } from '../despertarSinSenal';
 import {
+  CLAVE_BURBUJA,
+  decirBurbuja,
+  esquemaBurbuja,
+  leerBurbuja,
+  recordarBurbuja,
+  tocaLeerBurbuja,
+  valorBurbuja,
+} from '../burbujaDriver';
+import {
   CLAVE_DESPIERTO,
   decirDespierto,
   esquemaDespierto,
@@ -1570,6 +1579,8 @@ export async function miFicha(c: Ctx, conDespierto = false) {
   // C-MODO-DESPIERTO: solo la posición lo pide, y solo si su memoria venció. Es una columna más de la
   // consulta de la zona: ni otra llamada ni otra sentencia (C-MENOS-LLAMADAS).
   const leerDespiertoAqui = conDespierto && tocaLeerDespierto(db);
+  // C-BURBUJA-DRIVER: igual, en otra columna de la misma consulta.
+  const leerBurbujaAqui = conDespierto && tocaLeerBurbuja(db);
   // C-MENOS-LLAMADAS: la ficha y el país de su zona, en una sola llamada. Las dos altas (la fila y el ID
   // de su país) solo corren si de verdad falta algo; antes corrían en cada pregunta sin escribir nada.
   const [filas, zonas] = await db.batch<Record<string, unknown>>([
@@ -1577,15 +1588,23 @@ export async function miFicha(c: Ctx, conDespierto = false) {
     db
       .prepare(
         // LEFT JOIN: sin zona también hay fila, con el país vacío (y el ajuste, si se pidió).
-        `SELECT z.pais${leerDespiertoAqui ? ', (SELECT valor FROM config WHERE clave = ?) AS despierto' : ''}
+        `SELECT z.pais${leerDespiertoAqui ? ', (SELECT valor FROM config WHERE clave = ?) AS despierto' : ''}${leerBurbujaAqui ? ', (SELECT valor FROM config WHERE clave = ?) AS burbuja' : ''}
            FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
            LEFT JOIN zonas z ON z.id = ${ZONA_REAL_SQL} WHERE u.id = ?`,
       )
-      .bind(...(leerDespiertoAqui ? [CLAVE_DESPIERTO] : []), u.id),
+      .bind(
+        ...(leerDespiertoAqui ? [CLAVE_DESPIERTO] : []),
+        ...(leerBurbujaAqui ? [CLAVE_BURBUJA] : []),
+        u.id,
+      ),
   ]);
   if (leerDespiertoAqui) {
     const valor = zonas?.results[0]?.despierto;
     recordarDespierto(db, typeof valor === 'string' ? valor : null);
+  }
+  if (leerBurbujaAqui) {
+    const valor = zonas?.results[0]?.burbuja;
+    recordarBurbuja(db, typeof valor === 'string' ? valor : null);
   }
   const ya = filas?.results[0];
   const pais = zonas?.results[0]?.pais;
@@ -2547,7 +2566,7 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
   const r = await recibirUbicacion(c, u.id, db, ficha, d);
-  return c.json({ ...r, ...decirDespierto(db, u.id) });
+  return c.json({ ...r, ...decirDespierto(db, u.id), ...decirBurbuja(db, u.id) });
 });
 
 /**
@@ -2640,6 +2659,42 @@ operacion.put('/admin/despierto-rastreo', async (c) => {
   return c.json({ ajuste });
 });
 
+/** C-BURBUJA-DRIVER: el experimento de la burbuja, por listas de personas. Apagado de fábrica. Sin pantalla. */
+operacion.get('/admin/burbuja-driver', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ajuste: await leerBurbuja(base(c)) });
+});
+
+operacion.put('/admin/burbuja-driver', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotalMotor(accesoDe(c));
+  const db = base(c);
+  const ajuste = await leerCuerpo(c, esquemaBurbuja);
+  const valor = valorBurbuja(ajuste);
+  const antes = await leerBurbuja(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_BURBUJA, valor),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        yo.id,
+        'burbuja_driver.cambiar',
+        `config:${CLAVE_BURBUJA}`,
+        JSON.stringify(antes),
+        JSON.stringify(ajuste),
+      ),
+  ]);
+  recordarBurbuja(db, valor);
+  return c.json({ ajuste });
+});
+
 /**
  * C-BITACORA-CORTES: la historia de cortes de ubicación con su causa y las sesiones de conexión, tal
  * como las armó el teléfono. Idempotente y con tope por conductor y día. Sin ubicación.
@@ -2698,6 +2753,7 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   return c.json({
     ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
     ...decirDespierto(db, u.id),
+    ...decirBurbuja(db, u.id),
     recibidos: d.puntos.length,
   });
 });

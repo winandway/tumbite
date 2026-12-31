@@ -131,9 +131,16 @@ const durante = z.object({
   retenidoS: veces,
   esperaS: veces,
   esperaPct: veces,
+  // C-BURBUJA-DRIVER: los envíos sin respuesta del corte, contados por la clase del fallo.
+  clase: z
+    .object({ dns: veces, rechazada: veces, tls: veces, tiempo: veces, otra: veces })
+    .optional()
+    .catch(undefined),
 });
 /** C-MODO-DESPIERTO: en qué grupo del experimento iba el teléfono. Sin experimento, falta. */
 const GRUPOS_DESPIERTO = ['despierto', 'control'] as const;
+/** C-BURBUJA-DRIVER: cómo iba la burbuja al cortarse. Sin experimento, falta. */
+const ESTADOS_BURBUJA = ['visible', 'oculta', 'sin_permiso', 'control'] as const;
 /** Lo que no se pudo leer, falta. Una clave que no conocemos se ignora. */
 const telefono = z
   .object({
@@ -153,6 +160,7 @@ const telefono = z
     redValidada: z.boolean().optional().catch(undefined),
     redBloqueada: z.boolean().optional().catch(undefined),
     prueba: z.enum(GRUPOS_DESPIERTO).optional().catch(undefined),
+    burbuja: z.enum(ESTADOS_BURBUJA).optional().catch(undefined),
     durante: durante.optional().catch(undefined),
   })
   .nullable();

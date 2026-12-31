@@ -123,6 +123,40 @@ object EnvioCasos {
     }
   }
 
+  /** C-BURBUJA-DRIVER: la decisión, con una ventana de mentira. `hilo` junta lo mandado al principal. */
+  private class PruebaBurbuja(escondida: Boolean = false) {
+    var conectado = true
+    var permiso = true
+    var alFrente = false
+    var rota = false
+    var guardada = 0
+    var oferta = false
+    var miradasOferta = 0
+    val luego = ArrayDeque<() -> Unit>()
+    var diferido = false
+    val hilo = ArrayDeque<() -> Unit>()
+    val hechos = mutableListOf<String>()
+    val notas = mutableListOf<String>()
+    val modo = ModoBurbuja(
+      puede = { conectado },
+      permiso = { permiso },
+      alFrente = { alFrente },
+      poner = { if (rota) error("Android no la deja") else hechos.add("poner") },
+      quitar = { if (rota) error("ya no estaba") else hechos.add("quitar") },
+      hayOferta = { miradasOferta += 1; if (rota) error("bandeja") else oferta },
+      pintarOferta = { hechos.add(if (it) "oferta" else "normal") },
+      enUnRato = { luego.addLast(it) },
+      escondida = escondida,
+      alEsconder = { guardada += 1 },
+      enPantalla = { if (diferido) hilo.addLast(it) else it() },
+      alFallar = { notas.add(it) },
+    )
+    fun dice(si: String?) = modo.alResponder(if (si == null) """{"ok":true}""" else """{"ok":true,"burbuja":{"si":$si}}""")
+    /** Pasa un segundo. */
+    fun segundo() { if (luego.isNotEmpty()) luego.removeFirst()() }
+    fun correrHilo() { while (hilo.isNotEmpty()) hilo.removeFirst()() }
+  }
+
   private val fallos = mutableListOf<String>()
   private var corridos = 0
 
@@ -1989,6 +2023,237 @@ object EnvioCasos {
         igual(deSiempre >= 100, true, "el de siempre mandó $deSiempre")
         igual(nativo >= deSiempre, true, "nativo $nativo contra $deSiempre del de siempre, con $cuerpo")
       }
+    }
+
+    caso("C-BURBUJA-DRIVER · nace apagada: sin el campo, o con uno que no se entiende, no sale ni se anota") {
+      for (cuerpo in listOf("", "no es json", """{"ok":true}""", """{"burbuja":true}""", """{"burbuja":{"si":"true"}}""", """{"burbuja":{}}""")) {
+        val b = PruebaBurbuja()
+        b.modo.alResponder(cuerpo)
+        b.modo.mirar()
+        igual(b.hechos.toList(), emptyList<String>(), "ventana con $cuerpo")
+        igual(b.modo.estado, null, "estado con $cuerpo")
+      }
+    }
+
+    caso("C-BURBUJA-DRIVER · el grupo de comparación nunca la ve y queda dicho, tenga o no el permiso") {
+      for (permiso in listOf(true, false)) {
+        val b = PruebaBurbuja()
+        b.permiso = permiso
+        b.dice("false")
+        b.modo.mirar()
+        igual(b.hechos.toList(), emptyList<String>(), "ventana")
+        igual(b.modo.estado, "control", "estado")
+      }
+    }
+
+    caso("C-BURBUJA-DRIVER · sale al dejar Driver, se va al volver, y se va cuando el servidor la apaga") {
+      val b = PruebaBurbuja()
+      b.alFrente = true
+      b.dice("true")
+      igual(b.hechos.toList(), emptyList<String>(), "con Driver al frente no sale")
+      igual(b.modo.estado, "oculta", "al frente")
+      b.alFrente = false
+      b.modo.mirar()
+      b.modo.mirar()
+      b.dice("true")
+      igual(b.hechos.toList(), listOf("poner"), "una sola")
+      igual(b.modo.estado, "visible", "detrás")
+      b.alFrente = true
+      b.modo.mirar()
+      igual(b.hechos.last(), "quitar", "volvió a Driver")
+      b.alFrente = false
+      b.modo.mirar()
+      b.dice(null)
+      igual(b.hechos.toList(), listOf("poner", "quitar", "poner", "quitar"), "apagada por el servidor")
+      igual(b.modo.estado, null, "sin experimento")
+      b.dice("true")
+      b.dice("false")
+      igual(b.hechos.last(), "quitar", "pasó al grupo de comparación")
+    }
+
+    caso("C-BURBUJA-DRIVER · sin permiso, o sin primer plano, no sale; al tenerlos, sale sola") {
+      val b = PruebaBurbuja()
+      b.permiso = false
+      b.dice("true")
+      igual(b.modo.estado, "sin_permiso", "falta el permiso")
+      igual(b.hechos.size, 0, "no lo intenta")
+      b.permiso = true
+      b.modo.mirar()
+      igual(b.modo.estado, "visible", "lo dio")
+      b.permiso = false
+      b.modo.mirar()
+      igual(b.hechos.last(), "quitar", "lo quitó en los ajustes")
+      igual(b.modo.estado, "sin_permiso", "queda dicho")
+      val c = PruebaBurbuja()
+      c.conectado = false
+      c.dice("true")
+      igual(c.hechos.size, 0, "sin primer plano")
+      igual(c.modo.estado, "oculta", "estado sin primer plano")
+    }
+
+    caso("C-BURBUJA-DRIVER · la que quitó el conductor no vuelve en esa conexión, tampoco si renace el servicio") {
+      val b = PruebaBurbuja()
+      b.dice("true")
+      b.modo.esconder()
+      b.modo.mirar()
+      b.dice(null)
+      b.dice("true")
+      igual(b.hechos.toList(), listOf("poner", "quitar"), "no vuelve")
+      igual(b.guardada, 1, "queda guardado")
+      igual(b.modo.estado, "oculta", "estado")
+      val renacido = PruebaBurbuja(escondida = true)
+      renacido.dice("true")
+      igual(renacido.hechos.size, 0, "renacido")
+    }
+
+    caso("C-BURBUJA-DRIVER · parar es definitivo, también con órdenes esperando en el hilo de la pantalla") {
+      val b = PruebaBurbuja()
+      b.diferido = true
+      b.dice("true")
+      b.correrHilo()
+      igual(b.hechos.toList(), listOf("poner"), "a la vista")
+      b.modo.mirar()
+      b.modo.esconder()
+      b.modo.parar()
+      b.dice(null)
+      b.dice("true")
+      b.correrHilo()
+      igual(b.hechos.toList(), listOf("poner", "quitar"), "quitada una vez y para siempre")
+      igual(b.guardada, 0, "lo que llega tarde no se le pega a la conexión siguiente")
+      // Encendida y apagada antes de que el hilo de la pantalla corra: manda lo último.
+      val c = PruebaBurbuja()
+      c.diferido = true
+      c.dice("true")
+      c.dice(null)
+      c.correrHilo()
+      igual(c.hechos.size, 0, "manda la última respuesta")
+    }
+
+    caso("C-BURBUJA-DRIVER · si la ventana falla, la posición sale igual, no se insiste sin fin y queda dicho") {
+      val b = PruebaBurbuja()
+      b.rota = true
+      val red = Doble()
+      red.contesta = { RespuestaHttp(200, null, """{"ok":true,"guardado":true,"burbuja":{"si":true}}""") }
+      val cola = ColaEnMemoria()
+      val sesion = DatosSesion("ficha-de-prueba", "https://servidor.invalid", Modo.LIBRE, null)
+      val envio = Envio(red, cola, { sesion }, { 1_000_000L }, { _, _ -> }, {}, monotono = { 1_000_000L },
+        ubicacionLista = { true }, alResponder = b.modo::alResponder)
+      igual(envio.alLeer(Lectura(10.0, -67.0, 8.0, false, 999_600L, 1_000_000L, 400)), Envio.Resultado.RECIBIDO, "el envío")
+      igual(cola.tamano(), 0, "la cola se soltó")
+      repeat(10) { b.modo.mirar() }
+      igual(b.notas.size, ModoBurbuja.TOPE_FALLOS, "intentos")
+      igual(b.modo.estado, "oculta", "nunca dice visible sin estarlo")
+      // La de otro núcleo, puesta, que Android ya había quitado: parar tampoco lanza.
+      val c = PruebaBurbuja()
+      c.dice("true")
+      c.rota = true
+      c.modo.parar()
+      igual(c.modo.estado, "oculta", "quitada")
+      while (c.luego.isNotEmpty()) c.segundo()
+      igual(c.notas.size, 1, "queda dicho")
+      // En el teléfono corre después, en el hilo principal: si saliera de ahí, cerraría Driver.
+      val d = PruebaBurbuja()
+      d.rota = true
+      d.diferido = true
+      d.dice("true")
+      d.correrHilo()
+      igual(d.notas.size, 1, "tampoco sale del hilo de la pantalla")
+    }
+
+    caso("C-BURBUJA-DRIVER · la oferta se ve mientras su aviso está puesto, y luego vuelve a lo normal sola") {
+      val b = PruebaBurbuja()
+      b.dice("true")
+      repeat(10) { b.segundo() }
+      igual(b.luego.size, 0, "sin oferta no se queda mirando")
+      // El aviso tarda un momento en salir en la bandeja.
+      b.modo.alAvisarOferta()
+      b.modo.alAvisarOferta()
+      igual(b.luego.size, 1, "una sola mirada en marcha")
+      b.oferta = true
+      repeat(5) { b.segundo() }
+      igual(b.hechos.toList(), listOf("poner", "oferta"), "se pinta una vez")
+      b.oferta = false
+      b.segundo()
+      igual(b.hechos.last(), "normal", "venció o la respondió")
+      igual(b.luego.size, 0, "deja de mirar")
+      // Sale de Driver con la oferta viva: aparece ya pintada; al volver, se quita y no sigue mirando.
+      b.oferta = true
+      b.alFrente = true
+      b.modo.mirar()
+      b.alFrente = false
+      b.modo.mirar()
+      igual(b.hechos.takeLast(2), listOf("poner", "oferta"), "nace con la oferta")
+      b.alFrente = true
+      b.modo.mirar()
+      b.segundo()
+      igual(b.hechos.last(), "quitar", "quitada")
+      igual(b.luego.size, 0, "sin burbuja no mira")
+    }
+
+    caso("C-BURBUJA-DRIVER · una oferta no la hace salir a quien no la tiene, la quitó o es de comparación") {
+      for (si in listOf(null, "false")) {
+        val b = PruebaBurbuja()
+        b.oferta = true
+        b.dice(si)
+        b.modo.alAvisarOferta()
+        igual(b.miradasOferta, 0, "miradas con $si")
+      }
+      val b = PruebaBurbuja()
+      b.dice("true")
+      b.modo.esconder()
+      val antes = b.miradasOferta
+      b.modo.alAvisarOferta()
+      repeat(3) { b.segundo() }
+      igual(b.miradasOferta, antes, "escondida")
+      igual(b.hechos.last(), "quitar", "sigue escondida")
+    }
+
+    caso("C-BURBUJA-DRIVER · soltarla en la zona de abajo la quita; en otro sitio se pega al borde más cercano") {
+      igual(ModoBurbuja.sobreLaZona(500f, 2000f, 540f, 2010f, 60f), true, "encima")
+      igual(ModoBurbuja.sobreLaZona(500f, 1800f, 540f, 2010f, 60f), false, "lejos")
+      igual(ModoBurbuja.masCercaDeLaDerecha(300, 100, 1000), false, "izquierda")
+      igual(ModoBurbuja.masCercaDeLaDerecha(600, 100, 1000), true, "derecha")
+      // Visto en el emulador: tras una oferta (más ancha) reaparecía separada del borde.
+      igual(ModoBurbuja.alBorde(true, 400, 1000), 600, "ancha, a la derecha")
+      igual(ModoBurbuja.alBorde(true, 100, 1000), 900, "angosta otra vez, pegada")
+      igual(ModoBurbuja.alBorde(false, 400, 1000), 0, "a la izquierda")
+      igual(ModoBurbuja.dentro(1900, 100, 1000), 900, "girada, no se sale por abajo")
+      igual(ModoBurbuja.dentro(300, 100, 1000), 300, "si cabe, no se mueve")
+    }
+
+    caso("C-BURBUJA-DRIVER · cada envío sin respuesta dice su clase, contada dentro del corte") {
+      val clases = listOf(
+        java.net.UnknownHostException("Unable to resolve host") to "dns",
+        java.net.ConnectException("Failed to connect").apply { initCause(IOException("isConnected failed: ECONNREFUSED (Connection refused)")) } to "rechazada",
+        java.net.ConnectException("connect failed: ENETUNREACH (Network is unreachable)") to "otra",
+        java.net.ConnectException("connect failed: ETIMEDOUT (Connection timed out)") to "tiempo",
+        javax.net.ssl.SSLHandshakeException("Trust anchor for certification path not found") to "tls",
+        javax.net.ssl.SSLException("Read error: I/O error during system call, Software caused connection abort") to "otra",
+        java.net.SocketTimeoutException("timeout") to "tiempo",
+        java.io.InterruptedIOException("timeout") to "tiempo",
+        IOException("unexpected end of stream") to "otra",
+      )
+      for ((e, clase) in clases) igual(ClaseRed.de(e), clase, e.toString())
+      val m = Mesa(Modo.LIBRE, null)
+      m.reloj = 1_800_000_000_000L
+      m.telefono = JSONObject().put("bateria", 50).put("burbuja", "visible")
+      m.envio.alLeer(m.lectura())
+      for ((e, _) in clases) {
+        m.red.contesta = { throw e }
+        m.reloj += 120_000
+        m.envio.alVolverLaRed()
+        m.envio.alLeer(m.lectura(), forzada = true)
+      }
+      // Un acuse que no se entiende sí tuvo respuesta: no es un fallo de red.
+      m.red.contesta = { RespuestaHttp(200, null, "raro") }
+      m.envio.alVolverLaRed()
+      m.red.conRed()
+      m.envio.alVolverLaRed()
+      val antes = m.sensor.lote().getJSONObject(0).getJSONObject("antes")
+      igual(antes.getString("burbuja"), "visible", "cómo iba la burbuja")
+      val c = antes.getJSONObject("durante").getJSONObject("clase")
+      igual(c.keySet(), setOf("dns", "rechazada", "tls", "tiempo", "otra"), "clases")
+      igual(c.keySet().sumOf { c.getInt(it) }, m.sensor.lote().getJSONObject(0).getJSONObject("tramo").let { it.getInt("sinRed") + it.getInt("tiempoAgotado") } - 1, "una por fallo de red")
     }
 
     caso("los relojes: el de envío y el de vida tocan solos y un toque que falla no los para") {

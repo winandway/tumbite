@@ -19,6 +19,7 @@ const m = vi.hoisted(() => {
     oyentes: new Set<(e: string) => void>(),
     puestos: [] as string[],
     mostrar: vi.fn<(...a: unknown[]) => boolean>(),
+    burbuja: vi.fn<() => void>(),
     fallaPausa: false,
     esperarAudio: null as Promise<void> | null,
   };
@@ -88,6 +89,7 @@ vi.mock('@tumbite/oferta-bloqueo', () => ({
     avisoPuesto: (id: string) => m.puestos.includes(id),
   },
 }));
+vi.mock('./motorNativo', () => ({ ofertaEnBurbuja: m.burbuja }));
 vi.mock('expo-notifications', () => ({
   getPresentedNotificationsAsync: () => Promise.resolve([]),
 }));
@@ -134,6 +136,7 @@ beforeEach(async () => {
   // Lo que quede sin soltar sigue ahí para la prueba siguiente, como en el teléfono; solo se apaga.
   for (const r of m.todos) r.suena = r.marcado = false;
   m.puestos = [];
+  m.burbuja.mockReset();
   m.mostrar.mockReset().mockImplementation((id) => {
     m.puestos = [String(id)];
     return true;
@@ -141,6 +144,23 @@ beforeEach(async () => {
 });
 
 describe('C-OFERTA-NO-SE-QUEDA-MUDA: la app pasa atrás con la oferta viva', () => {
+  it('C-BURBUJA-DRIVER · avisa a la burbuja solo cuando el aviso de la oferta quedó puesto', async () => {
+    montar('of-b', 30);
+    await respirar();
+    expect(m.burbuja).not.toHaveBeenCalled();
+    await irAtras();
+    expect(m.puestos).toEqual(['of-b']);
+    expect(m.burbuja).toHaveBeenCalledTimes(1);
+    await volver();
+    m.burbuja.mockReset();
+    m.puestos = [];
+    m.mostrar.mockReturnValue(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await irAtras();
+    expect(m.burbuja).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it('suena su aviso por el canal de siempre, con lo que le queda; nunca los dos', async () => {
     montar('of-1', 30);
     await respirar();

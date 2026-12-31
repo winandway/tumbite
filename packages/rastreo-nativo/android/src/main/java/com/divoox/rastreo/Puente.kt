@@ -102,6 +102,16 @@ object Puente {
   /** El cuadro directo de exención de batería: «sin_cuadro», «ya», «pedido» o «negado». */
   fun pedirExencionBateria(ctx: Context): String = Bateria.pedirExencion(ctx)
 
+  /** C-BURBUJA-DRIVER: «sin_permiso» = el servidor la pidió para esta persona y falta darle permiso. */
+  fun burbuja(): String? = ServicioRastreo.burbuja
+
+  /** Abre la pantalla de Android del permiso, solo a quien el servidor puso en el grupo. */
+  fun pedirPermisoBurbuja(ctx: Context): Boolean =
+    ServicioRastreo.burbuja == ModoBurbuja.SIN_PERMISO && BurbujaVentana.pedirPermiso(ctx)
+
+  /** Driver acaba de poner el aviso de una oferta. Sin burbuja a la vista no hace nada. */
+  fun ofertaEnBurbuja() = ServicioRastreo.avisarOfertaALaBurbuja()
+
   /** Quien quiera una copia de cada lectura para pintar el mapa (lo pone `PuenteModule`). */
   @Volatile
   var alPunto: ((Lectura) -> Unit)? = null

@@ -215,6 +215,14 @@ function diasEntre(a: string, b: string): number {
   return Math.round((ms(b) - ms(a)) / 86_400_000);
 }
 
+/**
+ * ¿Le puede salir hoy? Ni cerrado, ni pasado del tope, ni dos días seguidos (ni dos veces el mismo día).
+ * También lo usa la tarjeta de C-BURBUJA-DRIVER.
+ */
+export function puedeSalirHoy(c: ConteoAnuncio, tope: number, hoy: string): boolean {
+  return !c.cerrado && c.veces < tope && !(c.ultimo && diasEntre(c.ultimo, hoy) < 2);
+}
+
 type Donde = {
   /** Sin público (la web, que no sabe quién la visita): vale cualquiera. */
   publico?: PublicoAnuncio;
@@ -251,10 +259,8 @@ export function anuncioParaMostrar(
   for (const a of p.lista ?? ANUNCIOS_INTERNOS) {
     if (!p.vivos.has(a.id) || !leToca(a, p)) continue;
     const c = leerConteoAnuncio(p.visto(llaveAnuncioVisto(a.id)));
-    if (c.cerrado) continue;
-    if (c.veces >= Math.max(1, a.topePorPersona || TOPE_POR_PERSONA_ANUNCIO)) continue;
-    // Nunca dos días seguidos (ni dos veces el mismo día).
-    if (c.ultimo && diasEntre(c.ultimo, p.hoy) < 2) continue;
+    const tope = Math.max(1, a.topePorPersona || TOPE_POR_PERSONA_ANUNCIO);
+    if (!puedeSalirHoy(c, tope, p.hoy)) continue;
     return a;
   }
   return null;

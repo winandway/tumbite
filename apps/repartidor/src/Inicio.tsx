@@ -8,6 +8,7 @@ import { useSinRed } from './estadoRed';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
 import { AjusteVoz } from './voz/AjusteVoz';
+import { TarjetaBurbuja } from './burbuja/TarjetaBurbuja';
 import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
 import { CuentaCobro } from './cobros/CuentaCobro';
 import { RecargaTarjeta } from './cobros/RecargaTarjeta';
@@ -6543,6 +6544,8 @@ export function Inicio() {
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
       {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
       {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
+      {/* C-BURBUJA-DRIVER: solo al grupo del experimento que no ha dado el permiso. */}
+      <TarjetaBurbuja conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
@@ -6685,6 +6688,7 @@ export function Inicio() {
             {/* C-CONECTADO-DE-VERDAD: sin su ubicación no le llega nada; va lo primero. */}
             {franjaSinUbicacion}
             {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
+            <TarjetaBurbuja conectado />
             <TarjetaMapaSinSenal conectado />
           </>
         ) : (
