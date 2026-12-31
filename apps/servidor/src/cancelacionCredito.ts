@@ -189,7 +189,7 @@ export async function acreditarCancelacion(
 /**
  * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026): después de un cargo de cancelación o de «no se
  * presentó». El conductor lo recibe YA en su saldo para trabajar; el cliente lo paga con su Saldo Divoox
- * si tiene (si no, al recargar o sumado a su próximo viaje); y suma un strike: al llegar al número de
+ * si tiene (si no, al recargar); y suma un strike: al llegar al número de
  * las reglas se le pide con amabilidad que pague. Nunca se le bloquea por esto (la suspensión, si el
  * equipo la enciende, va aparte).
  */

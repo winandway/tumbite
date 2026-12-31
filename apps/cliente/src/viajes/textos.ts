@@ -143,8 +143,8 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Intentar de nuevo',
     casco: 'El casco es obligatorio. Si tienes uno, llévalo; tu conductor lleva otro para ti.',
     unPasajero: 'Un pasajero, con mochila o bolso pequeño.',
-    // C-DEUDA-SOLO-SI-LA-RECIBE: solo se suma cuando el conductor la recibe en la mano (efectivo).
-    deuda: 'Tienes un cargo pendiente de un viaje anterior. Se suma si pagas en efectivo:',
+    // C-DEUDA-NUNCA-AL-CONDUCTOR: no se suma a ningún viaje; se paga del Saldo Divoox.
+    deuda: 'Tienes un cargo pendiente de un viaje anterior. No se suma a este viaje:',
     faltaOrigen: 'No pudimos leer tu ubicación. Activa la ubicación o marca el punto de recogida.',
     faltaDestino: 'Marca el destino en el mapa y escribe la dirección.',
     min: 'min',
@@ -231,7 +231,6 @@ export const TEXTOS_MOTO = {
     cancelar: 'Cancelar el viaje',
     cancelarGratis: 'Cancelar es gratis por ahora',
     cancelarCargo: 'Si cancelas ahora pagas',
-    cargoCobrado: 'Se cobrará en tu próximo viaje:',
     // C-CANCELACION-JUSTA (2 dic 2026, Richard): el cargo dice por qué, y va entero al conductor.
     cancelarCargoKm: (m: string, distancia: string) =>
       `Si cancelas ahora pagas ${m}, porque tu conductor ya recorrió ${distancia} para buscarte.`,
@@ -240,7 +239,7 @@ export const TEXTOS_MOTO = {
     cancelarSeguir: 'No, seguir esperando',
     cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
     cargoPendiente: (m: string) =>
-      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje en efectivo. Tu conductor ya los recibió.`,
+      `Quedan ${m} pendientes: se pagan de tu Saldo Divoox cuando tengas y no se suman a otro viaje. Tu conductor ya los recibió.`,
     avisoStrikes: (n: number) =>
       `Ya van ${n} cancelaciones con cargo. Te pedimos pagar lo pendiente y cancelar solo si de verdad lo necesitas: tu conductor hace el camino por ti.`,
     etiquetaRecogida: 'Recogida',
@@ -412,7 +411,7 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Try again',
     casco: 'Helmets are required. Bring yours if you have one; your driver carries one for you.',
     unPasajero: 'One rider, with a backpack or small bag.',
-    deuda: 'You have a pending fee from a previous ride. It’s added if you pay in cash:',
+    deuda: 'You have a pending fee from a previous ride. It isn’t added to this ride:',
     faltaOrigen: 'We couldn’t read your location. Turn on location or mark the pickup point.',
     faltaDestino: 'Mark your destination on the map and type the address.',
     min: 'min',
@@ -489,7 +488,6 @@ export const TEXTOS_MOTO = {
     cancelar: 'Cancel ride',
     cancelarGratis: 'Canceling is free for now',
     cancelarCargo: 'If you cancel now you pay',
-    cargoCobrado: 'It will be charged on your next ride:',
     cancelarCargoKm: (m: string, distancia: string) =>
       `If you cancel now you pay ${m}, because your driver already drove ${distancia} to pick you up.`,
     cancelarParaQuien: 'That amount goes entirely to your driver for the distance already driven.',
@@ -498,7 +496,7 @@ export const TEXTOS_MOTO = {
     cargoConSaldo: (m: string) =>
       `You paid ${m} with your Divoox Balance. Your driver already got it.`,
     cargoPendiente: (m: string) =>
-      `${m} is pending: it’s paid automatically when you top up your balance or added to your next cash ride. Your driver already got it.`,
+      `${m} is pending: it’s paid from your Divoox Balance when you have one, and it isn’t added to another ride. Your driver already got it.`,
     avisoStrikes: (n: number) =>
       `That’s ${n} cancellations with a fee. Please pay what’s pending and cancel only when you really need to: your driver drives to you.`,
     etiquetaRecogida: 'Pickup',

@@ -46,7 +46,7 @@ const T = {
   es: {
     titulo: 'Cancelaciones de viajes',
     detalle:
-      'Últimos 30 días. El conductor recibe cada cargo al instante en su saldo para trabajar; el cliente lo paga de su saldo, al recargar o en su próximo viaje.',
+      'Últimos 30 días. El conductor recibe cada cargo al instante en su saldo para trabajar; el cliente lo paga de su saldo o al recargar. Nunca se suma a otro viaje.',
     cuantas: 'Cancelaciones con cargo',
     noShow: '«No se presentó»',
     acreditado: 'Acreditado a conductores',
@@ -94,7 +94,7 @@ const T = {
   en: {
     titulo: 'Ride cancellations',
     detalle:
-      'Last 30 days. The driver gets each fee right away in their balance to work with; the rider pays it from their balance, when they top up, or on their next ride.',
+      'Last 30 days. The driver gets each fee right away in their balance to work with; the rider pays it from their balance or when they top up. It’s never added to another ride.',
     cuantas: 'Cancellations with a fee',
     noShow: 'No-shows',
     acreditado: 'Credited to drivers',

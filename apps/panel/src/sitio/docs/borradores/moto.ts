@@ -68,7 +68,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Toca «Continuar» y, en «Método de pago», elige cómo pagas: la app te muestra solo los métodos de tu ciudad.',
           'Para cancelar, toca «Cancelar viaje»: la app te dice si es gratis o cuánto cuesta.',
           'Al terminar, califica el viaje y, si pagaste con tarjeta, deja propina si quieres. Va entera al conductor.',
-          'Si cancelaste tarde un viaje en efectivo, el cargo se suma a tu próximo viaje.',
+          'Si cancelaste tarde y te quedó un cargo pendiente, se paga solo cuando tengas Saldo Divoox. No se suma a tu próximo viaje.',
         ],
       },
       {
@@ -318,7 +318,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Tap “Continue” and, on “Payment method,” choose how you pay: the app only shows the methods available in your city.',
           'To cancel, tap “Cancel ride”: the app tells you whether it’s free or what it costs.',
           'When the ride ends, rate it and leave a tip if you like: in the app if you paid by card, or handed to your driver if you paid in cash. It all goes to the driver.',
-          'If you canceled a cash ride late, the fee is added to your next ride.',
+          'If you canceled late and a fee is pending, it’s paid automatically once you have Divoox Balance. It isn’t added to your next ride.',
         ],
       },
       {

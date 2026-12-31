@@ -369,7 +369,8 @@ async function avisarSaldoCliente(
  * C-CANCELACION-JUSTA (2 dic 2026, Richard). Las cancelaciones y «no se presentó» que el cliente debe a
  * Divoox se pagan solas con su Saldo Divoox (recargado o de regalo), una por una y en el orden en que
  * nacieron, mientras le alcance. El conductor ya las recibió al cancelar (en su saldo para trabajar):
- * lo que paga el cliente vuelve a Divoox. Sin saldo, la deuda sigue y se suma a su próximo viaje.
+ * lo que paga el cliente vuelve a Divoox. Sin saldo, la deuda sigue hasta que recargue: nunca se suma
+ * al viaje de otro conductor (C-DEUDA-NUNCA-AL-CONDUCTOR).
  * Idempotente por deuda.
  */
 export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): Promise<number> {
