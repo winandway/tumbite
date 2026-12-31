@@ -13,7 +13,7 @@
  */
 import type { Env } from './env';
 import { enviarCorreo } from './correo';
-import { type Candidato, avisarCiudadAbierta } from './lugarEspera';
+import { type Candidato, avisarCiudadAbierta, pruebaPilotoConductor } from './lugarEspera';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import { AVISO } from './whatsappPlantillasAvisos';
 import { nombreRubro } from '@tumbite/compartido';
@@ -131,7 +131,15 @@ export async function marcarContactado(
 export function correoApertura(tipo: string, nombre: string, ciudad: string, idioma: 'es' | 'en') {
   const primer = primerNombre(nombre);
   const en = idioma === 'en';
-  const asunto = en ? `Divoox is now open in ${ciudad}` : `Divoox ya llegó a ${ciudad}`;
+  // C-CIUDAD-EN-PRUEBA-PILOTO: al conductor no se le promete trabajo.
+  const asunto =
+    tipo === 'repartidor'
+      ? en
+        ? `Divoox pilot test in ${ciudad}`
+        : `Prueba piloto de Divoox en ${ciudad}`
+      : en
+        ? `Divoox is now open in ${ciudad}`
+        : `Divoox ya llegó a ${ciudad}`;
   const cuerpo =
     tipo === 'restaurante'
       ? en
@@ -139,8 +147,8 @@ export function correoApertura(tipo: string, nombre: string, ciudad: string, idi
         : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}, donde nos pediste que te avisáramos. Nuestro equipo te va a contactar para sumar tu negocio.`
       : tipo === 'repartidor'
         ? en
-          ? `Good news, ${primer}: Divoox is now open in ${ciudad}, where you asked us to let you know. Download Divoox Driver, sign up with this email and start taking trips.`
-          : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}, donde nos pediste que te avisáramos. Descarga Divoox Driver, regístrate con este correo y empieza a recibir viajes.`
+          ? `Hi, ${primer}. You asked us to let you know. ${pruebaPilotoConductor(ciudad, idioma)}\n\nTo take part, download Divoox Driver and sign up with this email.`
+          : `Hola, ${primer}. Nos pediste que te avisáramos. ${pruebaPilotoConductor(ciudad, idioma)}\n\nPara participar, descarga Divoox Driver y regístrate con este correo.`
         : en
           ? `Good news, ${primer}: Divoox is now open in ${ciudad}, where you asked us to let you know. Open the Divoox app and place your first order.`
           : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}, donde nos pediste que te avisáramos. Abre la app de Divoox y haz tu primer pedido.`;

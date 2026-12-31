@@ -758,6 +758,17 @@ export async function pasarEsperaAlAbrir(
 const primerNombre = (nombre: string) =>
   (nombre.trim().split(/\s+/)[0] || nombre.trim()).slice(0, 30);
 
+/**
+ * C-CIUDAD-EN-PRUEBA-PILOTO (30 dic 2026, Richard): una ciudad recién abierta está en prueba piloto y
+ * tiene muy pocos clientes. Al conductor se le dice así, sin prometerle carreras. La primera frase
+ * lleva lo importante: el aviso del celular corta el resto.
+ */
+export function pruebaPilotoConductor(ciudad: string, idioma: 'es' | 'en') {
+  return idioma === 'en'
+    ? `Divoox is in a pilot test in ${ciudad} and there are still very few customers. We are testing the app, the location and the whole system.\n\nYou can open Divoox Driver, go online and take trips: some people may request one. But there will be few, and we cannot guarantee you work yet.\n\nAdvertising to bring in customers is on hold until the Zone Manager and the Operations Manager open the city completely.`
+    : `Divoox está en prueba piloto en ${ciudad} y todavía hay muy pocos clientes. Estamos probando la aplicación, la ubicación y todo el sistema.\n\nSí puedes abrir Divoox Driver, conectarte y trabajar: puede que alguna persona pida una carrera. Pero serán pocas, y todavía no podemos garantizarte trabajo.\n\nLa publicidad para traer clientes está detenida hasta que el Gerente de Zona y el Gerente de Operaciones abran la ciudad por completo.`;
+}
+
 export function textoCiudadAbierta(
   rol: 'repartidor' | 'cliente',
   nombre: string,
@@ -767,8 +778,8 @@ export function textoCiudadAbierta(
   const primer = primerNombre(nombre);
   if (rol === 'repartidor')
     return idioma === 'en'
-      ? `Good news, ${primer}: Divoox is now open in ${ciudad}. Your account is already in your city. Finish your sign-up in Divoox Driver (your documents and your vehicle) and start taking trips.`
-      : `Buenas noticias, ${primer}: abrimos Divoox en ${ciudad}. Tu cuenta ya está en tu ciudad. Termina tu registro en Divoox Driver (tus papeles y tu vehículo) y empieza a recibir viajes.`;
+      ? `Hi, ${primer}. ${pruebaPilotoConductor(ciudad, idioma)}\n\nIf anything is missing, finish your sign-up in Divoox Driver: your documents and your vehicle.`
+      : `Hola, ${primer}. ${pruebaPilotoConductor(ciudad, idioma)}\n\nSi te falta algo, termina tu registro en Divoox Driver: tus papeles y tu vehículo.`;
   return idioma === 'en'
     ? `Good news, ${primer}: Divoox is now open in ${ciudad}. Open the app and place your first order.`
     : `Buenas noticias, ${primer}: Divoox ya llegó a ${ciudad}. Abre la app y haz tu primer pedido.`;
@@ -797,7 +808,13 @@ export async function avisarCiudadAbierta(
         persona,
         textoCiudadAbierta(rol, p.nombre, z.nombre, idioma),
         ['app', 'correo'],
-        idioma === 'en' ? `Divoox is open in ${z.nombre}` : `Divoox abrió en ${z.nombre}`,
+        rol === 'repartidor'
+          ? idioma === 'en'
+            ? `Divoox pilot test in ${z.nombre}`
+            : `Prueba piloto de Divoox en ${z.nombre}`
+          : idioma === 'en'
+            ? `Divoox is open in ${z.nombre}`
+            : `Divoox abrió en ${z.nombre}`,
       );
     } catch (e) {
       console.error('espera: aviso de ciudad abierta', p.id, e);

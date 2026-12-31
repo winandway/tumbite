@@ -311,7 +311,7 @@ describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasa
         (
           await e.m.DB.prepare(
             `SELECT COUNT(*) AS n FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id
-              WHERE p.usuario_id = ? AND m.autor = 'camila' AND m.texto LIKE '%abrimos Divoox en Maracaibo%'`,
+              WHERE p.usuario_id = ? AND m.autor = 'camila' AND m.texto LIKE '%prueba piloto en Maracaibo%'`,
           )
             .bind(id)
             .first<{ n: number }>()

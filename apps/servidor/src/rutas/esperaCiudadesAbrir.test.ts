@@ -313,7 +313,9 @@ describe('al abrir una zona, el aviso sale solo con la confirmación del equipo 
       admin.token,
     );
     expect(ok.datos).toMatchObject({ avisados: 3, fallidos: 0, quedan: 0 });
-    const aperturas = enviados.filter((x) => /ya llegó a Caja Seca/.test(x.subject));
+    const aperturas = enviados.filter((x) =>
+      /ya llegó a Caja Seca|Prueba piloto de Divoox en Caja Seca/.test(x.subject),
+    );
     expect(aperturas.map((x) => x.to[0]?.address).sort()).toEqual([
       'cli@ejemplo.com',
       'moto@ejemplo.com',
@@ -327,7 +329,11 @@ describe('al abrir una zona, el aviso sale solo con la confirmación del equipo 
       admin.token,
     );
     expect(otra.datos).toMatchObject({ avisados: 0, quedan: 0 });
-    expect(enviados.filter((x) => /ya llegó a Caja Seca/.test(x.subject))).toHaveLength(3);
+    expect(
+      enviados.filter((x) =>
+        /ya llegó a Caja Seca|Prueba piloto de Divoox en Caja Seca/.test(x.subject),
+      ),
+    ).toHaveLength(3);
     // El negocio se marca contactado.
     const marcar = await m.llamar(
       'PATCH',
