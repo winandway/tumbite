@@ -314,7 +314,7 @@ try {
         modelo,
         anio: 2018,
         color: 'Blanco',
-        placa: `ZZ${Math.floor(Math.random() * 1e5)}`,
+        placa: `ZZ${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}`,
       }),
       `registrar ${carroceria}`,
     ).id;
