@@ -1,6 +1,7 @@
 import { TAMANOS_FOTO, medidasWebp } from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { tipoReal } from './rutas/fotos';
+import { sinCapaHdr } from './sinCapaHdr';
 
 /**
  * C-FICHA-MINIATURAS (25 dic 2026, Richard: «Sí, miniaturas») — todos los países.
@@ -18,18 +19,33 @@ export const REGLA_MINI_DOC = TAMANOS_FOTO.tarjeta;
 
 export const claveMiniDoc = (clave: string): string => `${clave}-m.webp`;
 
-/** La foto pedida: la miniatura si la piden y existe; si no, el original. */
+/** Lo que las rutas usan para responder una foto. */
+export type FotoServida = Pick<R2ObjectBody, 'httpMetadata' | 'writeHttpMetadata'> & {
+  body: BodyInit | null;
+};
+
+/**
+ * La foto pedida: la miniatura si la piden y existe; si no, el original. El original en JPEG sale sin
+ * su capa HDR (C-FOTO-HDR-SE-VE): mismo tamaño y mismos píxeles; lo guardado no se toca.
+ */
 export async function fotoPedida(
   bucket: R2Bucket | undefined,
   clave: string | null | undefined,
   quiereMini: boolean,
-): Promise<R2ObjectBody | null> {
+): Promise<FotoServida | null> {
   if (!bucket || !clave) return null;
   if (quiereMini) {
     const mini = await bucket.get(claveMiniDoc(clave));
     if (mini) return mini;
   }
-  return bucket.get(clave);
+  const original = await bucket.get(clave);
+  if (original?.httpMetadata?.contentType !== 'image/jpeg') return original;
+  const foto = original;
+  return {
+    body: sinCapaHdr(new Uint8Array(await foto.arrayBuffer())),
+    httpMetadata: foto.httpMetadata,
+    writeHttpMetadata: (h) => foto.writeHttpMetadata(h),
+  };
 }
 
 /** `true` si la petición pide la miniatura. */

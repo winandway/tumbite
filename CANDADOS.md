@@ -794,6 +794,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTO-ES-VEHICULO](docs/candados/C-FOTO-ES-VEHICULO.md) · C-FOTO-ES-VEHICULO — la foto del vehículo tiene que mostrar el vehículo (7 dic 2026, todos los países)
 - [C-FOTO-ESTADO-REAL](docs/candados/C-FOTO-ESTADO-REAL.md) · C-FOTO-ESTADO-REAL — cada etiqueta de foto en Verificaciones dice su estado real, nunca «a mano» (29 nov 2026, orden de Richard por Gerencia, caso Villa Recarga) — conductores y negocios
 - [C-FOTO-EVIDENCIA-LIVIANA](docs/candados/C-FOTO-EVIDENCIA-LIVIANA.md) · C-FOTO-EVIDENCIA-LIVIANA y C-FOTOS-AL-COMERCIO · Fotos que suben rápido y el restaurante ve las dos (15 nov 2026) — todos los países
+- [C-FOTO-HDR-SE-VE](docs/candados/C-FOTO-HDR-SE-VE.md) · C-FOTO-HDR-SE-VE · Una foto HDR del celular se ve en cualquier pantalla (31 dic 2026, Richard) — todos los países · servidor y panel
 - [C-FOTO-PUERTA](docs/candados/C-FOTO-PUERTA.md) · C-FOTO-PUERTA: fotos del frente y de la puerta fijadas a la dirección guardada (15 nov 2026, pedido de Richard) — todos los países
 - [C-FOTO-RECOGIDA](docs/candados/C-FOTO-RECOGIDA.md) · C-FOTO-RECOGIDA: las fotos de la entrada también sirven al pedir un mototaxi o un viaje (21 nov 2026, orden de Richard) — todos los países
 - [C-FOTO-TICKET](docs/candados/C-FOTO-TICKET.md) · C-FOTO-TICKET: foto del ticket del restaurante en el pago en el local (19 oct 2026)
