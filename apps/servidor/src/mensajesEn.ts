@@ -40,6 +40,15 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-SCOOTER-ES-MOTO
+  [
+    'El tipo solo se corrige a moto o a carro.',
+    'The type can only be changed to motorcycle or car.',
+  ],
+  [
+    'Está conectado con este vehículo. Para corregir el tipo, primero tiene que desconectarse.',
+    'The driver is online with this vehicle. They need to go offline before you change the type.',
+  ],
   [
     'No pudimos guardar tu documento. Intenta de nuevo.',
     'We couldn’t save your document. Please try again.',
@@ -3890,7 +3899,28 @@ const VEHICULO_EN = new Map([
   ['bicicleta', 'bicycle'],
 ]);
 
+/** C-SCOOTER-ES-MOTO: lo que falta para pasar un vehículo a otro tipo (`FALTA_DICHA`). */
+const FALTA_VEHICULO_EN = new Map([
+  ['la placa', 'the license plate'],
+  ['el estado de la placa', 'the plate state'],
+  ['la foto del frente', 'the front photo'],
+  ['la foto de la placa', 'the plate photo'],
+  ['la foto del interior', 'the interior photo'],
+  ['el título o carnet de circulación', 'the title or registration'],
+  ['el seguro', 'the insurance'],
+]);
+
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Para pasarlo a (moto|carro), primero sube en su ficha: (.+)\.$/,
+    (m) =>
+      `To change it to ${VEHICULO_EN.get(m[1] ?? '') ?? m[1]}, first upload in their file: ${(
+        m[2] ?? ''
+      )
+        .split(', ')
+        .map((x) => FALTA_VEHICULO_EN.get(x) ?? x)
+        .join(', ')}.`,
+  ],
   [
     /^Cambiaron tus ganancias\. Puedes pasar hasta (\d+\.\d{2} [A-Z]{3})\. Revisa el monto antes de confirmar\.$/,
     (m) => `Your earnings changed. You can move up to ${m[1]}. Check the amount before confirming.`,

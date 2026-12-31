@@ -1,4 +1,4 @@
-import { perfilPasajeros, placaLimpia } from '@tumbite/compartido';
+import { perfilPasajeros, placaLimpia, tipoVehiculoDelPais } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { paisDelConductor } from './paisConductor';
 
@@ -41,7 +41,8 @@ export async function vehiculoDesdeDatosReparto(
     .bind(
       id,
       conductorId,
-      d.vehiculoTipo,
+      // C-SCOOTER-ES-MOTO: en Venezuela un scooter se guarda como moto.
+      tipoVehiculoDelPais(d.vehiculoTipo, pais),
       d.marca.slice(0, 40),
       d.modelo.slice(0, 40),
       anio,

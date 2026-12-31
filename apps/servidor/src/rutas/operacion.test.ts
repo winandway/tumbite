@@ -1163,6 +1163,40 @@ describe('el restaurante ve venir al repartidor y el cliente sabe cuando llega (
     expect(p.repartidor.salio).toBe(true);
   });
 
+  it('C-PUERTA-LECTURA-REPETIDA: con el celular quieto, la misma lectura repetida abre la puerta y no renueva la señal', async () => {
+    const { m, dueno, cliente, pedidoPagado, repartidor } = await escenario();
+    const rep = await repartidor('Ana Quieta', 25.771, -80.191);
+    const id = await pedidoPagado();
+    await m.llamar('POST', `/datos/restaurante/pedidos/${id}/aceptar`, { minutos: 5 }, dueno.token);
+    await m.llamar('GET', '/datos/repartidor/ofertas', undefined, rep.token);
+    await m.llamar('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}, rep.token);
+    await m.llamar('POST', `/datos/restaurante/pedidos/${id}/listo`, {}, dueno.token);
+    await m.recoger(id, rep.token, dueno.token);
+    await m.envejecerGps(id);
+    const puerta = { lat: 25.7804, lng: -80.2, precision: 8 };
+    const enviar = (d: object) =>
+      m.llamar('POST', '/datos/repartidor/ubicacion', { ...puerta, ...d }, rep.token);
+    const visto = async () => ({
+      llego: (await m.llamar('GET', `/datos/pedidos/${id}/seguimiento`, undefined, cliente.token))
+        .datos.pedido.repartidor.llego,
+      en: (
+        await m.DB.prepare('SELECT ubicacion_en FROM repartidores WHERE usuario_id = ?')
+          .bind(rep.id)
+          .first<{ ubicacion_en: string }>()
+      )?.ubicacion_en,
+    });
+    await enviar({ edadMs: 0 });
+    const antes = await visto();
+    expect(antes.llego).toBe(false);
+    // Otro punto más viejo que la señal sigue sin contar.
+    expect((await enviar({ lat: 25.7805, edadMs: 3_000 })).datos.lecturaVieja).toBe(true);
+    expect((await visto()).llego).toBe(false);
+    // La misma lectura, que al redondear parece tres segundos anterior.
+    const r = await enviar({ edadMs: 3_000 });
+    expect(r.datos).toMatchObject({ ok: true, guardado: false });
+    expect(await visto()).toEqual({ llego: true, en: antes.en });
+  });
+
   it('casi llega y llegó a la puerta: el cliente recibe los dos avisos una sola vez', async () => {
     const { m, dueno, cliente, pedidoPagado, repartidor } = await escenario();
     const rep = await repartidor('Ana Puerta', 25.771, -80.191);
