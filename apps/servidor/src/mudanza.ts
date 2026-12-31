@@ -233,6 +233,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^anuncios$/,
   // C-DESPERTAR-NO-APAGA: el aviso que revive el rastreo se enciende y se apaga en todos los estados.
   /^despertar_rastreo$/,
+  // C-MODO-DESPIERTO: la posición la atiende la base del estado; el experimento se apaga en todos.
+  /^despierto_rastreo$/,
   /^dinero$/,
   /^edad_minima_por_pais$/,
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: cuántos minutos después de terminar cuenta como «en curso».

@@ -19,4 +19,5 @@
 - **Cómo comprobar (vistas en ROJO sin la medida):** `bash scripts/rastreo-nativo/casos-kotlin.sh --todo` y `npx vitest run --coverage=false apps/servidor/src/bitacoraCortes.test.ts`.
 - **Orden:** el servidor se publica antes o junto con Driver. Un servidor viejo ignora las tres medidas sin tumbar el corte.
 - **Qué NO tocar:** no arreglar esto a ciegas en la fuente, el rescate o el latido antes de leer las tres medidas; no contar como «guardada» una posición vieja; no medir el silencio con la hora de pared; no adelantar el aviso que despierta sin mirar C-DESPERTAR-NO-APAGA y el riesgo de que Google baje la prioridad de los avisos (los mismos que traen las ofertas).
+- **El experimento que lo decide:** [C-MODO-DESPIERTO](C-MODO-DESPIERTO.md), construido y apagado.
 - **Sin medir:** ningún teléfono real lo ha corrido todavía. Necesita Driver nueva.

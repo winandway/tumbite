@@ -460,6 +460,9 @@ describe('C-BITACORA-CORTES · del teléfono solo sale lo que la bitácora conoc
       }),
     ).toEqual({ exenta: true, restringida: false, red: 'wifi', bateria: 82 });
     expect(telefonoLimpio({ red: 'satélite' })).toEqual({});
+    // C-MODO-DESPIERTO: el grupo del experimento viaja; una palabra que no es suya, no.
+    expect(telefonoLimpio({ prueba: 'control' })).toEqual({ prueba: 'control' });
+    expect(telefonoLimpio({ prueba: 'x' })).toEqual({});
   });
   it('sin objeto es «sin dato», y nunca lanza', () => {
     for (const x of [null, undefined, 'x', 3, true]) expect(telefonoLimpio(x)).toBeNull();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
+import { decirDespierto } from './despiertoRastreo';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALCANCE_TOTAL } from '@tumbite/compartido';
@@ -349,6 +350,9 @@ describe('C-RASTREO-NATIVO · la ruta de ubicación dice si el conductor sigue c
       const { m, rep, poner, punto, lote } = await conductor();
       await poner(estado === 'conectado' ? 1 : 0);
       const llamar = forma === 'punto' ? punto : lote;
+      // C-MODO-DESPIERTO lee su ajuste una vez cada dos minutos por servidor, no por posición. Ya leído,
+      // cada posición cuesta lo de siempre (el tope de esa lectura lo mide despiertoRastreo.test.ts).
+      await decirDespierto(m.DB, rep.id);
       const guarda = await contarSentencias(m, llamar);
       const noGuarda = await contarSentencias(m, llamar);
       expect({ guarda: guarda.length, noGuarda: noGuarda.length }).toEqual(

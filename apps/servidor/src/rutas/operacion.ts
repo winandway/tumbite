@@ -280,6 +280,14 @@ import {
   leerDespertarRastreo,
   valorDespertar,
 } from '../despertarSinSenal';
+import {
+  CLAVE_DESPIERTO,
+  decirDespierto,
+  esquemaDespierto,
+  leerDespierto,
+  olvidarDespierto,
+  valorDespierto,
+} from '../despiertoRastreo';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
@@ -2528,7 +2536,8 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+  const r = await recibirUbicacion(c, u.id, db, ficha, d);
+  return c.json({ ...r, ...(await decirDespierto(db, u.id)) });
 });
 
 /**
@@ -2583,6 +2592,41 @@ operacion.put('/admin/motor-rastreo', async (c) => {
     )
     .run();
   return c.json({ ajustes: d });
+});
+
+/** C-MODO-DESPIERTO: el experimento que decide quién calla al teléfono. Apagado de fábrica. Sin pantalla. */
+operacion.get('/admin/despierto-rastreo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ ajuste: await leerDespierto(base(c)) });
+});
+
+operacion.put('/admin/despierto-rastreo', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotalMotor(accesoDe(c));
+  const db = base(c);
+  const ajuste = await leerCuerpo(c, esquemaDespierto);
+  const antes = await leerDespierto(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_DESPIERTO, valorDespierto(ajuste)),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        yo.id,
+        'despierto_rastreo.cambiar',
+        `config:${CLAVE_DESPIERTO}`,
+        JSON.stringify(antes),
+        JSON.stringify(ajuste),
+      ),
+  ]);
+  olvidarDespierto(db);
+  return c.json({ ajuste });
 });
 
 /**
@@ -2642,6 +2686,7 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   }
   return c.json({
     ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    ...(await decirDespierto(db, u.id)),
     recibidos: d.puntos.length,
   });
 });

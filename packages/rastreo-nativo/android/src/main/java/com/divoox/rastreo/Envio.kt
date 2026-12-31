@@ -52,6 +52,8 @@ class Envio(
   private val monotono: () -> Long,
   /** ¿Encendida la ubicación del teléfono y con permiso? Sin eso no se dice «sigo vivo» con lo viejo. */
   private val ubicacionLista: () -> Boolean,
+  /** C-MODO-DESPIERTO: cada respuesta buena de la posición dice si se mantiene despierto el procesador. */
+  private val alResponder: (cuerpo: String) -> Unit = {},
 ) {
   // Una avería de telemetría nunca interrumpe un envío de ubicación.
   private inline fun medir(hacer: SensorCortes.() -> Unit) {
@@ -368,6 +370,7 @@ class Envio(
             alDesconectar()
             return Resultado.DESCONECTADO
           }
+          alResponder(r.cuerpo)
           cola.soltar(ids)
           enCola = cola.tamano()
           fallos = 0
@@ -475,6 +478,7 @@ class Envio(
           alDesconectar()
           Resultado.DESCONECTADO
         } else {
+          alResponder(r.cuerpo)
           ultimoLatidoEn = t
           if (vieja) {
             ultimoContactoEn = mono

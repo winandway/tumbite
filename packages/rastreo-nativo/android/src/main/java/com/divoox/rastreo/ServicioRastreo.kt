@@ -33,7 +33,7 @@ import java.util.concurrent.RejectedExecutionException
  * pendiente cada 30 segundos y, si en un minuto no hubo lectura, piden una fresca o mandan el latido.
  *
  * SUPERVIVENCIA: cada ciclo de lectura y envío va dentro de un candado de energía corto y con tope
- * (`Candado`); las lecturas se vuelven a pedir, quitando siempre la suscripción anterior, cuando la
+ * (`Candado`; el experimento C-MODO-DESPIERTO, apagado de fábrica, lo mantiene entre ciclos); las lecturas se vuelven a pedir, quitando siempre la suscripción anterior, cuando la
  * fuente falla, calla o vuelve la red, con espera creciente (`Reglas.esperaFuente`). La que está sana no
  * se toca (`Reglas.tocaReponerFuente`, C-RESCATE-GPS): quitarla en cada fallo no deja fijar al GPS.
  * Ningún camino lo arranca mientras `Motor.encendido` sea false (solo la copia de pruebas lo enciende).
@@ -47,6 +47,7 @@ class ServicioRastreo : Service() {
   @Volatile private var empujarYa: (() -> Unit)? = null
   private var envio: Envio? = null
   private var latido: Latido? = null
+  private var modoDespierto: ModoDespierto? = null
   private var oyenteRed: ConnectivityManager.NetworkCallback? = null
   private val manejador = Handler(Looper.getMainLooper())
   private var alLeer: ((Lectura) -> Unit)? = null
@@ -173,6 +174,14 @@ class ServicioRastreo : Service() {
         Candado.soltar(motivo)
       }
     }
+    grupoPrueba = null
+    val despierto = ModoDespierto(
+      marca = Build.BRAND,
+      puede = { vigente() != null && vivo() },
+      tomar = { Candado.retener(this) },
+      soltar = { motivo -> Candado.dejarDeRetener(motivo) },
+      monotono = { SystemClock.elapsedRealtime() },
+    )
     val transporte = TransporteOkHttp { vigente() != null }
     val nuevoEnvio = Envio(
       transporte = transporte,
@@ -193,6 +202,10 @@ class ServicioRastreo : Service() {
       monotono = { SystemClock.elapsedRealtime() },
       ubicacionLista = { Fuentes.lista(this) },
       alCaerRed = { if (vigente() != null) avisarRedSinRespuesta() },
+      alResponder = { cuerpo ->
+        despierto.alResponder(cuerpo)
+        if (vigente() != null) grupoPrueba = despierto.grupo
+      },
     )
     val nueva = Fuentes.para(this) { sirvio -> enFila("rescate") { nuevoEnvio.alRescatar(sirvio) } }
     alLeer = leer@{ lectura ->
@@ -230,7 +243,10 @@ class ServicioRastreo : Service() {
     solicitudFresca = fresca
     empujarYa = { enFila("empuje") { nuevoEnvio.alVolverLaRed() } }
     val relojes = Latido(
-      alTocarEnvio = { enFila("reloj_envio") { nuevoEnvio.tocaEnvio() } },
+      alTocarEnvio = {
+        despierto.renovar()
+        enFila("reloj_envio") { nuevoEnvio.tocaEnvio() }
+      },
       alTocarVida = { enFila("reloj_vida") { if (nuevoEnvio.tocaVida()) fresca.pedir() } },
     )
     tocarRelojes = {
@@ -243,6 +259,7 @@ class ServicioRastreo : Service() {
     hiloEnvio = hilo
     envio = nuevoEnvio
     latido = relojes
+    modoDespierto = despierto
     relojes.arrancar()
     escucharRed {
       transporte.renovarRed()
@@ -255,6 +272,8 @@ class ServicioRastreo : Service() {
   @Synchronized
   private fun desarmarNucleo() {
     conexion = null
+    modoDespierto?.parar()
+    modoDespierto = null
     solicitudFresca = null
     empujarYa = null
     tocarRelojes = null
@@ -526,6 +545,11 @@ class ServicioRastreo : Service() {
 
     /** ¿Android tiene la red bloqueada para Driver? null = no lo ha dicho (o es anterior a Android 10). */
     val redBloqueada: Boolean? get() = instancia?.estadoRed?.bloqueada
+
+    /** C-MODO-DESPIERTO: el grupo en que va (o iba, hasta volver a conectarse). null = sin experimento. */
+    @Volatile
+    var grupoPrueba: String? = null
+      private set
 
     val ultimoEnvioEn: Long? get() = instancia?.envio?.ultimoRecibidoEn
     val ultimoLatidoEn: Long? get() = instancia?.envio?.ultimoLatidoEn

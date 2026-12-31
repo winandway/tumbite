@@ -59,12 +59,31 @@ object EnvioCasos {
     val perdidos = mutableListOf<String>()
     val notas = mutableListOf<String>()
     var disco = ""
+    var retenidoMs = 0L
     val sensor = SensorCortes(
       leer = { disco }, guardar = { disco = it }, reloj = { reloj },
       ficha = { JSONObject().put("marca", "prueba").put("modelo","local").put("android","35").put("version","0") },
       telefono = { telefono },
       despierto = { dormido?.let { reloj - movida - it } },
+      retenido = { retenidoMs },
     )
+    var primerPlano = true
+    val candado = mutableListOf<String>()
+    val prueba = ModoDespierto(
+      marca = "HONOR",
+      puede = { sesion != null && primerPlano },
+      tomar = { candado.add("tomar") },
+      soltar = { candado.add(it) },
+      monotono = { reloj - movida },
+    )
+    /** El servidor contesta con lo que diga el experimento (null = no dice nada). */
+    fun experimento(orden: String?) {
+      red.contesta = {
+        val r = JSONObject().put("ok", true).put("guardado", true)
+        if (orden != null) r.put("despierto", JSONObject(orden))
+        RespuestaHttp(200, null, r.toString())
+      }
+    }
     val envio = Envio(
       red,
       cola,
@@ -78,6 +97,7 @@ object EnvioCasos {
       alCaerRed = { avisosRed += 1 },
       monotono = { reloj - movida },
       ubicacionLista = { ubicacionLista },
+      alResponder = { prueba.alResponder(it) },
     )
 
     fun lectura(lat: Double = 10.0, precision: Double? = 8.0, edad: Long = 400) =
@@ -1630,6 +1650,100 @@ object EnvioCasos {
       igual(d.getInt("dormidoS"), 0, "sin arrastre del sueño anterior")
       igual(d.getInt("silencioS"), 30, "sin arrastre del silencio anterior")
       igual(d.getInt("atrasoS"), 0, "sin arrastre del atraso anterior")
+    }
+
+    val si = """{"si":true,"marcas":[]}"""
+    caso("C-MODO-DESPIERTO · nace apagado: un servidor que no lo dice, o que dice algo raro, no toma nada") {
+      for (dice in listOf(null, "{}", """{"si":"quizas","marcas":[]}""", """{"si":true}""", """{"si":true,"marcas":["TECNO"]}""")) {
+        val m = Mesa(Modo.LIBRE, null)
+        m.experimento(dice)
+        m.envio.alLeer(m.lectura())
+        m.prueba.renovar()
+        igual(m.candado.toList(), emptyList<String>(), "candado con $dice")
+        igual(m.prueba.grupo, null, "grupo con $dice")
+      }
+    }
+
+    caso("C-MODO-DESPIERTO · lo pide el servidor: se toma, se renueva con el reloj y se suelta apenas deja de pedirlo") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.experimento("""{"si":true,"marcas":["tecno","honor"]}""")
+      m.envio.alLeer(m.lectura())
+      igual(m.prueba.grupo, "despierto", "grupo")
+      m.reloj += Reglas.RELOJ_ENVIO_MS
+      m.prueba.renovar()
+      igual(m.candado.toList(), listOf("tomar", "tomar"), "tomado y renovado")
+      m.experimento(null)
+      m.reloj += 61_000
+      igual(m.envio.alResponderFresca(null), Envio.Resultado.LATIDO, "la respuesta del latido también lo dice")
+      igual(m.candado.last(), "no_pedido", "soltado al apagarlo")
+      igual(m.prueba.grupo, null, "sin grupo")
+    }
+
+    caso("C-MODO-DESPIERTO · el grupo de comparación no toma nada y queda dicho cuál es") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.experimento("""{"si":false,"marcas":[]}""")
+      m.envio.alLeer(m.lectura())
+      m.prueba.renovar()
+      igual(m.prueba.grupo, "control", "grupo")
+      igual(m.candado.toList(), emptyList<String>(), "candado")
+    }
+
+    caso("C-MODO-DESPIERTO · nunca queda huérfano: sin primer plano, sin respuestas o al parar, se suelta") {
+      igual(Reglas.DESPIERTO_TOPE_MS >= 2 * Reglas.RELOJ_ENVIO_MS, true, "aguanta un toque perdido")
+      val sinPlano = Mesa(Modo.LIBRE, null)
+      sinPlano.experimento(si)
+      sinPlano.envio.alLeer(sinPlano.lectura())
+      sinPlano.primerPlano = false
+      sinPlano.prueba.renovar()
+      igual(sinPlano.candado.toList(), listOf("tomar", "sin_primer_plano"), "sin primer plano")
+
+      val callado = Mesa(Modo.LIBRE, null)
+      callado.experimento(si)
+      callado.envio.alLeer(callado.lectura())
+      callado.reloj += Reglas.DESPIERTO_VIGENCIA_MS - 1
+      callado.prueba.renovar()
+      igual(callado.candado.last(), "tomar", "todavía vale")
+      callado.reloj += 1
+      callado.prueba.renovar()
+      igual(callado.candado.last(), "sin_respuesta", "nadie lo confirma")
+
+      val parado = Mesa(Modo.LIBRE, null)
+      parado.experimento(si)
+      parado.envio.alLeer(parado.lectura())
+      parado.prueba.parar()
+      igual(parado.candado.last(), "servicio_parado", "al parar")
+      // Una petición que estaba en la calle contesta después de desconectarse.
+      parado.prueba.alResponder("""{"ok":true,"despierto":$si}""")
+      parado.prueba.renovar()
+      igual(parado.candado.toList(), listOf("tomar", "servicio_parado"), "no lo vuelve a tomar")
+    }
+
+    caso("C-MODO-DESPIERTO · el corte dice en qué grupo iba, cuánto se retuvo y la batería gastada esperando") {
+      val m = Mesa(Modo.LIBRE, null)
+      m.reloj = 1_800_000_000_000L
+      fun tel(pct: Int, cargando: Boolean = false) {
+        m.telefono = JSONObject().put("bateria", pct).put("cargando", cargando).put("prueba", "despierto")
+      }
+      fun pasa(ms: Long) { m.reloj += ms; m.envio.alLeer(m.lectura(), true) }
+      tel(80); pasa(0)
+      tel(79); pasa(120_000)
+      // Cargando: ese tramo y el que lo sigue no cuentan. Tampoco uno en que la batería subió.
+      tel(79, true); pasa(120_000)
+      tel(79); pasa(120_000)
+      tel(90); pasa(120_000)
+      tel(88); m.retenidoMs = 200_000; pasa(300_000)
+      val antes = m.sensor.lote().getJSONObject(0).getJSONObject("antes")
+      igual(antes.getString("prueba"), "despierto", "grupo")
+      val d = antes.getJSONObject("durante")
+      igual(d.getInt("retenidoS"), 200, "retenido")
+      igual(d.getInt("esperaS"), 420, "esperando, sin lo cargado")
+      igual(d.getInt("esperaPct"), 3, "puntos de batería")
+      // El corte siguiente empieza de cero: sumar las filas no cuenta nada dos veces.
+      tel(87); pasa(300_000)
+      val otro = m.sensor.lote().getJSONObject(1).getJSONObject("antes").getJSONObject("durante")
+      igual(otro.has("retenidoS"), false, "sin arrastre de lo retenido")
+      igual(otro.getInt("esperaS"), 300, "sin arrastre de la espera")
+      igual(otro.getInt("esperaPct"), 1, "sin arrastre de la batería")
     }
 
     caso("una fresca que no sirve (precisión imposible) cuenta como que no llegó: latido") {

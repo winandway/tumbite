@@ -103,6 +103,8 @@ export type EstadoTelefonoCorte = {
   /** Hay algún servicio de la app corriendo y, si lo hay, si Android lo tiene DE VERDAD en primer plano. */
   servicio?: boolean;
   primerPlano?: boolean;
+  /** C-MODO-DESPIERTO: el grupo del experimento en que iba. Sin experimento, falta. */
+  prueba?: 'despierto' | 'control';
 };
 
 /**
@@ -154,11 +156,13 @@ export function telefonoLimpio(crudo: unknown): EstadoTelefonoCorte | null {
   const bateria = entero(dato.get('bateria'), 0, 100);
   const grupoUso = entero(dato.get('grupoUso'), 0, 100);
   const red = dato.get('red');
+  const prueba = dato.get('prueba');
   return {
     ...Object.fromEntries(
       CLAVES_SI_NO.flatMap((k) => (typeof dato.get(k) === 'boolean' ? [[k, dato.get(k)]] : [])),
     ),
     ...(REDES.includes(red) ? { red: red as EstadoTelefonoCorte['red'] } : {}),
+    ...(prueba === 'despierto' || prueba === 'control' ? { prueba } : {}),
     ...(bateria === null ? {} : { bateria }),
     ...(grupoUso === null ? {} : { grupoUso }),
   };

@@ -20,13 +20,17 @@ internal object CortesAndroid {
   fun cerrar(ctx: Context, motivo: String) {
     try {
       val a = archivo(ctx)
-      if (!IdentidadCola.conservar(motivo)) {
-        a.edit().clear().apply()
-      } else {
-        val guardado = a.getString(DATOS, null) ?: return
-        val porEnviar = JSONObject(guardado).optJSONArray("cortes")
-        a.edit().putString(DATOS, JSONObject().put("cortes", porEnviar).toString()).apply()
-      }
+      val guardado = a.getString(DATOS, null)
+      val dueno = a.getString(DUENO, null)
+      if (!IdentidadCola.conservar(motivo)) a.edit().clear().apply()
+      if (guardado == null) return
+      val antes = JSONObject(guardado)
+      val queda = JSONObject()
+      if (IdentidadCola.conservar(motivo)) queda.put("cortes", antes.optJSONArray("cortes"))
+      // C-MODO-DESPIERTO: la batería de una conexión SIN cortes también cuenta, o el grupo que menos se
+      // corta no dejaría rastro. Solo la suma, y solo para el mismo dueño (`leer` compara la huella).
+      queda.put("espera", antes.optJSONObject("espera"))
+      if (queda.length() > 0) a.edit().putString(DUENO, dueno).putString(DATOS, queda.toString()).apply()
     } catch (e: Exception) {
       aviso("al cerrar · ${e.javaClass.simpleName}")
     }
@@ -49,6 +53,7 @@ internal object CortesAndroid {
         reloj = { System.currentTimeMillis() },
         monotono = { SystemClock.elapsedRealtime() },
         despierto = { SystemClock.uptimeMillis() },
+        retenido = { Candado.retenidoMs() },
         ficha = {
           @Suppress("DEPRECATION")
           val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()

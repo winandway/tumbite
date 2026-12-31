@@ -1037,6 +1037,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MISMO-TOQUE](docs/candados/C-MISMO-TOQUE.md) · C-MISMO-TOQUE — los reintentos de una emergencia del viaje son un solo toque (27 dic 2026, orden de Gerencia) — todos los países · servidor
 - [C-MODELO-GERENTE-ZONA](docs/candados/C-MODELO-GERENTE-ZONA.md) · C-MODELO-GERENTE-ZONA — un solo Gerente de Zona; el modelo de líneas con jefe queda apagado (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-MODERACION](docs/candados/C-MODERACION.md) · C-MODERACION · Reportar, bloquear, filtro de palabras y bandeja del equipo (16 nov 2026, todos los países)
+- [C-MODO-DESPIERTO](docs/candados/C-MODO-DESPIERTO.md) · C-MODO-DESPIERTO · Experimento apagado de fábrica: a la mitad de los conductores se le mantiene despierto el procesador, para saber quién calla al teléfono (30 dic 2026, emergencia declarada por Richard) — todos los países · Driver Android y servidor
 - [C-MODO-DESTINO](docs/candados/C-MODO-DESTINO.md) · C-MODO-DESTINO (2 nov 2026, BRE-6) — todos los países
 - [C-MODO-TABLETA](docs/candados/C-MODO-TABLETA.md) · C-MODO-TABLETA (29 oct 2026) — todos los países
 - [C-MODO-VISITANTE](docs/candados/C-MODO-VISITANTE.md) · C-MODO-VISITANTE · la cuenta viaja con la persona: pide o maneja en cualquier estado sin «fuera de su estado» (18 dic 2026, orden de Richard por Gerencia: «una persona se baja del avión en cualquier lugar del mundo, prende la aplicación y ya pidió un carro») — Venezuela y todos · servidor

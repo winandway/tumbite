@@ -18,6 +18,8 @@ class SensorCortes(
   private val pendiente: (SensorCortes) -> Unit = {},
   /** El reloj que se PARA cuando el procesador duerme (`uptimeMillis`). null = no se mide. */
   private val despierto: () -> Long? = { null },
+  /** C-MODO-DESPIERTO: lo que el candado del experimento lleva tomado en este proceso. */
+  private val retenido: () -> Long = { 0 },
 ) {
   private val estado = try {
     leer()?.takeIf { it.isNotBlank() }?.let { JSONObject(it) } ?: JSONObject()
@@ -37,6 +39,10 @@ class SensorCortes(
   private var silencio = 0L
   private var atraso = 0L
   private var sueno: Long? = null
+  private var retenidoAntes = retenido()
+  /** La batería en la última mirada: cuándo (reloj de arranque), cuánta, y si estaba libre y sin cargar. */
+  private var miradaEn = 0L
+  private var miradaPct: Int? = null
 
   private fun cero() = JSONObject().put("lecturas", 0).put("enviosBuenos", 0).put("sinRed", 0)
     .put("tiempoAgotado", 0).put("error5xx", 0).put("error429", 0).put("descartado4xx", 0)
@@ -62,6 +68,24 @@ class SensorCortes(
   /** El reloj de envío tocó. Con el proceso congelado o el procesador dormido, no toca. */
   @Synchronized
   fun pulso() = latir()
+
+  /**
+   * C-MODO-DESPIERTO: lo que gasta esperando. Suma solo entre dos miradas libres y sin cargar; si la
+   * batería subió en medio, se cargó, y ese tramo no cuenta. Por grupo: al cambiar, empieza de cero.
+   */
+  private fun mirarBateria(ahora: JSONObject?, viaje: Boolean, t: Long) {
+    val pct = ahora?.takeIf { it.opt("cargando") == false && !viaje && !estado.optBoolean("viaje") }
+      ?.opt("bateria") as? Int
+    val grupo = ahora?.optString("prueba").orEmpty()
+    val e = estado.optJSONObject("espera")?.takeIf { it.optString("grupo") == grupo }
+      ?: JSONObject().put("grupo", grupo).also { estado.put("espera", it) }
+    val previa = miradaPct
+    if (pct != null && previa != null && pct <= previa) {
+      e.put("ms", e.optLong("ms") + (t - miradaEn)).put("pct", e.optInt("pct") + (previa - pct))
+    }
+    miradaPct = pct
+    miradaEn = t
+  }
 
   private fun suenoTotal(): Long? = despierto()?.let { monotono() - it }
 
@@ -150,7 +174,7 @@ class SensorCortes(
       (Reglas.MINIMO_CORTE_S * 1000)..(Reglas.MAXIMO_CORTE_S * 1000)
     val actual = if (esCorte || vistaEn == 0L || t - vistaEn >= 120_000) {
       vistaEn = t
-      telefono()
+      telefono().also { mirarBateria(it, viaje, t) }
     } else antes
     if (esCorte) {
       val salida = muerte()?.takeIf { it.optLong("en") in inicio..ahora }
@@ -171,6 +195,15 @@ class SensorCortes(
         val d = estado.optJSONObject("durante") ?: JSONObject().also { estado.put("durante", it) }
         d.put("silencioS", silencio / 1000).put("atrasoS", atraso / 1000)
         sueno?.let { d.put("dormidoS", maxOf(0, dormidoHasta - it) / 1000) }
+      }
+      val tomado = retenido() - retenidoAntes
+      val espera = estado.optJSONObject("espera")
+      if (tomado > 0 || (espera?.optLong("ms") ?: 0) > 0) {
+        val d = estado.optJSONObject("durante") ?: JSONObject().also { estado.put("durante", it) }
+        if (tomado > 0) d.put("retenidoS", tomado / 1000)
+        // Lo gastado desde el corte anterior: las filas se suman sin contar nada dos veces.
+        espera?.let { d.put("esperaS", it.optLong("ms") / 1000).put("esperaPct", it.optInt("pct")) }
+        estado.remove("espera")
       }
       val previo = estado.optJSONObject("durante")?.let { d ->
         JSONObject(antes?.toString() ?: "{}").put("durante", d)
@@ -194,6 +227,7 @@ class SensorCortes(
     silencio = 0
     atraso = 0
     sueno = dormidoHasta
+    retenidoAntes = retenido()
     tramo = cero()
     estado.remove("sinInternet")
     estado.remove("durante")

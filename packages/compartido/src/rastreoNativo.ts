@@ -49,10 +49,17 @@ export const FUENTE_REINTENTO_BASE_MS = 5_000;
 export const FUENTE_REINTENTO_TOPE_MS = 60_000;
 /**
  * El candado de energía: corto y con tope. Cada toma vence sola a los treinta segundos, y si se
- * encadenan tomas sin soltar, a los dos minutos se suelta a la fuerza. Nunca se retiene el turno entero.
+ * encadenan tomas sin soltar, a los dos minutos se suelta a la fuerza. Nunca se retiene el turno entero,
+ * con UNA excepción: el experimento C-MODO-DESPIERTO, apagado de fábrica, que lleva su propio candado.
  */
 export const CANDADO_TOPE_MS = 30_000;
 export const CANDADO_TOPE_SEGUIDO_MS = 120_000;
+/**
+ * C-MODO-DESPIERTO (apagado de fábrica): cada toma vence sola en noventa segundos y se renueva con el
+ * reloj de envío. Sin una respuesta del servidor que lo siga pidiendo, a los quince minutos se suelta.
+ */
+export const DESPIERTO_TOPE_MS = 90_000;
+export const DESPIERTO_VIGENCIA_MS = 900_000;
 /**
  * «200» no es «guardado». El servidor contesta 200 pero no reescribe la posición de un conductor quieto
  * antes de su piso (`REFRESCO_LIBRE_S` y `REFRESCO_POSICION_S` de la ruta de ubicación). La respuesta
@@ -118,6 +125,8 @@ export const CONSTANTES_RASTREO_NATIVO = {
   FUENTE_REINTENTO_TOPE_MS,
   CANDADO_TOPE_MS,
   CANDADO_TOPE_SEGUIDO_MS,
+  DESPIERTO_TOPE_MS,
+  DESPIERTO_VIGENCIA_MS,
   PISO_GUARDADO_LIBRE_MS,
   PISO_GUARDADO_ACTIVO_MS,
   REPETIR_SIN_CONFIRMAR_MS,

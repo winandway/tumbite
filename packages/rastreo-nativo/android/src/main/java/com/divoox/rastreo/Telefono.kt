@@ -61,6 +61,8 @@ object Telefono {
       pon("restringida", leer { am?.isBackgroundRestricted })
       pon("grupoUso", leer { (app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager).appStandbyBucket })
     }
+    // C-MODO-DESPIERTO: el grupo del experimento. Queda dicho hasta la próxima conexión.
+    pon("prueba", ServicioRastreo.grupoPrueba)
     pon("red", leer { red(app) })
     pon(
       "permisoFondo",
