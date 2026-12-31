@@ -115,7 +115,15 @@ WHEN NEW.estado = 'aprobado' AND OLD.estado = 'en_revision'
                               AND pp.vence_en > datetime('now')
                               AND NOT EXISTS (SELECT 1 FROM politica_requisitos x
                                                WHERE x.pais = pp.pais AND x.requisito = 'seguro_vehiculo'
-                                                 AND x.regla = 'para_empezar'))))
+                                                 AND x.regla = 'para_empezar'))
+           -- C-SEGURO-NO-FRENA-MOTO: país con plazo que no pide el seguro para empezar: va aparte.
+           AND NOT EXISTS (SELECT 1 FROM repartidores rs JOIN zonas zs ON zs.id = rs.zona_id
+                            WHERE rs.usuario_id = NEW.conductor_id
+                              AND EXISTS (SELECT 1 FROM politica_requisitos y
+                                           WHERE y.pais = zs.pais AND y.regla = 'para_empezar')
+                              AND NOT EXISTS (SELECT 1 FROM politica_requisitos y
+                                               WHERE y.pais = zs.pais AND y.requisito = 'seguro_vehiculo'
+                                                 AND y.regla = 'para_empezar'))))
   AND NOT EXISTS (SELECT 1 FROM plazo_papeles pp
                     JOIN repartidores r ON r.usuario_id = pp.conductor_id
                     JOIN ciudades_piloto cp ON cp.zona_id = r.zona_id
@@ -146,7 +154,13 @@ export async function rehacerAprobarVehiculo(db: D1Database): Promise<boolean> {
     .first<{ sql: string | null }>();
   // C-CIUDAD-PILOTO: el que no conoce la ciudad piloto también se rehace (una sola vez).
   // C-PLAZO-SIN-TITULO: y el que todavía pide el título dentro del plazo (sin «plazo_papeles pr»).
-  if (f && String(f.sql).includes('ciudades_piloto') && String(f.sql).includes('plazo_papeles pr'))
+  // C-SEGURO-NO-FRENA-MOTO: y el que todavía mira el seguro donde va aparte.
+  if (
+    f &&
+    ['ciudades_piloto', 'plazo_papeles pr', 'C-SEGURO-NO-FRENA-MOTO'].every((x) =>
+      String(f.sql).includes(x),
+    )
+  )
     return false;
   await db.batch([
     db.prepare(TABLA_CIUDADES_PILOTO),

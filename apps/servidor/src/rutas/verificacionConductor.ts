@@ -36,6 +36,7 @@ import {
   type SituacionPlazo,
   politicaPlazo,
   recordarPlazos,
+  vehiculoNecesitaPlazoSql,
 } from '../plazoPapeles';
 import { papelesPaisQueFaltan } from '../papelesPais';
 import { type Ctx, type UsuarioSesion, type Variables, base, exigir } from '../sesion';
@@ -1476,6 +1477,14 @@ export async function anotarDecisionHumana(
 
 /** ¿Ya puede trabajar con la regla completa, sin plazo? Entonces el plazo se cierra. */
 export async function plazoCumplido(db: D1Database, conductorId: string) {
+  // C-SEGURO-NO-FRENA-MOTO: con su moto o su carro todavía sin aprobar, el plazo le hace falta.
+  if (
+    await db
+      .prepare(`SELECT 1 FROM (SELECT ? AS id) yo WHERE ${vehiculoNecesitaPlazoSql('yo.id')}`)
+      .bind(conductorId)
+      .first()
+  )
+    return false;
   // El plazo ya no le hace falta cuando todo lo que puede activar gracias a él también lo puede
   // activar con la regla entera. (No basta «algún servicio»: Comida no exige casi nada y cerraría
   // el plazo de quien todavía depende de él para Moto o Carro.)

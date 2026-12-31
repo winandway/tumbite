@@ -127,6 +127,7 @@ import {
   graciasDe,
   papelesParaAprobar,
   papelesParaEnviar,
+  reabrirPlazoConVehiculo,
   requisitosConGracia,
   seguroEnPlazo,
 } from '../plazoPapeles';
@@ -1364,6 +1365,8 @@ export async function registrarVehiculoDeConductor(
       )
       .run(),
   );
+  // C-SEGURO-NO-FRENA-MOTO: si su plazo se cerró cuando no tenía vehículo, vuelve a correr.
+  if (MOTORIZADOS.has(d.tipo)) await reabrirPlazoConVehiculo(db, conductorId);
   return id;
 }
 
@@ -2878,6 +2881,33 @@ servicios.put('/admin/vehiculos/:id', async (c) => {
 });
 
 /**
+ * C-SEGURO-NO-FRENA-MOTO: antes de que la base diga que no, se nombra el papel que de verdad falta
+ * aprobar (y solo ese). La regla es la misma del disparador `vehiculos_aprobar_exige_documentos`.
+ */
+async function exigirPapelesAprobados(db: Db, conductorId: string, vehiculoId: string) {
+  const pide = papelesParaAprobar(await graciaDe(db, conductorId));
+  if (!pide.length) return;
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT tipo FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'aprobado'
+          AND tipo IN ('registro', 'seguro') AND (vence_en IS NULL OR vence_en > datetime('now'))`,
+    )
+    .bind(vehiculoId)
+    .all<{ tipo: string }>();
+  const falta = pide.filter((p) => !results.some((r) => r.tipo === p));
+  if (!falta.length) return;
+  throw new ErrorDatos(
+    falta.length === 2
+      ? 'Primero aprueba el registro y el seguro vigentes del vehículo.'
+      : falta[0] === 'registro'
+        ? 'Primero aprueba el registro vigente del vehículo.'
+        : 'Primero aprueba el seguro vigente del vehículo.',
+    undefined,
+    409,
+  );
+}
+
+/**
  * La decisión del equipo sobre un vehículo. Una sola pieza para el botón de la ficha y para el alta
  * hecha por el equipo (C-ALTA-EQUIPO): las mismas fotos y papeles exigidos, la misma transición por
  * «en revisión», el vehículo activo solo, sus servicios encendidos y el aviso de cuenta activa.
@@ -2942,6 +2972,8 @@ export async function decidirVehiculo(
       falta.push('seguro');
     if (falta.length) return { faltaParaAprobar: falta };
   }
+  if (d.estado === 'aprobado' && antes.estado !== 'aprobado' && MOTORIZADOS.has(antes.tipo))
+    await exigirPapelesAprobados(db, antes.conductor_id, id);
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';
   const categoria =
     d.estado === 'aprobado'
@@ -3119,6 +3151,8 @@ export const SQL_CANDIDATOS_APRUEBA_SOLO = `SELECT v.id FROM vehiculos v
  ORDER BY v.actualizado_en LIMIT ${LOTE_APRUEBA_SOLO}`;
 
 export async function vehiculosApruebanSolos(env: Env, db: Db): Promise<number> {
+  // C-SEGURO-NO-FRENA-MOTO: primero vuelve el plazo de quien registró su vehículo con el plazo cerrado.
+  await reabrirPlazoConVehiculo(db);
   const { results } = await db.prepare(SQL_CANDIDATOS_APRUEBA_SOLO).all<{ id: string }>();
   let n = 0;
   for (const r of results) if (await aprobarVehiculoSiCumple(env, db, r.id)) n++;
