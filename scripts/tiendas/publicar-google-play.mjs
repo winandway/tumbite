@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { anotarVersionSubida } from './alarma-apps-sin-subir.mjs';
 import { googlePlay } from './google-play.mjs';
 import { IDIOMAS_PLAY } from './idiomasPlay.mjs';
+import { notasConVersion, versionDePlay } from './notas-version.mjs';
 import { exigirSinFranja } from './sin-franja.mjs';
 
 const [paquete, aab, nombre] = process.argv.slice(2);
@@ -47,12 +48,10 @@ if (existsSync(candado) && process.env.FORZAR !== '1') {
 }
 // C-FRANJA-SOLO-EN-PRUEBAS: nada se sube sin abrir antes la pantalla de entrar de ESTE archivo.
 exigirSinFranja(paquete, aab);
-const notas = [
-  ['es-419', process.env.NOTAS_ES],
-  ['en-US', process.env.NOTAS_EN],
-]
-  .filter(([, texto]) => texto)
-  .map(([language, text]) => ({ language, text }));
+// C-VERSION-A-LA-VISTA: las novedades empiezan por el número de versión. Se arman aquí primero para que
+// un texto demasiado largo falle antes de subir nada (el número real tiene las mismas cifras o menos).
+const textos = { es: process.env.NOTAS_ES, en: process.env.NOTAS_EN };
+notasConVersion(versionDePlay(paquete, 99999), textos);
 const { pedir, editar } = await googlePlay(paquete);
 await editar(async (id) => {
   // YA_SUBIDA=<compilación>: el mismo archivo ya está en Play (por ejemplo en prueba interna) y solo
@@ -125,7 +124,7 @@ await editar(async (id) => {
           status: 'completed',
           versionCodes: [String(subido.versionCode)],
           // Notas de la versión (aprobadas por el auditor), si se pasan: NOTAS_ES y NOTAS_EN.
-          ...(notas.length ? { releaseNotes: notas } : {}),
+          releaseNotes: notasConVersion(versionDePlay(paquete, subido.versionCode), textos),
         },
       ],
     },

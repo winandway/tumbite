@@ -24,6 +24,23 @@ describe('versión visible en las tres apps (C-VERSION-VISIBLE)', () => {
   ])('%s la muestra a la vista', (...ruta) => {
     expect(leer(...ruta)).toMatch(/<VersionInstalada \/>/);
   });
+  // C-VERSION-A-LA-VISTA (Richard, 30 dic 2026): «yo también estoy buscando y no sé en qué parte sale».
+  it.each([
+    ['cliente', 'src', 'app', 'account.tsx'],
+    ['cliente', 'src', 'soloViajes', 'CuentaViajes.tsx'],
+    ['repartidor', 'src', 'Inicio.tsx'],
+    ['restaurante', 'src', 'Mas.tsx'],
+  ])('%s la dice también arriba del perfil, antes que las opciones', (...ruta) => {
+    const s = leer(...ruta);
+    expect(s).toMatch(/<VersionArriba \/>/);
+    expect(s.indexOf('<VersionArriba />')).toBeLessThan(s.indexOf('<VersionInstalada />'));
+  });
+  it('se lee sin esfuerzo: ni letra diminuta ni gris claro', () => {
+    const v = leer('..', 'packages', 'movil', 'src', 'version.tsx');
+    expect(v).not.toMatch(/#9a9a9a/i);
+    for (const [, t] of v.matchAll(/fontSize: (\d+)/g))
+      expect(Number(t)).toBeGreaterThanOrEqual(14);
+  });
   it('las tres apps instalan expo-application', () => {
     for (const app of ['cliente', 'repartidor', 'restaurante'])
       expect(leer(app, 'package.json')).toMatch(/"expo-application"/);

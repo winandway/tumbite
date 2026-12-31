@@ -76,6 +76,12 @@ for (const idioma of ['es', 'en'] as const)
       );
       for (const red of ['facebook', 'instagram', 'tiktok', 'youtube'])
         await expect(redes.getByTestId(`red-${red}`)).toBeVisible();
+      // C-VERSION-A-LA-VISTA: arriba del perfil, sin bajar hasta el final.
+      const arriba = p.getByTestId('version-arriba').filter({ visible: true }).first();
+      await expect(arriba).toHaveText(linea);
+      await arriba.scrollIntoViewIfNeeded();
+      if (CAPTURAS)
+        await p.screenshot({ path: join(dir, `version-arriba-${nombre}-${idioma}.png`) });
       const v = p.getByTestId('version-app').filter({ visible: true }).first();
       await expect(v).toBeVisible({ timeout: 30_000 });
       await expect(v).toHaveText(linea);

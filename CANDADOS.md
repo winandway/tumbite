@@ -1701,6 +1701,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VERIFY-PARALELO](docs/candados/C-VERIFY-PARALELO.md) · C-VERIFY-PARALELO · la compuerta de la nube corre en paralelo y ninguna tanda de pruebas se pierde (9 dic 2026, orden urgente de Richard) — todos los países · GitHub Actions
 - [C-VERIFY-SOLO-LA-ULTIMA](docs/candados/C-VERIFY-SOLO-LA-ULTIMA.md) · C-VERIFY-SOLO-LA-ULTIMA (29 oct 2026) — infraestructura
 - [C-VERIFY-UNA-SOLA-VEZ](docs/candados/C-VERIFY-UNA-SOLA-VEZ.md) · C-VERIFY-UNA-SOLA-VEZ y C-VERIFY-SELECTIVO · Un commit ya verificado no se verifica dos veces, y un cambio solo de documentos no arma pantallas (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+- [C-VERSION-A-LA-VISTA](docs/candados/C-VERSION-A-LA-VISTA.md) · C-VERSION-A-LA-VISTA · El número de versión se ve arriba en el perfil de las tres apps y en Google Play (30 dic 2026, Richard) — todos los países · Divoox, Driver, Merchant
 - [C-VERSION-APP](docs/candados/C-VERSION-APP.md) · C-VERSION-APP: las apps dicen quiénes son, el servidor puede pedir «actualiza» y el idioma vive en la cuenta (F16, 18 oct 2026)
 - [C-VERSION-MINIMA-POR-PLATAFORMA](docs/candados/C-VERSION-MINIMA-POR-PLATAFORMA.md) · C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al iPhone (17 dic 2026, emergencia de Gerencia) — todos los países · servidor
 - [C-VERSION-PANEL](docs/candados/C-VERSION-PANEL.md) · C-VERSION-PANEL — la publicación se frenaba con «la web no lleva el commit» (2 nov 2026) — todos los países
