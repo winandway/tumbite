@@ -127,6 +127,30 @@ describe('C-PLAZO-HABILITA-SOLO: con todo aprobado, el plazo vence y sigue en el
     expect(await historial()).toEqual(antes);
   });
 
+  it('con todo aprobado y el plazo ya cerrado, al pedir el servicio queda habilitado en ese momento', async () => {
+    const c = await todoAprobadoSinHabilitar();
+    await c.sql("UPDATE plazo_papeles SET estado = 'completo' WHERE conductor_id = ?", c.rep.id);
+    expect(await c.elegible()).toBe(false);
+    expect((await c.yo('POST', '/datos/conductor/servicios/moto/solicitar')).estado).toBe(200);
+    expect(await c.habilitacion()).toMatchObject({
+      estado: 'aprobada',
+      motivo: MOTIVO_HABILITA_SOLO,
+    });
+    expect(await c.elegible()).toBe(true);
+  });
+
+  it('si le falta un papel, pedir el servicio lo deja en revisión como siempre', async () => {
+    const c = await todoAprobadoSinHabilitar();
+    await c.sql("UPDATE plazo_papeles SET estado = 'completo' WHERE conductor_id = ?", c.rep.id);
+    await c.sql(
+      "UPDATE cumplimientos SET estado = 'pendiente' WHERE conductor_id = ? AND requisito = 'licencia_moto'",
+      c.rep.id,
+    );
+    expect((await c.yo('POST', '/datos/conductor/servicios/moto/solicitar')).estado).toBe(200);
+    expect(await c.habilitacion()).toMatchObject({ estado: 'pendiente', aprobado_por: null });
+    expect(await c.elegible()).toBe(false);
+  });
+
   it('dentro del plazo, la vuelta lo habilita antes de que venza: no sale ni un minuto', async () => {
     const c = await todoAprobadoSinHabilitar();
     expect(await habilitarPendientesDelPlazo(c.db)).toBe(1);

@@ -6,6 +6,7 @@ import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { graciaDe } from '../plazoPapeles';
+import { habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
 import {
   SERVICIOS_AL_MOMENTO,
   UPSERT_PREFERENCIA,
@@ -261,7 +262,8 @@ serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
 /**
  * «Agregar un servicio»: el conductor pide un servicio que funciona en su ciudad y todavía no pidió
  * (o que se le rechazó). Queda la habilitación en `pendiente` para que el equipo la revise en el
- * panel; la tarjeta pasa a «en revisión». Nunca aprueba nada: eso lo hace una persona del equipo.
+ * panel; la tarjeta pasa a «en revisión». Solo queda aprobado en el momento quien ya tiene TODOS sus
+ * papeles aprobados, con la misma regla de la vuelta de cada hora (C-PLAZO-HABILITA-SOLO).
  */
 serviciosConectados.post('/conductor/servicios/:id/solicitar', async (c) => {
   const u = exigir(c, 'repartidor');
@@ -273,7 +275,7 @@ serviciosConectados.post('/conductor/servicios/:id/solicitar', async (c) => {
   const s = estado.servicios.find((x) => x.servicioId === servicioId);
   if (!s || s.estadoServicio !== 'disponible')
     throw new ErrorDatos('Ese servicio no está disponible en tu ciudad.', 'servicioId', 409);
-  if (s.habilitacion === 'sin_solicitar')
+  if (s.habilitacion === 'sin_solicitar') {
     await db
       .prepare(
         `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo) VALUES (?, ?, 'pendiente', '')
@@ -281,6 +283,9 @@ serviciosConectados.post('/conductor/servicios/:id/solicitar', async (c) => {
       )
       .bind(u.id, servicioId)
       .run();
+    // C-PLAZO-HABILITA-SOLO: con todos sus papeles ya aprobados no espera a la vuelta de cada hora.
+    await habilitarConPapelesCompletos(db, u.id);
+  }
   if (s.habilitacion === 'rechazada') {
     // Un rechazo se vuelve a pedir una vez al día como mucho, y el motivo del equipo se conserva
     // (queda en el historial) para que quien revise vea por qué se rechazó antes.
