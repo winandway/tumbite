@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-31T17:49:03Z",
+  "actualizado": "2026-12-31T17:53:52Z",
   "version": "3e6bf90",
-  "ahora": "Venezuela: el arreglo de la cancelación ajena pasó su verificación y se está publicando. También se corrigen los textos de la comisión de los comercios.",
-  "proximo": "Comprobar el arreglo en vivo, terminar el buscador de equipos grandes y medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
+  "ahora": "Venezuela: el arreglo de la cancelación ajena ya está en vivo. Se corrige el buscador de equipos grandes para los Gerentes de Zona.",
+  "proximo": "Publicar juntos el buscador de equipos y los textos de la comisión, y medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
+    {
+      "id": "devolver-deuda-ajena",
+      "numero": 86,
+      "prioridad": "alta",
+      "titulo": "Devolver lo descontado a los conductores por cancelaciones ajenas",
+      "para": "Decir si se les devuelve. El monto y la lista están en el chat privado.",
+      "destraba": "Que ningún conductor quede pagando la cancelación de otro viaje.",
+      "hecho": false
+    },
     {
       "id": "estudio-profundo-codigo-ridein",
       "numero": 85,
@@ -754,6 +763,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "En vivo: la deuda de un pasajero ya no se le descuenta al conductor",
+      "texto": "Todos los países. El arreglo se publicó y se comprobó que producción sirve esa versión. Falta decidir la devolución a los conductores afectados antes del arreglo."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Barquisimeto tiene su propia comisión",
@@ -2832,5 +2846,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 86
+  "siguienteProgreso": 87
 }
