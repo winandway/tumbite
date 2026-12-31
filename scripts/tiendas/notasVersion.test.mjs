@@ -30,7 +30,7 @@ describe('C-VERSION-A-LA-VISTA: Google Play dice el número de versión', () => 
       expect(s).toMatch(/notasConVersion\(versionDePlay\(paquete, subido\.versionCode\), textos\)/);
       const antes = s.indexOf('notasConVersion(versionDePlay(paquete, 99999), textos)');
       expect(antes).toBeGreaterThan(0);
-      expect(antes).toBeLessThan(s.indexOf('/bundles`'));
+      expect(antes).toBeLessThan(s.indexOf('subir: true'));
     },
   );
 });
