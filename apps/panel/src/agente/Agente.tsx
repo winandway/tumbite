@@ -69,6 +69,7 @@ import {
   textosOperaciones,
 } from './Operaciones';
 import { Deudores } from './Deudores';
+import { LoNuevoDriver } from './LoNuevoDriver';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import { ComerciosGerente, TEXTOS_COMERCIOS } from './Comercios';
 import { CuponesComidaGerente } from './CuponesComidaGerente';
@@ -1272,6 +1273,8 @@ function Inicio({
           )}
         </p>
       ) : null}
+      {/* C-LO-NUEVO-EN-TU-APP: el texto de la versión nueva de Driver, para su grupo. */}
+      {equipo?.esGerente ? <LoNuevoDriver idioma={idioma} /> : null}
     </section>
   );
 }

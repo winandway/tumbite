@@ -110,3 +110,8 @@ ocho horas y sube solo si la mitad de quienes usan la app ya actualizó. Ver
 
 La mínima que sube el reloj es de rutina: no le quita ofertas a un conductor conectado. El reloj nunca
 marca la crítica. Ver `docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md`.
+
+## 30 dic 2026: en Driver la mínima empieza de madrugada (C-LO-NUEVO-EN-TU-APP)
+
+El reloj la sube igual que siempre, pero a cada conductor le obliga desde las 3 a 5 a. m. de su ciudad. La
+crítica no espera. Divoox y Merchant siguen igual. Ver `docs/candados/C-LO-NUEVO-EN-TU-APP.md`.

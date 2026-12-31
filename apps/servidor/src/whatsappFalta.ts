@@ -9,7 +9,7 @@ import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { type Activacion, barraActivacion } from './activacion';
 import { telefonoE164 } from './sms';
-import { situacionConductor, vieneDeAfuera } from './appVieja';
+import { minimaLeRige, situacionConductor, vieneDeAfuera } from './appVieja';
 import { versionesDe } from './rutas/versionesApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
@@ -494,7 +494,8 @@ export async function appVieja(env: Env, db: D1Database, id: string): Promise<bo
   if (!version) return false;
   // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no cuenta para quien entró con un iPhone.
   const v = await versionesDe(db, env, 'repartidor', f?.plataforma ?? null);
-  if (!versionMenor(version, v.minima)) return false;
+  // C-LO-NUEVO-EN-TU-APP: la de rutina no lo frena hasta que llega su madrugada.
+  if (!(await minimaLeRige(db, v, version, id))) return false;
   const s = await situacionConductor(db, id);
   if (s.trabajando || s.recienTermino) return false;
   return vieneDeAfuera(s) || versionMenor(version, v.critica);

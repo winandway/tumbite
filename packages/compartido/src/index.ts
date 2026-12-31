@@ -134,6 +134,8 @@ export * from './comanda';
 export * from './escpos';
 export * from './enlacesTiendas';
 export * from './avisoVersion';
+export * from './madrugada';
+export * from './novedadesApp';
 export * from './jurisdiccionesRestringidas';
 export * from './geobloqueo';
 export * from './avisosGenerales';

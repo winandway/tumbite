@@ -755,6 +755,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['versiones_app', 'pendiente_desde', 'TEXT'],
   // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la mínima crítica (solo a mano).
   ['versiones_app', 'minima_critica', 'TEXT'],
+  // C-LO-NUEVO-EN-TU-APP (30 dic 2026): cada mínima de Driver y desde cuándo está puesta.
+  ['versiones_app', 'minima_historial', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1

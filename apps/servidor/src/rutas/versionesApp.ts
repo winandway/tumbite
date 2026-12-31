@@ -3,7 +3,11 @@ import { z } from 'zod';
 import {
   APPS_CON_VERSION,
   type AppConVersion,
+  DESDE_SIEMPRE,
+  type MinimaPuesta,
   type VersionesTienda,
+  leerMinimas,
+  ponerMinima,
   nombreApp,
   partesVersion,
   playDeApp,
@@ -15,8 +19,20 @@ import type { Env } from '../env';
 import { type MensajeAviso, bajaDelRegistro, enviarALosTelefonos } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { minimoParaPlataforma, minimosDe, plataformaDeCabeceraApp } from '../versionApp';
-import { type SituacionConductor, appDebajoDeMinima, situacionConductor } from '../appVieja';
+import {
+  leerCabeceraApp,
+  minimoParaPlataforma,
+  minimosDe,
+  plataformaDeCabeceraApp,
+} from '../versionApp';
+import {
+  type SituacionConductor,
+  appDebajoDeMinima,
+  minimaTodaviaNoRige,
+  situacionConductor,
+} from '../appVieja';
+import { loNuevoParaConductor, mejorasDeDriver } from '../loNuevo';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { alertarCanario } from '../canario';
 
@@ -73,13 +89,14 @@ export async function versionesDe(
   }
   const f = await db
     .prepare(
-      'SELECT ultima, minima, minima_critica, pendiente, pendiente_desde FROM versiones_app WHERE app = ?',
+      'SELECT ultima, minima, minima_critica, minima_historial, pendiente, pendiente_desde FROM versiones_app WHERE app = ?',
     )
     .bind(app)
     .first<{
       ultima: string | null;
       minima: string | null;
       minima_critica: string | null;
+      minima_historial: string | null;
       pendiente: string | null;
       pendiente_desde: string | null;
     }>();
@@ -93,8 +110,36 @@ export async function versionesDe(
     f?.pendiente && f.pendiente_desde && versionMenor(minima ?? '0.0.0', f.pendiente)
       ? { version: f.pendiente, desde: f.pendiente_desde }
       : null;
-  return { ultima: f?.ultima ?? null, minima, critica, pendiente, tienda };
+  const v: VersionesTienda = { ultima: f?.ultima ?? null, minima, critica, pendiente, tienda };
+  if (app !== 'repartidor') return v;
+  // C-LO-NUEVO-EN-TU-APP: la de rutina de Configuración lleva su fecha y empieza de madrugada. La crítica, la
+  // variable y una mínima sin fecha (puesta antes de esta regla) obligan ya.
+  const puestas = leerMinimas(f?.minima_historial).filter(
+    (m) => f?.minima && !versionMenor(f.minima, m.version),
+  );
+  const yaObligan = [
+    critica,
+    deVariable ? deVariable.join('.') : null,
+    puestas.some((m) => m.version === f?.minima) ? null : (f?.minima ?? null),
+  ];
+  const minimas: MinimaPuesta[] = [
+    ...yaObligan.flatMap((x) => (x ? [{ version: x, desde: DESDE_SIEMPRE }] : [])),
+    ...puestas,
+  ];
+  return { ...v, minimas };
 }
+
+/** El historial de mínimas tras poner `nueva` (solo Driver), listo para guardar. */
+const historialTras = (
+  app: AppConVersion,
+  historial: string | null | undefined,
+  antes: string | null,
+  nueva: string | null,
+): string | null => {
+  if (app !== 'repartidor' || !nueva) return null;
+  const ahora = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  return JSON.stringify(ponerMinima(leerMinimas(historial), antes, nueva, ahora));
+};
 
 const esApp = (x: string): x is AppConVersion =>
   (APPS_CON_VERSION as readonly string[]).includes(x);
@@ -109,7 +154,10 @@ versionesApp.get('/version-app/:app', async (c) => {
     plataformaDeCabeceraApp(c.req.header('x-tumbite-app')) ??
     (q && /^(android|ios|web)$/.test(q) ? q : null);
   c.header('vary', 'x-tumbite-app');
-  return c.json(await versionesDe(base(c), c.env, app, plataforma));
+  const v = await versionesDe(base(c), c.env, app, plataforma);
+  // C-LO-NUEVO-EN-TU-APP: lo que mejora, para la tarjeta de actualizar. Solo lo que ya está en la tienda.
+  if (app !== 'repartidor' || !v.ultima) return c.json(v);
+  return c.json({ ...v, mejoras: mejorasDeDriver('android', v.ultima) });
 });
 
 /**
@@ -134,7 +182,38 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
       'repartidor',
       'critica',
     ));
+  // C-LO-NUEVO-EN-TU-APP: con la mínima de rutina puesta de día, todavía no le toca: igual que quien sigue en
+  // su turno. Así tampoco bloquean las Driver ya instaladas, que no saben de la madrugada.
+  if (
+    !critica &&
+    !s.enTurno &&
+    (await minimaTodaviaNoRige(base(c), c.env, c.req.header('x-tumbite-app'), u.id))
+  )
+    return c.json({ ...s, enCurso: true, enTurno: true });
   return c.json({ enCurso: ocupado || ((s.conectado || s.enTurno) && !critica), ...s });
+});
+
+/**
+ * C-LO-NUEVO-EN-TU-APP (30 dic 2026, Richard) — todos los países. Lo que ganó este teléfono al pasar de
+ * `desde` a la versión que dice su cabecera: tres mejoras como mucho, en su idioma. Solo lee. Una lista
+ * vacía es «nada que contar» y la ventana no sale.
+ */
+versionesApp.get('/conductor/lo-nuevo', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const cabecera = c.req.header('x-tumbite-app');
+  const cab = leerCabeceraApp(cabecera);
+  const desde = c.req.query('desde') ?? null;
+  if (cab?.app !== 'repartidor' || (desde && !partesVersion(desde)))
+    return c.json({ version: cab?.version.join('.') ?? '', mejoras: [] });
+  return c.json(
+    await loNuevoParaConductor(base(c), {
+      usuarioId: u.id,
+      plataforma: plataformaDeCabeceraApp(cabecera),
+      instalada: cab.version.join('.'),
+      desde,
+      idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
+    }),
+  );
 });
 
 /**
@@ -338,9 +417,13 @@ versionesApp.put('/admin/versiones-app', async (c) => {
   if (d.critica && (d.app !== 'repartidor' || !d.minima))
     throw new ErrorDatos(MENSAJE_CRITICA_SOLO_DRIVER, 'critica', 400);
   const antes = await base(c)
-    .prepare('SELECT minima, minima_critica FROM versiones_app WHERE app = ?')
+    .prepare('SELECT minima, minima_critica, minima_historial FROM versiones_app WHERE app = ?')
     .bind(d.app)
-    .first<{ minima: string | null; minima_critica: string | null }>();
+    .first<{
+      minima: string | null;
+      minima_critica: string | null;
+      minima_historial: string | null;
+    }>();
   // Sin marcar «Crítica», la que ya había sigue: guardar una rutina no la borra. Solo se va si la mínima
   // queda vacía o por debajo de ella, y eso se confirma.
   const puesta = antes?.minima_critica ?? null;
@@ -359,14 +442,21 @@ versionesApp.put('/admin/versiones-app', async (c) => {
   }
   await base(c)
     .prepare(
-      `INSERT INTO versiones_app (app, ultima, minima, actualizado_por, minima_critica)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO versiones_app (app, ultima, minima, actualizado_por, minima_critica, minima_historial)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
-         minima_critica = excluded.minima_critica,
+         minima_critica = excluded.minima_critica, minima_historial = excluded.minima_historial,
          actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
          pendiente = NULL, pendiente_desde = NULL`,
     )
-    .bind(d.app, d.ultima, d.minima, admin.id, critica)
+    .bind(
+      d.app,
+      d.ultima,
+      d.minima,
+      admin.id,
+      critica,
+      historialTras(d.app, antes?.minima_historial, antes?.minima ?? null, d.minima),
+    )
     .run();
   return c.json({ ok: true });
 });
@@ -585,7 +675,7 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
         enTienda = versionMayor(enTienda, r.version);
     const f = await db
       .prepare(
-        `SELECT ultima, minima, actualizado_por AS aMano, pendiente,
+        `SELECT ultima, minima, minima_historial, actualizado_por AS aMano, pendiente,
            pendiente_desde IS NOT NULL AND pendiente_desde <= datetime('now') AS cumplido,
            pendiente_desde IS NOT NULL AND pendiente_desde <=
              datetime('now', '-${HORAS_ALERTA_MINIMA_TRABADA} hours') AS vieja
@@ -595,6 +685,7 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
       .first<{
         ultima: string | null;
         minima: string | null;
+        minima_historial: string | null;
         aMano: string | null;
         pendiente: string | null;
         cumplido: number;
@@ -647,16 +738,23 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
     // Lo pendiente se borra al subir; se anota (con su plazo) al anunciar; si no, queda como estaba.
     await db
       .prepare(
-        `INSERT INTO versiones_app (app, ultima, minima, actualizado_por, pendiente, pendiente_desde)
-         VALUES (?1, ?2, ?3, NULL, ?4, CASE WHEN ?4 IS NULL THEN NULL
+        `INSERT INTO versiones_app (app, ultima, minima, minima_historial, actualizado_por, pendiente, pendiente_desde)
+         VALUES (?1, ?2, ?3, ?6, NULL, ?4, CASE WHEN ?4 IS NULL THEN NULL
                    ELSE datetime('now', '+${HORAS_AVISO_ANTES_DE_MINIMA} hours') END)
          ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
-           actualizado_por = NULL, actualizado_en = datetime('now'),
+           minima_historial = excluded.minima_historial, actualizado_por = NULL, actualizado_en = datetime('now'),
            pendiente = CASE WHEN ?5 = 1 THEN excluded.pendiente ELSE versiones_app.pendiente END,
            pendiente_desde = CASE WHEN ?5 = 1 THEN excluded.pendiente_desde
                                   ELSE versiones_app.pendiente_desde END`,
       )
-      .bind(app, ultima, minima, anunciar ? ultima : null, anunciar || subio ? 1 : 0)
+      .bind(
+        app,
+        ultima,
+        minima,
+        anunciar ? ultima : null,
+        anunciar || subio ? 1 : 0,
+        historialTras(app, f?.minima_historial, minimaAntes, minima),
+      )
       .run();
     subidas.push({ app, ultima, minima });
   }
@@ -714,7 +812,12 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
         to: t.token,
         title: tx.tituloNueva(nombreApp(app)),
         // C-MINIMA-CON-AVISO: mientras corre el plazo, el aviso dice en cuánto será obligatoria.
-        body: horas ? tx.avisoConPlazo(nombreApp(app), horas) : tx.aviso(nombreApp(app)),
+        // C-LO-NUEVO-EN-TU-APP: en Driver empieza de madrugada, así que no se dice una hora que no es.
+        body: !horas
+          ? tx.aviso(nombreApp(app))
+          : app === 'repartidor'
+            ? tx.avisoConMadrugada(nombreApp(app))
+            : tx.avisoConPlazo(nombreApp(app), horas),
         data: { tipo: 'actualizar', url: playDeApp(app) },
       };
     });

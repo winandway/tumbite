@@ -32,7 +32,7 @@ const T = {
   es: {
     titulo: 'Versiones de las apps',
     ayuda:
-      'Cuando Google Play o el App Store aprueben una versión, pon aquí su número como «Última». Quien tenga una más vieja ve el aviso «Actualizar» al abrir la app y recibe un aviso en el celular, una sola vez por versión. La «Mínima» es opcional: por debajo de ella hay que actualizar para seguir. A un conductor se le exige solo al conectarse; si ya está conectado, sigue recibiendo.',
+      'Cuando Google Play o el App Store aprueben una versión, pon aquí su número como «Última». Quien tenga una más vieja ve el aviso «Actualizar» al abrir la app y recibe un aviso en el celular, una sola vez por versión. La «Mínima» es opcional: por debajo de ella hay que actualizar para seguir. A un conductor se le exige solo al conectarse, desde la madrugada de su ciudad (de 3 a 5 a. m.); si ya está conectado, sigue recibiendo.',
     ultima: 'Última aprobada en la tienda',
     minima: 'Mínima que sigue sirviendo (opcional)',
     ejemplo: 'Por ejemplo 0.1.52',
@@ -42,10 +42,10 @@ const T = {
     sinPermiso: 'Solo lo cambia quien tiene permiso de configuración.',
     nunca: 'Sin versión puesta',
     aMano:
-      'Puesta a mano: el sistema no la sube solo ni avisa con plazo. Guardar aquí una mínima la hace obligatoria sin plazo.',
+      'Puesta a mano: el sistema no la sube solo ni avisa con plazo. Guardar aquí una mínima la hace obligatoria sin plazo. En Driver, desde la madrugada de cada ciudad; la crítica, al instante.',
     automatico: 'Volver al automático',
     automaticoAyuda:
-      'El sistema avisa a quienes van atrás, espera ocho horas y hace obligatoria la última cuando ya actualizó la mitad.',
+      'El sistema avisa a quienes van atrás, espera ocho horas y hace obligatoria la última cuando ya actualizó la mitad. En Driver empieza de madrugada, a la hora de cada ciudad.',
     automaticoListo: 'Listo. El aviso con plazo sale en los próximos minutos.',
     automaticoFallo: 'No se pudo volver al automático. Inténtalo de nuevo.',
     anunciada: (v: string, f: string) =>
@@ -79,7 +79,7 @@ const T = {
         ? '1 teléfono Android usado hoy tiene una versión más vieja.'
         : `${n} teléfonos Android usados hoy tienen una versión más vieja.`,
     efectoRutina:
-      'Mientras sigan conectados, siguen recibiendo viajes y pedidos. Se les pide actualizar la próxima vez que se conecten.',
+      'Mientras sigan conectados, siguen recibiendo viajes y pedidos. Se les pide actualizar al conectarse, desde la madrugada de su ciudad (de 3 a 5 a. m.).',
     efectoCritica:
       'Es crítica: dejan de recibir ofertas desde ya. Quien lleva un viaje o pedido lo termina hasta el cobro.',
     efectoOtras: 'Se les pide actualizar al abrir la app, cuando no tengan nada en curso.',
@@ -90,7 +90,7 @@ const T = {
   en: {
     titulo: 'App versions',
     ayuda:
-      'When Google Play or the App Store approves a version, enter its number here as “Latest”. Anyone on an older one sees the “Update” notice when opening the app and gets a notification on their phone, once per version. “Minimum” is optional: below it, people must update to continue. Drivers are asked only when going online; if they’re already online, they keep getting offers.',
+      'When Google Play or the App Store approves a version, enter its number here as “Latest”. Anyone on an older one sees the “Update” notice when opening the app and gets a notification on their phone, once per version. “Minimum” is optional: below it, people must update to continue. Drivers are asked only when going online, starting early morning in their city (3 to 5 a.m.); if they’re already online, they keep getting offers.',
     ultima: 'Latest approved in the store',
     minima: 'Minimum that still works (optional)',
     ejemplo: 'For example 0.1.52',
@@ -100,10 +100,10 @@ const T = {
     sinPermiso: 'Only people with configuration permission can change it.',
     nunca: 'No version set',
     aMano:
-      'Set by hand: the system won’t raise it on its own or give notice. Saving a minimum here makes it required with no deadline.',
+      'Set by hand: the system won’t raise it on its own or give notice. Saving a minimum here makes it required with no deadline. For Driver, starting early morning in each city; critical, right away.',
     automatico: 'Back to automatic',
     automaticoAyuda:
-      'The system notifies people on older versions, waits eight hours, and makes the latest one required once half have updated.',
+      'The system notifies people on older versions, waits eight hours, and makes the latest one required once half have updated. For Driver it starts early morning, local time in each city.',
     automaticoListo: 'Done. The notice with a deadline goes out in the next few minutes.',
     automaticoFallo: 'Could not go back to automatic. Try again.',
     anunciada: (v: string, f: string) =>
@@ -137,7 +137,7 @@ const T = {
         ? '1 Android phone used today is on an older version.'
         : `${n} Android phones used today are on an older version.`,
     efectoRutina:
-      'While they stay online, they keep getting trips and orders. They’re asked to update the next time they go online.',
+      'While they stay online, they keep getting trips and orders. They’re asked to update when going online, starting early morning in their city (3 to 5 a.m.).',
     efectoCritica:
       'It’s critical: they stop getting offers right away. Anyone on a trip or order finishes it, payment included.',
     efectoOtras: 'They’re asked to update when they open the app with nothing in progress.',

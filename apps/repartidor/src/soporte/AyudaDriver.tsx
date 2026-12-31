@@ -17,6 +17,7 @@ export function AyudaDriver({
   altoBarra,
   alChat,
   alCasos,
+  acompana = null,
 }: {
   /** El chat abierto: lo sabe la pantalla que lo contiene, porque ahí no desliza (`CHAT_FIJO`). */
   enChat: boolean;
@@ -25,6 +26,8 @@ export function AyudaDriver({
   alChat: (abierto: boolean) => void;
   /** Abre «Soporte» del perfil (reportar un problema y los casos). */
   alCasos: () => void;
+  /** La versión y el teléfono que van con el primer mensaje de «Contar cómo me va». */
+  acompana?: string | null;
 }) {
   const { idioma } = useSesion();
   const t = textosSoporte(idioma);
@@ -47,7 +50,7 @@ export function AyudaDriver({
     return (
       <AnchoDriver estilo={CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : undefined}>
         {volver}
-        <ChatSoporteApp debajo={altoBarra} />
+        <ChatSoporteApp debajo={altoBarra} acompana={acompana} />
       </AnchoDriver>
     );
 

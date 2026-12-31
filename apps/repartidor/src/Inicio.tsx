@@ -227,7 +227,9 @@ import { palabraDeHoy } from './piezas/resumenDiaLogica';
 import { useBorradorRecarga } from './grandes/borradorRecarga';
 import { RecargaPagoMovil } from './grandes/RecargaPagoMovil';
 import { muestraRecarga } from './grandes/recargaVisible';
-import { usaPagoMovil } from '@tumbite/compartido';
+import { type RespuestaLoNuevo, nombreApp, usaPagoMovil } from '@tumbite/compartido';
+import * as Device from 'expo-device';
+import { redDelTelefono } from './motorNativo';
 import { tarjetaSaldoInicio } from './piezas/saldoInicioLogica';
 import { SaldoInicio } from './piezas/SaldoInicio';
 import { PasarASaldo } from './pasarASaldo/PasarASaldo';
@@ -384,7 +386,11 @@ import {
   PildoraGanancias,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
+  LoNuevoEnTuApp,
   TarjetaActualizar,
+  VERSION_APP,
+  lineaDelTelefono,
+  useLoNuevo,
   fijarCierreAbierto,
   revisarActualizacion,
   TarjetaInvitacionGerente,
@@ -1972,6 +1978,40 @@ export function Inicio() {
       hojaDestino ||
       escaneando,
   });
+
+  // C-LO-NUEVO-EN-TU-APP: después de actualizar, qué cambió. En el Inicio, sin nada en curso y sin otra hoja.
+  const pedirLoNuevo = useCallback(
+    (desde: string | null) =>
+      api.pedir<RespuestaLoNuevo>(
+        'GET',
+        `/datos/conductor/lo-nuevo${desde ? `?desde=${encodeURIComponent(desde)}` : ''}`,
+      ),
+    [api],
+  );
+  const loNuevo = useLoNuevo({
+    app: 'repartidor',
+    pedir: pedirLoNuevo,
+    libre:
+      vista === 'inicio' &&
+      estado !== null &&
+      !(viajeActivo || viajePerdido || estado.activo || estado.ocupadoEn) &&
+      !hayOfertaAVista &&
+      !enBloque &&
+      !cierreAbierto &&
+      !hojaSinAvisos.abierta &&
+      !bateria.ver &&
+      !pantallaCompleta.ver &&
+      timbre.fase === 'cerrada' &&
+      !ubicacionLider.preguntar &&
+      !hojaDestino &&
+      !escaneando &&
+      !hojaCargas.visible &&
+      !hayQueMostrarAvisoIa(papeles.v),
+  });
+  // Los datos del teléfono son solo para quien llegó al chat desde ahí: al salir, se olvidan.
+  const [datosParaSoporte, setDatosParaSoporte] = useState<string | null>(null);
+  const enElChat = vista === 'ayuda' && ayudaEnChat;
+  if (!enElChat && datosParaSoporte !== null) setDatosParaSoporte(null);
 
   // C-MAPA-DEMANDA: las zonas con más pedidos de la última hora, cada minuto (como el «Dash Now»).
   const [zonasDemanda, setZonasDemanda] = useState<ZonaDemanda[]>([]);
@@ -3776,6 +3816,22 @@ export function Inicio() {
               }}
             />
           ) : null}
+          {/* C-LO-NUEVO-EN-TU-APP: una sola vez por versión, cuando nada más ocupa la pantalla. */}
+          <LoNuevoEnTuApp
+            hoja={loNuevo}
+            alContar={() => {
+              setDatosParaSoporte(
+                lineaDelTelefono({
+                  app: nombreApp('repartidor'),
+                  version: VERSION_APP.version,
+                  marca: Device.brand,
+                  modelo: Device.modelName,
+                }),
+              );
+              setAyudaEnChat(true);
+              setVista('ayuda');
+            }}
+          />
           {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
             C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
             iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
@@ -4766,6 +4822,7 @@ export function Inicio() {
       'inicio',
       <AyudaDriver
         enChat={ayudaEnChat}
+        acompana={datosParaSoporte}
         altoBarra={altoBarra}
         alChat={setAyudaEnChat}
         alCasos={() => {
@@ -6806,6 +6863,7 @@ export function Inicio() {
         <TarjetaActualizar
           app="repartidor"
           play={ActualizarPlay}
+          red={redDelTelefono}
           situacion={situacionActual}
           ocupado={Boolean(
             activo ||

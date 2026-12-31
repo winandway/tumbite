@@ -17,6 +17,7 @@ import {
   ultimoRechazoAntesDe,
 } from './historialConexion';
 import { DESDE_OBLIGATORIO } from './instaladorViejo';
+import { pasaLaMadrugada } from './pruebas/madrugada';
 import { contarFilas } from './presupuestoFilas';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -225,6 +226,7 @@ describe('C-CONEXION-INTENTOS: cada «no» del servidor deja su motivo', () => {
           admin.token,
         );
         expect(r.estado).toBe(200);
+        await pasaLaMadrugada(m.DB);
       }),
     ).toMatchObject({ motivo: 'version_vieja', detalle: 'actualizar_app' });
   });
