@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-30T19:14:26Z",
+  "actualizado": "2026-12-31T03:57:56Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.248, contra los cortes de ubicación, está en manos de Google. En construcción: ver las motos y los carros cerca antes de pedir, con sus minutos de llegada.",
-  "proximo": "Publicar el arreglo de la venta de saldo a comercios. Cuando Google apruebe Driver 0.1.248, medir si bajan los cortes frente a la 0.1.245.",
+  "ahora": "EMERGENCIA de ubicación en Driver: Driver 0.1.248 acorta los cortes, pero no los resuelve. Se arma la siguiente Driver, con la medición que dice por qué se callan los teléfonos Honor y Tecno.",
+  "proximo": "Probar el módulo de Transistor contra el nuestro apenas haya aquí un teléfono Tecno, Honor o Infinix. Averiguar por qué muchas ofertas se ven en el teléfono y nadie las toca.",
   "esperando": [
+    {
+      "id": "telefono-para-probar-ubicacion",
+      "numero": 84,
+      "prioridad": "alta",
+      "titulo": "Comprar un teléfono Tecno, Honor o Infinix",
+      "para": "Puede ser usado, con Google Play. Antes de pagar, manda el modelo y te decimos si sirve.",
+      "destraba": "La prueba de Transistor contra nuestro motor: el mismo día se instala y en uno o dos días hay respuesta. Decide si se compra la licencia.",
+      "hecho": false
+    },
     {
       "id": "anuncio-driver-version-obligatoria",
       "prioridad": "alta",
@@ -53,15 +62,6 @@
       "hecho": false,
       "numero": 53,
       "id": "gerentes-ciudades-abiertas"
-    },
-    {
-      "prioridad": "alta",
-      "titulo": "Decidir la tarifa especial de Navidad en Venezuela",
-      "para": "Venezuela, Moto y Carro",
-      "destraba": "Los porcentajes propuestos necesitan tu sí antes del mediodía del 24 de diciembre, hora de Caracas. Después se prueba el cobro completo y se programa. Hoy está apagada: nadie paga recargo.",
-      "hecho": false,
-      "numero": 51,
-      "id": "tarifa-navidad-decidir"
     },
     {
       "prioridad": "media",
@@ -745,6 +745,21 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Prueba «despierto» encendida para la mitad de los Honor y Tecno",
+      "texto": "Venezuela, Android. Autorizada por Richard por unos días. Hará efecto con la próxima Driver. Busca la causa de los cortes; no es la solución."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Copia de prueba de Driver con el módulo de Transistor",
+      "texto": "Armada y comprobada solo en un teléfono simulado, donde salió igual que la nuestra. No está en Google Play, no se ha comprado y ningún conductor la tiene."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "El número de versión se verá en las tres apps",
+      "texto": "Todos los países. Construido y con visto bueno de Calidad; falta terminar la prueba en la nube y subir una versión nueva de cada app. La numeración sigue en 0.1 hasta tener una versión estable, que será la 1.0."
+    },
     {
       "fecha": "2026-12-30",
       "titulo": "Recargas con el Gerente en todo Carabobo de José Martínez",
@@ -2599,7 +2614,7 @@
       "fecha": "2026-12-30",
       "titulo": "Conductores que pierden la ubicación estando conectados",
       "estado": "en-curso",
-      "texto": "Pasa en todas las marcas de teléfono. La versión nueva de Driver cambia por completo la forma de leer y enviar la ubicación. Se cierra cuando la medición con todos los conductores confirme la mejora."
+      "texto": "EMERGENCIA, sin resolver. Pasa sobre todo en Honor, Tecno e Infinix: el teléfono se queda callado varios minutos y después manda todo junto. Falta confirmar si se duerme o si la marca congela a Driver. Se cierra tras tres días seguidos con menos del cinco por ciento del tiempo perdido."
     },
     {
       "fecha": "2026-12-27",
@@ -2773,5 +2788,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 84
+  "siguienteProgreso": 85
 }
