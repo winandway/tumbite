@@ -25,7 +25,7 @@ Revertir el commit por el tren. No hay tablas ni datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta: revisor-calidad, dueño de `camila`. No puede esperar. Apruebo solo estas dos adiciones a `modelo.ts`.
+Contesta: revisor-calidad
 Qué gana: El borrador de un Gerente puede pedir más de 700 fichas, y una respuesta cortada se reconoce como cortada en vez de leerse como vacía.
 Qué puede romper: Si fallara el valor por defecto, cambiaría el largo de lo que Camila contesta a clientes y conductores; sigue en 700 y `modelo.test.ts` lo comprueba. El borrador puede gastar más por respuesta, y las respuestas largas pueden chocar con el límite de 20 segundos de la llamada, que no medí.
 ¿Puede esperar a la 1.0?: No. Según el papel, ya hay respuestas reales al borde del tope (694 de 700) y un caso que quedó vacío, y el arreglo no cambia nada para quien no lo pide. Esas cifras no las comprobé en producción.
