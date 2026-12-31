@@ -87,8 +87,8 @@ const PREGUNTAS: Pregunta[] = [
     responder: (idioma) => ({
       texto:
         idioma === 'en'
-          ? 'Only a commission on your sales: 10% for your first three months, our support so you can build your customer base. Starting in month four, it’s 13%: that extra 3% goes entirely to advertising that brings you more customers and more sales. The system makes the change automatically. No long-term contracts. Each order shows exactly what the customer paid and what you receive.'
-          : 'Solo una comisión sobre tus ventas: 10 % los tres primeros meses, nuestro apoyo para que consigas tus clientes. Desde el cuarto mes es 13 %: ese 3 % adicional va entero a publicidad que te trae más clientes y más ventas. El cambio lo hace el sistema solo. Sin contratos de permanencia. Cada pedido muestra exacto lo que pagó el cliente y lo que recibes.',
+          ? 'Only a commission on your sales: 10% for your first three months, our support so you can build your customer base. Starting in month four, it’s 13%: that extra 3% goes entirely to advertising that brings you more customers and more sales. The system makes the change automatically. In some cities it’s a single fixed rate from day one; yours is always shown in your dashboard. No long-term contracts. Each order shows exactly what the customer paid and what you receive.'
+          : 'Solo una comisión sobre tus ventas: 10 % los tres primeros meses, nuestro apoyo para que consigas tus clientes. Desde el cuarto mes es 13 %: ese 3 % adicional va entero a publicidad que te trae más clientes y más ventas. El cambio lo hace el sistema solo. En algunas ciudades es un solo porcentaje fijo desde el primer día; el tuyo se ve siempre en tu panel. Sin contratos de permanencia. Cada pedido muestra exacto lo que pagó el cliente y lo que recibes.',
     }),
   },
   {
