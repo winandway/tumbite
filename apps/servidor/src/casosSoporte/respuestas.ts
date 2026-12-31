@@ -13,6 +13,7 @@ import {
   temasDeLaPregunta,
 } from './consultas';
 import { ESTADO_EN_PALABRAS, enlacePanel, responderEnElCaso } from './correos';
+import { type Cuando, horaDe } from './hora';
 import {
   type CasoPublico,
   type NotaPublica,
@@ -43,15 +44,15 @@ const lineaDeCaso = (c: CasoPublico, i: Idioma) =>
   `${numeroDeCaso(c.numero)} · ${ESTADO_EN_PALABRAS[i][c.estado]} · ${c.resumen}${c.afectado_nombre ? ` (${c.afectado_nombre})` : ''}`;
 
 /** El punto en que va un caso, con las partes de la última nota del equipo. */
-export function puntoDelCaso(c: CasoPublico, notas: NotaPublica[], i: Idioma) {
+export function puntoDelCaso(c: CasoPublico, notas: NotaPublica[], i: Idioma, cuando: Cuando) {
   const d = dice(i);
   const n = ultimaDelEquipo(notas);
   const parte = (es: string, en: string, v: string | undefined) =>
     v?.trim() ? [`${d(es, en)}: ${v.trim()}`] : [];
   return [
     d(
-      `Tu caso ${numeroDeCaso(c.numero)} está: ${ESTADO_EN_PALABRAS.es[c.estado]}. Último movimiento: ${c.movido_en.slice(0, 16)} (hora universal).`,
-      `Your case ${numeroDeCaso(c.numero)} is: ${ESTADO_EN_PALABRAS.en[c.estado]}. Last update: ${c.movido_en.slice(0, 16)} UTC.`,
+      `Tu caso ${numeroDeCaso(c.numero)} está: ${ESTADO_EN_PALABRAS.es[c.estado]} (último movimiento: ${cuando(c.movido_en)}).`,
+      `Your case ${numeroDeCaso(c.numero)} is: ${ESTADO_EN_PALABRAS.en[c.estado]} (last update: ${cuando(c.movido_en)}).`,
     ),
     `${d('Caso', 'Case')}: ${c.resumen}${c.afectado_nombre ? ` · ${c.afectado_nombre}` : ''}`,
     ...parte('Lo que entendimos', 'What we understood', n?.entendimos),
@@ -223,7 +224,7 @@ export async function contestarEnCaso(
         'One of the files you sent was not saved in the case. The team got your full email and will review it. If it is a screenshot, next time send it as an image (JPG or PNG), up to two per email.',
       ),
     );
-  partes.push(puntoDelCaso(actual, notas, i));
+  partes.push(puntoDelCaso(actual, notas, i, await horaDe(db, actual.zona_id, i)));
   // Si pregunta, y el caso tiene una cuenta afectada de su zona, lo que se ve por dentro hoy.
   if (esPregunta(d.texto) && actual.afectado_id) {
     const cuentas = alcanceDe(q, actual.pais).cuentas;
@@ -268,7 +269,8 @@ export async function contestarPregunta(
   if (hallazgo.casos.length === 1 && hallazgo.casos[0]) {
     const caso = hallazgo.casos[0];
     const notas = await notasPublicas(db, caso.id);
-    return { texto: armar(i, contacto.nombre, [puntoDelCaso(caso, notas, i)]), via: 'caso', caso };
+    const punto = puntoDelCaso(caso, notas, i, await horaDe(db, caso.zona_id, i));
+    return { texto: armar(i, contacto.nombre, [punto]), via: 'caso', caso };
   }
   if (hallazgo.casos.length > 1)
     return {
