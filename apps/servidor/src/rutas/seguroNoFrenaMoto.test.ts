@@ -204,3 +204,45 @@ describe('C-SEGURO-NO-FRENA-MOTO: aprobar la moto no depende del seguro', () => 
     expect(r.datos.error).toBe('First approve the vehicle’s current registration.');
   });
 });
+
+describe('C-SEGURO-NO-FRENA-MOTO: los servicios que no se encendieron al aprobar', () => {
+  /** Aprobada y en uso, con su cara y su documento, pero sin ninguna fila de servicio (caso real). */
+  async function aprobadaSinServicios() {
+    const c = await escena();
+    const id = await c.moto(TRES);
+    await c.docsAprobados(id);
+    expect((await c.aprobar(id)).estado).toBe(200);
+    await c.m.DB.prepare("UPDATE kyc SET selfie = 'k', doc_frente = 'k' WHERE usuario_id = ?")
+      .bind(c.rep.id)
+      .run();
+    await c.m.DB.prepare('DELETE FROM preferencias_servicio WHERE conductor_id = ?')
+      .bind(c.rep.id)
+      .run();
+    const activa = async () =>
+      (
+        await c.m.DB.prepare(
+          "SELECT activa FROM preferencias_servicio WHERE conductor_id = ? AND servicio_id = 'moto'",
+        )
+          .bind(c.rep.id)
+          .first<{ activa: number }>()
+      )?.activa;
+    return { ...c, activa };
+  }
+
+  it('la vuelta del reloj le enciende Moto a quien quedó aprobado sin ningún servicio', async () => {
+    const c = await aprobadaSinServicios();
+    await vehiculosApruebanSolos({} as never, c.m.DB);
+    expect(await c.activa()).toBe(1);
+  });
+
+  it('no le enciende nada a quien lo apagó a propósito', async () => {
+    const c = await aprobadaSinServicios();
+    await c.m.DB.prepare(
+      "INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, 'moto', 0)",
+    )
+      .bind(c.rep.id)
+      .run();
+    await vehiculosApruebanSolos({} as never, c.m.DB);
+    expect(await c.activa()).toBe(0);
+  });
+});

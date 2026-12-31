@@ -1,7 +1,11 @@
 import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { revisarSubida } from '../revisarSubida';
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
-import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
+import {
+  SERVICIO_PASAJEROS_DE,
+  SQL_TIPOS_PASAJEROS,
+  sqlElEnUsoNoDaTrabajo,
+} from '../vehiculoQueDaTrabajo';
 import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
@@ -3153,6 +3157,46 @@ export const SQL_CANDIDATOS_APRUEBA_SOLO = `SELECT v.id FROM vehiculos v
          SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_placa' AND d.estado = 'aprobado'))
  ORDER BY v.actualizado_en LIMIT ${LOTE_APRUEBA_SOLO}`;
 
+/**
+ * C-SEGURO-NO-FRENA-MOTO (31 dic 2026) — todos los países. Al aprobar el vehículo se encienden sus
+ * servicios, pero solo si en ESE momento ya los podía activar; a quien le faltaba algo (el plazo
+ * cerrado, su cara, su documento) nadie se los encendía después: aprobado y sin recibir un viaje.
+ * La vuelta de cada hora lo reintenta con la misma regla. Solo mira a quien no tiene NINGUNA fila de
+ * preferencia: quien apagó un servicio a propósito tiene la suya y no se toca. En orden al azar, para
+ * que los que todavía no cumplen no tapen a los demás.
+ */
+export const LOTE_ENCIENDE_SERVICIOS = 25;
+export const SQL_APROBADOS_SIN_SERVICIOS = `SELECT r.usuario_id AS conductor_id, v.tipo
+  FROM repartidores r
+  JOIN usuarios u ON u.id = r.usuario_id AND u.rol = 'repartidor' AND u.activo = 1
+                 AND COALESCE(u.es_prueba, 0) = 0
+  JOIN vehiculos v ON v.id = r.vehiculo_activo_id AND v.conductor_id = r.usuario_id
+                  AND v.estado = 'aprobado' AND v.carroceria != 'ambulancia'
+ WHERE v.tipo IN (${SQL_TIPOS_PASAJEROS})
+   AND NOT EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = r.usuario_id)
+ ORDER BY RANDOM() LIMIT ${LOTE_ENCIENDE_SERVICIOS}`;
+
+export async function encenderAprobadosSinServicios(db: Db): Promise<number> {
+  const { results } = await db
+    .prepare(SQL_APROBADOS_SIN_SERVICIOS)
+    .all<{ conductor_id: string; tipo: string }>();
+  let n = 0;
+  for (const f of results) {
+    const servicio = SERVICIO_PASAJEROS_DE.get(f.tipo);
+    try {
+      const encendidos = await encenderServiciosDelVehiculo(db, f.conductor_id, [
+        ...(servicio ? [servicio] : []),
+        ...SERVICIOS_SIN_SEGUNDO_REGISTRO,
+      ]);
+      if (encendidos.length) n++;
+    } catch (e) {
+      console.error('servicios: encender a un aprobado falló', f.conductor_id, e);
+    }
+  }
+  if (n) console.warn(`robot: ${n} conductores aprobados con sus servicios encendidos`);
+  return n;
+}
+
 export async function vehiculosApruebanSolos(env: Env, db: Db): Promise<number> {
   // C-SEGURO-NO-FRENA-MOTO: primero vuelve el plazo de quien registró su vehículo con el plazo cerrado.
   await reabrirPlazoConVehiculo(db);
@@ -3160,6 +3204,7 @@ export async function vehiculosApruebanSolos(env: Env, db: Db): Promise<number> 
   let n = 0;
   for (const r of results) if (await aprobarVehiculoSiCumple(env, db, r.id)) n++;
   if (n) console.warn(`robot: ${n} vehículos aprobados solos (C-VEHICULO-APRUEBA-SOLO)`);
+  await encenderAprobadosSinServicios(db);
   return n;
 }
 

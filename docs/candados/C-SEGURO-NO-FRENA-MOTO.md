@@ -13,3 +13,14 @@
   - El reparto (`conductores_elegibles`) sigue pidiendo registro y seguro aprobados al vencer el plazo: aprobar la moto no es dejar trabajar sin póliza para siempre.
   - Reabrir el plazo nunca cambia su fecha ni revive uno vencido.
   - El registro se sigue exigiendo para aprobar fuera del plazo.
+
+## Tercera corrección (31 dic 2026): aprobado y sin ningún servicio encendido — todos los países
+
+- **Qué pasaba:** al aprobar el vehículo se encienden sus servicios, pero una sola vez y solo si en ese
+  momento la persona ya los podía activar. Con el plazo cerrado (o sin su cara o su documento) no se
+  encendía ninguno, y nadie lo reintentaba: aprobado, conectado y sin recibir viajes.
+- **Qué se hizo:** `encenderAprobadosSinServicios`, dentro de `vehiculosApruebanSolos` (cada hora, de a
+  25, al azar), lo reintenta con la misma regla de Driver.
+- **Qué NO tocar:** solo mira a quien no tiene NINGUNA fila en `preferencias_servicio`. Quien apagó un
+  servicio tiene la suya con `activa = 0` y no se toca. No manda avisos ni da regalos.
+- **Cómo comprobar:** `seguroNoFrenaMoto.test.ts`, bloque «los servicios que no se encendieron».
