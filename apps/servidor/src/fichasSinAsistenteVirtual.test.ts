@@ -21,7 +21,7 @@ const FICHAS = [
 ];
 
 const PROHIBIDO =
-  /asistente virtual|virtual assistant|inteligencia artificial|artificial intelligence|chatbot|\bbot\b/i;
+  /asistente virtual|virtual assistant|inteligencia artificial|artificial intelligence|chatbot|\bbot(?![\wáéíóúñ])/i;
 
 describe('C-FICHAS-SIN-ASISTENTE-VIRTUAL', () => {
   for (const ruta of FICHAS)
@@ -32,5 +32,28 @@ describe('C-FICHAS-SIN-ASISTENTE-VIRTUAL', () => {
   it('la regla atrapa las frases viejas', () => {
     expect('our virtual assistant or a person on the team answers').toMatch(PROHIBIDO);
     expect('te responde nuestra asistente virtual').toMatch(PROHIBIDO);
+    expect('te responde un bot.').toMatch(PROHIBIDO);
+    expect('un botón flotante').not.toMatch(PROHIBIDO);
+  });
+
+  it('C-BURBUJA-DRIVER: solo la ficha de Driver en Google Play cuenta el botón flotante, y a Apple no va', async () => {
+    const play = JSON.parse(leer('scripts/tiendas/fichas-google-play.json')) as Record<
+      string,
+      Record<string, { fullDescription?: string }>
+    >;
+    for (const [paquete, idiomas] of Object.entries(play))
+      for (const [idioma, frase] of [
+        ['es-419', 'un botón flotante de Divoox'],
+        ['en-US', 'a floating Divoox button'],
+      ] as const) {
+        const texto = idiomas[idioma]!.fullDescription!;
+        expect(texto.includes(frase), paquete).toBe(paquete.endsWith('.driver'));
+        expect(texto.length).toBeLessThanOrEqual(4000);
+      }
+    // @ts-expect-error módulo .mjs sin tipos (lo usan los guiones de las tiendas)
+    const { APPS_APPLE, textosDeFicha } = await import('../../../scripts/tiendas/fichaApple.mjs');
+    const driver = APPS_APPLE.find((x: { nombre: string }) => x.nombre === 'repartidor');
+    for (const x of textosDeFicha(driver, play, {}))
+      expect(x.description).not.toMatch(/Android|flotante|floating/);
   });
 });

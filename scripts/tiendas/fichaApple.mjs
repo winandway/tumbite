@@ -109,7 +109,12 @@ export function textosDeFicha(app, fichasPlay, fichaViajes) {
       locale,
       name: t.title,
       subtitle: SUBTITULO.get(app.nombre).get(locale),
-      description: t.fullDescription.slice(0, 4000),
+      // Las líneas de «(Android…)» son de Google Play: en un iPhone esa función no existe.
+      description: t.fullDescription
+        .split('\n')
+        .filter((l) => !l.includes('(Android'))
+        .join('\n')
+        .slice(0, 4000),
       promotionalText: t.shortDescription.slice(0, 170),
       keywords: PALABRAS.get(locale).slice(0, 100),
     };

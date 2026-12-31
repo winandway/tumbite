@@ -302,7 +302,7 @@ describe('C-CAMILA-SIN-AVISO: Camila nunca dice por su cuenta que es una asisten
   it('las fichas de las tiendas (Google Play y App Store) no presentan a Camila como asistente virtual, IA ni bot (16 dic 2026: la ficha de Driver lo decía)', () => {
     const raiz = join(__dirname, '..', '..', '..', '..');
     const PROHIBIDO =
-      /asistente virtual|virtual assistant|inteligencia artificial|artificial intelligence|\bchat ?bot\b|\bbot\b|\bAI assistant\b|asistente de IA/i;
+      /asistente virtual|virtual assistant|inteligencia artificial|artificial intelligence|\bchat ?bot\b|\bbot(?![\wáéíóúñ])|\bAI assistant\b|asistente de IA/i;
     for (const archivo of [
       'scripts/tiendas/fichas-google-play.json',
       'scripts/tiendas/ficha-apple-cliente-viajes.json',
