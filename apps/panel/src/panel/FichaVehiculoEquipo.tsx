@@ -54,6 +54,7 @@ const T = {
     tipos: {
       foto_frente: 'Vehículo de frente',
       foto_lado: 'Vehículo de lado',
+      foto_interior: 'Interior del vehículo',
       foto_placa: 'La placa',
       registro: 'Título o carnet de circulación',
       seguro: 'Seguro',
@@ -95,6 +96,7 @@ const T = {
     tipos: {
       foto_frente: 'Vehicle from the front',
       foto_lado: 'Vehicle from the side',
+      foto_interior: 'Vehicle interior',
       foto_placa: 'The plate',
       registro: 'Title or registration card',
       seguro: 'Insurance',
@@ -109,7 +111,14 @@ const T = {
   },
 };
 
-const TIPOS = ['foto_frente', 'foto_placa', 'foto_lado', 'registro', 'seguro'] as const;
+const TIPOS = [
+  'foto_frente',
+  'foto_placa',
+  'foto_lado',
+  'foto_interior',
+  'registro',
+  'seguro',
+] as const;
 
 export type VehiculoFicha = {
   id: string;
@@ -305,7 +314,9 @@ export function FotosVehiculoEquipo({
     <div className="vehiculo-fotos-equipo" data-testid={`fotos-vehiculo-${v.id}`}>
       <h3>{t.fotos}</h3>
       <ul className="lista">
-        {TIPOS.map((tipo) => {
+        {TIPOS.filter(
+          (x) => x !== 'foto_interior' || v.tipo === 'carro' || v.tipo === 'scooter',
+        ).map((tipo) => {
           const d = documentos.find((x) => x.vehiculoId === v.id && x.tipo === tipo);
           const url = d
             ? `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/documentos/${encodeURIComponent(d.id)}/archivo`

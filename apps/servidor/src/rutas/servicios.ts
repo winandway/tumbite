@@ -2526,6 +2526,16 @@ const datosVehiculoEquipo = z.object({
     .default(''),
 });
 
+const FALTA_DICHA: ReadonlyMap<string, string> = new Map([
+  ['placa', 'la placa'],
+  ['placa_estado', 'el estado de la placa'],
+  ['foto_frente', 'la foto del frente'],
+  ['foto_placa', 'la foto de la placa'],
+  ['foto_interior', 'la foto del interior'],
+  ['registro', 'el título o carnet de circulación'],
+  ['seguro', 'el seguro'],
+]);
+
 async function vehiculoParaEquipo(db: Db, id: string) {
   const v = await db
     .prepare(
@@ -2561,6 +2571,26 @@ servicios.put('/admin/vehiculos/:id/datos', async (c) => {
   if (cambiaTipo && d.tipo !== 'moto' && d.tipo !== 'carro')
     throw new ErrorDatos('El tipo solo se corrige a moto o a carro.', 'tipo', 422);
   exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+  // Ya aprobado, no pasa a otro tipo sin las fotos y los papeles que ESE tipo pide para aprobarse.
+  if (cambiaTipo && antes.estado === 'aprobado') {
+    const { results: docs } = await db
+      .prepare(
+        "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado != 'reemplazado'",
+      )
+      .bind(antes.id)
+      .all<{ tipo: string; estado: string }>();
+    const falta = faltaParaAprobarSinEnviar(
+      { tipo: d.tipo, placa: d.placa, placa_estado: d.placaEstado },
+      docs,
+      papelesParaAprobar(await graciaDe(db, antes.conductor_id)),
+    );
+    if (falta.length)
+      throw new ErrorDatos(
+        `Para pasarlo a ${d.tipo}, primero sube en su ficha: ${falta.map((f) => FALTA_DICHA.get(f) ?? f).join(', ')}.`,
+        'tipo',
+        409,
+      );
+  }
   const enUso = await db
     .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ? AND vehiculo_activo_id = ?')
     .bind(antes.conductor_id, antes.id)
@@ -2669,6 +2699,8 @@ servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
 /** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */
 const FOTOS_EQUIPO = z.enum([
   'foto_frente',
+  // C-SCOOTER-ES-MOTO: la pide un carro; el equipo la sube al corregir el tipo.
+  'foto_interior',
   'foto_lado',
   'foto_placa',
   'registro',

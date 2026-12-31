@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { barraActivacion } from '../activacion';
+import { asegurarEsquema, reiniciarEsquema } from '../esquema';
+import { asegurarVehiculoDesdeDriver } from '../flex/vehiculoDriver';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { abrirCaracas } from '../pruebas/motoVe';
@@ -117,6 +119,30 @@ describe('C-SCOOTER-ES-MOTO', () => {
       .first<{ activa: number }>();
     expect(moto?.activa).toBe(1);
     expect(await repararScooterEsMoto(m.DB)).toBeNull();
+    // Y corre sola al arrancar el servidor (así llega a producción).
+    await q("UPDATE vehiculos SET tipo = 'scooter' WHERE id = ?", trabado.vehiculo);
+    await q(
+      "DELETE FROM config WHERE clave = ? OR clave LIKE '%esquema%'",
+      CLAVE_REPARACION_SCOOTER_ES_MOTO,
+    );
+    reiniciarEsquema();
+    await asegurarEsquema(m.DB);
+    expect(await tipo(trabado.vehiculo)).toBe('moto');
+  });
+
+  it('al sumarse a una empresa de Flex, el scooter de «Mis datos» también queda como moto', async () => {
+    const { m, q } = await escenario();
+    const rep = await m.cuenta('repartidor', 'Conductor de ejemplo');
+    await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id }, rep.token);
+    await q(
+      "INSERT INTO repartidor_datos (usuario_id, vehiculo_tipo, marca, modelo, color, placa) VALUES (?, 'scooter', 'Marca', 'Modelo', 'Blanco', 'AB1C23D') ON CONFLICT(usuario_id) DO UPDATE SET vehiculo_tipo = 'scooter'",
+      rep.id,
+    );
+    await asegurarVehiculoDesdeDriver(m.DB, rep.id);
+    const v = await m.DB.prepare('SELECT tipo FROM vehiculos WHERE conductor_id = ?')
+      .bind(rep.id)
+      .first<{ tipo: string }>();
+    expect(v?.tipo).toBe('moto');
   });
 
   it('el equipo corrige el tipo desde la ficha: la camioneta registrada como scooter queda como carro', async () => {
@@ -140,6 +166,18 @@ describe('C-SCOOTER-ES-MOTO', () => {
     // Sin mandar el tipo (un panel de antes) queda como estaba.
     expect((await corregir({})).estado).toBe(200);
     expect(await tipo(c.vehiculo)).toBe('scooter');
+    // Aprobado, no pasa a carro sin las fotos que se le piden a un carro.
+    const falta = await corregir({ tipo: 'carro' });
+    expect(falta.estado).toBe(409);
+    expect(falta.datos.error).toContain('la foto del interior');
+    expect(await tipo(c.vehiculo)).toBe('scooter');
+    for (const f of ['foto_frente', 'foto_placa', 'foto_interior'])
+      await q(
+        "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES (?, ?, ?, 'doc', 'aprobado')",
+        `doc-${f}`,
+        c.vehiculo,
+        f,
+      );
     expect((await corregir({ tipo: 'carro' })).estado).toBe(200);
     expect(await tipo(c.vehiculo)).toBe('carro');
     const nota = await m.DB.prepare(
