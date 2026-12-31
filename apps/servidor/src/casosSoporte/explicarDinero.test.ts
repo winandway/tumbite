@@ -75,6 +75,8 @@ describe('C-CASOS-SOPORTE-SOLO: explicar dinero no es decidirlo', () => {
     'Me cobraron comisión de un viaje que cancelé',
     'Me bajaron el saldo sin razón',
     'Yo no he recibido nada',
+    'Quiero mi plata',
+    'I want my money',
     'He was charged for no reason',
   ])('un reclamo o un pedido de mover dinero espera: %s', (escrito) =>
     expect(mira({ escrito })).toContain('reclamo_dinero'),

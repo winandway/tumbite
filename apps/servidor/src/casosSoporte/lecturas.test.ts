@@ -179,6 +179,23 @@ describe('C-CASOS-SOPORTE-LECTURAS: lo que el equipo miraba a mano', () => {
     expect(await lecturasDeCuenta(e.m.DB, p)).toContain(NO_CUADRA);
   });
 
+  it('el cargo de otro pasajero detiene la cuenta aunque ya no salga en la lista', async () => {
+    const e = await escenario();
+    const c = await conViaje(e);
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 20)
+       INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia, creado_en)
+       SELECT 'v' || i, ?, 10, 'ajuste', CASE i WHEN 0 THEN 'deuda-viaje:d1:cobrador' WHEN 20 THEN 'retiro-pago-movil-devuelto:r1' ELSE 'saldo-divoox:v' || i END,
+              datetime('2026-12-01', '+' || i || ' hours') FROM n`,
+    )
+      .bind(c.id)
+      .run();
+    const t = await lecturasDeCuenta(e.m.DB, await suCuenta(e));
+    expect(t).not.toContain('Cancelación que cobraste');
+    expect(t).toContain(CARGO_DE_OTRO);
+    expect(t).toContain('Volvió a sus ganancias un retiro que no se pagó');
+  });
+
   it('a un movimiento que no conoce no le inventa un nombre', async () => {
     const e = await escenario();
     const c = await conViaje(e);

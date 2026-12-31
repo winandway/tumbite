@@ -53,6 +53,7 @@ const viajeDe = (f: { referencia: string | null }) =>
 /** Lo que Divoox se quedó de lo apartado al terminar el viaje (`cobrarReservaViaje`), con sus dos nombres. */
 const esCobro = (f: FilaLibro) =>
   f.bolsillo === 'reservado' &&
+  viajeDe(f) !== '' &&
   (f.concepto === 'comision_viaje' || f.concepto === 'tarifa_servicio_viaje');
 /** Un viaje cerrado no deja nada apartado, y solo hay cobro si antes se apartó. Si falta el principio, no se sabe. */
 const cuadra = (libro: FilaLibro[], viaje: string) => {
@@ -79,16 +80,17 @@ const CARGA: Record<string, string> = {
 /** De dónde sale cada movimiento de sus ganancias: los mismos orígenes que dice su app (`rutas/dinero.ts`). */
 const GANANCIA: [string, string][] = [
   ['saldo-divoox:', 'Divoox le abonó lo que un pasajero pagó con su Saldo Divoox'],
-  ['regalo-divoox:', 'Divoox le abonó lo que un regalo cubrió en un viaje'],
+  ['regalo-divoox:', 'Divoox le abonó lo que un regalo cubrió'],
   ['viaje-tarjeta-', 'Lo que ganó en un viaje pagado con tarjeta'],
   ['cargo-viaje-', 'Cargo de una cancelación, que es para él'],
   ['propina-extra-', 'Propina que sumó un cliente'],
   ['cobro-rechazado:', 'El equipo no aprobó el cobro de un viaje'],
   ['regalo-a-saldo:', 'Pasó de sus ganancias a su saldo para trabajar: no es un descuento'],
   ['saldo-a-ganancias:', 'Volvió de su saldo para trabajar a sus ganancias'],
-  ['retiro-pago-movil', 'Retiro por pago móvil'],
+  ['retiro-pago-movil-devuelto:', 'Volvió a sus ganancias un retiro que no se pagó'],
+  ['retiro-pago-movil:', 'Retiro por pago móvil'],
   ['cobro-efectivo-devuelto:', 'Volvió un cobro en efectivo que no se entregó'],
-  ['cobro-efectivo:', 'Salió de su saldo para cobrarlo en efectivo'],
+  ['cobro-efectivo:', 'Salió de sus ganancias para cobrarlo en efectivo'],
 ];
 /** Las formas de `cancelacionCredito.ts`. Si el pasajero de verdad se la pagó no se sabe (31 dic 2026: se devolvieron). */
 const DEUDA: [string, string][] = [
@@ -123,8 +125,10 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
   const { results: ganancias } = await db
     .prepare(
       `SELECT monto, concepto, referencia, creado_en,
-              SUM(monto) OVER (ORDER BY creado_en, rowid ROWS UNBOUNDED PRECEDING) AS quedo
-         FROM movimientos WHERE usuario_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT ${EN_LISTA + 1}`,
+              SUM(monto) OVER (ORDER BY creado_en, rowid ROWS UNBOUNDED PRECEDING) AS quedo,
+              EXISTS (SELECT 1 FROM movimientos d WHERE d.usuario_id = ?1
+                AND d.referencia LIKE 'deuda-viaje:%') AS ajeno
+         FROM movimientos WHERE usuario_id = ?1 ORDER BY creado_en DESC, rowid DESC LIMIT ${EN_LISTA + 1}`,
     )
     .bind(p.id)
     .all<{
@@ -133,6 +137,7 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
       referencia: string | null;
       creado_en: string;
       quedo: number;
+      ajeno: number;
     }>();
   const cargas = libro.filter((f) => f.bolsillo === 'prepago' && !viajeDe(f));
   const comisiones = libro.filter(esCobro);
@@ -183,8 +188,12 @@ async function billetera(db: D1Database, p: Afectado, libro: FilaLibro[], cuando
           const viaje = ref.startsWith('saldo-divoox:')
             ? ` en el viaje ${corto(ref.slice(13))}`
             : '';
-          return `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.${ref.startsWith('deuda-viaje:') ? ` ${CARGO_DE_OTRO}` : ''}`;
+          return `${cuando(g.creado_en)}: ${que}${viaje}, ${moneda(g.monto)}. Sus ganancias quedaron en ${moneda(g.quedo)}.`;
         }),
+        // Aunque sea viejo y no esté en la lista: con ese cargo, la cuenta no se explica sola.
+        ganancias[0]?.ajeno
+          ? `Tiene el cargo de una cancelación de otro pasajero. ${CARGO_DE_OTRO}`
+          : '',
         ganancias.length > EN_LISTA ? 'Hay ganancias anteriores que no están aquí.' : '',
       ].filter(Boolean);
 }
