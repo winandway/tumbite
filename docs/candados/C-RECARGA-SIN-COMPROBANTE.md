@@ -15,6 +15,7 @@
 - **El conductor** solo ve la acreditada. Las rechazadas y las que esperan traen notas del Gerente (su saldo, su deuda) y nunca salen en «Mis recargas».
 - **Si el conductor envía después un pago igual con otro número**, entra, y la tarjeta se lo advierte al Gerente antes de confirmar.
 - **Cómo comprobar (cada freno visto en ROJO al quitarlo):** `npx vitest run --project servidor apps/servidor/src/recargaSinComprobante.test.ts` y `npx vitest run --project panel apps/panel/src/agente/pagoSinComprobante.test.tsx apps/panel/src/panel/ControlDineroPais.test.tsx`.
+- **Antes de encenderlo en producción:** `PIN_GERENTE=… node scripts/staging/probar-recarga-sin-comprobante.mjs` en verde. Es la prueba de punta a punta a 375 px en el sitio de pruebas: acredita desde la pantalla, prueba los frenos, deshace todo y deja el interruptor apagado. Con `--ensayo` solo entra y mira. Después, el visto bueno del tesorero; encenderlo lo decide Richard.
 - **Qué NO tocar:**
   - No sacar los frenos de la sentencia para comprobarlos antes: entre comprobar y guardar cabe otro toque.
   - La llave del intento la pone la pantalla y se repite solo si se cayó la red; con un «no» claro del servidor se cambia.
