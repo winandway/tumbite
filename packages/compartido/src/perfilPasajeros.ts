@@ -535,3 +535,7 @@ export function carrerasQueAlcanzan(saldo: number, comisionTipica: number): numb
 
 /** Por debajo de estas carreras se avisa que el saldo se está acabando (como inDrive). */
 export const CARRERAS_SALDO_BAJO = 3;
+
+/** C-SCOOTER-ES-MOTO: el tipo con que se guarda un vehículo en ese país (todo camino que lo registra). */
+export const tipoVehiculoDelPais = <T extends string>(tipo: T, pais: string): T | 'moto' =>
+  tipo === 'scooter' && perfilPasajeros(pais).scooterEsMoto ? 'moto' : tipo;

@@ -5,6 +5,7 @@ import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { abrirCaracas } from '../pruebas/motoVe';
 import { queTeFalta } from '../queTeFalta';
+import { vehiculoDesdeDatosReparto } from '../vehiculoDeReparto';
 import { CLAVE_REPARACION_SCOOTER_ES_MOTO, repararScooterEsMoto } from '../reparacionScooterEsMoto';
 
 /**
@@ -53,6 +54,14 @@ describe('C-SCOOTER-ES-MOTO', () => {
     });
     expect(e.estado).toBe(200);
     expect(await tipo(v.datos.id)).toBe('moto');
+    // Y por «Datos para Comida y Envíos», que todavía mandan las apps viejas.
+    await m.DB.prepare('DELETE FROM vehiculos WHERE id = ?').bind(v.datos.id).run();
+    const id = await vehiculoDesdeDatosReparto(m.DB, rep.id, {
+      ...SCOOTER,
+      vehiculoTipo: 'scooter',
+      placa: 'AB1C23D',
+    });
+    expect(await tipo(id!)).toBe('moto');
   });
 
   it('en Estados Unidos el scooter sigue siendo scooter', async () => {

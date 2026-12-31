@@ -94,6 +94,7 @@ import {
   SERVICIOS_VIAJE,
   carroCumpleCategoria,
   perfilPasajeros,
+  tipoVehiculoDelPais,
   PAPEL_SEGURO,
   tipoDePapelSeguro,
 } from '@tumbite/compartido';
@@ -1057,9 +1058,7 @@ export function conPlacaDelPais<T extends { placaEstado: string }>(
  * Con «scooter» solo podía hacer Comida y la ficha decía «abrir el servicio en su ciudad».
  */
 export function conTipoDelPais<T extends { tipo: string }>(d: T, donde: { pais: string }): T {
-  return d.tipo === 'scooter' && perfilPasajeros(donde.pais).scooterEsMoto
-    ? { ...d, tipo: 'moto' }
-    : d;
+  return { ...d, tipo: tipoVehiculoDelPais(d.tipo, donde.pais) };
 }
 
 /**
