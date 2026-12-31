@@ -39,7 +39,7 @@ const T = {
           alt: 'Pantalla real de la app Divoox Merchant con un pedido nuevo y el tiempo para aceptarlo',
           titulo: 'Si tienes un restaurante',
           puntos: [
-            'Comisión baja y clara, igual para todos: 10 % tus tres primeros meses para ayudarte a conseguir clientes, y 13 % desde el cuarto mes. Las grandes plataformas cobran del 15 al 30 %.',
+            'Comisión baja y clara: 10 % tus tres primeros meses para ayudarte a conseguir clientes, y 13 % desde el cuarto mes. Algunas ciudades tienen un porcentaje fijo, que ves en tu panel. Las grandes plataformas cobran del 15 al 30 %.',
             'Esos 3 puntos de más se invierten completos en tres cosas para ti: publicidad que te trae más clientes, de más calidad, y muchas más ventas; prioridad en el posicionamiento dentro de la app, más arriba en las listas y en las búsquedas; y un banner de tu negocio en la app.',
             'Todas las funciones incluidas y sin contratos de permanencia. Cada pedido trae el desglose exacto de lo que pagó el cliente y lo que recibes.',
             'Los pedidos llegan a una tablet con una alarma que suena hasta que alguien los acepta.',
@@ -140,7 +140,7 @@ const T = {
         ],
         [
           '¿Cuánto cobra Divoox a los restaurantes?',
-          'Lo mismo a todos: 10 % de comisión los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. El cambio es automático y no hay contratos de permanencia.',
+          '10 % de comisión los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. El cambio es automático y no hay contratos de permanencia. En algunas ciudades la comisión es un solo porcentaje fijo desde el primer día: lo ves en tu panel, en «Tu comisión».',
         ],
         [
           '¿El repartidor se queda con la propina?',
@@ -187,7 +187,7 @@ const T = {
           alt: 'Real Divoox Merchant app screen with a new order and the time to accept it',
           titulo: 'If you own a restaurant',
           puntos: [
-            'A low, clear commission, the same for everyone: 10% for your first three months to help you build your customer base, and 13% from month four. The big platforms charge 15% to 30%.',
+            'A low, clear commission: 10% for your first three months to help you build your customer base, and 13% from month four. Some cities have a fixed rate, shown in your dashboard. The big platforms charge 15% to 30%.',
             'Those extra 3 points go entirely into three things for you: advertising that brings you more customers, better customers, and a lot more sales; priority placement in the app, higher in lists and search results; and a banner for your business in the app.',
             'Every feature included and no long-term contracts. Every order shows exactly what the customer paid and what you receive.',
             'Orders arrive on a tablet with an alarm that keeps ringing until someone accepts.',
@@ -284,7 +284,7 @@ const T = {
         ],
         [
           'How much does Divoox charge restaurants?',
-          'The same for everyone: a 10% commission for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The change is automatic, with no long-term contracts.',
+          'A 10% commission for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The change is automatic, with no long-term contracts. In some cities the commission is a single fixed rate from day one: you see it in your dashboard, under “Your commission.”',
         ],
         [
           'Does the driver keep the tip?',

@@ -242,7 +242,7 @@ const es = {
       ],
       [
         '¿Cuánto cobra Divoox a los comercios?',
-        '10 % por pedido los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Las grandes plataformas cobran del 15 al 30 %. Sin contratos de permanencia.',
+        '10 % por pedido los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. En algunas ciudades es un solo porcentaje fijo desde el primer día. Las grandes plataformas cobran del 15 al 30 %. Sin contratos de permanencia.',
       ],
       [
         '¿La propina es para el repartidor?',
@@ -621,7 +621,7 @@ const en: Textos = {
       ],
       [
         'How much does Divoox charge merchants?',
-        'A 10% commission per order for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The big platforms charge 15% to 30%. No long-term contracts.',
+        'A 10% commission per order for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. In some cities it is a single fixed rate from day one. The big platforms charge 15% to 30%. No long-term contracts.',
       ],
       [
         'Does the driver get the tip?',
