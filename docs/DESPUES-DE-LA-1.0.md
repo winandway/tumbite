@@ -89,3 +89,8 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         papeles y abrió dos casos (F-A3AB3 y S-5E0B9A). Módulo congelado: solo anotado, sin investigar la causa
         ni medir a cuántos les pasó. Al tomarlo: reproducirlo en rojo con una cuenta aprobada, contestar desde
         la ficha y no abrir caso si no falta nada. Falta que el dueño diga si puede esperar a la 1.0.
+26. [ ] 31 dic · `billetera`, `gerentes` · Las flotas de Barquisimeto al 17 % (hoy 15 % fijo, `COMISION_FLOTA_PB`).
+        Decisión de Richard del 31 dic («Sí, también al 17 %»). El dueño contestó que puede esperar: allí no hay
+        ninguna flota. **Condición: se resuelve ANTES de crear una flota en Barquisimeto o de meter en una a un
+        conductor de allí.** Al hacerlo: decidir si manda la ciudad de la flota o la del viaje, y cambiar también
+        las dos divisiones del 3 % del socio (`flotaRegimen.ts` y `socioFlota.ts`) o cobraría 3,4 %.
