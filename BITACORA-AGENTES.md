@@ -901,3 +901,4 @@
 - 2026-12-30 · revisor-calidad · APROBADO fase-ubicacion-vieja para publicar apagado, falta compilar y cobertura · ok · 08540d4d852
 - 2026-12-30 · revisor-calidad · APROBADO lista cerrada del scooter, falta verify en verde · ok · 7ed480ad7d5
 - 2026-12-30 · revisor-calidad · APROBADO aviso de prueba piloto, con dos decisiones abiertas · ok · a9960febd1e
+- 2026-12-30 · revisor-calidad · APROBADO fase-tren-31dic-dos, falta la nube · ok · ba0be92b8f1
