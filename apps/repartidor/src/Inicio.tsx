@@ -6545,7 +6545,10 @@ export function Inicio() {
       {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
       {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
       {/* C-BURBUJA-DRIVER: solo al grupo del experimento que no ha dado el permiso. */}
-      <TarjetaBurbuja conectado={Boolean(estado?.conectado) && !estado?.activo} />
+      <TarjetaBurbuja
+        conectado={Boolean(estado?.conectado) && !estado?.activo && !ubicacionPerdida.sin}
+        tapada={ofertas.length > 0 || ofertasViaje.length > 0}
+      />
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
@@ -6688,7 +6691,10 @@ export function Inicio() {
             {/* C-CONECTADO-DE-VERDAD: sin su ubicación no le llega nada; va lo primero. */}
             {franjaSinUbicacion}
             {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
-            <TarjetaBurbuja conectado />
+            <TarjetaBurbuja
+              conectado={!ubicacionPerdida.sin}
+              tapada={ofertas.length > 0 || ofertasViaje.length > 0}
+            />
             <TarjetaMapaSinSenal conectado />
           </>
         ) : (

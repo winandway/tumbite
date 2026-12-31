@@ -32,6 +32,8 @@ class ModoBurbuja(
   @Volatile private var escondida: Boolean,
   private val alEsconder: () -> Unit,
   private val enPantalla: (tarea: () -> Unit) -> Unit,
+  /** Lo único normal que gasta una línea del registro: la quitó la persona o se perdió el permiso. */
+  private val anotar: (que: String) -> Unit,
   /** Un fallo de aquí no sale. Queda registrado. */
   private val alFallar: (detalle: String) -> Unit,
 ) {
@@ -100,6 +102,7 @@ class ModoBurbuja(
   fun esconder() = pedir {
     if (!parado) {
       escondida = true
+      anotar("escondida")
       sinCaerse("esconder", Unit, alEsconder)
       decidir()
     }
@@ -127,6 +130,7 @@ class ModoBurbuja(
     } else {
       // Primero la marca: si Android ya la había quitado, la orden falla y no hay nada que repetir.
       visible = false
+      if (!parado && grupo == BURBUJA && !permiso()) anotar("permiso_perdido")
       quitar()
     }
   }

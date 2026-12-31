@@ -735,6 +735,15 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
     expect(servicio).toMatch(
       /\} catch \(e: Exception\) \{\s*Bitacora\.anotar\(Bitacora\.BURBUJA_FALLO/,
     );
+    // La respuesta del servidor llega a la burbuja, después de lo que manda en el rastreo.
+    expect(servicio).toMatch(
+      /alResponder = \{ cuerpo ->\s*despierto\.alResponder\(cuerpo\)[\s\S]{0,120}?burbuja\?\.alResponder\(cuerpo\)\s*\}/,
+    );
+    // El grupo llega a la bitácora de cortes: sin esto no hay forma de comparar.
+    expect(servicio).toMatch(/val burbuja: String\? get\(\) = instancia\?\.modoBurbuja\?\.estado/);
+    expect(sinComentarios(kotlin.Telefono!)).toContain('pon("burbuja", ServicioRastreo.burbuja)');
+    // El registro del teléfono guarda ochenta líneas: poner y quitar solo va al registro de Android.
+    expect(ventana.match(/Bitacora\.anotar\(Bitacora\.BURBUJA,/g)).toHaveLength(1);
     // En el reloj, primero la posición y el despierto; después, la burbuja.
     expect(servicio).toMatch(/despierto\.renovar\(\)\s*burbuja\?\.mirar\(\)/);
     const desde = servicio.indexOf('private fun desarmarNucleo()');

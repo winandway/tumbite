@@ -67,6 +67,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
       escondida = Sesion.burbujaEscondida(ctx),
       alEsconder = { Sesion.esconderBurbuja(ctx) },
       enPantalla = { tarea -> if (Looper.myLooper() == Looper.getMainLooper()) tarea() else hilo.post { tarea() } },
+      anotar = { que -> Bitacora.anotar(Bitacora.BURBUJA, que) },
       alFallar = { detalle -> Bitacora.anotar(Bitacora.BURBUJA_FALLO, detalle) },
     )
     modo = nuevo
@@ -155,7 +156,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
     burbuja = vista
     letrero = texto
     puesta = p
-    Bitacora.anotar(Bitacora.BURBUJA, "visible")
+    Bitacora.medir(Bitacora.BURBUJA, "visible")
   }
 
   private fun quitar() {
@@ -165,7 +166,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
     letrero = null
     puesta = null
     ventanas.removeViewImmediate(vista)
-    Bitacora.anotar(Bitacora.BURBUJA, "quitada")
+    Bitacora.medir(Bitacora.BURBUJA, "quitada")
   }
 
   /** Con una oferta: rojo de la marca y su texto. Se queda pegada al mismo borde y a la misma altura. */
@@ -180,7 +181,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
       else -> "Open Divoox Driver"
     }
     pegarAlBorde()
-    Bitacora.anotar(Bitacora.BURBUJA, if (si) "oferta" else "oferta_fin")
+    Bitacora.medir(Bitacora.BURBUJA, if (si) "oferta" else "oferta_fin")
   }
 
   private fun pegarAlBorde() {
@@ -217,7 +218,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
           null
         }
         oferta.send(ctx, 0, null, null, null, null, opciones)
-        Bitacora.anotar(Bitacora.BURBUJA, "tocada_oferta")
+        Bitacora.medir(Bitacora.BURBUJA, "tocada_oferta")
         return
       }
     } catch (e: Exception) {
@@ -229,7 +230,7 @@ internal class BurbujaVentana(private val ctx: Context) : Application.ActivityLi
   private fun abrirDriver() {
     val abrir = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return
     ctx.startActivity(abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-    Bitacora.anotar(Bitacora.BURBUJA, "tocada")
+    Bitacora.medir(Bitacora.BURBUJA, "tocada")
   }
 
   @SuppressLint("ClickableViewAccessibility") // el toque sin arrastre llama a performClick

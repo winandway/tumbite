@@ -132,6 +132,7 @@ object EnvioCasos {
     var guardada = 0
     var oferta = false
     var miradasOferta = 0
+    val registro = mutableListOf<String>()
     val luego = ArrayDeque<() -> Unit>()
     var diferido = false
     val hilo = ArrayDeque<() -> Unit>()
@@ -149,6 +150,7 @@ object EnvioCasos {
       escondida = escondida,
       alEsconder = { guardada += 1 },
       enPantalla = { if (diferido) hilo.addLast(it) else it() },
+      anotar = { registro.add(it) },
       alFallar = { notas.add(it) },
     )
     fun dice(si: String?) = modo.alResponder(if (si == null) """{"ok":true}""" else """{"ok":true,"burbuja":{"si":$si}}""")
@@ -2206,6 +2208,28 @@ object EnvioCasos {
       repeat(3) { b.segundo() }
       igual(b.miradasOferta, antes, "escondida")
       igual(b.hechos.last(), "quitar", "sigue escondida")
+    }
+
+    caso("C-BURBUJA-DRIVER · el registro solo guarda ochenta líneas: salir y volver de Driver no gasta ninguna") {
+      val b = PruebaBurbuja()
+      b.dice("true")
+      repeat(100) {
+        b.alFrente = !b.alFrente
+        b.modo.mirar()
+      }
+      igual(b.registro.toList(), emptyList<String>(), "cien idas y vueltas")
+      b.permiso = false
+      b.modo.mirar()
+      b.modo.mirar()
+      igual(b.registro.toList(), listOf("permiso_perdido"), "una vez")
+      b.permiso = true
+      b.modo.mirar()
+      b.modo.esconder()
+      igual(b.registro.toList(), listOf("permiso_perdido", "escondida"), "la quitó la persona")
+      val c = PruebaBurbuja()
+      c.dice("true")
+      c.modo.parar()
+      igual(c.registro.toList(), emptyList<String>(), "desconectarse no se anota aquí")
     }
 
     caso("C-BURBUJA-DRIVER · soltarla en la zona de abajo la quita; en otro sitio se pega al borde más cercano") {
