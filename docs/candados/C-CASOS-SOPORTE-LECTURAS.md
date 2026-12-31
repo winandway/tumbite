@@ -1,0 +1,14 @@
+## C-CASOS-SOPORTE-LECTURAS · la IA ve lo que el equipo miraba a mano para contestarle a una gerencia (31 dic 2026, Richard: qué falta para lanzar el soporte automático de Gerentes) — todos los países · servidor
+
+- **Qué pasaba:** con 18 mensajes reales de gerencias, la IA solo contestaba bien 5 (contados a mano contra lo que el equipo envió). No veía la cuenta del viaje, los movimientos de la billetera, los intentos de conexión, las cuentas trabadas ni qué servicios hay abiertos en la ciudad, y no tenía el manual del panel del Gerente. Una respuesta larga llegaba cortada y se leía como «vacía».
+- **Causa real:** el borrador usaba solo las consultas de «Mis casos»; el generador de guías no tomaba la sección del Gerente; y heredaba el tope de 700 fichas del chat de Camila (una respuesta real usó 694). Cortada, sus argumentos no eran JSON. Forzando el corte sale el mismo error que se vio en C-27; que aquella vez fuera por eso es muy probable, no comprobado.
+- **Qué se hizo:**
+  - `casosSoporte/lecturas.ts`: `lecturasDeCuenta` y `lecturasDeCiudad`, solo para el borrador. Solo leen, y solo de una cuenta que ya pasó el alcance de la ciudad de quien pide. Nunca llevan el nombre, el celular ni la dirección de la otra persona del viaje, ni notas internas. Si una falla, lo dice.
+  - `casosSoporte/guiasGerencia.ts`: el manual del Gerente, GENERADO por `scripts/camila/generar-docs.mjs`. Lo leen el Gerente de Zona y el de Operaciones; un Fleet Partner no.
+  - 3000 fichas de salida solo para el borrador (`SALIDA_BORRADOR`); Camila sigue en 700. Una cortada nunca se entrega. En la última llamada ya no puede buscar y se le dice que entregue.
+  - Sin razonamiento, a propósito: en esos 18 mensajes, el alto se quedó sin contestar entre 1 y 3 veces y tardó hasta un minuto, y el bajo costó más sin acertar más.
+  - Buscar por «0424…» encuentra al que está guardado con el código del país.
+  - El filtro ya no confunde la tarjeta de un conductor en el panel, «la app bloqueada en el aviso» ni «verificación de carrera» con dinero, sanción o identidad. No se quitó ningún tema ni la segunda revisión.
+- **Cómo comprobar:** `lecturas.test.ts`. El 31 dic se reintrodujeron ocho fallos a la vez y cayeron nueve pruebas en rojo. Banco con los mensajes reales: privado, fuera del repositorio (`~/Divoox-privado/soporte-gerentes/banco`).
+- **Límites conocidos:** contesta mejor, pero eso NO hace que salgan más respuestas solas: de los 18 mensajes reales no saldría ninguno, porque casi todos hablan de dinero, papeles, sanciones o ubicación. El Gerente de Operaciones no puede consultar otra ciudad de su Gerente, igual que en su panel. La causa de una señal perdida no se ve desde los datos.
+- **Qué NO tocar:** que vea dinero no le permite moverlo ni contestarlo sola (C-CASOS-SOPORTE-SOLO). No se le da ninguna herramienta que escriba. No se usan estas lecturas en el chat de «Mis casos» sin revisar antes qué se muestra.

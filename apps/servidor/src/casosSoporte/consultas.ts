@@ -183,8 +183,11 @@ export async function buscarAfectados(db: D1Database, texto: string, a: Alcance)
   };
   // Primero por los números (final del celular o de la cédula): es lo más exacto.
   if (numero.length >= 4) {
-    const porNumero = await buscar('', numero);
-    if (porNumero.length) return porNumero;
+    // «0424…» es como se dice en el país; guardado va «58424…»: sin el cero de adelante también es el suyo.
+    for (const n of new Set([numero, numero.replace(/^0+/, '')])) {
+      const porNumero = n.length >= 4 ? await buscar('', n) : [];
+      if (porNumero.length) return porNumero;
+    }
   }
   for (const nombre of nombresPosibles(texto)) {
     const hallados = await buscar(nombre, '');

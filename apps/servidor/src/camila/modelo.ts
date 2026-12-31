@@ -55,8 +55,17 @@ export type PedidoModelo = {
   herramientas: Herramienta[];
   /** Salida obligada en JSON con esta forma (el reporte de fallo conversado). Sin herramientas. */
   json?: Record<string, unknown>;
+  /** Fichas de salida, como mucho. Sin esto, las de Camila (SALIDA_CAMILA). */
+  salida?: number;
 };
-export type RespuestaModelo = { partes: Parte[]; entrada: number; salida: number };
+export type RespuestaModelo = {
+  partes: Parte[];
+  entrada: number;
+  salida: number;
+  /** Se quedó sin sitio a mitad: lo que trae puede estar incompleto. */
+  cortada?: boolean;
+};
+export const SALIDA_CAMILA = 700;
 export type LlamadaModelo = (env: Env, p: PedidoModelo) => Promise<RespuestaModelo>;
 
 type LlamadaHerramienta = {
@@ -176,14 +185,17 @@ async function llamarDeepSeek(env: Env, p: PedidoModelo): Promise<RespuestaModel
         : undefined,
       thinking: { type: 'disabled' },
       temperature: 0.3,
-      max_tokens: 700,
+      max_tokens: p.salida ?? SALIDA_CAMILA,
       ...(p.json ? { response_format: { type: 'json_object' } } : {}),
     }),
   });
   if (!res.ok)
     throw new Error(`DeepSeek respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const d = (await res.json()) as {
-    choices?: { message?: { content?: string | null; tool_calls?: LlamadaHerramienta[] } }[];
+    choices?: {
+      finish_reason?: string;
+      message?: { content?: string | null; tool_calls?: LlamadaHerramienta[] };
+    }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
   const msg = d.choices?.[0]?.message;
@@ -196,6 +208,7 @@ async function llamarDeepSeek(env: Env, p: PedidoModelo): Promise<RespuestaModel
     partes,
     entrada: d.usage?.prompt_tokens ?? 0,
     salida: d.usage?.completion_tokens ?? 0,
+    ...(d.choices?.[0]?.finish_reason === 'length' ? { cortada: true } : {}),
   };
 }
 
