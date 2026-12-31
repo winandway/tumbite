@@ -1,6 +1,7 @@
 package com.divoox.rastreo
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.SystemClock
 import java.util.concurrent.Executors
@@ -14,19 +15,17 @@ internal object CortesAndroid {
   private const val DATOS = "estado"
   private const val DUENO = "dueno"
   private fun archivo(app: Context) = app.getSharedPreferences("divoox.cortes-nativos", Context.MODE_PRIVATE)
+  private fun leerDe(a: SharedPreferences) = LibretaGuardada(a.getString(DUENO, null), a.getString(DATOS, null))
   private fun aviso(que: String) = Bitacora.anotar("bitacora_nativa", que)
 
   /** Se llama con el bloqueo de Sesion. Una pausa intencional no es un corte. */
   fun cerrar(ctx: Context, motivo: String) {
     try {
       val a = archivo(ctx)
-      if (!IdentidadCola.conservar(motivo)) {
-        a.edit().clear().apply()
-      } else {
-        val guardado = a.getString(DATOS, null) ?: return
-        val porEnviar = JSONObject(guardado).optJSONArray("cortes")
-        a.edit().putString(DATOS, JSONObject().put("cortes", porEnviar).toString()).apply()
-      }
+      val guardada = leerDe(a)
+      // Primero se borra: si lo guardado no se entiende, tampoco se queda.
+      a.edit().clear().apply()
+      guardada.alCerrar(motivo)?.let { a.edit().putString(DUENO, it.dueno).putString(DATOS, it.datos).apply() }
     } catch (e: Exception) {
       aviso("al cerrar · ${e.javaClass.simpleName}")
     }
@@ -40,7 +39,7 @@ internal object CortesAndroid {
       val archivo = archivo(app)
       val saliendo = AtomicBoolean(false)
       SensorCortes(
-        leer = { archivo.getString(DATOS, null)?.takeIf { archivo.getString(DUENO, null) == dueno } },
+        leer = { leerDe(archivo).para(dueno) },
         guardar = { texto ->
           synchronized(Sesion) {
             if (sesion() != null) archivo.edit().putString(DUENO, dueno).putString(DATOS, texto).apply()
@@ -48,6 +47,8 @@ internal object CortesAndroid {
         },
         reloj = { System.currentTimeMillis() },
         monotono = { SystemClock.elapsedRealtime() },
+        despierto = { SystemClock.uptimeMillis() },
+        retenido = { Candado.retenidoMs() },
         ficha = {
           @Suppress("DEPRECATION")
           val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()

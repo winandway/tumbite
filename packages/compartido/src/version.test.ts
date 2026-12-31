@@ -3,6 +3,7 @@ import {
   commitCorto,
   crearInfoVersion,
   textoVersion,
+  textoVersionCorto,
   versionDeCompilacion,
   versionLimpia,
 } from './version';
@@ -38,5 +39,13 @@ describe('versión del artefacto (C-VERSION-DEL-ARTEFACTO)', () => {
     expect(textoVersion(v, 'es', '47')).toBe('Versión 0.1.47 (47) · a74309f');
     expect(textoVersion(v, 'en', '47')).toBe('Version 0.1.47 (47) · a74309f');
     expect(textoVersion(v, 'en', 'x; y')).toBe('Version 0.1.0 · a74309f');
+  });
+});
+
+describe('C-VERSION-A-LA-VISTA: el número solo, para la persona', () => {
+  const info = { version: '0.1.0', commit: 'a74309f' };
+  it('dice la versión instalada en los dos idiomas, sin compilación ni commit', () => {
+    expect(textoVersionCorto(info, 'es', '248')).toBe('Versión 0.1.248');
+    expect(textoVersionCorto(info, 'en', '248')).toBe('Version 0.1.248');
   });
 });

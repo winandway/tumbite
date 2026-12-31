@@ -31,6 +31,7 @@ import {
   plataformaIa,
   problemaDeCaptura,
   textosLineaIa,
+  textosLoNuevo,
   useBorrador,
   VERSION_PERMISO_IA_CHAT,
 } from '@tumbite/compartido';
@@ -45,6 +46,7 @@ import {
   TOPE_LETRA,
   alSalirTelefono,
   almacenTelefono,
+  conDatosDelTelefono,
   e,
   fotoConOrigen,
   useSesion,
@@ -66,6 +68,8 @@ import { useTecladoDelChat } from './tecladoDelChat';
  * como una miniatura con su equis, y viaja con lo que la persona escriba al tocar Enviar. Si la app se
  * cierra, la captura del borrador vuelve al abrir el chat (la guarda el servidor). Igual que la web.
  */
+/** Lo mismo que acepta el servidor. */
+const LARGO_MENSAJE = 2000;
 const ESPERA_RECARGA_MS = 8_000;
 
 /**
@@ -97,7 +101,14 @@ const deArchivos = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 
-export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
+export function ChatSoporteApp({
+  debajo = 0,
+  acompana = null,
+}: {
+  debajo?: number;
+  /** C-LO-NUEVO-EN-TU-APP: la versión y el modelo del teléfono. Se ven y van con el primer mensaje. */
+  acompana?: string | null;
+}) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_CHAT_SOPORTE, idioma);
   const [hilo, setHilo] = useState<HiloCamila | null>(null);
@@ -105,6 +116,7 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
   const [enviando, setEnviando] = useState(false);
   // El mensaje ya llegó y corre la espera de «Camila está escribiendo»: el botón dice «Un momento…».
   const [respondiendo, setRespondiendo] = useState(false);
+  const [datosTelefono, setDatosTelefono] = useState(acompana);
   // La persona abrió el bloque para elegir la captura con el botón fijo del chat.
   const [adjuntar, setAdjuntar] = useState(false);
   // La captura del borrador: su id en el servidor y, si se acaba de elegir, su imagen local.
@@ -205,12 +217,13 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
     const texto = b.valores.texto.trim();
     const conAdjunto = adjunto;
     if ((!texto && !conAdjunto) || enviando) return;
+    const conDatos = conDatosDelTelefono(texto, datosTelefono, LARGO_MENSAJE);
     setError('');
     setEnviando(true);
     setPendiente({
       id: 'pendiente',
       autor: 'persona',
-      texto,
+      texto: conDatos,
       creado_en: new Date().toISOString(),
       adjunto: conAdjunto?.id ?? null,
     });
@@ -218,7 +231,7 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
     const esperar = cronometroDeEscritura();
     try {
       const r = await api.pedir<RespuestaCamila>('POST', '/datos/camila/mensaje', {
-        texto,
+        texto: conDatos,
         canal: 'app',
         ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
         // La marca dice solo lo que estuvo a la vista desde que abrió el chat. Nunca frena el envío.
@@ -227,6 +240,7 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
       await b.limpiar();
+      setDatosTelefono(null);
       if (conAdjunto) quitadas.current.add(conAdjunto.id);
       setAdjunto(null);
       setRespondiendo(true);
@@ -420,6 +434,11 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           {error}
         </Text>
       ) : null}
+      {datosTelefono ? (
+        <Text testID="chat-datos-telefono" style={{ color: '#666B73', fontSize: 12 }}>
+          {textosLoNuevo(idioma).vaConTuMensaje} {datosTelefono}
+        </Text>
+      ) : null}
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
     </>
   );
@@ -536,7 +555,7 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           placeholder={adjunto ? t.escribeConCaptura : t.escribe}
           accessibilityLabel={t.escribe}
           multiline
-          maxLength={2000}
+          maxLength={LARGO_MENSAJE}
           style={[
             e.input,
             CASILLA_EN_FILA,

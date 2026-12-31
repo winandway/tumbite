@@ -5,6 +5,7 @@ import { conductoresConAppVieja, situacionConductor } from './appVieja';
 import { etiquetarDesconexion } from './historialConexion';
 import { repartirOperaciones } from './operaciones';
 import { mundo } from './pruebas/ayuda';
+import { pasaLaMadrugada } from './pruebas/madrugada';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { mundoPago } from './pruebas/pagoComidaVe';
 import { repartirOfertas } from './rutas/operacion';
@@ -64,13 +65,17 @@ async function viajes(extra: Record<string, unknown> = {}) {
     },
     admin.token,
   );
-  const minima = (critica = false, confirmar = true) =>
-    m.llamar(
+  const minima = async (critica = false, confirmar = true) => {
+    const r = await m.llamar(
       'PUT',
       '/datos/admin/versiones-app',
       { app: 'repartidor', ultima: NUEVA, minima: NUEVA, critica, confirmar },
       admin.token,
     );
+    // Aquí se mira la puerta con la mínima ya obligando (la espera se prueba en loNuevo.test.ts).
+    await pasaLaMadrugada(m.DB);
+    return r;
+  };
   const tokens = new Map<string, string>();
   const pasajera = (viaje: string) => tokens.get(viaje);
   const pedirViaje = async () => {

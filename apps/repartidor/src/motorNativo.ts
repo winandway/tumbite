@@ -29,6 +29,20 @@ export function motorNativoEncendido(): boolean {
   }
 }
 
+/**
+ * C-LO-NUEVO-EN-TU-APP: por dónde sale a internet el teléfono, para no gastarle los datos al actualizar.
+ * null = no se sabe (iPhone, web o un binario sin el módulo). El wifi que comparte otro celular se ve como wifi.
+ */
+export function redDelTelefono(): 'wifi' | 'datos' | 'otra' | 'ninguna' | null {
+  if (Platform.OS !== 'android' || !RastreoNativo) return null;
+  try {
+    return RastreoNativo.telefono()?.red ?? null;
+  } catch (e) {
+    console.warn('motor nativo: no se pudo leer la red', e);
+    return null;
+  }
+}
+
 /** ¿El servicio nativo está vivo y en primer plano? null = este motor no manda. */
 export function motorNativoVivo(): boolean | null {
   if (!motorNativoEncendido()) return null;

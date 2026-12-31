@@ -2,7 +2,12 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Text } from './diseno';
 
-import { crearInfoVersion, textoVersion, type InfoVersion } from '@tumbite/compartido';
+import {
+  crearInfoVersion,
+  textoVersion,
+  textoVersionCorto,
+  type InfoVersion,
+} from '@tumbite/compartido';
 import { FranjaPruebas } from './FranjaPruebas';
 import { useSesion } from './sesion';
 
@@ -25,7 +30,7 @@ export const VERSION_APP: InfoVersion = crearInfoVersion(
 export const COMPILACION_APP: string | null = Application.nativeBuildVersion ?? null;
 
 /**
- * «Versión 0.1.47 (47) · a74309f», discreta y en gris, para soporte (C-VERSION-VISIBLE, 18 nov 2026:
+ * «Versión 0.1.47 (47) · a74309f», al final de la cuenta, para soporte (C-VERSION-VISIBLE, 18 nov 2026:
  * la versión cambia con cada compilación y sale del mismo número nativo, también en la tienda).
  */
 export function VersionInstalada() {
@@ -37,10 +42,29 @@ export function VersionInstalada() {
       <Text
         testID="version-app"
         selectable
-        style={{ textAlign: 'center', marginTop: 12, fontSize: 11, color: '#9a9a9a' }}
+        style={{ textAlign: 'center', marginTop: 12, fontSize: 14, color: '#666B73' }}
       >
         {textoVersion(VERSION_APP, idioma, COMPILACION_APP)}
       </Text>
     </>
+  );
+}
+
+/**
+ * C-VERSION-A-LA-VISTA (Richard, 30 dic 2026): el número de versión arriba en el perfil, sin tener que
+ * bajar hasta el final. Solo «Versión 0.1.248»; la compilación y el commit siguen abajo. En la web no sale:
+ * ahí no hay versión instalada y un «0.1.0» se leería como una app vieja.
+ */
+export function VersionArriba() {
+  const { idioma } = useSesion();
+  if (!COMPILACION_APP) return null;
+  return (
+    <Text
+      testID="version-arriba"
+      selectable
+      style={{ fontSize: 14, fontWeight: '700', color: '#101010' }}
+    >
+      {textoVersionCorto(VERSION_APP, idioma, COMPILACION_APP)}
+    </Text>
   );
 }

@@ -252,8 +252,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
     // C-BITACORA-CORTES (28 dic 2026): la bitácora de cortes de Driver, con el texto del auditor de tiendas.
-    expect(PRIVACIDAD.es.actualizado).toContain('28 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 28, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('31 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 31, 2026');
     // Versión 2 del auditor: ocho párrafos seguidos, justo después de «Datos técnicos», palabra por palabra.
     for (const [idioma, inicio, parrafos] of [
       ['es', 'Datos técnicos:', BITACORA_ES],
@@ -707,8 +707,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 28 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 28, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 31 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 31, 2026');
   });
 });
 
@@ -1407,4 +1407,28 @@ describe('C-WEB-EMERGENCIA-PRIMERO: los términos dicen primero emergencias', ()
       expect(doc.en.actualizado).toBe('Last updated: December 27, 2026');
     },
   );
+});
+
+describe('C-PRIVACIDAD-MENORES (30 dic 2026)', () => {
+  it('la política dice qué se guarda de un menor, que ya no se crean viajes nuevos y qué pasa al borrar', () => {
+    const parrafos = (i: 'es' | 'en', n: number) =>
+      PRIVACIDAD[i].secciones.find((x) => x.titulo.startsWith(`${n}. `))?.parrafos.join(' ') ?? '';
+    expect(parrafos('es', 2)).toMatch(
+      /ya no ofrece viajes para un menor que va solo.*PIN de 4 números/,
+    );
+    expect(parrafos('en', 2)).toMatch(
+      /no longer offers rides for a minor traveling alone.*4-digit PIN/,
+    );
+    expect(parrafos('es', 6)).toContain(
+      'Datos de un menor en tus viajes fijos: los guardamos mientras',
+    );
+    expect(parrafos('en', 6)).toContain(
+      'A minor’s information in your regular rides: we keep it while',
+    );
+    expect(parrafos('es', 10)).toContain('ver, corregir o pedir que borremos');
+    expect(parrafos('en', 10)).toContain('view, correct, or ask us to delete');
+    // Lo de antes dejó de ser cierto: un adulto sí nos dio el nombre de menores de 13.
+    expect(parrafos('es', 10)).not.toContain('no recogemos sus datos a sabiendas');
+    expect(parrafos('en', 10)).not.toContain('don’t knowingly collect their data');
+  });
 });

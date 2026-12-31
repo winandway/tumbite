@@ -1,4 +1,11 @@
 2026-12-31 · tesorero · dictamen final de C-RECARGA-SIN-COMPROBANTE: visto bueno técnico para que Richard decida; sin prueba con pago real · ok · 0bfb5c1
+2026-12-30 · revisor-calidad · C-LO-NUEVO-EN-TU-APP en fase-novedades-al-actualizar: APTO · ok · ff804fa3219
+2026-12-30 · revisor-calidad · C-VERSION-A-LA-VISTA: APROBADO (1016843c83a..d33826cc47c), sujeto a la nube en verde con pantallas; novedad retenida hasta que Google publique Driver · ok · d33826cc47c
+2026-12-30 · desarrollador · «Lo nuevo en tu app» de Driver (C-LO-NUEVO-EN-TU-APP, `fase-novedades-al-actualizar`): qué mejora y «Esperar al wifi», ventana tras actualizar, chat con versión y modelo, texto para el Gerente y mínima de rutina de madrugada; en rojo y verde en la Mac · a medias, falta revisión, nube, Driver nueva y capturas
+2026-12-30 · desarrollador · Devolución de Calidad en C-MODO-DESPIERTO: el ajuste viaja en una consulta que la posición ya hacía, sin subir el tope de llamadas ni calentar memorias en pruebas; en rojo y verde · a medias, falta revisión y nube
+2026-12-30 · desarrollador · Tres cierres pedidos por Calidad en C-MODO-DESPIERTO (`fase-ubicacion-vieja`): un fallo del experimento no frena envíos ni parada y queda registrado; lo guardado al desconectarse no pasa a otra persona; en rojo y verde · a medias, falta revisión, nube y teléfonos
+2026-12-30 · desarrollador · Modo «despierto» experimental y APAGADO (C-MODO-DESPIERTO, `fase-ubicacion-vieja`): candado de energía por grupo que decide el servidor, registro por corte y conexión y batería en espera; regla de Google citada; en rojo y verde en la Mac · a medias, falta revisión, nube, Driver nueva y teléfonos
+2026-12-30 · desarrollador · Driver Android, cortes con «lectura vieja» (C-ENTREGA-EN-BLOQUE, `fase-ubicacion-vieja`): el teléfono está mudo y entrega los puntos juntos al volver; sin arreglo, porque falta saber quién lo calla; se agregó la medición que lo decide, en rojo y verde en la Mac · a medias, falta revisor y teléfono real
 2026-12-30 · tesorero · dictamen final de C-RECARGA-SIN-COMPROBANTE (rama `fase-recarga-sin-comprobante`): publicar apagado sí, código listo para encender sí; faltan la prueba en el sitio de pruebas desde un celular y la revisión diaria · ok · 835986a4d16
 2026-12-30 · revisor-calidad · C-RECARGA-SIN-COMPROBANTE: devuelto dos veces y APTO a la tercera, sujeto a la nube en verde; interruptor apagado · ok · 835986a4d16
 2026-12-30 · jefe-operaciones · Respuesta del dueño del papel de C-RESCATE-GPS (rama `fase-driver-246-ubicacion`): no puede esperar a la 1.0, con condiciones; precisión en el candado · ok, falta la nube y las demás pruebas · c8483ef1ff2
@@ -898,3 +905,6 @@
 - 2026-12-28 · revisor de calidad · C-CAMIONES-ACUERDO-BOTON: DEVUELTO, en iPhone con teclado abierto el botón puede quedar tapado (deducido del código, sin medir); 43 pruebas en verde · falló · cbb23c8c92d
 - 2026-12-30 · revisor-calidad · APROBADO fase-scooter-es-moto, falta verify en verde · ok · f1c8d327188
 - 2026-12-30 · revisor-calidad · APROBADO fase-ubicacion-vieja para publicar apagado, falta compilar y cobertura · ok · 08540d4d852
+- 2026-12-30 · revisor-calidad · APROBADO lista cerrada del scooter, falta verify en verde · ok · 7ed480ad7d5
+- 2026-12-30 · revisor-calidad · APROBADO aviso de prueba piloto, con dos decisiones abiertas · ok · a9960febd1e
+- 2026-12-30 · revisor-calidad · APROBADO fase-tren-31dic-dos, falta la nube · ok · ba0be92b8f1

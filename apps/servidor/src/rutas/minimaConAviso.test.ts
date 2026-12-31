@@ -242,7 +242,7 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
     expect((await leer(m)).minima).toBe('0.1.188');
   });
 
-  it('el aviso al celular va primero a los teléfonos en uso y dice en cuánto será obligatoria', async () => {
+  it('el aviso al celular va primero a los teléfonos en uso y dice desde cuándo será obligatoria', async () => {
     const enviados: { to: string; body: string }[] = [];
     usarTransporteAvisos(async (_u, init) => {
       const lote = JSON.parse(String(init.body)) as { to: string; body: string }[];
@@ -265,9 +265,9 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
       for (const t of activos) expect(avisados.has(t), t).toBe(true);
       expect(dormidos.filter((t) => avisados.has(t)).length).toBeLessThan(dormidos.length);
       const deActivo = enviados.find((e) => e.to === activos[0]);
-      expect(deActivo?.body).toContain('in about 8 hours it will be required');
+      expect(deActivo?.body).toContain('from early morning you’ll need it to go online');
       const es = enviados.find((e) => dormidos.includes(e.to));
-      expect(es?.body).toContain('en unas 8 horas será necesaria');
+      expect(es?.body).toContain('desde la madrugada será necesaria para conectarte');
     } finally {
       usarTransporteAvisos(null);
     }
@@ -295,7 +295,7 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
       // El aviso de siempre, sin plazo: los seis teléfonos quedan marcados.
       await avisarVersionNueva({} as never, m.DB);
       expect(enviados.map((e) => e.to).sort()).toEqual([...atrasados].sort());
-      expect(enviados.every((e) => !e.body.includes('8 horas'))).toBe(true);
+      expect(enviados.every((e) => !e.body.includes('madrugada'))).toBe(true);
       enviados.length = 0;
       // Puesta a mano: el reloj no anuncia y nadie recibe nada más.
       await subirVersionPorUso(m.DB);
@@ -310,9 +310,10 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
       expect(r.estado).toBe(200);
       await subirVersionPorUso(m.DB);
       await avisarVersionNueva({} as never, m.DB);
-      // Solo los atrasados, y con las horas que faltan. Los que ya están al día no reciben nada.
+      // Solo los atrasados, y con desde cuándo (C-LO-NUEVO-EN-TU-APP: Driver, de madrugada). Los que ya están al día no reciben nada.
       expect(enviados.map((e) => e.to).sort()).toEqual([...atrasados].sort());
-      for (const e of enviados) expect(e.body).toContain('en unas 8 horas será necesaria');
+      for (const e of enviados)
+        expect(e.body).toContain('desde la madrugada será necesaria para conectarte');
       // Apretarlo otra vez no reenvía nada (ya no está puesta a mano).
       enviados.length = 0;
       await m.llamar(

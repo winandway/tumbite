@@ -13,6 +13,7 @@ import {
   Text,
   useRegaloCuenta,
   useSesion,
+  VersionArriba,
 } from '@tumbite/movil';
 
 export type DestinoCuenta =
@@ -177,6 +178,8 @@ export function CuentaDriver({
     <View testID="cuenta-driver" style={{ backgroundColor: DK.fondo, flexGrow: 1 }}>
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
+        {/* C-VERSION-A-LA-VISTA: qué versión tiene, apenas abre «Cuenta». */}
+        <VersionArriba />
         <TarjetaRegalo regalo={regalo} quien="conductor" />
         {gerente ? (
           <ListaDriver testID="cuenta-lista-gerente">

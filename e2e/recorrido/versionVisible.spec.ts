@@ -76,6 +76,8 @@ for (const idioma of ['es', 'en'] as const)
       );
       for (const red of ['facebook', 'instagram', 'tiktok', 'youtube'])
         await expect(redes.getByTestId(`red-${red}`)).toBeVisible();
+      // C-VERSION-A-LA-VISTA: la de arriba es solo de la app instalada; en la web sería un «0.1.0» falso.
+      await expect(p.getByTestId('version-arriba')).toHaveCount(0);
       const v = p.getByTestId('version-app').filter({ visible: true }).first();
       await expect(v).toBeVisible({ timeout: 30_000 });
       await expect(v).toHaveText(linea);

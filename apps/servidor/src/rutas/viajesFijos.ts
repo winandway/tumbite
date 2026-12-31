@@ -39,7 +39,9 @@ import { cotizarParaCliente } from './viajesPasajero';
  * - Viajes fijos: días de la semana, ida y vuelta a la hora local de la ciudad. Cada salida nace como
  *   un viaje programado 24 horas antes (precio fijo, cancelación gratis hasta 60 minutos antes). Se
  *   pausan (con o sin fecha), se salta un día y se borran sin perder la historia.
- * - Menores: el viaje lleva SIEMPRE el PIN fijo que el responsable le enseña al menor, solo va a un
+ * - C-SIN-VIAJES-DE-MENORES (30 dic 2026, orden de Richard): ya no se crean viajes fijos para un menor,
+ *   desde ninguna app ni versión. Los que ya existían siguen igual y se pueden cambiar o borrar.
+ * - Menores (los que ya existían): el viaje lleva SIEMPRE el PIN fijo que el responsable le enseña al menor, solo va a un
  *   vehículo que acepta menores y el responsable recibe un aviso al aceptar, al llegar, al recogerlo
  *   y al dejarlo.
  * - El conductor ve sus clientes fijos y su agenda, recibe el aviso previo y puede decir «no puedo».
@@ -478,10 +480,37 @@ async function validarRutina(env: Env, db: D1Database, clienteId: string, d: Dat
   return zona;
 }
 
+/** C-SIN-VIAJES-DE-MENORES: lo dice el servidor, para que tampoco lo cree una app vieja. */
+function sinMenorNuevo(d: Pick<DatosRutina, 'menor'>, yaEraDeMenor: boolean) {
+  if (d.menor && !yaEraDeMenor)
+    throw new ErrorDatos(
+      'Divoox ya no ofrece viajes para un menor que va solo. Los que ya tenías siguen igual.',
+      'menor',
+      409,
+    );
+}
+
+const mismoNombre = (a: string, b: string) =>
+  a.trim().localeCompare(b.trim(), 'es', { sensitivity: 'base' }) === 0;
+
+/**
+ * C-SIN-VIAJES-DE-MENORES: en un viaje que ya era de un menor no se pone a otro (sería ofrecer uno nuevo).
+ * El mismo nombre con otras mayúsculas o sin tilde no choca, y se guarda siempre el que ya estaba.
+ */
+function sinOtroMenor(d: Pick<DatosRutina, 'menor'>, guardado: string | null) {
+  if (d.menor && guardado != null && !mismoNombre(d.menor.nombre, guardado))
+    throw new ErrorDatos(
+      'En este viaje fijo no se puede cambiar al menor. Puedes cambiar lo demás, su PIN, o borrarlo.',
+      'menor',
+      409,
+    );
+}
+
 viajesFijos.post('/rutinas', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
   const d = await leerCuerpo(c, esquemaRutina);
+  sinMenorNuevo(d, false);
   const zona = await validarRutina(c.env, db, u.id, d);
   const id = nuevoId();
   const r = await db
@@ -617,6 +646,8 @@ viajesFijos.put('/rutinas/:id', async (c) => {
   const db = base(c);
   const actual = await miRutina(db, c.req.param('id'), u.id);
   const d = await leerCuerpo(c, esquemaRutina);
+  sinMenorNuevo(d, actual.menor_nombre != null);
+  sinOtroMenor(d, actual.menor_nombre);
   const zona = await validarRutina(c.env, db, u.id, d);
   await db
     .prepare(
@@ -644,7 +675,7 @@ viajesFijos.put('/rutinas/:id', async (c) => {
       d.horaVuelta,
       d.metodoPago,
       d.conductorId,
-      d.menor?.nombre ?? null,
+      d.menor ? actual.menor_nombre : null,
       d.menor?.pin ?? null,
       d.paquete ? JSON.stringify(d.paquete) : null,
     )

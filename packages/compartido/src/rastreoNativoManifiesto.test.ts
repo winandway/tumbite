@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DESPIERTO_TOPE_MS, RELOJ_ENVIO_MS } from './rastreoNativo';
 
 /**
  * C-RASTREO-NATIVO (28 dic 2026; todos los países · Driver Android). Prueba 2 del plano: el manifiesto
@@ -440,6 +441,7 @@ describe('C-RASTREO-NATIVO: están todas las piezas del plano y el puente dice l
       'Fuente',
       'Avisos',
       'Candado',
+      'ModoDespierto',
       'Telefono',
       'RevivirReceiver',
       'Bateria',
@@ -643,9 +645,11 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
       /FULL_WAKE_LOCK|SCREEN_(DIM|BRIGHT)_WAKE_LOCK|ACQUIRE_CAUSES_WAKEUP/,
     );
     expect(candado).toContain('setReferenceCounted(false)');
-    // Nunca sin tope: la única toma lleva su vencimiento.
-    expect(candado.match(/\.acquire\(/g)).toHaveLength(1);
-    expect(candado).toContain('c.acquire(Reglas.CANDADO_TOPE_MS)');
+    // Nunca sin tope: las dos tomas (la de cada ciclo y la del experimento) llevan su vencimiento.
+    expect(candado.match(/\.acquire\([^)]*\)/g)).toEqual([
+      '.acquire(Reglas.CANDADO_TOPE_MS)',
+      '.acquire(Reglas.DESPIERTO_TOPE_MS)',
+    ]);
     // Si las tomas se encadenan, se suelta a la fuerza.
     expect(candado).toContain('ahora - tomadoEn >= Reglas.CANDADO_TOPE_SEGUIDO_MS');
     // Se mide: una línea al tomar y otra al soltar, con lo que duró.
@@ -662,6 +666,35 @@ describe('C-RASTREO-NATIVO: el núcleo (cola, envío, relojes y latido)', () => 
     expect(tomas).toBe(2);
     expect(sueltas).toBeGreaterThanOrEqual(tomas);
     expect(servicio).toMatch(/\} finally \{\s*Candado\.soltar\(motivo\)/);
+  });
+
+  // C-MODO-DESPIERTO: el experimento que retiene el candado, apagado de fábrica.
+  it('el candado del experimento solo lo toma ModoDespierto, y se suelta siempre al parar el servicio', () => {
+    for (const [pieza, texto] of Object.entries(kotlin)) {
+      const veces = sinComentarios(texto).match(/Candado\.(retener|dejarDeRetener)\(/g) ?? [];
+      expect(veces.length, pieza).toBe(pieza === 'ServicioRastreo' ? 2 : 0);
+    }
+    const servicio = sinComentarios(kotlin.ServicioRastreo!);
+    expect(servicio).toContain('tomar = { Candado.retener(this) }');
+    expect(servicio).toContain('soltar = { motivo -> Candado.dejarDeRetener(motivo) }');
+    expect(servicio).toContain('puede = { vigente() != null && vivo() }');
+    const desde = servicio.indexOf('private fun desarmarNucleo()');
+    expect(servicio.slice(desde, servicio.indexOf('\n  }\n', desde))).toContain(
+      'modoDespierto?.parar()',
+    );
+    // Lo renueva el reloj de envío, y cabe más de un toque antes de que venza solo.
+    // Y nunca delante de la posición: un fallo del experimento no puede impedir que salga.
+    expect(servicio).toMatch(
+      /alTocarEnvio = \{\s*enFila\("reloj_envio"\) \{ nuevoEnvio\.tocaEnvio\(\) \}\s*despierto\.renovar\(\)/,
+    );
+    expect(servicio).toContain(
+      'alFallar = { detalle -> Bitacora.anotar(Envio.DESPIERTO_FALLO, detalle) }',
+    );
+    // Lo guardado se lee y se cierra solo por la pieza que mira de quién es.
+    const cortes = sinComentarios(kotlin.CortesAndroid!);
+    expect(cortes).toContain('leer = { leerDe(archivo).para(dueno) }');
+    expect(cortes).toMatch(/a\.edit\(\)\.clear\(\)\.apply\(\)\s*guardada\.alCerrar\(motivo\)/);
+    expect(DESPIERTO_TOPE_MS).toBeGreaterThanOrEqual(2 * RELOJ_ENVIO_MS);
   });
 
   it('las lecturas se vuelven a pedir quitando siempre la suscripción anterior, con espera creciente', () => {

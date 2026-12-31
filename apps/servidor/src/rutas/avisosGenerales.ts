@@ -15,6 +15,8 @@ import { limiteIntentos } from '../seguridad';
 import { nuevoId } from '../cripto';
 import { guardarFoto } from '../fotoLimpia';
 import { exigirPermisoGerente } from '../permisosGerente';
+import { loNuevoParaGerente } from '../loNuevo';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { exigirAgente } from './agentes';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import {
@@ -433,6 +435,19 @@ async function gerente(c: C): Promise<Quien> {
   };
 }
 
+/**
+ * C-LO-NUEVO-EN-TU-APP: «Lo nuevo en Divoox Driver», listo para copiar a su grupo. Para todo Gerente, sin
+ * permiso aparte: solo lee y no manda nada.
+ */
+avisosGenerales.get('/agent/driver-news', async (c) => {
+  const a = await exigirAgente(c);
+  const z = await base(c)
+    .prepare('SELECT pais FROM zonas WHERE id = ?')
+    .bind(a.zona_id)
+    .first<{ pais: string }>();
+  const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
+  return c.json({ novedad: await loNuevoParaGerente(base(c), { pais: z?.pais ?? null, idioma }) });
+});
 avisosGenerales.get('/agent/driver-notices', async (c) => listar(c, await gerente(c)));
 avisosGenerales.get('/agent/driver-notices/reach', async (c) => alcance(c, await gerente(c)));
 avisosGenerales.post('/agent/driver-notices', async (c) => crear(c, await gerente(c)));

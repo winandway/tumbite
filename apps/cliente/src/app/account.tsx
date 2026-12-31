@@ -21,6 +21,7 @@ import {
   urlFoto,
   useSesion,
   abrirPanel,
+  VersionArriba,
   VersionInstalada,
   capturasConCamara,
   TarjetaRegaloCuenta,
@@ -204,7 +205,11 @@ function MiCuenta() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={{ fontWeight: '700' }}>{usuario?.nombre}</Text>
-        <Text style={{ color: '#666B73', marginBottom: 16 }}>{usuario?.correo}</Text>
+        <Text style={{ color: '#666B73' }}>{usuario?.correo}</Text>
+        {/* C-VERSION-A-LA-VISTA: qué versión tiene, sin bajar hasta el final. */}
+        <View style={{ marginTop: 4, marginBottom: 16 }}>
+          <VersionArriba />
+        </View>
         {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo también en Mi cuenta. */}
         <View style={{ marginBottom: 16 }}>
           <TarjetaRegaloCuenta quien="cliente" />

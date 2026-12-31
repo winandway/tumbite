@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { googlePlay } from './google-play.mjs';
+import { notasConVersion, versionDePlay } from './notas-version.mjs';
 import { exigirSinFranja } from './sin-franja.mjs';
 
 const [paquete, aab, nombre] = process.argv.slice(2);
@@ -27,21 +28,26 @@ if (!process.env.NOTAS_EN || !process.env.NOTAS_ES) {
   console.error('Faltan las notas de la versión (NOTAS_EN y NOTAS_ES).');
   process.exit(2);
 }
+// C-VERSION-A-LA-VISTA: la primera línea dice la versión. Se arma aquí primero para que un texto
+// demasiado largo falle antes de subir nada.
+const textos = { es: process.env.NOTAS_ES, en: process.env.NOTAS_EN };
+notasConVersion(versionDePlay(paquete, 99999), textos);
 exigirSinFranja(paquete, aab);
 
 const { pedir, editar } = await googlePlay(paquete);
 await editar(async (id) => {
   const fichas = (await pedir(`/edits/${id}/listings`, { metodo: 'GET' })).listings ?? [];
   const idiomas = new Set(fichas.map((f) => f.language));
-  const notas = [
-    ['en-US', process.env.NOTAS_EN],
-    ...(idiomas.has('en-GB') ? [['en-GB', process.env.NOTAS_EN]] : []),
-    ['es-419', process.env.NOTAS_ES],
-    ...(idiomas.has('es-ES') ? [['es-ES', process.env.NOTAS_ES]] : []),
-    ...(idiomas.has('es-US') ? [['es-US', process.env.NOTAS_ES]] : []),
-  ].map(([language, text]) => ({ language, text }));
   const subido = await pedir(`/edits/${id}/bundles`, { subir: true, binario: readFileSync(aab) });
   console.log(`subido: versión ${subido.versionCode}`);
+  const notas = notasConVersion(versionDePlay(paquete, subido.versionCode), textos).flatMap(
+    ({ language, text }) => [
+      { language, text },
+      ...(language === 'en-US' ? ['en-GB'] : ['es-ES', 'es-US'])
+        .filter((l) => idiomas.has(l))
+        .map((l) => ({ language: l, text })),
+    ],
+  );
   const pista = await pedir(`/edits/${id}/tracks/production`, { metodo: 'GET' });
   const enVivo = (pista.releases ?? []).filter((r) => r.status === 'completed');
   await pedir(`/edits/${id}/tracks/production`, {

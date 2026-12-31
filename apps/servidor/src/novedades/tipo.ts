@@ -28,4 +28,21 @@ export type NovedadConductores = {
   boton?: BotonAvisoGeneral;
   /** Solo un país (VE, US, PE…); sin él, todos. */
   pais?: string;
+  /**
+   * C-LO-NUEVO-EN-TU-APP (30 dic 2026, Richard). Solo si el cambio viene DENTRO de Divoox Driver: la versión
+   * que lo trae y las palabras cortas de «Lo nuevo en tu app». Sin este campo, no sale ahí.
+   * - `version`: la primera versión de Google Play que lo trae. `versionIos`: la del iPhone, que lleva su
+   *   propia cuenta; sin ella no se cuenta en el iPhone. Si al compilar salió otro número, se corrige aquí
+   *   y se despliega el servidor: no hace falta compilar.
+   * - `orden`: 1 es lo más importante. Salen tres como mucho; lo decide Gerencia al aprobar el cambio.
+   */
+  enApp?: {
+    version: string;
+    versionIos?: string;
+    orden: number;
+    queEs: string;
+    dondeEs: string;
+    queEn: string;
+    dondeEn: string;
+  };
 };

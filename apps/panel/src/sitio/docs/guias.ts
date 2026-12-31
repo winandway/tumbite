@@ -22,6 +22,7 @@ import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificar
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
+import { ACTUALIZAR_DRIVER_PUBLICADA, GUIA_ACTUALIZAR_DRIVER } from './actualizarDriver';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIAS_RECIBO_VIAJE, RECIBO_VIAJE_PUBLICADA } from './reciboViaje';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
@@ -840,7 +841,7 @@ const es: SeccionDocs[] = [
           'Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada.',
           'Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje.',
           'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Puedes hacerlo hasta 30 minutos después de terminado.',
-          'Un viaje que pides para otra persona también empieza sin código: si no va en ese vehículo, tocas «Mi pasajero no está en el vehículo». Solo el viaje de un menor lleva código siempre, para protegerlo.',
+          'Un viaje que pides para otra persona también empieza sin código: si no va en ese vehículo, tocas «Mi pasajero no está en el vehículo». Solo llevan código los viajes fijos de un menor que ya existían; Divoox ya no ofrece viajes nuevos para un menor que va solo.',
         ],
         capturas: [
           {
@@ -4668,7 +4669,7 @@ const es: SeccionDocs[] = [
           'Con un viaje en curso, el mapa ocupa toda la pantalla y te sigue mientras manejas. Arriba, un letrero negro te dice a dónde vas y cuánto falta. Abajo, una hoja corta muestra a quién llevas, cuánto cobras en verde, los botones de mensaje y llamada, y el paso siguiente, que se desliza: llegar, iniciar y terminar nunca se hacen con un toque suelto. «Navegar» abre tu app de mapas, y el escudo abre Seguridad.',
           'En un viaje de pasajeros, al llegar deslizas «Desliza al llegar»; cuando tu pasajero ya va contigo en el vehículo, deslizas «Ya tengo al pasajero · Desliza para iniciar». Si estás a más de 1 km del punto de recogida, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión. Los mensajes nuevos salen sobre el mapa con su número rojo. Lo demás (el precio completo, las paradas y los pagos) está en «Ver los detalles».',
           'Al llegar se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. Ahí no hay mapa a propósito: la ruta al destino aparece cuando inicias el viaje. La barra va en negro mientras esperas y en verde con el viaje iniciado. Si marcaste «Llegué» lejos del punto, «Ver punto de recogida» te lo enseña. Si arrancas sin iniciar, la app te lo recuerda con una franja roja, sonido y vibración; nunca inicia el viaje por ti.',
-          'Solo el viaje de un menor lleva código: toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
+          'Solo llevan código los viajes fijos de un menor que ya existían (ya no se crean nuevos). En ellos, toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
@@ -7907,7 +7908,7 @@ const en: SeccionDocs[] = [
           'When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything.',
           'Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen.',
           'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. You can do it up to 30 minutes after the ride ends.',
-          'A ride you request for someone else also starts without a code: if they’re not in that vehicle, tap “My rider is not in the vehicle.” Only a minor’s ride always has a code, to protect them.',
+          'A ride you request for someone else also starts without a code: if they’re not in that vehicle, tap “My rider is not in the vehicle.” Only regular rides for a minor that already existed have a code; Divoox no longer offers new rides for a minor traveling alone.',
         ],
         capturas: [
           {
@@ -11689,7 +11690,7 @@ const en: SeccionDocs[] = [
           'During a trip, the map fills the whole screen and follows you as you drive. At the top, a black banner tells you where you’re going and how far it is. At the bottom, a short sheet shows who you’re driving, what you collect in green, the message and call buttons, and the next step, which you slide: arriving, starting and finishing are never done with a stray tap. “Navigate” opens your maps app, and the shield opens Safety.',
           'On a rider trip, you slide “Slide when you arrive” at pickup; once your rider is in the vehicle with you, you slide “Rider on board · Slide to start.” If you’re more than 0.6 miles (1 km) from the pickup point, the app first asks whether your rider is already with you, and that start is flagged for review. New messages show over the map with their red number. Everything else (the full price, stops and payments) is under “See details”.',
           'When you arrive, the “Ride not started” screen opens with the wait time, who you’re picking up and where. There’s no map there on purpose: the route to the destination shows when you start the ride. The bar is black while you wait and green once the ride has started. If you marked “Arrived” away from the point, “See the pickup point” shows it to you. If you drive off without starting, the app reminds you with a red banner, sound and vibration; it never starts the ride for you.',
-          'Only a minor’s ride has a code: tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
+          'Only regular rides for a minor that already existed have a code (new ones can’t be created). On those, tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [
@@ -14265,6 +14266,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-LO-NUEVO-EN-TU-APP: qué mejora cada versión de Driver y «Esperar al wifi».
+  const actualizarDriver = ACTUALIZAR_DRIVER_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ACTUALIZAR_DRIVER.es : GUIA_ACTUALIZAR_DRIVER.en]
+    : [];
   // C-RECIBO-VIAJE: el recibo de viaje (pasajero) y «Entregar recibo» con código QR (conductor).
   const rv = idioma === 'es' ? GUIAS_RECIBO_VIAJE.es : GUIAS_RECIBO_VIAJE.en;
   const reciboPasajero = RECIBO_VIAJE_PUBLICADA ? [rv.pasajero] : [];
@@ -14381,6 +14386,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroConductor,
           ...motocargaConductor,
           ...destinoConductor,
+          ...actualizarDriver,
           ...reciboConductor,
           ...recogidaConductor,
           ...pinConductor,

@@ -332,7 +332,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/robot-identidad': 'config.editar',
   // C-RASTREO-NATIVO: el interruptor del motor nativo de rastreo de Driver.
   'GET /admin/motor-rastreo': 'config.ver',
+  'GET /admin/despierto-rastreo': 'config.ver',
   'PUT /admin/motor-rastreo': 'config.editar',
+  'PUT /admin/despierto-rastreo': 'config.editar',
   // C-SIN-FOTO-AL-CONECTAR: la palanca de la foto de control al conectarse (apagada por defecto).
   'GET /admin/foto-al-conectar': 'config.ver',
   'PUT /admin/foto-al-conectar': 'config.editar',
@@ -1325,6 +1327,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/robot-identidad': CONFIG,
   'GET /admin/motor-rastreo': CONFIG,
   'PUT /admin/motor-rastreo': CONFIG,
+  'GET /admin/despierto-rastreo': CONFIG,
+  'PUT /admin/despierto-rastreo': CONFIG,
   'GET /admin/foto-al-conectar': CONFIG,
   'PUT /admin/foto-al-conectar': CONFIG,
   'GET /admin/one': CONFIG,

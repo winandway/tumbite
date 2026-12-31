@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
+import { pasaLaMadrugada } from './pruebas/madrugada';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { repartirOperaciones } from './operaciones';
 import { conductoresConAppVieja, situacionConductor } from './appVieja';
@@ -47,13 +48,16 @@ async function escenario() {
     admin.token,
   );
   // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): del reparto solo saca la crítica; de la puerta, las dos.
-  const minima = (v: string | null, critica = false) =>
-    m.llamar(
+  const minima = async (v: string | null, critica = false) => {
+    const r = await m.llamar(
       'PUT',
       '/datos/admin/versiones-app',
       { app: 'repartidor', ultima: v ? '0.1.115' : null, minima: v, critica, confirmar: true },
       admin.token,
     );
+    await pasaLaMadrugada(m.DB);
+    return r;
+  };
   const telefono = (id: string, version: string) =>
     m.DB.prepare(
       "INSERT INTO dispositivos (token, usuario_id, plataforma, activo, app, version) VALUES (?, ?, 'android', 1, 'repartidor', ?)",

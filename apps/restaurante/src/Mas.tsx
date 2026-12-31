@@ -5,6 +5,7 @@ import {
   FilaGrupoZona,
   OpcionesCuenta,
   URL_SERVIDOR,
+  VersionArriba,
   VersionInstalada,
   useSesion,
   useSoporte,
@@ -43,10 +44,14 @@ export function Mas({
     <View>
       <Text
         accessibilityRole="header"
-        style={{ fontSize: 22, fontWeight: '800', color: C.secundario, marginBottom: 12 }}
+        style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}
       >
         {titulo}
       </Text>
+      {/* C-VERSION-A-LA-VISTA: qué versión tiene, sin bajar hasta el final. */}
+      <View style={{ marginTop: 4, marginBottom: 12 }}>
+        <VersionArriba />
+      </View>
       {/* C-TARJETA-VIRTUAL: la tarjeta regalo del comercio, en Cuenta. En iPhone no va
           (C-MERCHANT-SIN-DORMIDOS: RegaloComercio.ios.tsx no dibuja nada). */}
       <RegaloComercio />

@@ -52,6 +52,8 @@ class Envio(
   private val monotono: () -> Long,
   /** ¿Encendida la ubicación del teléfono y con permiso? Sin eso no se dice «sigo vivo» con lo viejo. */
   private val ubicacionLista: () -> Boolean,
+  /** C-MODO-DESPIERTO: cada respuesta buena de la posición dice si se mantiene despierto el procesador. */
+  private val alResponder: (cuerpo: String) -> Unit = {},
 ) {
   // Una avería de telemetría nunca interrumpe un envío de ubicación.
   private inline fun medir(hacer: SensorCortes.() -> Unit) {
@@ -59,6 +61,15 @@ class Envio(
       sensor?.hacer()
     } catch (e: Exception) {
       anotar("bitacora_fallo", e.javaClass.simpleName)
+    }
+  }
+
+  /** C-MODO-DESPIERTO: un experimento que falla nunca traba la cola ni pierde el acuse. Queda dicho. */
+  private fun avisarRespuesta(cuerpo: String) {
+    try {
+      alResponder(cuerpo)
+    } catch (e: Exception) {
+      anotar(DESPIERTO_FALLO, "respuesta · ${e.javaClass.simpleName}")
     }
   }
 
@@ -151,7 +162,7 @@ class Envio(
       anotar(ENVIO_OMITIDO, "punto no admitido")
       return Resultado.NO_ADMITIDO
     }
-    medir { lectura(l.recibidaEn, datos.viajeId != null) }
+    medir { lectura(l.recibidaEn, datos.viajeId != null, l.edadAlRecibirMs) }
     ultimaLecturaEn = l.recibidaEn
     val previa = posicionDe ?: Long.MIN_VALUE
     val esDe = (l.recibidaMono ?: monotono()) - l.edadAlRecibirMs
@@ -213,7 +224,10 @@ class Envio(
   }
 
   /** El reloj de envío: manda lo pendiente sin esperar a que llegue un punto. */
-  fun tocaEnvio(): Resultado = vaciar(forzado = false)
+  fun tocaEnvio(): Resultado {
+    medir { pulso() }
+    return vaciar(forzado = false)
+  }
 
   /** Volvió la red: no se espera al reintento, sale ya. */
   fun alVolverLaRed(): Resultado = vaciar(forzado = true)
@@ -365,6 +379,7 @@ class Envio(
             alDesconectar()
             return Resultado.DESCONECTADO
           }
+          avisarRespuesta(r.cuerpo)
           cola.soltar(ids)
           enCola = cola.tamano()
           fallos = 0
@@ -472,6 +487,7 @@ class Envio(
           alDesconectar()
           Resultado.DESCONECTADO
         } else {
+          avisarRespuesta(r.cuerpo)
           ultimoLatidoEn = t
           if (vieja) {
             ultimoContactoEn = mono
@@ -555,6 +571,7 @@ class Envio(
     const val COLA_RECORTADA = "cola_recortada"
     const val VIAJE_PERDIDO = "viaje_perdido"
     const val RESCATE = "gps_rescate"
+    const val DESPIERTO_FALLO = "despierto_fallo"
 
     /**
      * El cuerpo que recibe el servidor, igual al de JavaScript (`paraEnviarUbicacion`): posición,

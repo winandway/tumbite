@@ -46,6 +46,15 @@ export function versionDeCompilacion(
   return esCompilacion(compilacion) ? v.replace(/\.\d+$/, `.${compilacion}`) : v;
 }
 
+/** «Versión 0.1.248», sin nada más: la que lee la persona arriba en su perfil (C-VERSION-A-LA-VISTA). */
+export function textoVersionCorto(
+  info: InfoVersion,
+  idioma: Idioma,
+  compilacion?: string | null,
+): string {
+  return `${idioma === 'en' ? 'Version' : 'Versión'} ${versionDeCompilacion(info.version, compilacion)}`;
+}
+
 /** «Versión 0.1.47 (47) · a74309f» / «Version 0.1.47 (47) · a74309f»; en la web, sin compilación. */
 export function textoVersion(
   info: InfoVersion,

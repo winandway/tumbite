@@ -196,7 +196,7 @@ describe('C-CIUDAD-SIN-ABRIR', () => {
     expect((await e.yo('GET', '/datos/conductor/que-te-falta')).datos.enEspera).toBe(false);
     const aviso = await e.m.DB.prepare(
       `SELECT COUNT(*) AS n FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id
-        WHERE p.usuario_id = ? AND m.autor = 'camila' AND m.texto LIKE '%Divoox%' AND (m.texto LIKE '%abrimos Divoox en%' OR m.texto LIKE '%now open in%')`,
+        WHERE p.usuario_id = ? AND m.autor = 'camila' AND m.texto LIKE '%Divoox%' AND (m.texto LIKE '%prueba piloto en%' OR m.texto LIKE '%pilot test in%')`,
     )
       .bind(e.cond.id)
       .first<{ n: number }>();

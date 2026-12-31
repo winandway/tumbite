@@ -8,12 +8,12 @@
 // 2. por idioma (español en El Vigía, inglés en Novi; C-CAPTURAS-POR-IDIOMA):
 //    confianza-marcar (Mis viajes, tres puntos de un viaje terminado), confianza-lista,
 //    pedir-confianza («Pedir primero a»), fijos-lista, fijos-acciones (los tres puntos de un viaje
-//    fijo), fijos-formulario, fijos-menor (formulario con menor y PIN), driver-agenda (Clientes fijos)
-//    y driver-oferta (oferta «Cliente de confianza · solo para ti» con menor).
-// Los viajes fijos de las fotos se escriben directo en ESTA base local (datos neutros: «Escuela de
-// Sofía», «Al trabajo»). En inglés, los viajes terminados de la lista toman direcciones de Novi.
+//    fijo), fijos-formulario, driver-agenda (Clientes fijos)
+//    y driver-oferta (oferta «Cliente de confianza · solo para ti»). C-SIN-VIAJES-DE-MENORES: ninguna foto lleva a un menor.
+// Los viajes fijos de las fotos se escriben directo en ESTA base local (datos neutros: «Al gimnasio»,
+// «Al trabajo»). En inglés, los viajes terminados de la lista toman direcciones de Novi.
 // Guarda las originales en docs/capturas/viajes-fijos/<nombre>-<es|en>.png y su versión liviana en
-// apps/panel/public/docs/recorrido-viajes-fijos-<nombre>-<es|en>.webp.
+// docs/capturas-almacen/recorrido-viajes-fijos-<nombre>-<es|en>.webp.
 // Uso: node scripts/recorrido/capturas-viajes-fijos.mjs   (SOLO_IDIOMA=es|en para un solo idioma)
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +26,8 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'viajes-fijos');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: las del recorrido viven fuera del paquete; se suben con subir-capturas-almacen.mjs.
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(SALIDA, { recursive: true });
 
 const LUGARES = {
@@ -35,10 +36,10 @@ const LUGARES = {
     tz: 'America/Caracas',
     locale: 'es-VE',
     casa: { lat: 8.6219, lng: -71.6506, direccion: 'Plaza Bolívar de El Vigía' },
-    escuela: { lat: 8.6262, lng: -71.6612, direccion: 'Escuela Básica del centro, El Vigía' },
+    gimnasio: { lat: 8.6262, lng: -71.6612, direccion: 'Gimnasio del centro, El Vigía' },
     trabajo: { lat: 8.624, lng: -71.672, direccion: 'Aeropuerto de El Vigía' },
     servicioTrabajo: 'moto',
-    escuelaNombre: 'Escuela de Sofía',
+    gimnasioNombre: 'Al gimnasio',
     trabajoNombre: 'Al trabajo',
   },
   en: {
@@ -46,10 +47,10 @@ const LUGARES = {
     tz: 'America/Detroit',
     locale: 'en-US',
     casa: { lat: 42.4806, lng: -83.4755, direccion: 'Novi Town Center, Novi, MI' },
-    escuela: { lat: 42.4722, lng: -83.478, direccion: 'Novi Public Library, Novi, MI' },
+    gimnasio: { lat: 42.4722, lng: -83.478, direccion: 'Novi Civic Center, Novi, MI' },
     trabajo: { lat: 42.4915, lng: -83.4706, direccion: 'Twelve Oaks Mall, Novi, MI' },
     servicioTrabajo: 'carro',
-    escuelaNombre: 'Sofía’s school',
+    gimnasioNombre: 'To the gym',
     trabajoNombre: 'To work',
   },
 };
@@ -155,6 +156,12 @@ async function correr(idioma) {
   await sql(
     `UPDATE vehiculos SET color = '${en ? 'Black' : 'Negro'}' WHERE conductor_id = '${conductor.id}'`,
   );
+  // C-SIN-CIUDAD-NO-EXISTE: las dos cuentas con su ciudad; sin ella la app pide elegirla y tapa la foto.
+  await sql(
+    `UPDATE usuarios SET lugar_pais = '${en ? 'US' : 'VE'}', lugar_estado = '${en ? 'Michigan' : 'Mérida'}',
+       lugar_ciudad = '${en ? 'Novi' : 'El Vigía'}', lugar_id = '${L.zona.toLowerCase()}', lugar_lat = ${L.casa.lat},
+       lugar_lng = ${L.casa.lng}, lugar_en = datetime('now') WHERE id IN ('${cliente.id}', '${conductor.id}')`,
+  );
   if (en)
     // En inglés, los viajes terminados de la lista con direcciones de Novi (C-CAPTURAS-POR-IDIOMA).
     await sql(
@@ -186,6 +193,8 @@ async function correr(idioma) {
       localStorage.setItem('tumbite.idioma', i);
       localStorage.setItem('tumbite.sesion', pase);
       localStorage.setItem(`divoox.permisos.${u}`, '1');
+      // La franja «Ábrelo en la app» del navegador no es parte de la pantalla.
+      sessionStorage.setItem('divoox-abrir-app-cerrado', '1');
     },
     [cliente.token, cliente.id, idioma],
   );
@@ -225,28 +234,17 @@ async function correr(idioma) {
 
   // ───────── viajes fijos (escritos directo en esta base local)
   const dias = '1,2,3,4,5';
-  const fila = (id, nombre, servicio, de, a, ida, vuelta, menor, pin, conConductor) =>
+  const fila = (id, nombre, servicio, de, a, ida, vuelta, conConductor) =>
     sql(
       `INSERT INTO rutinas_viaje (id, cliente_id, nombre, servicio_id, zona_id, origen_lat, origen_lng, origen_direccion,
-         destino_lat, destino_lng, destino_direccion, dias, hora_ida, hora_vuelta, metodo_pago, conductor_id, menor_nombre, pin_menor)
+         destino_lat, destino_lng, destino_direccion, dias, hora_ida, hora_vuelta, metodo_pago, conductor_id)
        VALUES ('${id}', '${cliente.id}', '${txt(nombre)}', '${servicio}', '${L.zona}', ${de.lat}, ${de.lng}, '${txt(de.direccion)}',
          ${a.lat}, ${a.lng}, '${txt(a.direccion)}', '${dias}', '${ida}', ${vuelta ? `'${vuelta}'` : 'NULL'}, 'efectivo',
-         ${conConductor ? `'${conductor.id}'` : 'NULL'}, ${menor ? `'${menor}'` : 'NULL'}, ${pin ? `'${pin}'` : 'NULL'})`,
+         ${conConductor ? `'${conductor.id}'` : 'NULL'})`,
     );
-  const escuela = `zz-fijo-escuela-${idioma}`;
+  const gimnasio = `zz-fijo-gimnasio-${idioma}`;
   const trabajo = `zz-fijo-trabajo-${idioma}`;
-  await fila(
-    escuela,
-    L.escuelaNombre,
-    'moto',
-    L.casa,
-    L.escuela,
-    '07:00',
-    '12:30',
-    'Sofía',
-    '4821',
-    true,
-  );
+  await fila(gimnasio, L.gimnasioNombre, 'moto', L.casa, L.gimnasio, '18:30', '20:00', true);
   await fila(
     trabajo,
     L.trabajoNombre,
@@ -255,26 +253,24 @@ async function correr(idioma) {
     L.trabajo,
     '06:45',
     '17:30',
-    null,
-    null,
     true,
   );
 
-  // La ida de mañana de la escuela ya nació (como lo hace el reloj 24 horas antes): «No puedo».
+  // La ida de mañana al gimnasio ya nació (como lo hace el reloj 24 horas antes): «No puedo».
   const manana = new Intl.DateTimeFormat('en-CA', { timeZone: L.tz }).format(
     new Date(Date.now() + 86_400_000),
   );
-  const desfase = en ? 5 : 4; // Detroit en noviembre (UTC-5) y Caracas (UTC-4).
+  const desfase = en ? 5 : 4; // Detroit en invierno (UTC-5) y Caracas (UTC-4).
   await sql(
     `INSERT OR REPLACE INTO rutina_salidas (rutina_id, fecha, sentido, hora, estado, conductor_id)
-     VALUES ('${escuela}', '${manana}', 'ida', datetime('${manana} 07:00:00', '+${desfase} hours'), 'creada', '${conductor.id}')`,
+     VALUES ('${gimnasio}', '${manana}', 'ida', datetime('${manana} 18:30:00', '+${desfase} hours'), 'creada', '${conductor.id}')`,
   );
 
   await c.goto('/app/fixed-rides');
-  await c.getByTestId(`fijo-${escuela}`).waitFor({ timeout: 60_000 });
+  await c.getByTestId(`fijo-${gimnasio}`).waitFor({ timeout: 60_000 });
   await espera(900);
   await foto('fijos-lista');
-  await c.getByTestId(`fijo-opciones-${escuela}`).click();
+  await c.getByTestId(`fijo-opciones-${gimnasio}`).click();
   await c.getByTestId('fijo-pausar').waitFor({ timeout: 20_000 });
   await espera(700);
   await foto('fijos-acciones');
@@ -288,13 +284,6 @@ async function correr(idioma) {
   await espera(900);
   await foto('fijos-formulario');
 
-  await c.goto(`/app/fixed-ride?id=${escuela}`);
-  const pin = c.getByTestId('fijo-pin');
-  await pin.waitFor({ timeout: 60_000 });
-  await pin.scrollIntoViewIfNeeded();
-  await c.evaluate(() => globalThis.scrollBy(0, 120));
-  await espera(900);
-  await foto('fijos-menor');
   if (errores.length) console.warn(`${idioma}: errores en la página del pasajero:`, errores);
 
   // ───────── Driver: Clientes fijos
@@ -311,21 +300,34 @@ async function correr(idioma) {
       localStorage.setItem('tumbite.idioma', i);
       localStorage.setItem('tumbite.sesion', pase);
       localStorage.setItem(`divoox.permisos.${u}`, '1');
+      // La franja «Ábrelo en la app» del navegador no es parte de la pantalla.
+      sessionStorage.setItem('divoox-abrir-app-cerrado', '1');
+      // Sin el aviso «Baja la app Divoox Driver» de la web ni la tarjeta del mapa sin señal.
+      localStorage.setItem('divoox.bajar-app-cerrado', String(Date.now()));
+      localStorage.setItem('divoox:mapa-sin-senal-visto', '1');
     },
     [conductor.token, conductor.id, idioma],
   );
+  // Conectado, el mapa ocupa todo y las pestañas se esconden: la agenda se abre desconectado.
+  await sql(`UPDATE repartidores SET conectado = 0 WHERE usuario_id = '${conductor.id}'`);
   const d = await dctx.newPage();
   await d.goto('/driver/');
-  await d
-    .getByLabel(en ? 'Menu' : 'Menú')
-    .first()
-    .click({ timeout: 60_000 })
-    .catch(async () => {
-      await d
-        .getByRole('button', { name: /men[uú]/i })
-        .first()
-        .click({ timeout: 30_000 });
-    });
+  // «Confirma tu celular» puede tapar la barra: se cierra como lo haría el conductor.
+  const cuenta = d.getByText(en ? 'Account' : 'Cuenta', { exact: true }).last();
+  // C-PERMISO-IA: el aviso de los documentos tapa la app la primera vez; se responde como el conductor.
+  const aviso = d.getByTestId('aviso-ia');
+  await cuenta.or(aviso).first().waitFor({ timeout: 60_000 });
+  await aviso.waitFor({ timeout: 4_000 }).catch(() => {});
+  if (await aviso.isVisible()) {
+    await d.getByTestId('aviso-ia-casilla').click();
+    await d.getByTestId('aviso-ia-detalle-acepto').click();
+    await d.getByTestId('aviso-ia-aceptar').click();
+    await aviso.waitFor({ state: 'hidden', timeout: 30_000 });
+  }
+  await cuenta.waitFor({ timeout: 60_000 });
+  const ahoraNo = d.getByText(en ? 'Not now' : 'Ahora no', { exact: true }).first();
+  if (await ahoraNo.isVisible().catch(() => false)) await ahoraNo.click().catch(() => {});
+  await cuenta.click({ timeout: 30_000 });
   await d
     .getByText(en ? 'Regular riders' : 'Clientes fijos', { exact: true })
     .first()
@@ -335,12 +337,12 @@ async function correr(idioma) {
   await espera(1_000);
   await foto('driver-agenda', d);
 
-  // ───────── Driver: la oferta de un cliente de confianza que lleva a un menor
+  // ───────── Driver: la oferta de un cliente de confianza
   await conectar();
   const cot = await pedir(
     'POST',
     '/datos/viajes/cotizar',
-    { servicio: 'moto', origen: { ...L.casa }, destino: { ...L.escuela } },
+    { servicio: 'moto', origen: { ...L.casa }, destino: { ...L.gimnasio } },
     cliente.token,
   ).catch((e) => ({ error: String(e) }));
   if (cot.cotizacion) {
@@ -352,9 +354,7 @@ async function correr(idioma) {
       { 'idempotency-key': `capturas-fijos-${idioma}-${Date.now().toString(36)}` },
     ).catch((e) => ({ error: String(e) }));
     if (v.viaje) {
-      await sql(
-        `UPDATE viajes SET menor_nombre = 'Sofía', rutina_id = '${escuela}' WHERE operacion_id = '${v.viaje.id}'`,
-      );
+      await sql(`UPDATE viajes SET rutina_id = '${gimnasio}' WHERE operacion_id = '${v.viaje.id}'`);
       await d.goto('/driver/');
       const oferta = d.getByTestId('oferta-viaje-confianza');
       if (
