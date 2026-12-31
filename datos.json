@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-31T18:58:03Z",
+  "actualizado": "2026-12-31T19:11:15Z",
   "version": "3e6bf90",
-  "ahora": "El buscador de equipos grandes ya está en vivo en el panel de los Gerentes. Se prepara la versión de Driver que lo lleva a los celulares.",
+  "ahora": "La nueva versión de Driver, con el buscador de equipos grandes, está en revisión de Google.",
   "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
     {
@@ -763,6 +763,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Driver nueva en revisión de Google",
+      "texto": "Lleva a los celulares el buscador que encuentra a cualquier persona del equipo. El auditor de tiendas dio el visto bueno. Todavía no está publicada."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "En vivo: los Gerentes encuentran a cualquiera de su equipo",
