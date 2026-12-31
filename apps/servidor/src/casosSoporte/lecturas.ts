@@ -382,7 +382,7 @@ async function trabada(db: D1Database, p: Afectado, cuando: Cuando): Promise<str
     : ['No está en la lista de seguimiento.'];
 }
 
-const horaDe = async (db: D1Database, zonaId: string): Promise<Cuando> => {
+async function horaDe(db: D1Database, zonaId: string): Promise<Cuando> {
   const zona = await db
     .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
     .bind(zonaId)
@@ -395,7 +395,7 @@ const horaDe = async (db: D1Database, zonaId: string): Promise<Cuando> => {
           zona: zona ?? 'UTC',
         })
       : '';
-};
+}
 
 /** Una lectura que falla no tumba el borrador, pero se dice: sin eso parecería que no hay nada. */
 async function parte(titulo: string, leer: () => Promise<string[]>) {
