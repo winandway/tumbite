@@ -625,6 +625,8 @@ describe('C-PREGUNTA-CORTA · encendida, las apps de hoy siguen igual', () => {
         else if (
           e.name.endsWith('.ts') &&
           !e.name.endsWith('.test.ts') &&
+          // La lista de la mudanza la nombra para copiarla a la base del estado: no la lee ni decide.
+          e.name !== 'mudanza.ts' &&
           /pregunta_corta|CLAVE_PREGUNTA_CORTA/.test(readFileSync(ruta, 'utf8'))
         )
           quienes.push(relative(raiz, ruta));

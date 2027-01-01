@@ -1355,14 +1355,27 @@ async function controlRetirada(
     const reflejos = new Set(campo(plan.quedanComoReflejo, tabla) ?? []);
     const retiradas = new Set(claves.slice(0, procesadas).filter((k) => !reflejos.has(k)));
     const cuentas = duenosDelLibro(plan.mudar, libro);
-    // Detectar también movimientos nuevos que no figuran en las llaves del plan.
+    // Detectar también movimientos nuevos que no figuran en las llaves del plan. C-VUELTA-CON-COMISIONES:
+    // y contar los asientos del plan que no son de una cuenta (la comisión de Divoox en cada viaje).
     const contar = async (db: D1Database) =>
       db
         .prepare(
-          `SELECT COUNT(*) n FROM ${comillas(tabla)} WHERE ${comillas(cuenta)} IN (SELECT value FROM json_each(?))`,
+          `SELECT COUNT(*) n FROM ${comillas(tabla)}
+            WHERE ${comillas(cuenta)} IN (SELECT value FROM json_each(?)) OR ${dondeLlaves(t)}`,
         )
-        .bind(cuentas)
+        .bind(cuentas, valorLlaves(t, claves))
         .first<number>('n');
+    // En la vuelta regresa TODO lo propio del estado: un asiento que no esté en el plan se quedaría allá.
+    if (a.sentido === 'vuelta' && a.paso === 'verificar') {
+      const fuera = await origen
+        .prepare(
+          `SELECT COUNT(*) n FROM ${comillas(tabla)} WHERE NOT (${dondeLlaves(t)})
+              AND id NOT IN (SELECT llave FROM filas_reflejo WHERE tabla = ?)`,
+        )
+        .bind(valorLlaves(t, claves), tabla)
+        .first<number>('n');
+      if (fuera !== 0) throw fallar();
+    }
     const [n, m] = await Promise.all([contar(origen), contar(destino)]);
     if (n === null || m === null || n + retiradas.size !== m || m !== claves.length) throw fallar();
     for (let i = 0; i < claves.length; i += 100) {

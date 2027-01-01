@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* eslint-disable security/detect-non-literal-fs-filename -- guion local: archivos fijos de la Mac */
+
 // C-BASE-POR-PAIS (1 ene 2027) — Venezuela. Lo que ven un cliente, un conductor y el Gerente de Valencia
 // antes, durante y después de mudar Carabobo, SOLO en la vista previa de una rama y con las cuentas de
-// sembrar-ensayo.mjs. Comprueba en qué base vive la cuenta, que el saldo es el que tiene que ser, que una
+// scripts/celdas/sembrar-ensayo.mjs. Comprueba en qué base vive la cuenta, que el saldo es el que tiene que ser, que una
 // persona se registra y que el Gerente recarga a un conductor desde su panel. La recarga deja su marca:
 // en la vuelta siguiente el saldo tiene que traerla.
 //
-// Uso: node scripts/celdas/ensayo-estado.mjs <rama> <central|estado> [--recargas-antes N]
+// Uso: node scripts/aceptacion/ensayo-estado.mjs <rama> <central|estado> [--recargas-antes N]
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ import {
 const [rama, donde] = process.argv.slice(2);
 if (!rama || !['central', 'estado'].includes(donde)) {
   console.error(
-    'Uso: node scripts/celdas/ensayo-estado.mjs <rama> <central|estado> [--recargas-antes N]',
+    'Uso: node scripts/aceptacion/ensayo-estado.mjs <rama> <central|estado> [--recargas-antes N]',
   );
   process.exit(2);
 }
