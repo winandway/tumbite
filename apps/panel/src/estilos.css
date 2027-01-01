@@ -10347,6 +10347,102 @@ ul.camila-auditor-tres {
 .gastos-coincide {
   color: #1b7a3a;
 }
+/* C-GASTOS-CONECTADOS: lo que se debe a cada proveedor. Los gastos, siempre en rojo. */
+.gastos-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 16px;
+  align-items: start;
+}
+.gastos-control .gastos-cabeza h2 {
+  margin-top: 0;
+}
+.gastos-dos > *,
+.gastos-control > * {
+  min-width: 0;
+}
+.gastos-rojo,
+.gastos-total {
+  color: #c20a1a;
+}
+.gastos-total {
+  display: block;
+  font-size: 2.5rem;
+  line-height: 1.15;
+  margin: 4px 0 8px;
+}
+.gastos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gastos-lista li {
+  padding: 10px 0;
+  border-top: 1px solid #e4e4e4;
+}
+.gastos-lista li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.gastos-lista .gastos-nota {
+  margin-top: 4px;
+}
+.gastos-etiqueta {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #ececee;
+  color: #3d4147;
+}
+.gastos-e-ok {
+  background: #e3f4e5;
+  color: #006c10;
+}
+.gastos-e-falta_permiso,
+.gastos-e-saldo,
+.gastos-e-tope,
+.gastos-e-doble {
+  background: #fdf0d8;
+  color: #7a4b00;
+}
+.gastos-e-rechazado,
+.gastos-e-error {
+  background: #fde5e7;
+  color: #c20a1a;
+}
+.gastos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gastos-filtros button {
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid #dfe1e4;
+  background: #fff;
+  color: #101010;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.gastos-filtros button[aria-pressed='true'] {
+  background: #101010;
+  border-color: #101010;
+  color: #fff;
+}
+.gastos-barra {
+  display: block;
+  height: 6px;
+  min-width: 2px;
+  margin: 6px 0 0 auto;
+  border-radius: 3px;
+  background: #c20a1a;
+}
+
 /* C-OPERACION-CIUDAD: la operación de una ciudad (títulos de bloque, avisos y contacto). */
 .operacion-ciudad .operacion-subtitulo {
   margin: 20px 0 8px;

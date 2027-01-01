@@ -1,0 +1,13 @@
+## C-GASTOS-CONECTADOS · «Gastos» lee solo lo que se debe a cada proveedor, y lo que no se sabe nunca se muestra como cero (1 ene 2027, Richard: cobros sorpresa) — todos los países · servidor, panel y ayuda interna
+
+- **Qué se rompió:** los cobros de los proveedores llegaban por sorpresa a la tarjeta. «Gastos» solo calculaba los envíos; lo demás se anotaba a mano o no estaba.
+- **Qué se hizo:** un conector de SOLO LECTURA por proveedor (`gastosConectores.ts`), la estimación de mapas con nuestros contadores y la tarifa oficial (`gastosMapas.ts`), y una sola pieza que junta todo (`gastosControl.ts`): total del mes, tarjeta, tope, próximo cobro y último pago. Va dentro de `GET /datos/admin/gastos`. El reloj guarda UNA fila por hora (`config.gastos_lecturas`), solo en la central. Cada API y las propuestas de ahorro: `docs/GASTOS-CONECTADOS.md`.
+- **Reglas que cuidan las pruebas:**
+  - sin llave o con 401 o 403: «falta permiso» y `mesUsd: null`; el total nombra a quien falta;
+  - otra moneda no se suma como dólares; una cuenta de Cloudflare que no contesta no deja una suma a medias;
+  - la estimación se dice como estimación, y pasar de ella a lo real no cuenta como gasto de hoy;
+  - en un prepago el gasto es lo que baja el saldo (una recarga no es gasto);
+  - de una tarjeta, solo los últimos cuatro o «PayPal»: el servidor rechaza el número entero en cualquier casilla;
+  - abrir la pantalla no escribe en la base.
+- **Pruebas (cada una vista en ROJO):** `gastosConectores.test.ts`, `gastosAvisos.test.ts`, `GastosControl.test.tsx`.
+- **Qué NO tocar:** nunca un conector que pague, recargue o cambie algo. Nunca el texto de error del proveedor en la respuesta (puede traer el número de la cuenta). Nunca montos reales, tarjetas ni números de cuenta en el código: el repositorio es público.

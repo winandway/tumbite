@@ -10,6 +10,7 @@ import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { palabra } from './diseno/palabras';
+import { type ControlGastos, GastosControl, type Pago, nombreProveedor } from './GastosControl';
 import { useHora } from './horario';
 
 /**
@@ -20,6 +21,27 @@ import { useHora } from './horario';
  * gastos fijos), con hoy, la semana, el mes y el periodo de factura, lo que salió gratis y el cuadre
  * contra la factura real. Solo calcula: NUNCA frena un envío. Las tarifas se editan aquí.
  */
+
+/** C-GASTOS-CONECTADOS: con qué se paga, hasta cuánto y cómo salió el último pago. */
+export type Cobro = {
+  /** Los últimos cuatro o «PayPal»: el servidor no acepta más dígitos. */
+  tarjeta?: string;
+  topeUsd?: number;
+  proximoCobro?: string;
+  ultimoPago?: Pago;
+};
+const PROVEEDORES = [
+  'meta_ads',
+  'whatsapp',
+  'google_cloud',
+  'cloudflare',
+  'fal',
+  'deepseek',
+  'elevenlabs',
+  'smsmasivo',
+  'twilio',
+] as const;
+const PREPAGOS = new Set<string>(['fal', 'deepseek']);
 
 type Fila = [number, number, number, number | null, number];
 export type Tarifas = {
@@ -33,7 +55,8 @@ export type Tarifas = {
   sms: Record<string, Record<string, number>>;
   correoUsd: number;
   pushUsd: number;
-  fijos: { id: string; nombre: string; usd: number; cada: 'mes' | 'anio' | 'unico' }[];
+  fijos: ({ id: string; nombre: string; usd: number; cada: 'mes' | 'anio' | 'unico' } & Cobro)[];
+  proveedores?: Record<string, Cobro & { saldoMinimoUsd?: number }>;
   inicioFactura: string;
   /** C-GASTOS-META-OFICIAL: la zona horaria de la cuenta de Meta (corta los días y la factura). */
   zonaHoraria?: string;
@@ -85,6 +108,8 @@ export type Cuadre = Tarifas['facturas'][number] & {
 };
 export type RespuestaGastos = {
   tarifas: Tarifas;
+  /** C-GASTOS-CONECTADOS: `null` si no se pudo armar (lo demás se ve igual). */
+  control?: ControlGastos | null;
   periodos: Record<'hoy' | 'semana' | 'mes' | 'factura', Resumen>;
   cuadres: Cuadre[];
   /** C-GASTOS-TODOS-LOS-ESTADOS: los estados con base propia que entraron en la suma. */
@@ -191,6 +216,22 @@ const T = {
     nombre: 'Nombre',
     monto: 'USD',
     agregarFijo: 'Agregar gasto fijo',
+    envios: 'Envíos',
+    sinControl: 'No se pudo leer a los proveedores ahora. Vuelve a abrir Gastos en unos minutos.',
+    proveedoresTabla: 'Tarjeta, tope y cobro de cada proveedor',
+    tarjeta: 'Tarjeta (últimos 4 o PayPal)',
+    tope: 'Tope al mes (USD)',
+    minimo: 'Avisar con saldo de (USD)',
+    proximoCobro: 'Próximo cobro',
+    ultimoPago: 'Último pago',
+    fechaPago: 'Fecha del pago',
+    montoPago: 'Monto del pago (USD)',
+    pagos: {
+      '': 'Sin anotar',
+      pagado: 'Pagado',
+      pendiente: 'Pendiente',
+      rechazado: 'Rechazado',
+    },
     facturasTabla: 'Facturas reales',
     proveedor: 'Proveedor',
     del: 'Del',
@@ -292,6 +333,17 @@ const T = {
     nombre: 'Name',
     monto: 'USD',
     agregarFijo: 'Add fixed cost',
+    envios: 'Messages',
+    sinControl: 'Couldn’t read the providers right now. Open Costs again in a few minutes.',
+    proveedoresTabla: 'Card, limit and billing for each provider',
+    tarjeta: 'Card (last 4 or PayPal)',
+    tope: 'Monthly limit (USD)',
+    minimo: 'Alert at balance of (USD)',
+    proximoCobro: 'Next charge',
+    ultimoPago: 'Last payment',
+    fechaPago: 'Payment date',
+    montoPago: 'Payment amount (USD)',
+    pagos: { '': 'Not entered', pagado: 'Paid', pendiente: 'Pending', rechazado: 'Declined' },
     facturasTabla: 'Actual invoices',
     proveedor: 'Provider',
     del: 'From',
@@ -446,6 +498,18 @@ const num = (s: unknown) => {
 };
 /** Lo escrito en una casilla de número, guardado como texto hasta el momento de guardar. */
 const crudo = (s: string) => s as unknown as number;
+/** Una casilla vacía no se guarda: ni tope de cero ni fecha en blanco. */
+const limpiarCobro = <C extends Cobro & { saldoMinimoUsd?: number }>(c: C): C => {
+  const x = { ...c };
+  const vacia = (v: unknown) => v === undefined || String(v).trim() === '';
+  x.tarjeta = c.tarjeta?.trim() || undefined;
+  x.topeUsd = vacia(c.topeUsd) ? undefined : num(c.topeUsd);
+  if ('saldoMinimoUsd' in c)
+    x.saldoMinimoUsd = vacia(c.saldoMinimoUsd) ? undefined : num(c.saldoMinimoUsd);
+  x.proximoCobro = c.proximoCobro || undefined;
+  x.ultimoPago = c.ultimoPago && { ...c.ultimoPago, usd: num(c.ultimoPago.usd) };
+  return x;
+};
 export function normalizar(t: Tarifas): Tarifas {
   return {
     ...t,
@@ -467,9 +531,100 @@ export function normalizar(t: Tarifas): Tarifas {
         Object.fromEntries(Object.entries(paises).map(([k, x]) => [k, num(x)])),
       ]),
     ),
-    fijos: t.fijos.map((f) => ({ ...f, usd: num(f.usd) })),
+    fijos: t.fijos.map((f) => limpiarCobro({ ...f, usd: num(f.usd) })),
+    proveedores: Object.fromEntries(
+      Object.entries(t.proveedores ?? {}).map(([id, c]) => [id, limpiarCobro(c)]),
+    ),
     facturas: t.facturas.map((f) => ({ ...f, usd: num(f.usd) })),
   };
+}
+
+/** C-GASTOS-CONECTADOS: las casillas de cobro, iguales en un gasto fijo y en un proveedor. */
+function CamposCobro({
+  valor,
+  idioma,
+  cambiar,
+}: {
+  valor: Cobro;
+  idioma: Idioma;
+  cambiar: (c: Cobro) => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const pago = valor.ultimoPago;
+  return (
+    <>
+      <label>
+        {t.tarjeta}
+        <input
+          value={valor.tarjeta ?? ''}
+          maxLength={6}
+          autoComplete="off"
+          onChange={(e) => cambiar({ tarjeta: e.target.value })}
+        />
+      </label>
+      <label>
+        {t.tope}
+        <input
+          inputMode="decimal"
+          value={String(valor.topeUsd ?? '')}
+          onChange={(e) => cambiar({ topeUsd: crudo(e.target.value) })}
+        />
+      </label>
+      <label>
+        {t.proximoCobro}
+        <input
+          type="date"
+          value={valor.proximoCobro ?? ''}
+          onChange={(e) => cambiar({ proximoCobro: e.target.value })}
+        />
+      </label>
+      <label>
+        {t.ultimoPago}
+        <select
+          value={pago?.estado ?? ''}
+          onChange={(e) =>
+            cambiar({
+              ultimoPago: e.target.value
+                ? {
+                    fecha: pago?.fecha ?? hoy,
+                    usd: pago?.usd ?? 0,
+                    estado: e.target.value as Pago['estado'],
+                  }
+                : undefined,
+            })
+          }
+        >
+          {(['', 'pagado', 'pendiente', 'rechazado'] as const).map((x) => (
+            <option key={x} value={x}>
+              {palabra(t.pagos, x)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {pago ? (
+        <>
+          <label>
+            {t.fechaPago}
+            <input
+              type="date"
+              required
+              value={pago.fecha}
+              onChange={(e) => cambiar({ ultimoPago: { ...pago, fecha: e.target.value } })}
+            />
+          </label>
+          <label>
+            {t.montoPago}
+            <input
+              inputMode="decimal"
+              value={String(pago.usd)}
+              onChange={(e) => cambiar({ ultimoPago: { ...pago, usd: crudo(e.target.value) } })}
+            />
+          </label>
+        </>
+      ) : null}
+    </>
+  );
 }
 
 function Editor({
@@ -630,6 +785,16 @@ function Editor({
               </option>
             ))}
           </select>
+          <CamposCobro
+            valor={f}
+            idioma={idioma}
+            cambiar={(c) =>
+              poner((x) => ({
+                ...x,
+                fijos: x.fijos.map((y, j) => (j === i ? { ...y, ...c } : y)),
+              }))
+            }
+          />
           <button
             type="button"
             className="boton secundario"
@@ -651,6 +816,34 @@ function Editor({
       >
         {t.agregarFijo}
       </button>
+
+      <h3>{t.proveedoresTabla}</h3>
+      {PROVEEDORES.map((id) => {
+        const valor = new Map(Object.entries(v.proveedores ?? {})).get(id) ?? {};
+        const cambiar = (c: Cobro & { saldoMinimoUsd?: number }) =>
+          poner((x) => ({ ...x, proveedores: { ...x.proveedores, [id]: { ...valor, ...c } } }));
+        return (
+          <div
+            className="gastos-fila"
+            key={id}
+            role="group"
+            aria-label={nombreProveedor(id, idioma)}
+          >
+            <strong>{nombreProveedor(id, idioma)}</strong>
+            <CamposCobro valor={valor} idioma={idioma} cambiar={cambiar} />
+            {PREPAGOS.has(id) ? (
+              <label>
+                {t.minimo}
+                <input
+                  inputMode="decimal"
+                  value={String(valor.saldoMinimoUsd ?? '')}
+                  onChange={(e) => cambiar({ saldoMinimoUsd: crudo(e.target.value) })}
+                />
+              </label>
+            ) : null}
+          </div>
+        );
+      })}
 
       <h3>{t.facturasTabla}</h3>
       {v.facturas.map((f, i) => {
@@ -882,6 +1075,14 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         <h1>{t.titulo}</h1>
         <AyudaAqui guia="sending-costs" idioma={idioma} />
       </div>
+      {datos.control ? (
+        <GastosControl control={datos.control} idioma={idioma} />
+      ) : datos.control === null ? (
+        <p role="alert" className="error" data-testid="gastos-sin-control">
+          {t.sinControl}
+        </p>
+      ) : null}
+      <h2>{t.envios}</h2>
       <p>{t.intro}</p>
       {faltan ? (
         <p role="alert" className="error" data-testid="gastos-faltan">
@@ -911,7 +1112,7 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         ))}
       </ul>
 
-      <div className="tarjeta-form">
+      <div className="tarjeta-form" data-testid="gastos-envios">
         <h2>
           {t.detalle} · {palabra(t.periodos, periodo)}
         </h2>

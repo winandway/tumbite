@@ -101,6 +101,30 @@ export const esquemaEnv = z.object({
    * aprobado, por modeloGuard). Sin ella, «Generar con IA» se apaga y se sube la imagen a mano.
    */
   FAL_KEY: z.string().min(20).optional(),
+  /**
+   * C-GASTOS-CONECTADOS (1 ene 2027): llaves de SOLO LECTURA de facturación para la pantalla «Gastos».
+   * Sin ellas, ese proveedor dice «falta permiso». Ninguna sirve para pagar.
+   * fal: llave con `billing:usage:read`. ElevenLabs: la de las voces. Meta: token con `ads_read` y el
+   * número de la cuenta de anuncios. Cloudflare: token con «Billing Read» y sus cuentas, separadas por
+   * comas. Google: la cuenta de servicio (JSON) y la tabla de la exportación de facturación a BigQuery.
+   */
+  FAL_FACTURACION_KEY: z.string().min(20).optional(),
+  ELEVENLABS_API_KEY: z.string().min(20).optional(),
+  META_ADS_TOKEN: z.string().min(40).optional(),
+  META_ADS_CUENTA: z
+    .string()
+    .regex(/^\d{5,20}$/)
+    .optional(),
+  CLOUDFLARE_FACTURACION_TOKEN: z.string().min(20).optional(),
+  CLOUDFLARE_FACTURACION_CUENTAS: z
+    .string()
+    .refine((s) => s.split(',').every((x) => /^[0-9a-f]{32}$/.test(x)))
+    .optional(),
+  GOOGLE_FACTURACION_CUENTA: z.string().min(100).optional(),
+  GOOGLE_FACTURACION_TABLA: z
+    .string()
+    .regex(/^[a-z0-9-]+\.\w+\.gcp_billing_export_\w+$/)
+    .optional(),
   /** C-VERIFICACION-IA: tope diario de la verificación de fotos con IA, en centavos (200; máximo 1000). */
   TOPE_VERIFICACION_IA_CENTAVOS: z
     .string()

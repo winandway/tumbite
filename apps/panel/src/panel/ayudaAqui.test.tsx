@@ -88,6 +88,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['MensajesCuenta.tsx', 'user-messages-history'],
   // C-GASTOS-ENVIOS: la sección «Gastos».
   ['SuperGastos.tsx', 'sending-costs'],
+  // C-GASTOS-CONECTADOS: la tabla «Por proveedor» de «Gastos».
+  ['GastosControl.tsx', 'provider-costs'],
   // C-COMISIONES-POR-CIUDAD: la pantalla y su tarjeta en Configuración.
   ['SuperComisiones.tsx', 'city-commissions'],
   ['SuperConfiguracion.tsx', 'city-commissions'],
