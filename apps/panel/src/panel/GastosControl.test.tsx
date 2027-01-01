@@ -5,7 +5,10 @@ import { type ControlGastos, GastosControl } from './GastosControl';
 import { SuperGastos, type Tarifas, normalizar } from './SuperGastos';
 
 /** C-GASTOS-CONECTADOS (1 ene 2027, todos los países): la primera parte de «Gastos». Cifras inventadas. */
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 const fila = { tipo: 'proveedor', hoyUsd: null, pagoRechazado: false } as const;
 const CONTROL: ControlGastos = {
@@ -132,6 +135,25 @@ describe('C-GASTOS-CONECTADOS · la pantalla', () => {
     await abrir();
     await enviar();
     expect((await screen.findByRole('alert')).textContent).toMatch(/No se pudo guardar/);
+  });
+
+  it('un tope a medio escribir vuelve al abrir la pantalla; cancelar lo tira', async () => {
+    const nombre = 'Cambiar el tope de WhatsApp de Meta';
+    const pintar = () => render(<GastosControl control={CONTROL} idioma="es" guardarTope={nada} />);
+    const primera = pintar();
+    await userEvent.click(screen.getByRole('button', { name: /^Cambiar el tope de WhatsApp/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: nombre }), '0');
+    primera.unmount();
+    const segunda = pintar();
+    expect(((await screen.findByRole('textbox', { name: nombre })) as HTMLInputElement).value).toBe(
+      '350',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    segunda.unmount();
+    pintar();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('una casilla vacía no se guarda como tope cero', () => {

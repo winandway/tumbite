@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { useEffect, useState } from 'react';
+import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { palabra } from './diseno/palabras';
 import { useHora } from './horario';
@@ -319,7 +319,7 @@ const entra = (f: FilaGasto, x: Filtro) =>
 
 type GuardarTope = (f: FilaGasto, usd: number | undefined) => Promise<void>;
 
-/** El tope se cambia en su misma celda. Vacío = sin tope. */
+/** El tope se cambia en su misma celda. Vacío = sin tope. Lo que quedó a medio escribir vuelve abierto. */
 function CeldaTope({
   fila,
   nombre,
@@ -332,16 +332,32 @@ function CeldaTope({
   guardar: GuardarTope;
 }) {
   const t = enIdioma(T, idioma);
-  const [texto, setTexto] = useState<string | null>(null);
+  const guardado = fila.topeUsd ? String(fila.topeUsd) : '';
+  const b = useBorrador({
+    formulario: `gastos-tope-${fila.id}`,
+    cuenta: 'superadmin',
+    inicial: { tope: guardado },
+    almacen: almacenNavegador,
+  });
+  const { cargarBase } = b;
+  useEffect(() => {
+    cargarBase({ tope: guardado });
+  }, [cargarBase, guardado]);
+  const texto = b.valores.tope;
+  const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState<'' | 'guardando' | 'mal'>('');
-  const abrir = () => setTexto(fila.topeUsd ? String(fila.topeUsd) : '');
-  if (texto === null)
+  const cerrar = async () => {
+    await b.empezarDeNuevo();
+    setAbierto(false);
+    setEstado('');
+  };
+  if (!abierto && !b.recuperado)
     return (
       <button
         type="button"
         className="gastos-tope"
         aria-label={`${t.editarTope(nombre)}: ${fila.topeUsd ? dinero(fila.topeUsd, idioma) : t.porDefinir}`}
-        onClick={abrir}
+        onClick={() => setAbierto(true)}
       >
         {fila.topeUsd ? dinero(fila.topeUsd, idioma) : t.porDefinir}
       </button>
@@ -354,8 +370,7 @@ function CeldaTope({
     setEstado('guardando');
     try {
       await guardar(fila, limpio ? n : undefined);
-      setTexto(null);
-      setEstado('');
+      await cerrar();
     } catch {
       setEstado('mal');
     }
@@ -366,12 +381,12 @@ function CeldaTope({
         inputMode="decimal"
         aria-label={t.editarTope(nombre)}
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => b.cambiar('tope', e.target.value)}
       />
       <button type="submit" className="boton" disabled={estado === 'guardando'}>
         {t.guardar}
       </button>
-      <button type="button" className="enlace" onClick={() => setTexto(null)}>
+      <button type="button" className="enlace" onClick={() => void cerrar()}>
         {t.cancelar}
       </button>
       {estado === 'mal' ? (
