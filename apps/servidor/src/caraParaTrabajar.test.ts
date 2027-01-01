@@ -433,12 +433,12 @@ describe('C-CEDULA-PARA-EMPEZAR: la cédula subida, solo para las cuentas nuevas
       )?.requisito,
     ).toBe('documento@2026-12-12 15:00:00');
     // La segunda vez no hace nada, aunque el equipo haya quitado o cambiado la fecha.
-    await corte(s, '2027-01-01 00:00:00');
-    expect(await sembrarCorteDocumento(s.m.DB, new Date('2028-01-01T00:00:00Z'))).toBe(false);
+    await corte(s, '2099-01-01 00:00:00');
+    expect(await sembrarCorteDocumento(s.m.DB, new Date('2100-01-01T00:00:00Z'))).toBe(false);
     expect((await leerConfigPais(s.m.DB, 'VE')).plazoPapeles?.documentoDesde).toBe(
-      '2027-01-01 00:00:00',
+      '2099-01-01 00:00:00',
     );
-    // El escenario (plazo de hoy, anterior a 2027) no quedó frenado.
+    // El escenario (plazo de hoy, anterior a un corte que nunca llega) no quedó frenado.
     expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(true);
   });
 

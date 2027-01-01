@@ -509,10 +509,12 @@ describe('C-VERIFICACION-UNICA: todo lo de un conductor se decide en una sola pi
   });
 
   it('C-HABILITAR-IGUAL-LETRERO: habilitado por su plazo, dice hasta cuándo y qué le queda por subir', async () => {
+    // Del año en curso: la fecha corta solo dice el año cuando es de otro.
+    const anio = new Date().getFullYear();
     const llamadas: Llamada[] = [];
     servidor(llamadas, {
       porPlazo: {
-        venceEn: '2026-12-25 10:00:00',
+        venceEn: `${anio}-12-25 10:00:00`,
         pendientes: ['licencia_moto', 'seguro_vehiculo'],
       },
     });
