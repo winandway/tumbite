@@ -1417,6 +1417,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RELOJ-SOLO-FALLAS](docs/candados/C-RELOJ-SOLO-FALLAS.md) · C-RELOJ-SOLO-FALLAS — el reloj guarda solo lo que falló (7 nov 2026, todos los países)
 - [C-RELOJ-TURNO-PERDIDO](docs/candados/C-RELOJ-TURNO-PERDIDO.md) · C-RELOJ-TURNO-PERDIDO · una tarea que perdió su turno se recupera en la vuelta siguiente (23 dic 2026, Gerencia) — todos los países · reloj
 - [C-RELOJ](docs/candados/C-RELOJ.md) · C-RELOJ — Reloj externo (11 oct 2026)
+- [C-REMITENTE-ESPERA-EL-CORTE](docs/candados/C-REMITENTE-ESPERA-EL-CORTE.md) · C-REMITENTE-ESPERA-EL-CORTE · durante el corte o la pausa de un estado, su correo y su WhatsApp esperan (1 ene 2027) — Venezuela · servidor
 - [C-RENDIMIENTO-REST](docs/candados/C-RENDIMIENTO-REST.md) · C-RENDIMIENTO-REST (29 oct 2026) — todos los países
 - [C-REOFERTA-TOPE](docs/candados/C-REOFERTA-TOPE.md) · C-REOFERTA-TOPE, C-REOFERTA-LECTURAS y C-GANANCIAS-CARRERAS · Lo que pidió el revisor sobre 0f5881e..20d295d (18 nov 2026) — todos los países
 - [C-REOFERTA-VENCIDA](docs/candados/C-REOFERTA-VENCIDA.md) · C-REOFERTA-VENCIDA y C-OFERTA-AVISO · Una oferta de viaje perdida vuelve, y cada oferta llega al celular (18 nov 2026) — todos los países

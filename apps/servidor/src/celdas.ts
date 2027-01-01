@@ -13,6 +13,7 @@ import {
 import type { Env } from './env';
 import type { FotoGlobal } from './replicaGlobal';
 import { celdaDelAvisoDePago } from './avisoDePago';
+import { remitenteDetenido } from './baseDelRemitente';
 import { anotarEntorno } from './basesDelPais';
 import { LLAVE_DE_API, esEnlacePublico, noEstabaAqui } from './enlacesPublicos';
 import { escribirYSubir, tablaQueSube } from './subeALaCentral';
@@ -1856,6 +1857,10 @@ export function crearEntrada(app: AppFetch) {
             (await estadoDeLaSesionEnLaCentral(env, tokenDe(req)));
           if (suyo && corte.has(suyo)) return respuestaEnCorte(req);
         }
+        // C-REMITENTE-ESPERA-EL-CORTE: el WhatsApp y el correo de soporte entran sin sesión.
+        const detenidos = new Set([...corte, ...(await celdasEnPausa(env))]);
+        if (detenidos.size && (await remitenteDetenido(req, env, detenidos)))
+          return respuestaEnCorte(req);
       }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.

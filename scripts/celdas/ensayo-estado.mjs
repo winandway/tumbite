@@ -7,11 +7,17 @@
 // en la vuelta siguiente el saldo tiene que traerla.
 //
 // Uso: node scripts/celdas/ensayo-estado.mjs <rama> <central|estado> [--recargas-antes N]
+import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { nombreVistaPrevia, urlVistaPrevia } from '../vista-previa/reglas.mjs';
+import {
+  nombreBaseCelda,
+  nombreVistaPrevia,
+  urlVistaPrevia,
+  validarBaseVistaPrevia,
+} from '../vista-previa/reglas.mjs';
 
 const [rama, donde] = process.argv.slice(2);
 if (!rama || !['central', 'estado'].includes(donde)) {
@@ -115,6 +121,51 @@ mira(
   'la recarga llegó al conductor',
   await saldo(conductor),
 );
+
+// C-CORREO-ENCUENTRA-SU-ESTADO: escriben a soporte una clienta de Valencia y una de Mérida (sin mudar). Se
+// mira en qué base quedó cada correo. La llave es la de ESTA vista previa, derivada de su reloj.
+const nombre = nombreVistaPrevia(rama);
+const baseDe = (celda) => (celda ? nombreBaseCelda(nombre, celda) : nombre);
+const { RELOJ } = JSON.parse(
+  readFileSync(join(homedir(), '.config', 'tumbite', `vista-celdas-${nombre}.json`), 'utf8'),
+);
+const llave = createHash('sha256').update(`camila-correo:${RELOJ}`).digest('hex');
+const quedoEn = (celda, id) => {
+  const base = baseDe(celda);
+  if (!base.startsWith('divoox-preview-')) throw new Error(`PARADA: ${base}`);
+  validarBaseVistaPrevia({ nombre: base });
+  const consulta = `SELECT COUNT(*) AS n FROM camila_correos c JOIN camila_personas p ON p.id = c.persona_id WHERE c.message_id = '${id}' AND p.usuario_id LIKE 'zz-ens-%'`;
+  const salida = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', base, '--remote', '--json', '--command', consulta],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+  );
+  return JSON.parse(salida)[0].results[0].n;
+};
+for (const [quien, suya] of [
+  ['car', donde === 'estado' ? 'VE-CAR' : null],
+  ['mer', null],
+]) {
+  const id = `<ensayo-${randomBytes(6).toString('hex')}@ejemplo.com>`;
+  const r = await fetch(`${URL}/datos/gerente/camila/correo`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${llave}` },
+    body: JSON.stringify({
+      de: `zz-ens-${quien}-c-${2 + Math.floor(Math.random() * 900)}@ejemplo.com`,
+      asunto: 'Una pregunta',
+      texto: '¿Cómo recargo mi saldo?',
+      messageId: id,
+      autenticado: true,
+    }),
+  });
+  const visto = { estado: r.status, d: await r.json().catch(() => ({})) };
+  const quedo = { central: quedoEn(null, id), estado: quedoEn('VE-CAR', id) };
+  mira(
+    r.status === 200 && quedo.central === (suya ? 0 : 1) && quedo.estado === (suya ? 1 : 0),
+    `el correo de soporte de «${quien}» se atiende en ${suya ? 'su estado' : 'la central'} y la reconoce`,
+    { ...visto, ...quedo },
+  );
+}
 
 console.log(fallos ? `${fallos} fallos` : 'todo bien');
 process.exit(fallos ? 1 : 0);

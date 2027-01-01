@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { limpiarCamila } from './camila/aprendizaje';
 import { usarModeloCamila } from './camila/modelo';
 import { envDeCelda } from './celdas';
+import { marcarCorte } from './pausaEstados';
 import { usarTransporteCorreo } from './correo';
 import type { Env } from './env';
 import { carabobo } from './pruebas/carabobo';
@@ -18,6 +19,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const sinSalirDeAqui = () => {
+  usarTransporteCorreo(
+    async () => new Response(JSON.stringify({ success: true, ok: true, message_id: 'm1' })),
+    { omitirDePrueba: false },
+  );
+  usarModeloCamila(async () => ({ partes: [{ text: 'Hola.' }], entrada: 9, salida: 2 }));
+};
+
 it('el correo de soporte reconoce a quien ya vive en la base de su estado', async () => {
   const { m, CAR, ana, mudar } = await carabobo();
   Object.assign(m.extra, {
@@ -25,11 +34,7 @@ it('el correo de soporte reconoce a quien ya vive en la base de su estado', asyn
     DEEPSEEK_API_KEY: 'x'.repeat(24),
     GERENTE_SECRETO: SECRETO,
   });
-  usarTransporteCorreo(
-    async () => new Response(JSON.stringify({ success: true, ok: true, message_id: 'm1' })),
-    { omitirDePrueba: false },
-  );
-  usarModeloCamila(async () => ({ partes: [{ text: 'Hola.' }], entrada: 9, salida: 2 }));
+  sinSalirDeAqui();
   const luisa = await m.cuenta('cliente', 'Luisa de otro estado');
   for (const [id, correo] of [
     [ana.id, 'ana.carabobo@gmail.com'],
@@ -112,6 +117,56 @@ it('el correo de soporte reconoce a quien ya vive en la base de su estado', asyn
   Object.assign(m.extra, { DB_VE_CARABOBO: undefined });
   expect((await llega('ana.carabobo@gmail.com')).estado).toBe(200);
   expect(ojo.mock.calls.flat().join(' ')).toContain('no está conectada');
+}, 180_000);
+
+it('C-REMITENTE-ESPERA-EL-CORTE: con el estado en corte, ni su correo ni su WhatsApp escriben', async () => {
+  const { m, CAR, ana, mudar } = await carabobo();
+  sinSalirDeAqui();
+  Object.assign(m.extra, {
+    YAD_TOKEN: 'tok_prueba',
+    DEEPSEEK_API_KEY: 'x'.repeat(24),
+    GERENTE_SECRETO: SECRETO,
+    META_APP_SECRET: 'x'.repeat(24),
+  });
+  await m.DB.prepare(
+    "UPDATE usuarios SET correo = 'ana@prueba.invalid', correo_canonico = 'ana@prueba.invalid', telefono = '+584140000123' WHERE id = ?",
+  )
+    .bind(ana.id)
+    .run();
+  const correo = (de: string) =>
+    m.crudo('/datos/gerente/camila/correo', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${SECRETO}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ de, asunto: 'Hola', texto: 'Hola', autenticado: true }),
+    });
+  const whatsapp = (from: string) =>
+    m.crudo('/datos/whatsapp/aviso', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from }] } }] }] }),
+    });
+  await mudar();
+  // Luisa es de Valencia y su cuenta todavía está en la central (la copia final no ha terminado).
+  const luisa = await m.cuenta('cliente', 'Luisa de Valencia');
+  await m.DB.prepare(
+    "UPDATE usuarios SET correo = 'luisa@prueba.invalid', correo_canonico = 'luisa@prueba.invalid', telefono = '+584140000124', zona_id = 'VE-CAR-VALENCIA' WHERE id = ?",
+  )
+    .bind(luisa.id)
+    .run();
+  await marcarCorte(m.DB, 'VE-CAR', true);
+  for (const [de, numero] of [
+    ['ana@prueba.invalid', '584140000123'],
+    ['luisa@prueba.invalid', '584140000124'],
+  ] as const) {
+    expect((await correo(de)).status, de).toBe(503);
+    expect((await whatsapp(numero)).status, de).toBe(503);
+  }
+  // Los demás siguen: el correo se atiende y el WhatsApp llega hasta su firma.
+  expect((await correo('otra@prueba.invalid')).status).toBe(200);
+  expect((await whatsapp('584140000999')).status).toBe(401);
+  expect(await CAR.prepare('SELECT COUNT(*) AS n FROM camila_correos').first('n')).toBe(0);
+  await marcarCorte(m.DB, 'VE-CAR', false);
+  expect((await correo('ana@prueba.invalid')).status).toBe(200);
 }, 180_000);
 
 it('la limpieza diaria de Camila corre también en la base de un estado', async () => {

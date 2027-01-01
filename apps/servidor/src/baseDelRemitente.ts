@@ -38,6 +38,74 @@ async function entornoDelEstado(env: Env, celda: string, canal: string): Promise
 
 const GMAIL = /@(gmail|googlemail)\.com$/;
 
+/** El estado de un correo, por el directorio, también con los alias que Camila ya reconoce. */
+async function celdaDelCorreo(db: D1Database, de: string): Promise<string | null> {
+  const correo = de.trim().toLowerCase();
+  const canonico = correoCanonico(correo);
+  const porCorreo = (sql: string, ...v: string[]) =>
+    db
+      .prepare(`SELECT celda FROM directorio_cuentas WHERE ${sql} LIMIT 1`)
+      .bind(...v)
+      .first<string>('celda');
+  return (
+    (await porCorreo('correo = ? COLLATE NOCASE', correo)) ??
+    (canonico === correo ? null : await porCorreo('correo = ? COLLATE NOCASE', canonico)) ??
+    (GMAIL.test(correo)
+      ? await porCorreo(
+          "lower(substr(correo, instr(correo, '@'))) IN ('@gmail.com', '@googlemail.com') AND replace(lower(substr(correo, 1, instr(correo, '@') - 1)), '.', '') || '@gmail.com' = ?",
+          canonico,
+        )
+      : null)
+  );
+}
+
+/**
+ * C-REMITENTE-ESPERA-EL-CORTE (1 ene 2027, hallazgo del dueño de Camila) — Venezuela. Mientras un estado se
+ * muda o está en pausa, nadie escribe en su base: tampoco un WhatsApp o un correo suyo, que entran sin
+ * sesión. Con un error no se pierde nada: Meta repite el aviso y el correo se desvía al buzón del equipo.
+ * Solo se llama con algún estado detenido: los demás días no lee nada.
+ */
+export async function remitenteDetenido(
+  req: Request,
+  env: Env,
+  detenidos: ReadonlySet<string>,
+): Promise<boolean> {
+  const ruta = new URL(req.url).pathname;
+  const esCorreo = ruta === '/datos/gerente/camila/correo';
+  if (!env.DB || req.method !== 'POST' || (!esCorreo && ruta !== '/datos/whatsapp/aviso'))
+    return false;
+  const d = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as ({ de?: unknown } & AvisoMeta) | null;
+  // Una cuenta que todavía no pasó vive en la central: su estado lo dice su ciudad.
+  const { celdaDeZonaConCatalogo } = await import('./celdas');
+  const enLaCentral = async (donde: string, valor: string) => {
+    const zona = await env
+      .DB!.prepare(
+        `SELECT zona_id FROM usuarios WHERE ${donde} = ? AND clave_hash <> '!reflejo' AND rol <> 'admin' LIMIT 1`,
+      )
+      .bind(valor)
+      .first<string>('zona_id');
+    return zona ? await celdaDeZonaConCatalogo(env, zona) : null;
+  };
+  if (esCorreo) {
+    if (typeof d?.de !== 'string') return false;
+    const celda =
+      (await celdaDelCorreo(env.DB, d.de)) ??
+      (await enLaCentral('correo_canonico', correoCanonico(d.de)));
+    return Boolean(celda && detenidos.has(celda));
+  }
+  for (const numero of numerosDe(d ?? {})) {
+    const celda =
+      (await env.DB.prepare('SELECT celda FROM directorio_cuentas WHERE telefono = ? LIMIT 1')
+        .bind(numero)
+        .first<string>('celda')) ?? (await enLaCentral('telefono', numero));
+    if (celda && detenidos.has(celda)) return true;
+  }
+  return false;
+}
+
 /**
  * C-CORREO-ENCUENTRA-SU-ESTADO (1 ene 2027, orden de Richard) — Venezuela. El correo de soporte se atiende
  * en la base donde vive la cuenta de quien escribe. Lo dice el directorio, también con los alias que
@@ -46,22 +114,7 @@ const GMAIL = /@(gmail|googlemail)\.com$/;
  */
 export async function entornoDelCorreo(env: Env, d: { de: string; para?: string }): Promise<Env> {
   if (!env.CELDAS_ENCENDIDAS || env.CELDA || !env.DB) return env;
-  const correo = d.de.trim().toLowerCase();
-  const canonico = correoCanonico(correo);
-  const porCorreo = (sql: string, ...v: string[]) =>
-    env
-      .DB!.prepare(`SELECT celda FROM directorio_cuentas WHERE ${sql} LIMIT 1`)
-      .bind(...v)
-      .first<string>('celda');
-  const celda =
-    (await porCorreo('correo = ? COLLATE NOCASE', correo)) ??
-    (canonico === correo ? null : await porCorreo('correo = ? COLLATE NOCASE', canonico)) ??
-    (GMAIL.test(correo)
-      ? await porCorreo(
-          "lower(substr(correo, instr(correo, '@'))) IN ('@gmail.com', '@googlemail.com') AND replace(lower(substr(correo, 1, instr(correo, '@') - 1)), '.', '') || '@gmail.com' = ?",
-          canonico,
-        )
-      : null);
+  const celda = await celdaDelCorreo(env.DB, d.de);
   const suyo = celda ? await entornoDelEstado(env, celda, 'correo') : null;
   const candidato = suyo && /\+g([0-9a-f]{20})@/i.exec(d.para ?? '')?.[1]?.toLowerCase();
   if (!suyo?.DB || !candidato) return suyo ?? env;
@@ -81,19 +134,20 @@ export type AvisoMeta = {
 
 const numeroDe = (m: ConNumero) => `+${(m.from ?? m.recipient_id ?? '').replace(/\D/g, '')}`;
 
+const numerosDe = (aviso: AvisoMeta) => [
+  ...new Set(
+    (aviso.entry ?? [])
+      .flatMap((e) => e.changes ?? [])
+      .flatMap((c) => [...(c.value?.messages ?? []), ...(c.value?.statuses ?? [])].map(numeroDe)),
+  ),
+];
+
 /** El aviso de Meta partido por base: cada mensaje y cada estado de entrega, en la de su número. */
 export async function repartirAviso(
   env: Env,
   aviso: AvisoMeta,
 ): Promise<{ env: Env; aviso: AvisoMeta }[]> {
-  const cambios = (aviso.entry ?? []).flatMap((e) => e.changes ?? []);
-  const numeros = [
-    ...new Set(
-      cambios.flatMap((c) =>
-        [...(c.value?.messages ?? []), ...(c.value?.statuses ?? [])].map(numeroDe),
-      ),
-    ),
-  ];
+  const numeros = numerosDe(aviso);
   const suyos = await entornoDe(env, numeros);
   if (!suyos.size) return [{ env, aviso }];
   const entornos = [...new Map([...suyos.values()].map((e) => [e.CELDA, e])).values()];
