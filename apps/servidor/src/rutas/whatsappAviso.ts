@@ -1,6 +1,7 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { Env } from '../env';
 import type { Variables } from '../sesion';
+import { type AvisoMeta, repartirAviso } from '../baseDelRemitente';
 import { respaldoDeReferencia } from '../telefonoVuelta';
 import { anotarEstadosWhatsapp, firmaMetaValida } from '../whatsapp';
 import { anotarAvisoFalta } from '../whatsappFalta';
@@ -38,8 +39,27 @@ whatsappAviso.post('/whatsapp/aviso', async (c) => {
   } catch {
     return c.text('Cuerpo no válido', 400);
   }
-  const db = c.env.DB;
-  if (!db) return c.json({ ok: true });
+  if (!c.env.DB) return c.json({ ok: true });
+  // C-WHATSAPP-ENCUENTRA-SU-ESTADO: cada mensaje se atiende en la base donde vive la cuenta de ese número.
+  let falla = false;
+  for (const parte of await repartirAviso(c.env, aviso as AvisoMeta)) {
+    const bien = await atenderAviso(parte.env, parte.env.DB!, parte.aviso as typeof aviso, c);
+    falla ||= !bien;
+  }
+  if (falla) return c.text('Reintenta', 500);
+  // Meta reintenta si no recibe 200: se contesta siempre que la firma sea buena.
+  return c.json({ ok: true });
+});
+
+type Aviso = Parameters<typeof anotarEstadosWhatsapp>[1];
+
+/** Lo que trae un aviso, en la base que le toca. Falso = un mensaje quedó a medias y Meta lo reintenta. */
+async function atenderAviso(
+  env: Env,
+  db: D1Database,
+  aviso: Aviso,
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+): Promise<boolean> {
   const fallidas = await anotarEstadosWhatsapp(db, aviso);
   // C-WHATSAPP-ENTRANTE: lo que nos escriben entra a la bandeja de soporte. Si falla a medias, 500:
   // Meta reintenta y la marca por id del mensaje evita duplicar lo que ya entró.
@@ -53,14 +73,14 @@ whatsappAviso.post('/whatsapp/aviso', async (c) => {
   }
   try {
     await recibirWhatsappEntrantes(
-      c.env,
+      env,
       db,
       aviso as Parameters<typeof recibirWhatsappEntrantes>[2],
       fondo,
     );
   } catch (e) {
     console.error('whatsapp: mensaje entrante', String(e));
-    return c.text('Reintenta', 500);
+    return false;
   }
   await anotarAvisoFalta(db, aviso as Parameters<typeof anotarAvisoFalta>[1]).catch((e: unknown) =>
     console.error('whatsapp: aviso de la plantilla «te falta»', String(e)),
@@ -71,9 +91,8 @@ whatsappAviso.post('/whatsapp/aviso', async (c) => {
     (e: unknown) => console.error('whatsapp: estados de «confirma tu celular»', String(e)),
   );
   for (const ref of fallidas)
-    await respaldoDeReferencia(c.env, db, ref).catch((e: unknown) =>
+    await respaldoDeReferencia(env, db, ref).catch((e: unknown) =>
       console.error('whatsapp: respaldo tras «failed»', String(e)),
     );
-  // Meta reintenta si no recibe 200: se contesta siempre que la firma sea buena.
-  return c.json({ ok: true });
-});
+  return true;
+}

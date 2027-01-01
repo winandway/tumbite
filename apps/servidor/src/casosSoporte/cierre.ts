@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { correosEquipo } from '../avisosEquipo';
+import { baseDeLaCuenta } from '../basesDelPais';
 import { enviarCorreo } from '../correo';
 import { notificar } from '../notificaciones';
 import { type CierreAprendido, aprenderDeCierre } from './aprendizaje';
@@ -29,7 +30,9 @@ const TITULO_AFECTADO = { es: 'Tu caso quedó resuelto', en: 'Your case is resol
 async function avisarAlAfectado(env: Env, db: D1Database, caso: CasoPublico, texto: string) {
   const cuerpo = texto.replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!caso.afectado_id || !cuerpo) return 'sin_aviso' as const;
-  const u = await db
+  // Su cuenta, sus teléfonos y su campana están en la base donde vive.
+  const suya = await baseDeLaCuenta(db, caso.afectado_id, caso.zona_id);
+  const u = await suya
     .prepare('SELECT correo, correo_confirmado_en, idioma, activo FROM usuarios WHERE id = ?')
     .bind(caso.afectado_id)
     .first<{
@@ -40,7 +43,7 @@ async function avisarAlAfectado(env: Env, db: D1Database, caso: CasoPublico, tex
     }>();
   if (!u || Number(u.activo) !== 1) return 'sin_aviso' as const;
   const idioma = u.idioma === 'en' ? 'en' : 'es';
-  await notificar(env, db, caso.afectado_id, (i) => ({
+  await notificar(env, suya, caso.afectado_id, (i) => ({
     titulo: TITULO_AFECTADO[i === 'en' ? 'en' : 'es'],
     cuerpo,
     datos: { tipo: 'caso_soporte' },

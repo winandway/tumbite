@@ -1,3 +1,4 @@
+import { baseDeLaZona } from './basesDelPais';
 import { agregarZonaGerente, cargoDeUsuario } from './gerentesZona';
 import { ErrorDatos } from './validar';
 
@@ -121,6 +122,8 @@ async function sumarCiudadesLibres(
   const sumadas: string[] = [];
   for (const z of results) {
     if (estadoDeZona(z) !== estado) continue;
+    // C-RELOJ-CENTRAL-O-ESTADO: con el estado en su propia base, la ciudad nueva se suma allá y no aquí.
+    if ((await baseDeLaZona(db, z.id)) !== db) continue;
     try {
       await agregarZonaGerente(db, principal.id, z.id, actorId);
       sumadas.push(z.nombre);

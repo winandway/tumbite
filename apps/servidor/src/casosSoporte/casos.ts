@@ -2,7 +2,13 @@ import { avisarApertura, loAbrioLaGerencia } from './avisoAlAbrir';
 import type { Env } from '../env';
 import { nuevoId, sha256 } from '../cripto';
 import { ErrorDatos } from '../validar';
-import { type PersonaSoporte, personaPorCodigo, personaPorId } from './codigos';
+import {
+  type CargoSoporte,
+  type PersonaSoporte,
+  cuentasDeGerencias,
+  personaPorCodigo,
+  personaPorId,
+} from './codigos';
 import { type ResultadoAviso, avisarPaso } from './correos';
 import {
   type AfectadoCaso,
@@ -609,12 +615,7 @@ const EQUIPO = `c.id, c.numero, p.codigo, c.persona_id, c.zona_id, COALESCE(z.no
   c.creado_en, c.movido_en, c.cerrado_en, c.lleva, c.problema, c.causa, c.solucion,
   CAST((julianday('now') - julianday(c.movido_en)) * 24 AS INTEGER) AS horas_quieto,
   ${GRUPO} AS grupo, ${EN_ROJO} AS en_rojo,
-  COALESCE(
-    (SELECT u.nombre FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
-      WHERE p.cargo = 'gerente_zona' AND g.id = p.ref_id),
-    (SELECT o.nombre FROM gerentes_operaciones o WHERE p.cargo = 'gerente_operaciones' AND o.id = p.ref_id),
-    (SELECT s.nombre FROM socios_flota s WHERE p.cargo = 'fleet_partner' AND s.id = p.ref_id),
-    '') AS persona_nombre,
+  p.cargo AS persona_cargo, p.ref_id AS persona_ref, p.zona_id AS persona_zona,
   CASE WHEN EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id = 'app-' || c.id) THEN 'sistema'
        WHEN EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id = 'app-mano-' || c.id) THEN 'equipo'
        ELSE '' END AS de_la_app`;
@@ -627,11 +628,34 @@ const SIN_ORIGEN = `(EXISTS (SELECT 1 FROM casos_soporte_publico n WHERE n.caso_
         AND NOT EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id IN ('app-' || c.id, 'app-mano-' || c.id))`;
 const DESDE_EQUIPO = `FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
          LEFT JOIN zonas z ON z.id = c.zona_id`;
-type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma'> & { en_rojo: number };
-const conAlarma = ({ en_rojo, ...c }: FilaDeEquipo): CasoDeEquipo => ({
-  ...c,
-  alarma: Number(en_rojo) === 1,
-});
+type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma' | 'persona_nombre'> & {
+  en_rojo: number;
+  persona_cargo: CargoSoporte;
+  persona_ref: string;
+  persona_zona: string;
+};
+/** El nombre de quien lo pidió vive en la base de su ciudad: se lee aparte, una vez por base. */
+async function paraElEquipo(db: D1Database, filas: FilaDeEquipo[]): Promise<CasoDeEquipo[]> {
+  const partes = filas.map(({ en_rojo, persona_cargo, persona_ref, persona_zona, ...caso }) => ({
+    caso,
+    alarma: Number(en_rojo) === 1,
+    persona: {
+      id: caso.persona_id,
+      cargo: persona_cargo,
+      ref_id: persona_ref,
+      zona_id: persona_zona,
+    },
+  }));
+  const gerencias = await cuentasDeGerencias(
+    db,
+    partes.map((x) => x.persona),
+  );
+  return partes.map(({ caso, alarma }) => ({
+    ...caso,
+    persona_nombre: gerencias.get(caso.persona_id)?.nombre ?? '',
+    alarma,
+  }));
+}
 
 /**
  * C-CASOS-SOPORTE-BORRADOR: los casos que esperan nuestra respuesta y todavía no tienen una preparada para
@@ -663,7 +687,7 @@ export async function casoDeEquipo(db: D1Database, id: string) {
     .prepare(`SELECT ${EQUIPO} ${DESDE_EQUIPO} WHERE c.id = ?`)
     .bind(id)
     .first<FilaDeEquipo>();
-  return c ? conAlarma(c) : null;
+  return c ? ((await paraElEquipo(db, [c]))[0] ?? null) : null;
 }
 
 /** Cuántos casos abiertos hay, cuántos esperan nuestra respuesta y cuántos están en rojo, por ciudad. */
@@ -715,5 +739,5 @@ export async function listaDelEquipo(
     )
     .bind(...valores, Math.min(f.max ?? 200, 500))
     .all<FilaDeEquipo>();
-  return results.map(conAlarma);
+  return paraElEquipo(db, results);
 }

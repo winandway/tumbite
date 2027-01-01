@@ -5,11 +5,13 @@
 // pedidos en Carabobo (Valencia), Mérida (El Vigía) y Bolívar (Ciudad Guayana). Nunca producción ni el
 // sitio de pruebas compartido: el guion se niega con cualquier base que no sea «divoox-preview-…».
 //
-// Uso: node scripts/celdas/sembrar-ensayo.mjs <rama> [--por-estado 1]
+// Uso: node scripts/celdas/sembrar-ensayo.mjs <rama> [--por-estado 1] [--relleno 0]
+//   --relleno N: N historiales por cuenta (avisos, entradas, conexiones, mensajes…), para mover tantas filas
+//   como tiene de verdad un estado.
 //   Todas las cuentas sembradas tienen la clave del archivo ~/.config/tumbite/ensayo-celdas-clave
 //   (se crea sola la primera vez; nunca se imprime). Correos: zz-ens-<estado>-<papel>-<n>@ejemplo.com.
 import { execFileSync } from 'node:child_process';
-import { pbkdf2Sync, randomBytes } from 'node:crypto';
+import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +24,8 @@ if (!rama) {
 }
 const i = process.argv.indexOf('--por-estado');
 const ESCALA = i > 0 ? Math.max(1, Number(process.argv[i + 1]) || 1) : 1;
+const r = process.argv.indexOf('--relleno');
+const RELLENO = r > 0 ? Math.max(0, Number(process.argv[r + 1]) || 0) : 0;
 const base = nombreVistaPrevia(rama);
 validarBaseVistaPrevia({ nombre: base });
 if (!/^divoox-preview-[a-z0-9-]+$/.test(base))
@@ -101,6 +105,38 @@ for (const s of ESTADOS) {
     });
     return id;
   });
+  // El Gerente de la ciudad, con su caja y su sesión del panel abierta (ensayo-estado.mjs la usa).
+  const ge = usuario('g', 0, 'cliente');
+  ins('equipos', {
+    id: `zz-ens-${s.e}-eq`,
+    nombre: `Equipo Ensayo ${s.nombre}`,
+    lider_id: ge,
+    codigo: `ZZENS${s.e.toUpperCase()}`,
+    zona_id: s.zona,
+  });
+  ins('gerentes_zona', {
+    id: `zz-ens-${s.e}-gz`,
+    usuario_id: ge,
+    zona_id: s.zona,
+    equipo_id: `zz-ens-${s.e}-eq`,
+    inicio_en: '2026-12-01 00:00:00',
+  });
+  ins('agentes_ciudad', { zona_id: s.zona, activo: 1, paga_en: 'USD' });
+  ins('agentes', {
+    id: `zz-ens-${s.e}-ag`,
+    nombre: `Gerente Ensayo ${s.nombre}`,
+    correo: `zz-ens-${s.e}-ag@ejemplo.com`,
+    zona_id: s.zona,
+    usuario_id: ge,
+  });
+  const galleta = createHash('sha256').update(`gerente:${s.e}:${CLAVE}`).digest('hex');
+  ins('agentes_sesiones', {
+    id: createHash('sha256').update(galleta).digest('hex'),
+    agente_id: `zz-ens-${s.e}-ag`,
+    verificada: 1,
+    vista_en: '2099-01-01 00:00:00',
+    expira_en: '2099-01-01 00:00:00',
+  });
   // El dinero: cada conductor recarga y paga comisiones (centavos de dólar, en su bolsillo prepago).
   for (const [n, k] of conductores.entries()) {
     ins('libro', {
@@ -175,6 +211,19 @@ for (const s of ESTADOS) {
       zona_id: s.zona,
     });
 }
+
+// El relleno lo arma la propia base: una fila por cuenta y vuelta, con textos del largo de los reales.
+const LARGO = 'Aviso inventado para el ensayo de la mudanza, del largo de un aviso de verdad.';
+for (let n = 0; n < RELLENO; n++)
+  filas.push(
+    `INSERT INTO avisos_enviados (usuario_id, tipo, titulo_es, cuerpo_es, titulo_en, cuerpo_en) SELECT id, 'ensayo', 'Ensayo ${n}', ${q(LARGO)}, 'Test ${n}', ${q(LARGO)} FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+    `INSERT OR IGNORE INTO embudo_cuenta (usuario_id, paso) SELECT id, 'ensayo-${n}' FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+    `INSERT OR IGNORE INTO comunicaciones (usuario_id, id, canal, asunto, texto) SELECT id, 'ens-${n}', 'push', 'Ensayo', ${q(LARGO)} FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+    `INSERT INTO rastro_cuenta (usuario_id, tipo, app) SELECT id, 'entrada', 'cliente' FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+    `INSERT OR IGNORE INTO aparatos_usuario (usuario_id, huella) SELECT id, 'ensayo-${n}' FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+    `INSERT INTO historial_conexion (conductor_id, zona_id, evento, motivo, origen) SELECT id, zona_id, 'desconectado', 'ensayo', 'app' FROM usuarios WHERE id LIKE 'zz-ens-%-k-%';`,
+    `INSERT OR IGNORE INTO sms_enviados (id, usuario_id, tipo, estado, texto) SELECT 'ens-${n}-' || id, id, 'ensayo', 'enviado', ${q(LARGO)} FROM usuarios WHERE id LIKE 'zz-ens-%';`,
+  );
 
 const dir = mkdtempSync(join(tmpdir(), 'sembrar-ensayo-'));
 try {

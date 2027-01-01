@@ -46,6 +46,9 @@ describe('C-TODA-TABLA-CON-DESTINO', { timeout: 180_000 }, () => {
       expect(NO_SE_MUDAN.has(n) || TABLAS_GLOBALES.includes(n), n).toBe(false);
     }
     for (const n of VIAJAN_ENTERAS) expect(Object.hasOwn(QUEDAN_EN_LA_CENTRAL, n), n).toBe(false);
+    // C-CASOS-DESDE-EL-ESTADO (1 ene 2027): «se queda en la central» tiene que ser verdad. Una tabla de
+    // esa lista con ciudad o con dueño se iría al estado igual: entonces va en NO_SE_MUDAN.
+    for (const n of Object.keys(QUEDAN_EN_LA_CENTRAL)) expect(conDueno.has(n), n).toBe(false);
     for (const hija of [
       'camila_casos_cierre',
       'camila_casos_retomados',

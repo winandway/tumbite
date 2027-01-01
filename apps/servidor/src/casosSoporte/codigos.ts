@@ -1,4 +1,5 @@
 import { correoCanonico } from '@tumbite/compartido';
+import { baseDeLaCuenta, baseDeLaZona, todasLasBases } from '../basesDelPais';
 import { nuevoId } from '../cripto';
 import { idiomaPropioODeZona } from '../idiomaCiudad';
 
@@ -7,6 +8,10 @@ import { idiomaPropioODeZona } from '../idiomaCiudad';
  * tres letras de la ciudad y un número en orden por ciudad («VAL-1», «VIG-2»). Lo llevan el Gerente de
  * Zona, el Gerente de Operaciones y el Fleet Partner. Nunca se repite ni se reutiliza: el número de la
  * ciudad solo sube y el prefijo de una ciudad, una vez dado, no cambia.
+ *
+ * C-CASOS-DESDE-EL-ESTADO (1 ene 2027): en todo este módulo `db` es la base de los casos, la central. Los
+ * códigos y los números viven ahí. La cuenta, el cargo y los viajes de una persona se leen de la base de
+ * SU ciudad (`baseDeLaZona`); un mismo cargo puede haber quedado copiado en otra base y esa copia no vale.
  */
 export const CARGOS_SOPORTE = ['gerente_zona', 'gerente_operaciones', 'fleet_partner'] as const;
 export type CargoSoporte = (typeof CARGOS_SOPORTE)[number];
@@ -178,8 +183,9 @@ export const OPERACIONES_CON_GERENTE = `EXISTS (
  * La cuenta de un Gerente de Operaciones se halla por su celular, y solo vale si esa cuenta lo
  * CONFIRMÓ: sin eso, cualquiera que registre el número con otro correo recibiría sus casos. Sobre «o».
  */
+const CELULAR_DE_OPERACIONES = `REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')`;
 export const CUENTA_DE_OPERACIONES = `usuarios u
-  ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+  ON u.telefono_canonico = ${CELULAR_DE_OPERACIONES}
  AND u.telefono_verificado_en IS NOT NULL`;
 
 /**
@@ -187,9 +193,10 @@ export const CUENTA_DE_OPERACIONES = `usuarios u
  * mandaría los avances de un caso a un desconocido. Sin confirmar, la persona sale «sin correo». (El
  * del panel del Gerente de Zona es aparte: lo pone el equipo al nombrarlo y él no lo cambia solo.)
  */
-const CORREO_CONFIRMADO = 'CASE WHEN u.correo_confirmado_en IS NOT NULL THEN u.correo END';
+const CORREO_CONFIRMADO = (u: string) =>
+  `CASE WHEN ${u}.correo_confirmado_en IS NOT NULL THEN ${u}.correo END`;
 
-/** ¿Sigue vigente ese Gerente de Operaciones para los casos de soporte? (activo y con su Gerente). */
+/** ¿Sigue vigente ese Gerente de Operaciones? (activo y con su Gerente). `db` es la base de su ciudad. */
 export async function operacionesVigente(db: D1Database, operadorId: string) {
   const f = await db
     .prepare(
@@ -202,9 +209,13 @@ export async function operacionesVigente(db: D1Database, operadorId: string) {
 }
 
 /** ¿Sigue vigente el cargo detrás de esa persona de soporte? Vale para los tres cargos. */
-export async function gerenciaVigente(db: D1Database, p: Pick<PersonaSoporte, 'cargo' | 'ref_id'>) {
-  if (p.cargo === 'gerente_operaciones') return operacionesVigente(db, p.ref_id);
-  const f = await db
+export async function gerenciaVigente(
+  db: D1Database,
+  p: Pick<PersonaSoporte, 'cargo' | 'ref_id' | 'zona_id'>,
+) {
+  const suya = await baseDeLaZona(db, p.zona_id);
+  if (p.cargo === 'gerente_operaciones') return operacionesVigente(suya, p.ref_id);
+  const f = await suya
     .prepare(
       p.cargo === 'gerente_zona'
         ? 'SELECT 1 AS si FROM gerentes_zona WHERE id = ? AND fin_en IS NULL'
@@ -215,21 +226,30 @@ export async function gerenciaVigente(db: D1Database, p: Pick<PersonaSoporte, 'c
   return Boolean(f);
 }
 
-/** Los cargos vigentes que todavía no tienen código, del más antiguo al más nuevo. */
-const PENDIENTES_SQL = `
-  SELECT cargo, ref_id, zona_id, idioma FROM (
-    SELECT 'gerente_zona' AS cargo, g.id AS ref_id, g.zona_id, u.idioma AS idioma, g.creado_en
-      FROM gerentes_zona g LEFT JOIN usuarios u ON u.id = g.usuario_id WHERE g.fin_en IS NULL
-    UNION ALL
-    SELECT 'gerente_operaciones', o.id, a.zona_id, o.idioma, o.creado_en
-      FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
-     WHERE o.estado <> 'quitado' AND ${OPERACIONES_CON_GERENTE}
-    UNION ALL
-    SELECT 'fleet_partner', s.id, s.zona_id, us.idioma, s.creado_en
-      FROM socios_flota s LEFT JOIN usuarios us ON us.id = s.usuario_id WHERE s.activo = 1
-  ) c
-  WHERE NOT EXISTS (SELECT 1 FROM soporte_personas p WHERE p.cargo = c.cargo AND p.ref_id = c.ref_id)
-  ORDER BY c.creado_en, c.ref_id LIMIT ?`;
+/** Lo que da `consulta` en cada base, solo los cargos que son de una ciudad de ESA base. */
+async function cargosDeCadaBase<T extends { zona_id: string }>(
+  db: D1Database,
+  consulta: (b: D1Database) => D1PreparedStatement,
+) {
+  const salida: T[] = [];
+  for (const b of await todasLasBases(db))
+    for (const f of (await consulta(b).all<T>()).results)
+      if ((await baseDeLaZona(db, f.zona_id)) === b) salida.push(f);
+  return salida;
+}
+
+/** Los cargos vigentes de una base, del más antiguo al más nuevo. */
+const VIGENTES_SQL = `
+  SELECT 'gerente_zona' AS cargo, g.id AS ref_id, g.zona_id, u.idioma AS idioma, g.creado_en
+    FROM gerentes_zona g LEFT JOIN usuarios u ON u.id = g.usuario_id WHERE g.fin_en IS NULL
+  UNION ALL
+  SELECT 'gerente_operaciones', o.id, a.zona_id, o.idioma, o.creado_en
+    FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
+   WHERE o.estado <> 'quitado' AND ${OPERACIONES_CON_GERENTE}
+  UNION ALL
+  SELECT 'fleet_partner', s.id, s.zona_id, us.idioma, s.creado_en
+    FROM socios_flota s LEFT JOIN usuarios us ON us.id = s.usuario_id WHERE s.activo = 1
+  ORDER BY 5, 2`;
 
 export const LOTE_CODIGOS = 20;
 
@@ -238,9 +258,23 @@ export const LOTE_CODIGOS = 20;
  * Sin nadie pendiente no escribe nada.
  */
 export async function asignarCodigosPendientes(db: D1Database, max = LOTE_CODIGOS) {
-  const { results } = await db.prepare(PENDIENTES_SQL).bind(max).all<CargoPendiente>();
+  const vigentes = await cargosDeCadaBase<CargoPendiente & { creado_en: string }>(db, (b) =>
+    b.prepare(VIGENTES_SQL),
+  );
+  // Cada base viene en orden; entre varias, se ordenan juntas.
+  vigentes.sort((a, b) => orden(a.creado_en, b.creado_en) || orden(a.ref_id, b.ref_id));
+  const { results } = await db
+    .prepare(
+      `SELECT c.key AS i FROM json_each(?1) c
+        WHERE NOT EXISTS (SELECT 1 FROM soporte_personas p
+                WHERE p.cargo = json_extract(c.value, '$.c') AND p.ref_id = json_extract(c.value, '$.r'))
+        ORDER BY c.key LIMIT ?2`,
+    )
+    .bind(enLista(vigentes), max)
+    .all<{ i: number }>();
+  const pendientes = results.flatMap((r) => vigentes.at(Number(r.i)) ?? []);
   let dados = 0;
-  for (const p of results) {
+  for (const p of pendientes) {
     const persona = await asegurarPersona(db, {
       cargo: p.cargo,
       refId: p.ref_id,
@@ -249,7 +283,31 @@ export async function asignarCodigosPendientes(db: D1Database, max = LOTE_CODIGO
     });
     if (persona) dados++;
   }
-  return { pendientes: results.length, dados };
+  return { pendientes: pendientes.length, dados };
+}
+
+const orden = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** Unos cargos como lista JSON, para preguntar por todos en una sola lectura. */
+const enLista = (cargos: { cargo: CargoSoporte; ref_id: string }[]) =>
+  JSON.stringify(cargos.map((c) => ({ c: c.cargo, r: c.ref_id })));
+
+/** Las personas de soporte de esos cargos, de la más antigua a la más nueva. */
+async function personasDeCargos(
+  db: D1Database,
+  cargos: { cargo: CargoSoporte; ref_id: string }[],
+  max: number,
+) {
+  if (!cargos.length) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.cargo, p.ref_id, p.zona_id, p.codigo, p.correo, p.idioma
+         FROM json_each(?) c JOIN soporte_personas p
+           ON p.cargo = json_extract(c.value, '$.c') AND p.ref_id = json_extract(c.value, '$.r')
+        ORDER BY p.creado_en, p.rowid LIMIT ?`,
+    )
+    .bind(enLista(cargos), max)
+    .all<PersonaSoporte>();
+  return results;
 }
 
 export async function personaPorCodigo(db: D1Database, codigo: string) {
@@ -279,29 +337,50 @@ export async function personaPorId(db: D1Database, id: string) {
  * estar confirmado). Con un correo sin confirmar nunca se abre nada solo.
  */
 export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string) {
-  const { results } = await db
-    .prepare(
-      `SELECT p.id, p.cargo, p.ref_id, p.zona_id, p.codigo, p.correo, p.idioma, p.creado_en
-         FROM soporte_personas p
-        WHERE (p.cargo = 'gerente_zona' AND p.ref_id IN (
-                 SELECT g.id FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
-                   LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
-                  WHERE g.fin_en IS NULL
-                    AND ((a.correo = ?1 COLLATE NOCASE
-                          AND (a.correo <> u.correo COLLATE NOCASE OR u.correo_confirmado_en IS NOT NULL))
-                         OR (a.id IS NULL AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))))
-           OR (p.cargo = 'fleet_partner' AND p.ref_id IN (
-                 SELECT s.id FROM socios_flota s JOIN usuarios u ON u.id = s.usuario_id
-                  WHERE s.activo = 1 AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))
-           OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
-                 SELECT o.id FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
-                  WHERE o.estado = 'activo' AND ${OPERACIONES_CON_GERENTE}
-                    AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))
-        ORDER BY p.creado_en LIMIT 5`,
-    )
-    .bind(correo.trim().toLowerCase())
-    .all<PersonaSoporte>();
-  return results;
+  const escrito = correo.trim().toLowerCase();
+  // Primero las cuentas con ese correo, en la base donde vivan (un reflejo no es una cuenta).
+  const cuentas: { id: string; confirmado: number; celular: string | null }[] = [];
+  for (const b of await todasLasBases(db))
+    cuentas.push(
+      ...(
+        await b
+          .prepare(
+            `SELECT id, correo_confirmado_en IS NOT NULL AS confirmado,
+                    CASE WHEN telefono_verificado_en IS NOT NULL THEN telefono_canonico END AS celular
+               FROM usuarios WHERE correo = ? COLLATE NOCASE AND clave_hash <> '!reflejo' LIMIT 5`,
+          )
+          .bind(escrito)
+          .all<(typeof cuentas)[number]>()
+      ).results,
+    );
+  const confirmadas = cuentas.filter((c) => Number(c.confirmado) === 1);
+  const suyas = JSON.stringify(confirmadas.map((c) => c.id));
+  const sinConfirmar = JSON.stringify(
+    cuentas.filter((c) => !confirmadas.includes(c)).map((c) => c.id),
+  );
+  const celulares = JSON.stringify(confirmadas.flatMap((c) => c.celular || []));
+  // Y después sus cargos vigentes, en la base de cada ciudad.
+  const cargos = await cargosDeCadaBase<CargoPendiente>(db, (b) =>
+    b
+      .prepare(
+        `SELECT 'gerente_zona' AS cargo, g.id AS ref_id, g.zona_id FROM gerentes_zona g
+           LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
+          WHERE g.fin_en IS NULL
+            AND ((a.correo = ?1 COLLATE NOCASE
+                  AND g.usuario_id NOT IN (SELECT value FROM json_each(?3)))
+                 OR (a.id IS NULL AND g.usuario_id IN (SELECT value FROM json_each(?2))))
+         UNION ALL
+         SELECT 'fleet_partner', s.id, s.zona_id FROM socios_flota s
+          WHERE s.activo = 1 AND s.usuario_id IN (SELECT value FROM json_each(?2))
+         UNION ALL
+         SELECT 'gerente_operaciones', o.id, t.zona_id
+           FROM gerentes_operaciones o JOIN agentes t ON t.id = o.agente_id
+          WHERE o.estado = 'activo' AND ${OPERACIONES_CON_GERENTE}
+            AND ${CELULAR_DE_OPERACIONES} IN (SELECT value FROM json_each(?4))`,
+      )
+      .bind(escrito, suyas, sinConfirmar, celulares),
+  );
+  return personasDeCargos(db, cargos, 5);
 }
 
 /**
@@ -309,17 +388,26 @@ export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string)
  * por ciudad, aunque su correo solo encuentre el del panel. Cada uno con el nombre de su ciudad.
  */
 export async function cargosPorCiudad(db: D1Database, suyas: PersonaSoporte[]) {
-  const deZona = suyas.filter((p) => p.cargo === 'gerente_zona').map((p) => p.ref_id);
+  const deZona = suyas.filter((p) => p.cargo === 'gerente_zona');
   if (deZona.length) {
-    const { results } = await db
-      .prepare(
-        `SELECT g.id, g.zona_id, u.idioma FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
-          WHERE g.fin_en IS NULL AND g.usuario_id IN
-                (SELECT usuario_id FROM gerentes_zona WHERE id IN (SELECT value FROM json_each(?)))
-          ORDER BY g.creado_en LIMIT 20`,
-      )
-      .bind(JSON.stringify(deZona))
-      .all<{ id: string; zona_id: string; idioma: string | null }>();
+    const cuentas = await cuentasDeGerencias(db, deZona);
+    const ids = JSON.stringify([...cuentas.values()].flatMap((c) => c.usuarioId ?? []));
+    const results = await cargosDeCadaBase<{
+      id: string;
+      zona_id: string;
+      idioma: string | null;
+      creado_en: string;
+    }>(db, (b) =>
+      b
+        .prepare(
+          `SELECT g.id, g.zona_id, u.idioma, g.creado_en
+             FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
+            WHERE g.fin_en IS NULL AND g.usuario_id IN (SELECT value FROM json_each(?))
+            ORDER BY g.creado_en LIMIT 20`,
+        )
+        .bind(ids),
+    );
+    results.sort((a, b) => orden(a.creado_en, b.creado_en));
     for (const g of results) {
       if (suyas.some((p) => p.ref_id === g.id)) continue;
       const otra = await asegurarPersona(db, {
@@ -368,7 +456,8 @@ export async function esCorreoSinConfirmar(
   correo: string,
 ) {
   if (!usuarioId) return false;
-  const f = await db
+  const suya = await baseDeLaCuenta(db, usuarioId);
+  const f = await suya
     .prepare('SELECT correo FROM usuarios WHERE id = ? AND correo_confirmado_en IS NULL')
     .bind(usuarioId)
     .first<{ correo: string }>();
@@ -376,14 +465,131 @@ export async function esCorreoSinConfirmar(
   return Boolean(f) && correoCanonico(f?.correo ?? '') === correoCanonico(correo);
 }
 
-/** Los cargos de gerencia que tiene una cuenta, cada uno con su código de soporte («VAL-2»). */
-export const PERSONAS_DE_CUENTA = `
-  SELECT p.id FROM soporte_personas p WHERE
-    (p.cargo = 'gerente_zona' AND p.ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
-    OR (p.cargo = 'fleet_partner' AND p.ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))
-    OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
-      SELECT o.id FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
-       WHERE u.id = ?1))`;
+/** Los cargos de gerencia que tiene o tuvo una cuenta, cada uno con su código de soporte («VAL-2»). */
+export async function personasDeCuenta(db: D1Database, usuarioId: string) {
+  const bases = await todasLasBases(db);
+  // Con varias bases, su celular confirmado sale de la cuenta viva: su cargo puede estar en otra.
+  const celular =
+    bases.length > 1
+      ? await (
+          await baseDeLaCuenta(db, usuarioId)
+        )
+          .prepare(
+            'SELECT telefono_canonico FROM usuarios WHERE id = ? AND telefono_verificado_en IS NOT NULL',
+          )
+          .bind(usuarioId)
+          .first<string>('telefono_canonico')
+      : null;
+  const cargos: { cargo: CargoSoporte; ref_id: string }[] = [];
+  for (const b of bases)
+    cargos.push(
+      ...(
+        await b
+          .prepare(
+            `SELECT 'gerente_zona' AS cargo, id AS ref_id FROM gerentes_zona WHERE usuario_id = ?1
+             UNION ALL SELECT 'fleet_partner', id FROM socios_flota WHERE usuario_id = ?1
+             UNION ALL SELECT 'gerente_operaciones', o.id FROM gerentes_operaciones o
+              WHERE ${CELULAR_DE_OPERACIONES} = COALESCE(?2, (SELECT telefono_canonico FROM usuarios
+                      WHERE id = ?1 AND telefono_verificado_en IS NOT NULL))`,
+          )
+          .bind(usuarioId, celular)
+          .all<(typeof cargos)[number]>()
+      ).results,
+    );
+  // El mismo cargo puede estar copiado en dos bases: cuenta una vez.
+  return personasDeCargos(
+    db,
+    [...new Map(cargos.map((c) => [`${c.cargo}:${c.ref_id}`, c])).values()],
+    200,
+  );
+}
+
+export type CuentaDeGerencia = {
+  nombre: string;
+  usuarioId: string | null;
+  /** El correo de su panel (Gerente de Zona): lo pone el equipo al nombrarlo. */
+  panel: string | null;
+  /** A dónde se le escribe: el de su panel o, si no, el de su cuenta si está confirmado. */
+  correo: string | null;
+};
+
+/**
+ * La cuenta detrás de cada gerencia, leída de la base de su ciudad: una lectura por base. Si allí la cuenta
+ * no está o es solo un reflejo (vive en otro estado), se lee de donde vive.
+ */
+export async function cuentasDeGerencias(
+  db: D1Database,
+  personas: Pick<PersonaSoporte, 'id' | 'cargo' | 'ref_id' | 'zona_id'>[],
+) {
+  const salida = new Map<string, CuentaDeGerencia>();
+  const porBase = new Map<D1Database, Map<string, (typeof personas)[number]>>();
+  for (const p of personas) {
+    const b = await baseDeLaZona(db, p.zona_id);
+    porBase.set(b, (porBase.get(b) ?? new Map()).set(p.id, p));
+  }
+  const varias = (await todasLasBases(db)).length > 1;
+  for (const [b, suyas] of porBase) {
+    const lista = [...suyas.values()];
+    const { results } = await b
+      .prepare(
+        `SELECT j.key AS i, COALESCE(s.nombre, o.nombre, cu.nombre, '') AS nombre, cu.id AS usuario_id,
+                a.correo AS panel, ${CORREO_CONFIRMADO('cu')} AS correo,
+                cu.clave_hash = '!reflejo' AS reflejo, ${CELULAR_DE_OPERACIONES} AS celular
+           FROM json_each(?) j
+           LEFT JOIN gerentes_zona g
+             ON json_extract(j.value, '$.c') = 'gerente_zona' AND g.id = json_extract(j.value, '$.r')
+           LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
+           LEFT JOIN socios_flota s
+             ON json_extract(j.value, '$.c') = 'fleet_partner' AND s.id = json_extract(j.value, '$.r')
+           LEFT JOIN gerentes_operaciones o
+             ON json_extract(j.value, '$.c') = 'gerente_operaciones' AND o.id = json_extract(j.value, '$.r')
+           LEFT JOIN ${CUENTA_DE_OPERACIONES}
+           LEFT JOIN usuarios cu ON cu.id = COALESCE(g.usuario_id, s.usuario_id, u.id)`,
+      )
+      .bind(enLista(lista))
+      .all<{
+        i: number;
+        nombre: string;
+        usuario_id: string | null;
+        panel: string | null;
+        correo: string | null;
+        reflejo: number | null;
+        celular: string | null;
+      }>();
+    for (const f of results) {
+      const p = lista.at(Number(f.i));
+      if (!p || salida.has(p.id)) continue;
+      const viva =
+        varias && (Number(f.reflejo) === 1 || (!f.usuario_id && f.celular))
+          ? await cuentaViva(db, f.usuario_id, f.celular)
+          : null;
+      const correo = viva ? viva.correo : f.correo;
+      salida.set(p.id, {
+        nombre: (p.cargo === 'gerente_zona' && viva?.nombre) || f.nombre,
+        usuarioId: viva?.id ?? f.usuario_id,
+        panel: f.panel,
+        correo: f.panel ?? correo,
+      });
+    }
+  }
+  return salida;
+}
+
+/** Una cuenta por su id (o por su celular confirmado), en la base donde vive de verdad. */
+async function cuentaViva(db: D1Database, id: string | null, celular: string | null) {
+  for (const b of await todasLasBases(db)) {
+    const f = await b
+      .prepare(
+        `SELECT u.id, u.nombre, ${CORREO_CONFIRMADO('u')} AS correo FROM usuarios u
+          WHERE ${id ? 'u.id = ?' : 'u.telefono_canonico = ? AND u.telefono_verificado_en IS NOT NULL'}
+            AND u.clave_hash <> '!reflejo'`,
+      )
+      .bind(id ?? celular)
+      .first<{ id: string; nombre: string; correo: string | null }>();
+    if (f) return f;
+  }
+  return null;
+}
 
 export type ContactoSoporte = {
   nombre: string;
@@ -402,28 +608,13 @@ export async function contactoDe(db: D1Database, p: PersonaSoporte): Promise<Con
     .prepare('SELECT nombre, pais FROM zonas WHERE id = ?')
     .bind(p.zona_id)
     .first<{ nombre: string; pais: string }>();
-  const consulta =
-    p.cargo === 'gerente_zona'
-      ? `SELECT u.nombre, COALESCE(a.correo, ${CORREO_CONFIRMADO}) AS correo, u.id AS usuario_id
-           FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
-           LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
-          WHERE g.id = ?`
-      : p.cargo === 'gerente_operaciones'
-        ? `SELECT o.nombre, ${CORREO_CONFIRMADO} AS correo, u.id AS usuario_id
-             FROM gerentes_operaciones o LEFT JOIN ${CUENTA_DE_OPERACIONES}
-            WHERE o.id = ?`
-        : `SELECT s.nombre, ${CORREO_CONFIRMADO} AS correo, u.id AS usuario_id
-             FROM socios_flota s LEFT JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ?`;
-  const f = await db
-    .prepare(consulta)
-    .bind(p.ref_id)
-    .first<{ nombre: string; correo: string | null; usuario_id: string | null }>();
+  const f = (await cuentasDeGerencias(db, [p])).get(p.id);
   const correo = (p.correo ?? f?.correo ?? '').trim();
   return {
     nombre: f?.nombre ?? '',
     // Las cuentas creadas sin correo llevan uno de relleno que nadie recibe.
     correo: correo && !/\.invalid$/i.test(correo) ? correo : null,
-    usuarioId: f?.usuario_id ?? null,
+    usuarioId: f?.usuarioId ?? null,
     ciudad: zona?.nombre ?? '',
     pais: (zona?.pais ?? '').toUpperCase(),
   };

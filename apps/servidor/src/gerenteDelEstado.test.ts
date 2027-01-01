@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { anotarEntorno } from './basesDelPais';
+import type { Env } from './env';
 import { asignarCiudadesPorEstado, estadoDeZona } from './gerenteDelEstado';
 import { mundo } from './pruebas/ayuda';
+import { crearBasePruebas } from './pruebas/d1';
 import { TAREAS_RELOJ } from './rutas/operacion';
 
 /**
@@ -108,5 +111,20 @@ describe('C-GERENTE-DEL-ESTADO', () => {
     const s = await e.equipo('POST', `/datos/admin/gerentes-zona/${tres.cargo}/estado`);
     expect(s.estado).toBe(409);
     expect(s.datos.error).toMatch(/no tiene el estado anotado|no state on file/);
+  });
+
+  // C-RELOJ-CENTRAL-O-ESTADO: con Carabobo en su base, la central puede guardar una copia de su Gerente.
+  it('con el estado en su propia base, la central no le suma la ciudad nueva', async () => {
+    const e = await escenario();
+    const jefe = await e.nombrar('Gerente Del Estado', 'VE-CAR-CAPITAL');
+    await e.equipo('POST', `/datos/admin/gerentes-zona/${jefe.cargo}/estado`);
+    await e.zona('VE-PUEBLONUEVO', 'Pueblo Nuevo', 'G');
+    anotarEntorno(e.m.DB, {
+      DB: e.m.DB,
+      DB_VE_CARABOBO: crearBasePruebas(),
+      CELDAS_ENCENDIDAS: 'VE-CAR',
+    } as Env);
+    expect((await asignarCiudadesPorEstado(e.m.DB)).sumadas).toBe(0);
+    expect(await e.gerenteDe('VE-PUEBLONUEVO')).toEqual([]);
   });
 });

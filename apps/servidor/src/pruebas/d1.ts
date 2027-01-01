@@ -112,6 +112,15 @@ export function crearBasePruebas(archivo?: string): D1Database {
             lastInsertRowid: 0,
             filas: st.all(...params).map((f: object) => ({ ...f })),
           };
+        // Y un `… RETURNING`, también: las filas que devolvió.
+        if (/\bRETURNING\b/i.test(sql)) {
+          const filas = st.all(...params).map((f: object) => ({ ...f }));
+          const n = db.prepare('SELECT changes() AS n, last_insert_rowid() AS id').get() as {
+            n: number;
+            id: number;
+          };
+          return { changes: n.n, lastInsertRowid: n.id, filas };
+        }
         return { ...st.run(...params), filas: [] as object[] };
       },
     };

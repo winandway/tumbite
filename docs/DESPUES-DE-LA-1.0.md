@@ -89,3 +89,9 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         papeles y abrió dos casos (F-A3AB3 y S-5E0B9A). Módulo congelado: solo anotado, sin investigar la causa
         ni medir a cuántos les pasó. Al tomarlo: reproducirlo en rojo con una cuenta aprobada, contestar desde
         la ficha y no abrir caso si no falta nada. Falta que el dueño diga si puede esperar a la 1.0.
+26. [ ] 1 ene · `camila` · Que el correo de soporte se atienda en la base del estado de quien escribe, y que las
+        soluciones aprobadas antes de una mudanza se sigan leyendo en la central. **Requisito antes de encender
+        cualquier estado.** El dueño (revisor-calidad) contestó que puede esperar, porque hoy no hay ninguno
+        encendido. Borrador en `borrador-camila-en-su-estado` (807875d6acc). Antes de pedir la firma: el tope diario
+        de correos y los errores de correo van a la central; probar por la ruta real el correo de una persona
+        de un estado encendido; probar las soluciones (leer, contar uso y fallo) con un estado encendido.

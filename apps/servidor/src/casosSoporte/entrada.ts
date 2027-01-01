@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { correoCanonico } from '@tumbite/compartido';
+import { baseDeLosCasos } from '../basesDelPais';
 import { type AdjuntoQueEntra, guardarCapturas, imagenesDe } from './adjuntos';
 import {
   abrirCaso,
@@ -183,7 +184,7 @@ export type CorreoDeCaso = 'no' | 'atendido' | 'desviar';
 
 export async function recibirCorreoDeCaso(
   env: Env,
-  db: D1Database,
+  dada: D1Database,
   d: {
     de: string;
     para?: string;
@@ -196,6 +197,8 @@ export async function recibirCorreoDeCaso(
     adjuntosOmitidos?: number;
   },
 ): Promise<CorreoDeCaso> {
+  // El correo se atiende en la base de quien escribe; sus casos están en la central.
+  const db = await baseDeLosCasos(dada);
   const marca = /\+s([0-9a-f]{20})@/i.exec(d.para ?? '');
   const porHilo = marca?.[1] ? await casoPublicoPorHilo(db, marca[1].toLowerCase()) : null;
   const numero = porHilo ? null : numeroEnAsunto(d.asunto);
