@@ -508,13 +508,8 @@ try {
     const pb = Math.round((comision / precio) * 10_000);
     const antes = await saldo();
     const fin = await hacerFlete(p.id);
-    // Si una vuelta anterior dejó una cancelación sin pagar, se cobra en este viaje (C-CARGO-AL-AFECTADO).
-    const deuda = fin.totalFinal - p.cot.total;
-    exigir(deuda >= 0 && deuda <= 500, `se cobró ${fin.totalFinal} y se cotizó ${p.cot.total}`);
-    if (deuda > 0)
-      casos.push(
-        `el cargo de una cancelación anterior (${deuda / 100} $) se cobró en el viaje siguiente`,
-      );
+    // Una cancelación anterior sin pagar nunca se le suma a este viaje (C-DEUDA-NUNCA-AL-CONDUCTOR).
+    exigir(fin.totalFinal === p.cot.total, `se cobró ${fin.totalFinal} y se cotizó ${p.cot.total}`);
     const despues = await saldo();
     exigir(
       despues.disponible === antes.disponible - comision && despues.reservado === 0,
@@ -536,13 +531,22 @@ try {
         ok(await cliente('GET', '/datos/cliente/saldo-divoox'), 'saldo del cliente').disponible ??
           0,
       );
-    const s0 = await disp();
-    if (s0 < cot.total) {
+    // C-DEUDA-NUNCA-AL-CONDUCTOR: la cancelación que dejó sin pagar una vuelta anterior se cobra al cargarle
+    // saldo, no en este viaje. Lo que falte después de cobrarla se carga una segunda vez.
+    for (const vez of [1, 2]) {
+      const hay = await disp();
+      if (hay >= cot.total) break;
+      if (vez === 2) {
+        exigir(cot.total - hay <= 500, `la carga dejó ${hay} y el flete cuesta ${cot.total}`);
+        casos.push(
+          `al cargarle saldo se cobró primero su cancelación anterior (${(cot.total - hay) / 100} $)`,
+        );
+      }
       const carga = await equipo('POST', `/datos/admin/saldo-clientes/${ids.cliente}/cargas`, {
-        monto: cot.total - s0,
+        monto: cot.total - hay,
         motivo: 'recarga_regalo',
         nota: 'Vuelta de pruebas de Carga',
-        idempotencia: `cgve-saldo-${VUELTA}`.slice(0, 80),
+        idempotencia: `cgve-saldo${vez}-${VUELTA}`.slice(0, 80),
       });
       // El tope diario de cargas es una regla: repetir la vuelta muchas veces el mismo día lo llena.
       if (carga.estado === 422 && /tope del día/.test(JSON.stringify(carga.d)))
@@ -552,6 +556,10 @@ try {
       ok(carga, 'cargar Saldo Divoox al cliente');
     }
     const antesCli = await disp();
+    exigir(
+      antesCli >= cot.total,
+      `con la carga quedaron ${antesCli} y el flete cuesta ${cot.total}`,
+    );
     const p = await pedirCarga('pickup', 'efectivo', { usarSaldo: true });
     exigir(
       (await disp()) === antesCli - Math.min(antesCli, p.cot.total),
