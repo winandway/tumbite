@@ -32,6 +32,11 @@ export const DINERO_DE_LA_CUENTA: ReadonlyMap<string, string> = new Map([
   ['premios_referido', 'beneficiario_id'],
   ['retiros', 'usuario_id'],
   ['recargas', 'usuario_id'],
+  // C-DINERO-CON-DUENO (1 ene 2027): los puntos se suman por conductor y el regalo de campaña se da UNA
+  // vez por cuenta: por la ciudad donde pasó, quedarían partidos o se daría dos veces.
+  ['puntos_movimientos', 'repartidor_id'],
+  ['fundador_puntos', 'conductor_id'],
+  ['campana_regalos_dados', 'usuario_id'],
 ]);
 
 /**

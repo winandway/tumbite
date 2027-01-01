@@ -1,4 +1,5 @@
 import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
+import { baseSinSubir } from './celdas';
 import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
@@ -657,7 +658,8 @@ app.use(
 app.use('/datos/*', async (c, next) => {
   if (c.env.DB)
     await asegurarEsquema(
-      c.env.DB,
+      // C-ESTADO-ESCRIBE-GLOBAL-SUBE: las semillas del arranque son de cada base; nunca suben.
+      baseSinSubir(c.env.DB),
       entornoDeServicios(entornoDe(c.req.url), c.env.SERVICIOS_PRUEBA_LOCAL),
       c.env.CELDA,
     );

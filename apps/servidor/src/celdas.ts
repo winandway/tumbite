@@ -11,6 +11,11 @@ import {
   rutaSiempreAbierta,
 } from './pausaEstados';
 import type { Env } from './env';
+import type { FotoGlobal } from './replicaGlobal';
+import { celdaDelAvisoDePago } from './avisoDePago';
+import { anotarEntorno } from './basesDelPais';
+import { LLAVE_DE_API, esEnlacePublico, noEstabaAqui } from './enlacesPublicos';
+import { escribirYSubir, tablaQueSube } from './subeALaCentral';
 import { COOKIE_SESION, DIAS_RESCATE_SESION } from './sesion';
 
 /**
@@ -371,9 +376,46 @@ const ESTRUCTURA =
   /^\s*(ALTER|CREATE|DROP|PRAGMA|REINDEX|ANALYZE)\b|\bpragma_[a-z_]+\s*\(|\bsqlite_(master|schema)\b/i;
 const DE_LA_CENTRAL = new WeakSet<D1PreparedStatement>();
 const CON_TOPES = new WeakMap<D1Database, WeakMap<D1Database, D1Database>>();
-export function conTopesEnLaCentral(estado: D1Database, central: D1Database): D1Database {
+/** C-ESTADO-ESCRIBE-GLOBAL-SUBE: la sentencia de verdad y la tabla global que escribe. */
+const QUE_SUBEN = new WeakMap<object, { real: D1PreparedStatement; tabla: string }>();
+/** La misma base, sin subir nada (el esquema y las semillas del arranque corren en cada base). */
+const SIN_SUBIR = new WeakMap<D1Database, D1Database>();
+export const baseSinSubir = (db: D1Database): D1Database => SIN_SUBIR.get(db) ?? db;
+
+function queSube(
+  real: D1PreparedStatement,
+  tabla: string,
+  estado: D1Database,
+  central: D1Database,
+): D1PreparedStatement {
+  const correr = async () =>
+    (await escribirYSubir(estado, central, [real], new Set([tabla])))[0] as D1Result;
+  const p = new Proxy(real, {
+    get(t, prop) {
+      if (prop === 'bind')
+        return (...a: unknown[]) => queSube(t.bind(...a), tabla, estado, central);
+      if (prop === 'run' || prop === 'all') return correr;
+      if (prop === 'first')
+        return async (columna?: string) => {
+          const fila = ((await correr()).results?.[0] ?? null) as Record<string, unknown> | null;
+          return fila && columna ? (Reflect.get(fila, columna) ?? null) : fila;
+        };
+      const v = Reflect.get(t, prop, t) as unknown;
+      return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(t) : v;
+    },
+  });
+  QUE_SUBEN.set(p, { real, tabla });
+  return p;
+}
+const CON_TOPES_SIN_SUBIR: typeof CON_TOPES = new WeakMap();
+export function conTopesEnLaCentral(
+  estado: D1Database,
+  central: D1Database,
+  sube = true,
+): D1Database {
   if (estado === central) return estado;
-  let porCentral = CON_TOPES.get(estado);
+  const memoria = sube ? CON_TOPES : CON_TOPES_SIN_SUBIR;
+  let porCentral = memoria.get(estado);
   const ya = porCentral?.get(central);
   if (ya) return ya;
   const envuelta = new Proxy(estado, {
@@ -382,7 +424,10 @@ export function conTopesEnLaCentral(estado: D1Database, central: D1Database): D1
         return (sql: string) => {
           // La forma de las tablas (el esquema de cada base) sigue en la base del estado: solo lo que lee
           // o escribe filas del tope va a la central.
-          if (!TABLAS_TOPE_IA.test(sql) || ESTRUCTURA.test(sql)) return t.prepare(sql);
+          if (!TABLAS_TOPE_IA.test(sql) || ESTRUCTURA.test(sql)) {
+            const tabla = sube ? tablaQueSube(sql) : null;
+            return tabla ? queSube(t.prepare(sql), tabla, t, central) : t.prepare(sql);
+          }
           const st = central.prepare(sql);
           DE_LA_CENTRAL.add(st);
           return st;
@@ -390,7 +435,12 @@ export function conTopesEnLaCentral(estado: D1Database, central: D1Database): D1
       if (prop === 'batch')
         return (stmts: D1PreparedStatement[]) => {
           const deLaCentral = stmts.filter((x) => DE_LA_CENTRAL.has(x)).length;
-          if (!deLaCentral) return t.batch(stmts);
+          if (!deLaCentral) {
+            const tablas = new Set(stmts.flatMap((x) => QUE_SUBEN.get(x)?.tabla ?? []));
+            if (!tablas.size) return t.batch(stmts);
+            const reales = stmts.map((x) => QUE_SUBEN.get(x)?.real ?? x);
+            return escribirYSubir(t, central, reales, tablas);
+          }
           if (deLaCentral === stmts.length) return central.batch(stmts);
           return Promise.reject(
             new Error(
@@ -402,7 +452,7 @@ export function conTopesEnLaCentral(estado: D1Database, central: D1Database): D1
       return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(t) : v;
     },
   });
-  if (!porCentral) CON_TOPES.set(estado, (porCentral = new WeakMap()));
+  if (!porCentral) memoria.set(estado, (porCentral = new WeakMap()));
   porCentral.set(central, envuelta);
   return envuelta;
 }
@@ -925,7 +975,8 @@ const EVIDENCIA_DE_PEDIDO = /^\/datos\/pedidos\/[^/]+\/(evidencia\/[^/]+|recarga
  */
 // Las tarifas especiales nacionales viven SOLO en la central (un estado responde 403 a esa pantalla):
 // al mirar todos los estados la atiende la central una vez, igual que antes de mudar un estado.
-const SE_SUMAN_SOLAS = /^\/datos\/admin\/(gastos|tarifas-especiales)$/;
+// eslint-disable-next-line security/detect-unsafe-regex -- anclada, sin repeticiones anidadas
+const SE_SUMAN_SOLAS = /^\/datos\/admin\/(gastos|tarifas-especiales|casos-soporte(\/.*)?)$/;
 /** C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana del panel (cada base cuenta lo suyo). */
 const AVISOS_DEL_PANEL = '/datos/panel/avisos';
 
@@ -1073,6 +1124,26 @@ const REGALO_MASIVO = /^\/datos\/admin\/saldo-regalos\/masiva(\/vista-previa)?$/
 export const MENSAJE_REGALO_MASIVO_POR_CIUDAD =
   'Elige la ciudad del regalo: cada estado guarda el saldo de sus clientes y el regalo se hace ciudad por ciudad.';
 
+/**
+ * C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA (1 ene 2027): lo que el equipo hace sobre una CIUDAD y necesita a la
+ * gente de esa ciudad (qué agente recibe las recargas, a qué conductores se les pide medir, aprobar los
+ * precios que propuso su Gerente). Va a la base de su estado; lo global que escriba allí sube solo.
+ */
+const DE_LA_GENTE_DE_LA_ZONA =
+  /^\/datos\/admin\/(agentes-ciudad\/[^/]+\/recargas|mediciones|tabulador\/(zonas\/[^/]+\/aprobar-todas|propuestas))$/;
+
+async function zonaDeLaGente(req: Request, ruta: string): Promise<string | null> {
+  const delCamino = idsDelCamino(ruta).find((z) => ES_ZONA.test(z));
+  if (delCamino) return delCamino;
+  const cuerpo = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as unknown;
+  if (!esObjeto(cuerpo)) return null;
+  const zona = Reflect.get(cuerpo, 'zonaId') ?? Reflect.get(cuerpo, 'zona');
+  return typeof zona === 'string' && ES_ZONA.test(zona) ? zona : null;
+}
+
 async function zonaDelRegaloMasivo(req: Request): Promise<string | null> {
   const cuerpo = (await req
     .clone()
@@ -1134,7 +1205,26 @@ async function relojEnCadaCelda(
   const copias = listaEncendidas(env)
     .filter((c) => !pausa.has(c))
     .map((c) => ({ c, req: req.clone() }));
+  // C-CONFIG-CON-DESTINO: lo que el equipo pidió para una ciudad mudada lo atiende el reloj de su estado.
+  if (copias.length && env.DB && new URL(req.url).pathname !== '/datos/respaldo')
+    await import('./clavesDeConfig')
+      .then(({ pasarColasDeZona }) =>
+        pasarColasDeZona(env.DB!, async (zona) => {
+          const celda = await celdaDeZonaConCatalogo(env, zona);
+          return celda && copias.some((x) => x.c === celda)
+            ? (baseDeCelda(env, celda) ?? null)
+            : null;
+        }),
+      )
+      .catch((e: unknown) =>
+        console.error('celdas: no se pudieron pasar los pedidos por ciudad', e),
+      );
   const central = await app.fetch(req, env, ctx);
+  // C-REPLICA-UNA-LECTURA: la configuración de la central se lee una vez para todos los estados, después
+  // de la vuelta de la central (que pudo cambiarla).
+  let leida: Promise<FotoGlobal> | undefined;
+  const foto = () =>
+    (leida ??= import('./replicaGlobal').then(({ fotoDeLoGlobal }) => fotoDeLoGlobal(env.DB!)));
   const resultados = await Promise.all(
     copias.map(async ({ c, req: r }) => {
       const e = envDeCelda(env, c);
@@ -1147,8 +1237,11 @@ async function relojEnCadaCelda(
         let replica = '';
         if (new URL(r.url).pathname !== '/datos/respaldo' && env.DB)
           // Se carga aquí: la réplica arrastra el esquema y la entrada tiene que seguir liviana.
+          // Con la base del estado TAL CUAL (sin la envoltura que sube a la central lo que se escribe).
           replica = await import('./replicaGlobal')
-            .then(({ replicarGlobales }) => replicarGlobales(env.DB!, e.env.DB!))
+            .then(async ({ replicarGlobales }) =>
+              replicarGlobales(env.DB!, baseDeCelda(env, c)!, await foto()),
+            )
             .then(
               () => '',
               (err: unknown) => {
@@ -1181,6 +1274,14 @@ export function conBasesConReintento(env: Env): Env {
   for (const nombre of NOMBRE_BASE.values()) {
     const db = Reflect.get(env, nombre) as D1Database | undefined;
     if (db) Reflect.set(r, nombre, conReintentoOcupada(db));
+  }
+  // C-CASOS-DESDE-EL-ESTADO: con estados encendidos, cada base sabe de qué entorno salió.
+  if (env.CELDAS_ENCENDIDAS) {
+    anotarEntorno(r.DB, r);
+    anotarEntorno(r.DB_CENTRAL, r);
+    const estado = env.CELDA ? baseDeCelda(env, env.CELDA as Celda) : undefined;
+    if (estado && env.DB_CENTRAL && r.DB)
+      SIN_SUBIR.set(r.DB, conReintentoOcupada(conTopesEnLaCentral(estado, env.DB_CENTRAL, false)));
   }
   return r;
 }
@@ -1559,12 +1660,17 @@ export function cambiaLoGlobal(metodo: string, ruta: string): boolean {
 async function replicarAlInstante(env: Env): Promise<void> {
   const central = env.DB;
   if (!central) return;
-  const { replicarGlobales } = await import('./replicaGlobal');
+  const { fotoDeLoGlobal, replicarGlobales } = await import('./replicaGlobal');
+  const foto = await fotoDeLoGlobal(central).catch((e: unknown) => {
+    console.error('celdas: réplica al instante: no se pudo leer la central', e);
+    return null;
+  });
+  if (!foto) return;
   await Promise.all(
     [...celdasEncendidas(env)].map(async (c) => {
       const db = baseDeCelda(env, c as Celda);
       if (!db) return;
-      await replicarGlobales(central, db).catch((e: unknown) =>
+      await replicarGlobales(central, db, foto).catch((e: unknown) =>
         console.error(`celdas: réplica al instante de ${c}:`, e),
       );
     }),
@@ -1589,7 +1695,14 @@ export function crearEntrada(app: AppFetch) {
         const zonaCabecera = req.headers.get(CABECERA_ZONA);
         if (destino.datos && destino.datos !== 'US' && zonaCabecera)
           destino.sesion = destino.datos = await celdaDeZonaConCatalogo(env, zonaCabecera);
+        // C-PAGO-ENCUENTRA-SU-ESTADO: sin saber de quién es un pago no se contesta «recibido».
+        const delPago = await celdaDelAvisoDePago(req, env).catch((e: unknown) => {
+          console.error('celdas: no se pudo ubicar el aviso de pago; que Stripe lo repita', e);
+          return 'fallo' as const;
+        });
+        if (delPago === 'fallo') return noDisponible();
         const otra =
+          delPago ??
           (await celdaDelLote(req, env)) ??
           (await celdaDelDirectorio(req, env)) ??
           (destino.datos ? null : await celdaDelRegistro(req, env));
@@ -1708,7 +1821,16 @@ export function crearEntrada(app: AppFetch) {
             const celda = await celdaDeZonaConCatalogo(env, zona);
             destino.datos = celda && celdasEncendidas(env).has(celda) ? celda : null;
           }
-          if (delCamino !== undefined) destino.datos = delCamino;
+          const deSuGente =
+            req.method !== 'GET' &&
+            !req.headers.get(CABECERA_CELDA) &&
+            DE_LA_GENTE_DE_LA_ZONA.test(ruta)
+              ? await zonaDeLaGente(req, ruta)
+              : null;
+          if (deSuGente) {
+            const celda = await celdaDeZonaConCatalogo(env, deSuGente);
+            destino.datos = celda && celdasEncendidas(env).has(celda) ? celda : null;
+          } else if (delCamino !== undefined) destino.datos = delCamino;
           else if (!req.headers.get(CABECERA_CELDA) && req.method !== 'GET') {
             const delCuerpo = await baseDeLaCuentaNombrada(env, await idsDelCuerpo(req));
             if (delCuerpo !== undefined) destino.datos = delCuerpo;
@@ -1748,7 +1870,28 @@ export function crearEntrada(app: AppFetch) {
       const token = tokenDe(req);
       const copia = token ? req.clone() : null;
       const otraVez = destino.buscarEnLosEstados && !destino.datos ? req.clone() : null;
+      // C-ENLACE-ENCUENTRA-SU-ESTADO: un enlace de la persona se busca en la base que lo tenga.
+      const conLlave = LLAVE_DE_API.test(ruta) && Boolean(req.headers.get('x-api-key'));
+      const enlace = conLlave || esEnlacePublico(ruta) ? req.clone() : null;
       let res = await app.fetch(req, conBasesConReintento(r.env), ctx);
+      const falta = (x: Response) => noEstabaAqui(ruta, x) || (conLlave && x.status === 401);
+      if (enlace && falta(res)) {
+        const ya = r.env.CELDA ?? null;
+        for (const c of [null, ...listaEncendidas(env)]) {
+          if (c === ya) continue;
+          const e = envDeDestino(env, {
+            sesion: token ? destino.sesion : c,
+            datos: c,
+            lugar: true,
+          });
+          if ('error' in e) continue;
+          const intento = await app.fetch(enlace.clone(), conBasesConReintento(e.env), ctx);
+          if (!falta(intento)) {
+            res = intento;
+            break;
+          }
+        }
+      }
       // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: un cambio del equipo sobre una fila que la central no tiene (un
       // papel, un vehículo, un cargo, un ticket de una cuenta que vive en un estado) se busca en cada
       // estado encendido. Un 404 no escribió nada.

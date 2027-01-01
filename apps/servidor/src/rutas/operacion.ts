@@ -1,4 +1,5 @@
 import { despacharRevisiones } from '../segundaRevision';
+import { correEnEstaBase } from '../relojPorBase';
 import { anotarContacto } from '../telefonoVivo';
 import { puedeSalir } from '../destinosDePruebas';
 import { anotarVisita } from '../visitasConductor';
@@ -5773,10 +5774,12 @@ export async function correrReloj(
   // C-PRESUPUESTO-FILAS: las tareas usan la base envuelta que cuenta filas; si la vuelta pasa
   // del tope, las que faltan no corren y la vuelta queda con «presupuesto» fallida.
   const contada = contarFilas(db);
+  // C-RELOJ-CENTRAL-O-ESTADO: lo que es de toda la plataforma no se repite en el reloj de cada estado.
+  const suyas = tareas.filter((t) => correEnEstaBase(t.nombre, env.CELDA));
   // C-RELOJ-PESADAS (14 dic 2026): las filas que leyó cada tarea, para nombrar la que se come la
   // vuelta (el 14 dic una vuelta leyó 311.598 filas y no había forma de saber cuál).
   const leidasDe = new Map<string, number>();
-  const medidas = tareas.map((t) => ({
+  const medidas = suyas.map((t) => ({
     ...t,
     correr: async (e: Env, d: D1Database) => {
       const antes = contada.cuenta.leidas;

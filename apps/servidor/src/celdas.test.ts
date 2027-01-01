@@ -12,7 +12,7 @@ import {
 } from './celdas';
 import type { Env } from './env';
 import { crearBasePruebas } from './pruebas/d1';
-import { CLAVE_HUELLA_ESQUEMA } from './esquema';
+import { asegurarEsquema, CLAVE_HUELLA_ESQUEMA } from './esquema';
 import { CLAVE_REPARACION_PAIS } from './reparacionPais';
 import { CLAVE_MARCA_VISTA_PREVIA, olvidarVistaPreviaConfirmada } from './vistaPrevia';
 
@@ -379,6 +379,7 @@ describe('C-BASE-POR-PAIS: con el servidor real y dos bases', () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
     const DB = crearBasePruebas();
     const DB_VE_MERIDA = crearBasePruebas();
+    await asegurarEsquema(DB);
     const entrada = crearEntrada(app);
     const env = { DB, DB_VE_MERIDA, CELDAS_ENCENDIDAS: 'VE-MER' } as Env;
     const correo = 'celda.merida@ejemplo.test';

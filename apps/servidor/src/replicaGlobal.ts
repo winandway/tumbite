@@ -16,22 +16,44 @@ import {
  */
 const ultimaHuella = new WeakMap<D1Database, string>();
 
-export async function replicarGlobales(central: D1Database, celda: D1Database): Promise<number> {
-  const [enCentral, enCelda] = await Promise.all([leerTablas(central), leerTablas(celda)]);
+/** Lo global de la central, leído una vez (sirve para poner al día a todos los estados de la vuelta). */
+export async function fotoDeLoGlobal(central: D1Database) {
+  const enCentral = await leerTablas(central);
   // En el orden de sus llaves (las zonas antes que sus tarifas).
-  const tablas = ordenDeCopia(enCentral).filter(
-    (t) => TABLAS_GLOBALES.includes(t) && enCelda.has(t),
-  );
+  const tablas = ordenDeCopia(enCentral).filter((t) => TABLAS_GLOBALES.includes(t));
   const config = await central
     .prepare('SELECT clave, valor FROM config ORDER BY clave')
     .all<{ clave: string; valor: string }>();
   const globales = config.results.filter((c) => CONFIG_GLOBAL.some((r) => r.test(c.clave)));
-  // Una huella de toda la central: si no cambió desde la última vuelta a este estado, nada que hacer.
-  const filasCentral = await Promise.all(
+  const filas = await Promise.all(
     tablas.map((t) => central.prepare(`SELECT * FROM "${t}"`).all<Record<string, unknown>>()),
   );
-  const huellaCentral = JSON.stringify([filasCentral.map((r) => r.results), globales]);
+  const filasDe = new Map(tablas.map((t, i) => [t, filas.at(i)?.results ?? []]));
+  // Una huella de toda la central: si no cambió desde la última vuelta a un estado, nada que hacer allí.
+  const huella = JSON.stringify([filas.map((r) => r.results), globales]);
+  return { enCentral, tablas, globales, filasDe, huella };
+}
+export type FotoGlobal = Awaited<ReturnType<typeof fotoDeLoGlobal>>;
+
+/**
+ * `foto`: la de la central ya leída (C-REPLICA-UNA-LECTURA, 1 ene 2027). Con 25 estados encendidos, cada
+ * minuto se leía 25 veces toda la configuración de la central; ahora una sola vez para todos.
+ */
+export async function replicarGlobales(
+  central: D1Database,
+  celda: D1Database,
+  foto?: FotoGlobal,
+): Promise<number> {
+  const {
+    enCentral,
+    tablas: todas,
+    globales,
+    filasDe,
+    huella: huellaCentral,
+  } = foto ?? (await fotoDeLoGlobal(central));
   if (ultimaHuella.get(celda) === huellaCentral) return 0;
+  const enCelda = await leerTablas(celda);
+  const tablas = todas.filter((t) => enCelda.has(t));
   // C-REPLICA-SIN-EQUIPO (18 dic 2026): una columna de un catálogo que nombra algo que NO es catálogo
   // (quién del equipo lo editó, que vive solo en la central) no viaja al estado: si viajara, su llave
   // foránea fallaría allí y la tabla entera se quedaría vieja (Valencia sin servicios ni tarifas al día).
@@ -65,7 +87,7 @@ export async function replicarGlobales(central: D1Database, celda: D1Database): 
       columnas: t.columnas.filter((c) => td.columnas.includes(c) && !sinViajar.has(c)),
     };
     const exigidas = afuera.filter((r) => !sinViajar.has(r.columna));
-    const filas = filasCentral.at(i)?.results ?? [];
+    const filas = filasDe.get(nombre) ?? [];
     const llaveDe = (f: Record<string, unknown>) =>
       comun.llave.length === 1
         ? String(Reflect.get(f, comun.llave[0]!))
@@ -149,6 +171,17 @@ export async function replicarGlobales(central: D1Database, celda: D1Database): 
       escritas += cambian.length;
     }
   }
+  // Las ciudades a las que el equipo les quitó la exigencia del pánico: una clave borrada en la central
+  // también se borra en el estado (es la única configuración global que se borra en vez de cambiarse).
+  const exigen = globales.filter((g) => g.clave.startsWith('zona_exige_panico:'));
+  const quitadas = await celda
+    .prepare(
+      `DELETE FROM config WHERE clave >= 'zona_exige_panico:' AND clave < 'zona_exige_panico;'
+         AND clave NOT IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(exigen.map((g) => g.clave)))
+    .run();
+  escritas += quitadas.meta.changes ?? 0;
   if (!fallos) ultimaHuella.set(celda, huellaCentral);
   return escritas;
 }

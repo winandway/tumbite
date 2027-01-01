@@ -6,6 +6,7 @@ import { sha256 } from '../cripto';
 import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { baseDeLaCuenta, baseDeLosCasos } from '../basesDelPais';
 import { accesoDe, dentroDelAlcance } from '../accesoInterno';
 import { desdeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
 import { exigirAgente } from './agentes';
@@ -93,6 +94,12 @@ import { alcanceDe, contestarEnCaso, contestarPregunta } from '../casosSoporte/r
  */
 type Ctx = Context<{ Bindings: Env; Variables: Variables }>;
 export const casosSoporte = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+/**
+ * C-CASOS-DESDE-EL-ESTADO: los casos y los códigos están SIEMPRE en la central, aunque la petición la
+ * atienda la base de un estado. Aquí `base(c)` solo se usa para el cargo de quien tiene la sesión.
+ */
+const central = (c: Ctx) => baseDeLosCasos(base(c));
 
 const texto = (max: number) => z.string().trim().max(max);
 const pasoZ = {
@@ -189,19 +196,19 @@ const porLaPuerta = (c: Ctx) => c.req.path.includes('/casos-soporte/puerta/');
 /** Un caso para LEERLO. Por la puerta, el de alguien que pidió personas responde como si no existiera. */
 async function casoParaLeer(c: Ctx) {
   const caso = await casoDe(c);
-  if (porLaPuerta(c) && !(await casosSinMarcados(base(c), [caso])).length)
+  if (porLaPuerta(c) && !(await casosSinMarcados(await central(c), [caso])).length)
     throw new ErrorDatos('Ese caso no existe.', undefined, 404);
   return caso;
 }
 
 /** Lo que vuelve después de escribir en un caso: por la puerta, del de alguien marcado solo número y estado. */
 async function resultado<T extends { caso: CasoPublico }>(c: Ctx, r: T) {
-  if (!porLaPuerta(c) || (await casosSinMarcados(base(c), [r.caso])).length) return r;
+  if (!porLaPuerta(c) || (await casosSinMarcados(await central(c), [r.caso])).length) return r;
   return { ...r, caso: { numero: r.caso.numero, estado: r.caso.estado } };
 }
 
 async function casoDe(c: Ctx) {
-  const caso = await casoPorReferencia(base(c), c.req.param('ref') ?? '');
+  const caso = await casoPorReferencia(await central(c), c.req.param('ref') ?? '');
   if (!caso || !enAlcance(c, caso)) throw new ErrorDatos('Ese caso no existe.', undefined, 404);
   return caso;
 }
@@ -210,7 +217,7 @@ async function casoDe(c: Ctx) {
 
 async function abrir(c: Ctx, quien: string) {
   const d = await leerCuerpo(c, nuevoZ);
-  const db = base(c);
+  const db = await central(c);
   const persona = await personaPorReferencia(db, d.persona);
   if (
     !persona ||
@@ -272,7 +279,7 @@ async function ciudadesPosibles(db: D1Database, caso: CasoPublico) {
 
 async function verCaso(c: Ctx) {
   const caso = await casoParaLeer(c);
-  const db = base(c);
+  const db = await central(c);
   const [notas, interno, archivos, borrador, sola] = await Promise.all([
     notasPublicas(db, caso.id),
     bitacoraInterna(db, caso.id),
@@ -311,7 +318,12 @@ const imagenPrivada = (cuerpo: ReadableStream, tipo: string) =>
   });
 
 async function verCaptura(c: Ctx, casoId: string) {
-  const archivo = await archivoDeCaptura(c.env, base(c), casoId, c.req.param('adjunto') ?? '');
+  const archivo = await archivoDeCaptura(
+    c.env,
+    await central(c),
+    casoId,
+    c.req.param('adjunto') ?? '',
+  );
   if (!archivo) throw new ErrorDatos('Esa imagen ya no está disponible.', undefined, 404);
   return imagenPrivada(archivo.cuerpo, archivo.tipo);
 }
@@ -320,35 +332,39 @@ async function anotar(c: Ctx, quien: string) {
   const caso = await casoDe(c);
   const d = await leerCuerpo(c, pasoCuerpoZ);
   if (d.ciudadDe) {
-    const opciones = await ciudadesPosibles(base(c), caso);
+    const opciones = await ciudadesPosibles(await central(c), caso);
     const elegida = opciones.find((o) => o.persona.codigo === d.ciudadDe);
     if (!elegida) throw new ErrorDatos('Ese caso no puede pasar a esa ciudad.', 'ciudadDe', 409);
-    await ponerCiudad(base(c), caso.id, elegida.persona);
+    await ponerCiudad(await central(c), caso.id, elegida.persona);
     // Con la ciudad ya sabida nos toca a nosotros: deja de esperar a la gerencia.
-    await base(c)
+    await (
+      await central(c)
+    )
       .prepare(
         "UPDATE casos_soporte SET estado = 'en_proceso', movido_en = datetime('now') WHERE id = ? AND estado = 'esperando_gerente'",
       )
       .bind(caso.id)
       .run();
-    await anotarInterno(base(c), caso.id, quien, `El caso es de ${elegida.ciudad}.`);
-    return c.json({ ok: true, caso: await casoPublico(base(c), caso.id), correo: '' });
+    await anotarInterno(await central(c), caso.id, quien, `El caso es de ${elegida.ciudad}.`);
+    return c.json({ ok: true, caso: await casoPublico(await central(c), caso.id), correo: '' });
   }
   // Una nota solo interna no le llega a nadie: se permite siempre.
   if (porLaPuerta(c) && Object.keys(paso(d)).length) {
-    const [marca] = await marcasDeCasos(base(c), [caso]);
+    const [marca] = await marcasDeCasos(await central(c), [caso]);
     noEscribirle(marca?.pidio);
     noContestarLoDeLaApp(marca?.enLaApp);
   }
-  const preparada = Object.keys(paso(d)).length ? await borradorVivo(base(c), caso.id) : null;
-  const mala = d.corrige ? await solaPorCorregir(base(c), caso.id) : null;
+  const preparada = Object.keys(paso(d)).length
+    ? await borradorVivo(await central(c), caso.id)
+    : null;
+  const mala = d.corrige ? await solaPorCorregir(await central(c), caso.id) : null;
   if (d.corrige && (!mala || !Object.keys(paso(d)).length))
     throw new ErrorDatos(
       'En ese caso no hay una respuesta que haya salido sola y falte corregir.',
       'corrige',
       409,
     );
-  const r = await anotarPaso(c.env, base(c), caso.id, {
+  const r = await anotarPaso(c.env, await central(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
     paso: paso(d),
@@ -356,9 +372,9 @@ async function anotar(c: Ctx, quien: string) {
     ...(d.lleva ? { lleva: d.lleva } : {}),
   });
   // Lo que se escribe corrige la que salió sola: la que esté lista para otro mensaje no aprende de esto.
-  if (mala && preparada) await descartarBorrador(base(c), preparada.id, quien);
-  if (!mala) await cerrarBorrador(base(c), preparada, paso(d), quien);
-  if (mala) await corregirSola(base(c), caso.id, mala.id, enTexto(paso(d)), quien);
+  if (mala && preparada) await descartarBorrador(await central(c), preparada.id, quien);
+  if (!mala) await cerrarBorrador(await central(c), preparada, paso(d), quien);
+  if (mala) await corregirSola(await central(c), caso.id, mala.id, enTexto(paso(d)), quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
@@ -369,7 +385,7 @@ async function borrador(c: Ctx, quien: string) {
     c,
     z.object({ id: texto(60).min(1), accion: z.enum(['enviar', 'descartar']) }),
   );
-  const r = await decidirBorrador(c.env, base(c), caso, { ...d, quien });
+  const r = await decidirBorrador(c.env, await central(c), caso, { ...d, quien });
   return c.json({ ok: true, ...(r ? await resultado(c, r) : {}) });
 }
 
@@ -378,17 +394,17 @@ async function cerrar(c: Ctx, quien: string) {
   const d = await leerCuerpo(c, cierreZ);
   if (porLaPuerta(c)) {
     // Cerrar le manda un correo a quien lo pidió y, si se escribe, un aviso a la cuenta afectada.
-    const [marca] = await marcasDeCasos(base(c), [caso]);
+    const [marca] = await marcasDeCasos(await central(c), [caso]);
     noEscribirle(marca?.pidio || (marca?.afectado && Boolean(d.avisoAlAfectado)));
     noContestarLoDeLaApp(marca?.enLaApp);
   }
-  const preparada = await borradorVivo(base(c), caso.id);
+  const preparada = await borradorVivo(await central(c), caso.id);
   const final = {
     hicimos: d.hicimos,
     ...(d.falta ? { falta: d.falta } : {}),
     ...(d.teToca ? { teToca: d.teToca } : {}),
   };
-  const r = await cerrarConTodo(c.env, base(c), caso.id, {
+  const r = await cerrarConTodo(c.env, await central(c), caso.id, {
     quien,
     paso: final,
     aprendido: { problema: d.problema, causa: d.causa, solucion: d.solucion },
@@ -397,7 +413,7 @@ async function cerrar(c: Ctx, quien: string) {
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.avisoAlAfectado ? { avisoAlAfectado: d.avisoAlAfectado } : {}),
   });
-  await cerrarBorrador(base(c), preparada, final, quien);
+  await cerrarBorrador(await central(c), preparada, final, quien);
   return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
@@ -410,19 +426,19 @@ async function lista(c: Ctx) {
     (ESTADOS_CASO as readonly string[]).includes(estado);
   const zona = c.req.query('zona');
   const [casos, cuenta] = await Promise.all([
-    listaDelEquipo(base(c), {
+    listaDelEquipo(await central(c), {
       ...(zona ? { zonaId: zona } : {}),
       estado: (valido ? estado : 'abiertos') as 'abiertos',
       max: 500,
     }),
-    cuentaPorCiudad(base(c)),
+    cuentaPorCiudad(await central(c)),
   ]);
   // El contador del menú sale de aquí: todos los abiertos del alcance de quien mira, no solo la página.
   // Por la puerta cuenta también los apartados: así la sesión sabe que hay casos que ve el equipo en el panel.
   const suyas = cuenta.filter((x) => enAlcance(c, x));
   const visibles = casos.filter((x) => enAlcance(c, x));
   return c.json({
-    casos: porLaPuerta(c) ? await casosSinMarcados(base(c), visibles) : visibles,
+    casos: porLaPuerta(c) ? await casosSinMarcados(await central(c), visibles) : visibles,
     resumen: {
       abiertos: suyas.reduce((n, x) => n + Number(x.abiertos), 0),
       alarma: suyas.reduce((n, x) => n + Number(x.alarma), 0),
@@ -435,19 +451,21 @@ async function buscar(c: Ctx) {
   const q = (c.req.query('q') ?? '').slice(0, 300);
   const zonas = await zonasConGerencia(c);
   const total = accesoDe(c) === null || zonas.todas;
-  const r = await buscarCasos(base(c), q, {
+  const r = await buscarCasos(await central(c), q, {
     zonas: total ? 'todas' : zonas.ids,
     pais: (c.req.query('pais') ?? 'VE').toUpperCase().slice(0, 2),
     afectados: { zonas: zonas.ids },
   });
   if (!porLaPuerta(c) || !r.casos.length) return c.json(r);
-  const casos = await casosSinMarcados(base(c), r.casos);
+  const casos = await casosSinMarcados(await central(c), r.casos);
   return c.json({ ...r, casos, puerta: casos.length ? r.puerta : 'nada' });
 }
 
 /** Las ciudades que tienen gerencia y que quien pide puede ver. */
 async function zonasConGerencia(c: Ctx) {
-  const { results } = await base(c)
+  const { results } = await (
+    await central(c)
+  )
     .prepare(
       `SELECT DISTINCT p.zona_id, COALESCE(z.pais, '') AS pais
          FROM soporte_personas p LEFT JOIN zonas z ON z.id = p.zona_id LIMIT 200`,
@@ -458,7 +476,7 @@ async function zonasConGerencia(c: Ctx) {
 }
 
 async function personas(c: Ctx) {
-  const db = base(c);
+  const db = await central(c);
   // Quien acaba de ser nombrado no espera al reloj para tener su código.
   await asignarCodigosPendientes(db);
   const { results } = await db
@@ -490,26 +508,33 @@ async function personas(c: Ctx) {
 
 async function ponerCorreo(c: Ctx) {
   const d = await leerCuerpo(c, z.object({ correo: z.email().max(160) }));
-  const persona = await personaPorReferencia(base(c), c.req.param('codigo') ?? '');
+  const persona = await personaPorReferencia(await central(c), c.req.param('codigo') ?? '');
   if (
     !persona ||
-    !enAlcance(c, { zona_id: persona.zona_id, pais: await paisDe(base(c), persona.zona_id) })
+    !enAlcance(c, {
+      zona_id: persona.zona_id,
+      pais: await paisDe(await central(c), persona.zona_id),
+    })
   )
     throw new ErrorDatos('No hay nadie con ese código.', undefined, 404);
   // A dónde le escribimos a quien pidió personas lo cambia una persona, en el panel.
-  if (porLaPuerta(c)) noEscribirle(!(await personasSinMarcadas(base(c), [persona])).length);
-  await guardarCorreoDePersona(base(c), persona.id, d.correo);
+  if (porLaPuerta(c))
+    noEscribirle(!(await personasSinMarcadas(await central(c), [persona])).length);
+  await guardarCorreoDePersona(await central(c), persona.id, d.correo);
   return c.json({ ok: true, codigo: persona.codigo });
 }
 
 async function soluciones(c: Ctx) {
-  const [lista, ia] = await Promise.all([listaDeSoluciones(base(c)), medidaDeBorradores(base(c))]);
+  const [lista, ia] = await Promise.all([
+    listaDeSoluciones(await central(c)),
+    medidaDeBorradores(await central(c)),
+  ]);
   return c.json({ soluciones: lista, ia });
 }
 
 async function tocarSolucion(c: Ctx, quien: string) {
   const d = await leerCuerpo(c, solucionZ);
-  const db = base(c);
+  const db = await central(c);
   const s = await solucionPorId(db, c.req.param('id') ?? '');
   if (!s) throw new ErrorDatos('No encontramos esa solución.', undefined, 404);
   if (d.accion === 'corregir')
@@ -570,9 +595,11 @@ casosSoporte.get('/casos-soporte/puerta/casos/:ref', verCaso);
 casosSoporte.get('/casos-soporte/puerta/casos/:ref/capturas/:adjunto', async (c) => {
   const caso = await casoParaLeer(c);
   // La captura de una nota apartada tampoco sale.
-  const una = (await adjuntosDeCaso(base(c), caso.id)).find((a) => a.id === c.req.param('adjunto'));
-  const nota = una ? await notaPublica(base(c), una.nota_id) : null;
-  if (nota && !(await notasSinMarcados(base(c), [nota])).length)
+  const una = (await adjuntosDeCaso(await central(c), caso.id)).find(
+    (a) => a.id === c.req.param('adjunto'),
+  );
+  const nota = una ? await notaPublica(await central(c), una.nota_id) : null;
+  if (nota && !(await notasSinMarcados(await central(c), [nota])).length)
     throw new ErrorDatos('Esa imagen ya no está disponible.', undefined, 404);
   return verCaptura(c, caso.id);
 });
@@ -624,9 +651,9 @@ casosSoporte.put('/admin/casos-soporte/borradores', async (c) => {
       .object({ encendida: z.boolean().optional(), sola: z.boolean().optional() })
       .refine((x) => x.encendida !== undefined || x.sola !== undefined),
   );
-  if (d.encendida !== undefined) await encenderBorradores(base(c), d.encendida);
-  if (d.sola !== undefined) await ponerEnvioSolo(base(c), d.sola);
-  return c.json({ ok: true, ia: await medidaDeBorradores(base(c)) });
+  if (d.encendida !== undefined) await encenderBorradores(await central(c), d.encendida);
+  if (d.sola !== undefined) await ponerEnvioSolo(await central(c), d.sola);
+  return c.json({ ok: true, ia: await medidaDeBorradores(await central(c)) });
 });
 casosSoporte.post('/admin/casos-soporte', (c) => abrir(c, delEquipo(c)));
 /** Los casos que ha tenido una cuenta, para su ficha. */
@@ -634,8 +661,8 @@ casosSoporte.get('/admin/casos-soporte/de/:usuario', async (c) => {
   exigir(c, 'admin');
   const usuario = c.req.param('usuario');
   const [casos, gerencia] = await Promise.all([
-    casosDeAfectado(base(c), usuario),
-    gerenciaDeCuenta(base(c), usuario),
+    casosDeAfectado(await central(c), usuario),
+    gerenciaDeCuenta(await central(c), usuario),
   ]);
   // Si la cuenta es de una gerencia: su código de soporte y los casos que ella pidió.
   return c.json({
@@ -662,8 +689,8 @@ casosSoporte.post('/admin/casos-soporte/:ref/escrito-en-la-app', async (c) => {
   const quien = delEquipo(c);
   const caso = await casoDe(c);
   const { marcar } = await leerCuerpo(c, z.object({ marcar: z.boolean() }));
-  await marcarEscritoEnLaApp(base(c), caso.id, quien, marcar);
-  return c.json({ ok: true, caso: await casoDeEquipo(base(c), caso.id) });
+  await marcarEscritoEnLaApp(await central(c), caso.id, quien, marcar);
+  return c.json({ ok: true, caso: await casoDeEquipo(await central(c), caso.id) });
 });
 
 // ───────────────────────── la gerencia: «Mis casos» (solo capa pública)
@@ -677,7 +704,7 @@ async function personaDelPanel(c: Ctx): Promise<PersonaSoporte> {
     // Un Gerente de Operaciones solo tiene «Mis casos» mientras su Gerente de Zona siga vigente.
     if (!(await operacionesVigente(db, a.operador.id)))
       throw new ErrorDatos('Tu cuenta todavía no tiene casos de soporte.', undefined, 404);
-    persona = await asegurarPersona(db, {
+    persona = await asegurarPersona(await central(c), {
       cargo: 'gerente_operaciones',
       refId: a.operador.id,
       zonaId: a.zona_id,
@@ -691,7 +718,7 @@ async function personaDelPanel(c: Ctx): Promise<PersonaSoporte> {
       .bind(a.usuario_id ?? '', a.zona_id)
       .first<{ id: string }>();
     if (cargo)
-      persona = await asegurarPersona(db, {
+      persona = await asegurarPersona(await central(c), {
         cargo: 'gerente_zona',
         refId: cargo.id,
         zonaId: a.zona_id,
@@ -714,7 +741,7 @@ async function personaDeFlota(c: Ctx): Promise<PersonaSoporte> {
     .bind(u.id)
     .first<{ id: string; zona_id: string }>();
   const persona = socio
-    ? await asegurarPersona(db, {
+    ? await asegurarPersona(await central(c), {
         cargo: 'fleet_partner',
         refId: socio.id,
         zonaId: socio.zona_id,
@@ -728,7 +755,9 @@ async function personaDeFlota(c: Ctx): Promise<PersonaSoporte> {
 async function suCaso(c: Ctx, persona: PersonaSoporte) {
   const numero = Number(c.req.param('numero'));
   const caso =
-    Number.isInteger(numero) && numero > 0 ? await casoPublicoPorNumero(base(c), numero) : null;
+    Number.isInteger(numero) && numero > 0
+      ? await casoPublicoPorNumero(await central(c), numero)
+      : null;
   // El Gerente de Zona ve los casos de su ciudad; los demás, solo los que pidieron ellos. Un caso de
   // otra zona responde igual que uno que no existe.
   const suyo =
@@ -742,7 +771,9 @@ async function suCaso(c: Ctx, persona: PersonaSoporte) {
 /** La cuenta de la gerencia, si tiene un correo de verdad y todavía no lo confirmó. */
 async function cuentaSinConfirmar(db: D1Database, usuarioId: string | null) {
   if (!usuarioId) return null;
-  const u = await db
+  const u = await (
+    await baseDeLaCuenta(db, usuarioId)
+  )
     .prepare(
       `SELECT id, nombre, correo, idioma FROM usuarios
         WHERE id = ? AND activo = 1 AND correo_confirmado_en IS NULL AND correo NOT LIKE '%.invalid'`,
@@ -756,14 +787,14 @@ async function cuentaSinConfirmar(db: D1Database, usuarioId: string | null) {
 const escribeEnLaApp = (c: Ctx) => desdeLaApp(c.req) || paginaDentroDeLaApp(c.req);
 
 const loPideAhi = async (c: Ctx, p: PersonaSoporte, escrito: string) => {
-  const db = base(c);
+  const db = await central(c);
   await pedidoEnSusCasos(c.env, db, { ...(await contactoDe(db, p)), idioma: p.idioma }, escrito);
 };
 
 function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
   casosSoporte.get(ruta, limiteIntentos(120, 60_000), async (c) => {
     const persona = await quien(c);
-    const db = base(c);
+    const db = await central(c);
     const contacto = await contactoDe(db, persona);
     c.header('cache-control', 'private, no-store');
     return c.json({
@@ -783,16 +814,16 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
   /** Le manda a su correo el enlace para confirmarlo (el mismo de cualquier cuenta de Divoox). */
   casosSoporte.post(`${ruta}/confirm-email`, limiteIntentos(3, 60_000), async (c) => {
     const persona = await quien(c);
-    const db = base(c);
+    const db = await central(c);
     const cuenta = await cuentaSinConfirmar(db, (await contactoDe(db, persona)).usuarioId);
     if (!cuenta) return c.json({ ok: true, yaConfirmado: true });
-    exigirEnvio(await mandarConfirmacion(c.env, db, cuenta));
+    exigirEnvio(await mandarConfirmacion(c.env, await baseDeLaCuenta(db, cuenta.id), cuenta));
     return c.json({ ok: true, yaConfirmado: false });
   });
   casosSoporte.put(`${ruta}/email`, limiteIntentos(10, 60_000), async (c) => {
     const persona = await quien(c);
     const d = await leerCuerpo(c, z.object({ correo: z.email().max(160) }));
-    await guardarCorreoDePersona(base(c), persona.id, d.correo);
+    await guardarCorreoDePersona(await central(c), persona.id, d.correo);
     return c.json({ ok: true });
   });
   /** Preguntarle a Camila («¿cómo va lo de…?») o pedirle que abra un caso. */
@@ -804,7 +835,7 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     );
     const r = await contestarPregunta(
       c.env,
-      base(c),
+      await central(c),
       quienPregunta(persona),
       d.abrir ? `abre un caso: ${d.texto}` : d.texto,
       { abrirSiNoResuelve: d.abrir, enLaApp: escribeEnLaApp(c) },
@@ -817,8 +848,8 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     const caso = await suCaso(c, persona);
     c.header('cache-control', 'private, no-store');
     const [notas, adjuntos] = await Promise.all([
-      notasPublicas(base(c), caso.id),
-      adjuntosDeCaso(base(c), caso.id),
+      notasPublicas(await central(c), caso.id),
+      adjuntosDeCaso(await central(c), caso.id),
     ]);
     return c.json({ caso, notas, adjuntos });
   });
@@ -838,8 +869,13 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     if (caso.persona_id !== persona.id)
       throw new ErrorDatos('En un caso solo escribe quien lo pidió.', undefined, 403);
     const d = await leerCuerpo(c, z.object({ texto: texto(3000).min(2) }));
-    const { quien: suya, suCaso: suCasoHoy } = await conSuCiudad(base(c), caso, persona, d.texto);
-    const r = await contestarEnCaso(c.env, base(c), quienPregunta(suya), suCasoHoy, {
+    const { quien: suya, suCaso: suCasoHoy } = await conSuCiudad(
+      await central(c),
+      caso,
+      persona,
+      d.texto,
+    );
+    const r = await contestarEnCaso(c.env, await central(c), quienPregunta(suya), suCasoHoy, {
       texto: d.texto,
       porCorreo: false,
       enLaApp: escribeEnLaApp(c),

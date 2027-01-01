@@ -1,4 +1,5 @@
 import { nuevoId } from '../cripto';
+import { baseDeLosCasos } from '../basesDelPais';
 import { sinMarcas } from './marcasArchivo';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
@@ -1200,15 +1201,17 @@ export async function solucionAprendida(
   if (!pais || (idioma !== 'es' && idioma !== 'en')) return null;
   if (texto.length < 8 || texto.length > 400) return null;
   if (esSensible(texto) || estaMolesta(texto) || pideHumano(texto)) return null;
-  if ((await leerAvance(db)).apagado) return null;
-  const { results } = await db
-    .prepare(
-      `SELECT id, respuesta_es, respuesta_en, frases FROM camila_problemas INDEXED BY camila_problemas_vivas
-        WHERE estado = 'aprobada' AND papel = ? AND pais = ? AND sensible = 0 LIMIT 80`,
-    )
-    .bind(quien.papel, pais)
-    .all<{ id: string; respuesta_es: string; respuesta_en: string; frases: string }>();
-  const mejores = results
+  // C-CASOS-DESDE-EL-ESTADO: lo que el equipo aprobó antes de mudar el estado quedó en la central.
+  const central = await baseDeLosCasos(db);
+  if ((await leerAvance(central)).apagado) return null;
+  const sql = `SELECT id, respuesta_es, respuesta_en, frases FROM camila_problemas INDEXED BY camila_problemas_vivas
+        WHERE estado = 'aprobada' AND papel = ? AND pais = ? AND sensible = 0 LIMIT 80`;
+  type Viva = { id: string; respuesta_es: string; respuesta_en: string; frases: string };
+  const vivas = await Promise.all(
+    [...new Set([db, central])].map((b) => b.prepare(sql).bind(quien.papel, pais).all<Viva>()),
+  );
+  const mejores = vivas
+    .flatMap((x) => x.results)
     .map((r) => ({ r, n: puntos(texto, r.frases) }))
     .filter((x) => x.n >= 3)
     .sort((a, b) => b.n - a.n);
@@ -1221,8 +1224,10 @@ export async function solucionAprendida(
 }
 
 /** Camila usó una solución aprendida: se cuenta (para ver en la bandeja si sirve). */
-export const sentenciaUso = (db: D1Database, id: string) =>
-  db.prepare('UPDATE camila_problemas SET usos = usos + 1 WHERE id = ?').bind(id);
+export async function anotarUsoDeSolucion(db: D1Database, id: string) {
+  const sql = 'UPDATE camila_problemas SET usos = usos + 1 WHERE id = ?';
+  for (const b of new Set([db, await baseDeLosCasos(db)])) await b.prepare(sql).bind(id).run();
+}
 
 /**
  * La persona dijo «sigue igual» después de una solución aprendida: se cuenta el fallo y, al segundo,
@@ -1230,7 +1235,13 @@ export const sentenciaUso = (db: D1Database, id: string) =>
  */
 export async function anotarFalloDeSolucion(db: D1Database, marca: string | null | undefined) {
   if (!marca?.startsWith(MARCA_SOLUCION)) return false;
-  const r = await db
+  // La solución vive en la central o en la base del estado que la aprendió.
+  const central = await baseDeLosCasos(db);
+  const enCentral = await central
+    .prepare('SELECT 1 AS si FROM camila_problemas WHERE id = ?')
+    .bind(marca.slice(MARCA_SOLUCION.length))
+    .first();
+  const r = await (enCentral ? central : db)
     .prepare(
       `UPDATE camila_problemas SET fallos = fallos + 1,
           estado = CASE WHEN fallos + 1 >= ${FALLOS_PARA_APAGAR} THEN 'apagada' ELSE estado END,

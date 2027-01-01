@@ -16,9 +16,9 @@ import {
 } from './inteligencia';
 import {
   anotarFalloDeSolucion,
+  anotarUsoDeSolucion,
   MARCA_SOLUCION,
   papelDeRol,
-  sentenciaUso,
   solucionAprendida,
 } from './problemas';
 import { FIN_BONO_BIENVENIDA_SQL, esMarcaConAviso, formatearMonto } from '@tumbite/compartido';
@@ -1771,7 +1771,7 @@ export async function recibirMensaje(
         modo = 'reglas';
         respuesta = aprendida.texto;
         marca = aprendida.marca;
-        if (solucion && aprendida === solucion) await sentenciaUso(db, solucion.id).run();
+        if (solucion && aprendida === solucion) await anotarUsoDeSolucion(db, solucion.id);
       } else if (delModelo) {
         modo = 'ia';
         const pulida = await pulirModelo(delModelo);

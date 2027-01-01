@@ -4,7 +4,7 @@
  * bitácora: la nota técnica del equipo vive en otra tabla y aquí no se nombra ni se lee. Lo exige
  * `dosCapas.test.ts`, archivo por archivo.
  */
-import { PERSONAS_DE_CUENTA } from './codigos';
+import { personasDeCuenta } from './codigos';
 
 export const ESTADOS_CASO = ['recibido', 'en_proceso', 'esperando_gerente', 'resuelto'] as const;
 export type EstadoCaso = (typeof ESTADOS_CASO)[number];
@@ -164,21 +164,24 @@ export type CodigoDeCuenta = {
  * los casos que ella pidió. Una cuenta que no es gerencia devuelve las dos listas vacías. Solo lee.
  */
 export async function gerenciaDeCuenta(db: D1Database, usuarioId: string, max = 30) {
+  const personas = await personasDeCuenta(db, usuarioId);
+  if (!personas.length) return { codigos: [], pedidos: [] };
+  const suyas = JSON.stringify(personas.map((p) => p.id));
   const [codigos, pedidos] = await Promise.all([
     db
       .prepare(
         `SELECT p.codigo, p.cargo, p.zona_id, COALESCE(z.nombre, '') AS ciudad, COALESCE(z.pais, '') AS pais
            FROM soporte_personas p LEFT JOIN zonas z ON z.id = p.zona_id
-          WHERE p.id IN (${PERSONAS_DE_CUENTA}) ORDER BY p.creado_en`,
+          WHERE p.id IN (SELECT value FROM json_each(?)) ORDER BY p.creado_en`,
       )
-      .bind(usuarioId)
+      .bind(suyas)
       .all<CodigoDeCuenta>(),
     db
       .prepare(
-        `SELECT ${CASO} ${DESDE} WHERE c.persona_id IN (${PERSONAS_DE_CUENTA})
+        `SELECT ${CASO} ${DESDE} WHERE c.persona_id IN (SELECT value FROM json_each(?1))
           ORDER BY c.creado_en DESC LIMIT ?2`,
       )
-      .bind(usuarioId, max)
+      .bind(suyas, max)
       .all<CasoPublico>(),
   ]);
   return { codigos: codigos.results, pedidos: pedidos.results };

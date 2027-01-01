@@ -1,10 +1,11 @@
 import { AVISO_SOLO_PERSONAS, apartarSoloPersonas } from '../camila/atencionPersonas';
 import { AVISO_ESCRITO_EN_LA_APP, cuentaConPermisoSql } from '../camila/escritoEnLaApp';
 import { atenderPedidoSinIa } from '../camila/pedidoSinIa';
+import { baseDeLaCuenta, todasLasBases } from '../basesDelPais';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
 import { casosQueVinieronDeLaApp } from './casos';
-import { CUENTA_DE_OPERACIONES, type ContactoSoporte } from './codigos';
+import { type ContactoSoporte, type PersonaSoporte, cuentasDeGerencias } from './codigos';
 import type { CasoPublico, NotaPublica } from './publico';
 
 /**
@@ -16,48 +17,95 @@ import type { CasoPublico, NotaPublica } from './publico';
  * por dentro de Driver) sin el permiso de la app. El superadmin y «Mis casos» no pasan por aquí: los usan personas.
  */
 type Caso = Pick<CasoPublico, 'id' | 'persona_id' | 'afectado_id'>;
-type Cuenta = {
-  id: string;
-  usuario_id: string | null;
-  correo: string | null;
-  panel: string | null;
-};
 
-/** Cada gerencia (`p`) con su cuenta. */
-const CON_SU_CUENTA = `LEFT JOIN gerentes_zona g ON p.cargo = 'gerente_zona' AND g.id = p.ref_id
-         LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
-         LEFT JOIN socios_flota s ON p.cargo = 'fleet_partner' AND s.id = p.ref_id
-         LEFT JOIN gerentes_operaciones o ON p.cargo = 'gerente_operaciones' AND o.id = p.ref_id
-         LEFT JOIN ${CUENTA_DE_OPERACIONES}`;
-const SU_CUENTA = 'COALESCE(g.usuario_id, s.usuario_id, u.id)';
+/** Estas gerencias (de la central), cada una con su cuenta (de la base de su ciudad). */
+async function conSuCuenta(db: D1Database, personas: string[]) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, cargo, ref_id, zona_id, correo FROM soporte_personas
+        WHERE id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify([...new Set(personas)]))
+    .all<Pick<PersonaSoporte, 'id' | 'cargo' | 'ref_id' | 'zona_id' | 'correo'>>();
+  const cuentas = await cuentasDeGerencias(db, results);
+  return results.map((p) => ({
+    id: p.id,
+    correo: p.correo,
+    usuario_id: cuentas.get(p.id)?.usuarioId ?? null,
+    panel: cuentas.get(p.id)?.panel ?? null,
+  }));
+}
+
+/**
+ * C-CASOS-DESDE-EL-ESTADO: la ficha donde alguien pidió personas puede estar en la base de su estado o, si
+ * escribió sin cuenta, en la central. Basta una: se miran todas, también por el correo de su cuenta.
+ */
+async function apartar<T>(
+  db: D1Database,
+  filas: T[],
+  quien: (fila: T) => { usuario_id: string | null; correo?: string | null },
+) {
+  const bases = await todasLasBases(db);
+  if (bases.length === 1 || !filas.length) return apartarSoloPersonas(db, filas, quien);
+  const ids = JSON.stringify(filas.flatMap((f) => quien(f).usuario_id ?? []));
+  const correos = new Map<string, string>();
+  for (const b of bases)
+    for (const u of (
+      await b
+        .prepare(
+          `SELECT id, correo FROM usuarios WHERE id IN (SELECT value FROM json_each(?))
+              AND correo_confirmado_en IS NOT NULL AND clave_hash <> '!reflejo'`,
+        )
+        .bind(ids)
+        .all<{ id: string; correo: string }>()
+    ).results)
+      correos.set(u.id, u.correo);
+  let quedan = filas;
+  for (const b of bases) {
+    quedan = await apartarSoloPersonas(b, quedan, quien);
+    quedan = await apartarSoloPersonas(b, quedan, (f) => ({
+      usuario_id: null,
+      correo: correos.get(quien(f).usuario_id ?? '') ?? null,
+    }));
+  }
+  return quedan;
+}
 
 /** De estos casos, los que se escribieron dentro de una app sin el permiso de la app de quien los pidió. */
 async function escritosEnLaApp(db: D1Database, casos: Caso[]) {
-  const suyos = await casosQueVinieronDeLaApp(
-    db,
-    casos.map((c) => c.id),
+  const suyos = new Set(
+    await casosQueVinieronDeLaApp(
+      db,
+      casos.map((c) => c.id),
+    ),
   );
-  if (!suyos.length) return new Set<string>();
-  const { results } = await db
-    .prepare(
-      `SELECT c.id FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id ${CON_SU_CUENTA}
-        WHERE c.id IN (SELECT value FROM json_each(?)) AND NOT ${cuentaConPermisoSql(SU_CUENTA)}`,
-    )
-    .bind(JSON.stringify(suyos))
-    .all<{ id: string }>();
-  return new Set(results.map((r) => r.id));
+  if (!suyos.size) return new Set<string>();
+  const enApp = casos.filter((c) => suyos.has(c.id));
+  const cuentas = new Map(
+    (
+      await conSuCuenta(
+        db,
+        enApp.map((c) => c.persona_id),
+      )
+    ).map((p) => [p.id, p.usuario_id]),
+  );
+  // El permiso de la app se guarda en la base donde vive la cuenta.
+  const ids = JSON.stringify([...cuentas.values()].filter(Boolean));
+  const conPermiso = new Set<string | null | undefined>();
+  for (const b of await todasLasBases(db))
+    for (const f of (
+      await b
+        .prepare(`SELECT j.value AS id FROM json_each(?) j WHERE ${cuentaConPermisoSql('j.value')}`)
+        .bind(ids)
+        .all<{ id: string }>()
+    ).results)
+      conPermiso.add(f.id);
+  return new Set(enApp.filter((c) => !conPermiso.has(cuentas.get(c.persona_id))).map((c) => c.id));
 }
 
 /** De estas gerencias y estas cuentas, las que pidieron personas («g:<persona>» y «u:<cuenta>»). */
 async function marcadas(db: D1Database, personas: string[], cuentas: string[]) {
-  const { results } = await db
-    .prepare(
-      `SELECT p.id, ${SU_CUENTA} AS usuario_id, p.correo, a.correo AS panel
-         FROM soporte_personas p ${CON_SU_CUENTA}
-        WHERE p.id IN (SELECT value FROM json_each(?))`,
-    )
-    .bind(JSON.stringify([...new Set(personas)]))
-    .all<Cuenta>();
+  const results = await conSuCuenta(db, personas);
   // Por su cuenta, por el correo que dejó para sus casos y por el de su panel.
   const todas = [
     ...results.flatMap((r) => [
@@ -66,7 +114,7 @@ async function marcadas(db: D1Database, personas: string[], cuentas: string[]) {
     ]),
     ...[...new Set(cuentas)].map((id) => ({ clave: `u:${id}`, usuario_id: id, correo: null })),
   ];
-  const quedan = new Set(await apartarSoloPersonas(db, todas, (x) => x));
+  const quedan = new Set(await apartar(db, todas, (x) => x));
   return new Set(todas.filter((x) => !quedan.has(x)).map((x) => x.clave));
 }
 
@@ -107,11 +155,11 @@ export async function personasSinMarcadas<T extends { id: string }>(db: D1Databa
 
 /** Las cuentas (por su id) que se le pueden nombrar a una sesión. */
 export const cuentasSinMarcadas = <T extends { id: string }>(db: D1Database, filas: T[]) =>
-  apartarSoloPersonas(db, filas, (f) => ({ usuario_id: f.id }));
+  apartar(db, filas, (f) => ({ usuario_id: f.id }));
 
 /** Las notas sin lo que escribió en un caso ajeno, desde otra dirección, alguien que pidió personas. */
 export const notasSinMarcados = (db: D1Database, notas: NotaPublica[]) =>
-  apartarSoloPersonas(db, notas, (n) => ({
+  apartar(db, notas, (n) => ({
     usuario_id: null,
     correo: n.desde_otra.split(' ')[0] ?? '',
   }));
@@ -133,9 +181,11 @@ export async function pedidoEnSusCasos(
   texto: string,
 ) {
   if (!quien.usuarioId && !quien.correo) return;
+  // Su marca y su caso para el equipo van donde está su cuenta, como lo que escribe en el chat.
+  const suya = quien.usuarioId ? await baseDeLaCuenta(db, quien.usuarioId) : db;
   await atenderPedidoSinIa(
     env,
-    db,
+    suya,
     {
       usuarioId: quien.usuarioId,
       correo: quien.correo ?? '',

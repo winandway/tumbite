@@ -1,4 +1,5 @@
 import { centavosATexto } from '@tumbite/compartido';
+import { baseDeLaCuenta, baseDeLaZona, todasLasBases } from '../basesDelPais';
 import { zonaRealSql } from '../cuentaPais';
 import { saldoLibro } from '../internacional/libro';
 import { paisDeZona } from '../internacional/paises';
@@ -80,6 +81,19 @@ const DENTRO = (a: Alcance) =>
     : `${ZONA_DE_CUENTA} IN (SELECT value FROM json_each(?2))`;
 const llave = (a: Alcance) => (a.socioId ? a.socioId : lista(a.zonas));
 
+/**
+ * C-CASOS-DESDE-EL-ESTADO: las bases donde viven las cuentas que alcanza quien pregunta. Las de sus ciudades;
+ * para una flota, todas: un conductor suyo puede ser de otro estado.
+ */
+async function basesDe(db: D1Database, a: Alcance) {
+  if (a.socioId) return todasLasBases(db);
+  const bases = new Set<D1Database>();
+  for (const z of a.zonas.slice(0, 60)) bases.add(await baseDeLaZona(db, z));
+  return [...bases];
+}
+/** La copia que queda en la base de la que se mudó una cuenta no es una cuenta. */
+const DE_VERDAD = "u.clave_hash <> '!reflejo'";
+
 type FilaAfectado = {
   id: string;
   nombre: string;
@@ -99,16 +113,19 @@ const aAfectado = (f: FilaAfectado): Afectado => ({
 /** La cuenta, solo si es de las ciudades (o de la flota) de quien pregunta. Si no, null. */
 export async function afectadoEnAlcance(db: D1Database, usuarioId: string, a: Alcance) {
   if (!a.socioId && !a.zonas.length) return null;
-  const f = await db
-    .prepare(
-      `SELECT u.id, ${NOMBRE_DE_CUENTA} AS nombre, u.rol, ${ZONA_DE_CUENTA} AS zona_id, u.activo
-         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-        WHERE u.id = ?1 AND u.rol IN ('repartidor', 'cliente', 'restaurante')
-          AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada') AND ${DENTRO(a)}`,
-    )
-    .bind(usuarioId, llave(a))
-    .first<FilaAfectado>();
-  return f ? aAfectado(f) : null;
+  for (const base of await basesDe(db, a)) {
+    const f = await base
+      .prepare(
+        `SELECT u.id, ${NOMBRE_DE_CUENTA} AS nombre, u.rol, ${ZONA_DE_CUENTA} AS zona_id, u.activo
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+          WHERE u.id = ?1 AND u.rol IN ('repartidor', 'cliente', 'restaurante') AND ${DE_VERDAD}
+            AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada') AND ${DENTRO(a)}`,
+      )
+      .bind(usuarioId, llave(a))
+      .first<FilaAfectado>();
+    if (f) return aAfectado(f);
+  }
+  return null;
 }
 
 export const sinAcentosSql = (campo: string) =>
@@ -163,12 +180,13 @@ export function nombresPosibles(texto: string): string[] {
 export async function buscarAfectados(db: D1Database, texto: string, a: Alcance) {
   if (!a.socioId && !a.zonas.length) return [];
   const numero = sinTildes(texto).replace(/\D/g, '');
-  const buscar = async (nombre: string, final: string) => {
-    const { results } = await db
+  const bases = await basesDe(db, a);
+  const enUna = async (base: D1Database, nombre: string, final: string) => {
+    const { results } = await base
       .prepare(
         `SELECT u.id, ${NOMBRE_DE_CUENTA} AS nombre, u.rol, ${ZONA_DE_CUENTA} AS zona_id, u.activo
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-        WHERE u.rol IN ('repartidor', 'cliente', 'restaurante')
+        WHERE u.rol IN ('repartidor', 'cliente', 'restaurante') AND ${DE_VERDAD}
           AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada') AND ${DENTRO(a)}
           AND (
             (?3 <> '' AND instr(${sinAcentosSql(NOMBRE_DE_CUENTA)}, ?3) > 0)
@@ -180,7 +198,12 @@ export async function buscarAfectados(db: D1Database, texto: string, a: Alcance)
       )
       .bind('', llave(a), nombre, final)
       .all<FilaAfectado>();
-    return results.slice(0, 5).map(aAfectado);
+    return results;
+  };
+  const buscar = async (nombre: string, final: string) => {
+    const filas: FilaAfectado[] = [];
+    for (const base of bases) filas.push(...(await enUna(base, nombre, final)));
+    return filas.slice(0, 5).map(aAfectado);
   };
   // Primero por los números (final del celular o de la cédula): es lo más exacto.
   if (numero.length >= 4) {
@@ -704,12 +727,13 @@ export const temasDe = (p: Afectado): TemaConsulta[] =>
 export async function consultar(db: D1Database, p: Afectado, temas: TemaConsulta[], i: Idioma) {
   const validos = temas.filter((t) => temasDe(p).includes(t));
   const hechos: Hechos[] = [];
+  const suya = await baseDeLaCuenta(db, p.id, p.zonaId);
   for (const t of validos) {
     // «t» sale de la lista fija TEMAS_CONSULTA.
     // eslint-disable-next-line security/detect-object-injection
     const f = POR_TEMA[t];
     try {
-      hechos.push(await f(db, p, i));
+      hechos.push(await f(suya, p, i));
     } catch (e) {
       console.error(`casos de soporte: la consulta de ${t} falló`, String(e));
     }

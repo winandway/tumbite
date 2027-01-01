@@ -62,6 +62,16 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'casos_soporte_gasto',
   'verificacion_ia_gasto',
   'contadores',
+  // C-CASOS-DESDE-EL-ESTADO (1 ene 2027): los casos de soporte llevan UN número y UN código en toda la
+  // empresa. Tienen ciudad, y por ella se habrían ido al estado: se quedan siempre en la central.
+  'casos_soporte',
+  'casos_soporte_adjuntos',
+  'casos_soporte_borradores',
+  'casos_soporte_interno',
+  'casos_soporte_publico',
+  'casos_soporte_soluciones',
+  'soporte_ciudades',
+  'soporte_personas',
 ]);
 
 /**
@@ -79,6 +89,11 @@ export const VIAJAN_ENTERAS: ReadonlySet<string> = new Set([
 
 /** Referencias que solo valen en UNA tabla (el nombre de la columna es demasiado común para todas). */
 const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string]>>> = {
+  // C-DINERO-CON-DUENO (1 ene 2027): la disputa de una recarga viaja con la recarga.
+  disputas: [
+    ['recarga_id', 'recargas'],
+    ['recarga_empresa_id', 'recargas_empresa'],
+  ],
   // Un reporte sigue al autor del contenido; si no hay, a quien reportó.
   reportes_contenido: [
     ['autor_id', 'usuarios'],
@@ -105,16 +120,6 @@ export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
   camila_problema_casos: 'Qué caso cuenta en qué problema repetido; lo agrupa el equipo.',
   camila_problemas: 'Catálogo de problemas repetidos y su solución aprobada por el equipo.',
   casos_dinero: 'Bandeja del equipo de finanzas.',
-  casos_soporte: 'Casos de soporte de las gerencias: número único de toda la empresa.',
-  casos_soporte_adjuntos: 'Capturas de los casos de soporte; van con su caso.',
-  casos_soporte_borradores:
-    'Respuestas preparadas por la IA; van con su caso y las decide el equipo.',
-  casos_soporte_interno: 'Bitácora interna de los casos de soporte; la lleva el equipo.',
-  casos_soporte_publico: 'Bitácora pública de los casos de soporte; va con su caso.',
-  casos_soporte_soluciones: 'Lo aprendido al cerrar casos de soporte; catálogo del equipo.',
-  soporte_ciudades:
-    'Prefijo de cada ciudad para los códigos de soporte: uno solo en toda la empresa.',
-  soporte_personas: 'Código de soporte de cada gerencia: único en toda la empresa.',
   casos_dinero_historial: 'Bandeja del equipo de finanzas.',
   codigos_recuperacion: 'Recuperar la cuenta ocurre sin sesión: entra por la central.',
   conciliacion_excepciones: 'Conciliación nacional del equipo.',
@@ -141,6 +146,7 @@ export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
   whatsapp_entrantes: 'Mensajes que entran por la central.',
 };
 
+import { copiarConfigDeFilas, copiarMarcasDeConfig } from './clavesDeConfig';
 import { DINERO_DE_LA_CUENTA } from './dineroDeLaCuenta';
 export { DINERO_DE_LA_CUENTA };
 
@@ -206,6 +212,27 @@ export const TABLAS_GLOBALES: readonly string[] = [
   'avisos_zona',
   'zona_grupo_whatsapp',
   'zona_grupos_publico',
+  // C-CONFIG-CON-DESTINO (1 ene 2027): configuración por ciudad que el equipo edita en la central. Antes
+  // se mudaba con la ciudad: el panel la editaba en la central y el estado seguía con la copia vieja. Lo
+  // que de estas tablas se escribe desde un estado sube a la central (subeALaCentral.ts).
+  'metodos_pago_zona',
+  'agentes_ciudad',
+  'campana_cupos',
+  'fundador_zonas',
+  'fundador_convocatorias',
+  'lugares_propios',
+  'metas_bono',
+  'puntos_valor',
+  'regalo_comercio_nuevo',
+  'regalo_conductor_nuevo',
+  'rewards_presupuesto',
+  'saldo_reglas_regalo',
+  'servicios_piloto',
+  'servicios_prueba',
+  'tabulador_exacto_servicio',
+  'tabulador_nucleo',
+  'tabulador_salidas',
+  'tarifas_madrugada',
 ];
 
 /**
@@ -277,11 +304,30 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^robot_identidad$/,
   /^servicios_inicio$/,
   /^whatsapp_plantillas$/,
+  // C-CONFIG-CON-DESTINO (1 ene 2027): ajustes del equipo que una ruta o el reloj del estado leen de SU
+  // base y que faltaban aquí: el estado se quedaba con lo de fábrica (porcentajes de Gerentes, topes de
+  // saldo, motor de ubicación, pagos frenados).
+  /^avisos_autorizados_pruebas$/,
+  /^(camiones|cancelaciones_reglas|control_dual_umbrales|divoox_one|documentos_esperando)$/,
+  /^exigir_repartidor_(al_pedir|paises)$/,
+  /^(foto_al_conectar|llamado_conectarse|motor_rastreo_nativo|pausa_sin_senal_minutos)$/,
+  /^gerentes:porcentajes$/,
+  /^gerentes_por_estado$/,
+  /^(plus|plus_producto|pregunta_corta|promo_gerente_topes|quejas|referidos)$/,
+  /^rezagados(_foto_vehiculo)?$/,
+  /^saldo_(cliente|masiva)_topes$/,
+  /^(sms_respaldo_viaje|tarjetas_regalo|trabadas_auto|equipo_segundo_factor)$/,
+  /^verificacion:reemplazo_dias$/,
+  /^whatsapp_(avisos|falta)$/,
+  /^casos_(borradores_ia|envio_solo)$/,
+  /^(connect_frenado|medidor_topes|gastos_tarifas)$/,
+  /^fin_recargas(_locales)?:/,
+  /^zona_exige_panico:/,
 ];
 export const esConfigGlobal = (clave: string) => CONFIG_GLOBAL.some((r) => r.test(clave));
 
 /** Columnas del EQUIPO (quién aprobó, quién creó): nombran a alguien, pero no deciden el dueño. */
-const COLUMNAS_DEL_EQUIPO =
+export const COLUMNAS_DEL_EQUIPO =
   /^(creado_por|actualizado_por|revisado_por|aprobado_por|nombrado_por|invitado_por|decidido_por|resuelto_por|atendido_por|autorizado_por|cargado_por|registrado_por|marcado_por|asignado_por|cerrado_por|anulado_por|pagado_por|firmado_por|responsable_por|confirmado_por|enviado_por|quitado_por|subido_por|editado_por|borrado_por|verificado_por|rechazado_por|por_usuario|admin_id|equipo_usuario_id|autor_id|actor_id|operador_id|atiende_operador_id|responsable_id|humano_id)$/;
 
 /** Columnas sin llave foránea declarada que nombran una fila de otra tabla (nombre → tabla). */
@@ -1378,6 +1424,8 @@ export async function pasoDeMudanza(
   if (paso === 'plan') {
     // Antes que nada, el estado recibe lo global (zonas, tarifas, catálogos): lo que se copie lo nombra.
     if (sentido === 'ida') await replicarGlobales(bases.central, bases.celda);
+    // C-CONFIG-CON-DESTINO: y las marcas de lo que ya se hizo una sola vez, antes que las cuentas.
+    if (sentido === 'ida') await copiarMarcasDeConfig(bases.central, bases.celda);
     // C-NUMERACION-POR-ESTADO: el estado numera en su ventana desde antes de recibir la primera fila.
     if (sentido === 'ida') await reservarNumeracion(bases.central, bases.celda, celda);
     const plan = await planDeMudanza(origen, celda, sentido);
@@ -1481,6 +1529,8 @@ export async function pasoDeMudanza(
         .run();
     // C-MARCAS-VIAJAN-CON-LA-CUENTA: en los dos sentidos, antes de que el destino atienda a nadie.
     await copiarMarcasDeBitacora(origen, destino, cuentas, sentido === 'ida');
+    // C-CONFIG-CON-DESTINO: los ajustes de una fila mudada van con ella (en las dos direcciones).
+    await copiarConfigDeFilas(origen, destino, new Set(Object.values(plan.mudar).flat()));
     // C-CASOS-DE-DINERO-VIAJAN: el seguimiento de cada caso llega antes de que el estado atienda.
     if (sentido === 'ida' && a.plan) await copiarCasosDeDinero(origen, destino, a.plan.mudar);
     a.directorioListo = true;
