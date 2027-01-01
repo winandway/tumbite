@@ -63,7 +63,7 @@ const entrar = async (correo) => {
   mira(r.estado === 200, `entra ${correo.split('@')[0]}`, r);
   return r.d.token ?? '';
 };
-const enSuBase = (token) => token.startsWith('ve-car.') === (donde === 'estado');
+const enSuBase = (token) => token.startsWith('vecar.') === (donde === 'estado');
 
 const cliente = await entrar('zz-ens-car-c-1@ejemplo.com');
 mira(enSuBase(cliente), `el cliente de Valencia vive en: ${donde}`, cliente.slice(0, 7));
@@ -79,7 +79,7 @@ mira(
 );
 
 const merida = await entrar('zz-ens-mer-k-1@ejemplo.com');
-mira(!merida.startsWith('ve-'), 'Mérida sigue en la central', merida.slice(0, 7));
+mira(!merida.includes('.'), 'Mérida sigue en la central', merida.slice(0, 7));
 mira(total(await saldo(merida)) === SALDO(1), 'el saldo de Mérida no cambió', await saldo(merida));
 
 const correo = `zz-ens-nueva-${randomBytes(4).toString('hex')}@ejemplo.com`;
@@ -89,7 +89,14 @@ const alta = await pedir('POST', '/datos/cuentas/registro', {
     clave: CLAVE,
     nombre: 'Persona Nueva Ensayo',
     rol: 'cliente',
-    lugar: { pais: 'VE', estado: 'G', ciudad: 'Valencia' },
+    lugar: {
+      pais: 'VE',
+      estado: 'G',
+      ciudad: 'Valencia',
+      lugarId: 'gn:3625549',
+      lat: 10.162,
+      lng: -68.0077,
+    },
     aceptaTerminos: true,
   },
 });
