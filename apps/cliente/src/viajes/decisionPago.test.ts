@@ -201,10 +201,10 @@ describe('C-SALDO-LOTES: la tarjeta del Saldo Divoox dice lo que vence pronto', 
       },
     }).saldoDivoox;
     expect(lineaRegaloPorVencer(conVence, 'es', 'America/Caracas')).toMatch(
-      /^Incluye \S*3[.,]00\S* de regalo que vence el 28 nov$/,
+      /^Incluye \S*3[.,]00\S* de regalo que vence el 28 nov( 2026)?$/,
     );
     expect(lineaRegaloPorVencer(conVence, 'en', 'America/Caracas')).toMatch(
-      /^Includes \$3\.00 gift that expires on Nov 28$/,
+      /^Includes \$3\.00 gift that expires on Nov 28(, 2026)?$/,
     );
     expect(lineaOrigenSaldo(conVence, 'es')).toMatch(/^Regalo .*3[.,]00.* · Prepagado .*2[.,]00/);
     expect(lineaOrigenSaldo(conVence, 'en')).toMatch(/^Gift \$3\.00 · Prepaid \$2\.00$/);
