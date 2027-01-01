@@ -111,6 +111,7 @@ const T = {
     guardado: (f: string) => `Último dato: ${f}`,
     saldo: (m: string) => `Saldo: ${m}`,
     debe: (m: string) => `Por cobrar: ${m}`,
+    consumido: 'Es lo consumido en el mes, no lo pagado. Lo por cobrar va aparte y no se suma.',
     desde: (f: string) => `Medido desde el ${f}`,
     termina: (x: string) => (x === 'PayPal' ? 'Se paga con PayPal' : `Tarjeta ${x}`),
     pagos: { pagado: 'Pagado', pendiente: 'Pendiente', rechazado: 'Rechazado' },
@@ -232,6 +233,8 @@ const T = {
     guardado: (f: string) => `Latest figure: ${f}`,
     saldo: (m: string) => `Balance: ${m}`,
     debe: (m: string) => `To be charged: ${m}`,
+    consumido:
+      'This is what was used this month, not what was paid. The amount due is separate and not added.',
     desde: (f: string) => `Measured since ${f}`,
     termina: (x: string) => (x === 'PayPal' ? 'Paid with PayPal' : `Card ${x}`),
     pagos: { pagado: 'Paid', pendiente: 'Pending', rechazado: 'Declined' },
@@ -562,6 +565,8 @@ export function GastosControl({
                     .map((l) => `${palabra(t.tiposMapa, l.tipo)}: ${m(l.usd)}`),
                   f.saldoUsd === undefined ? '' : t.saldo(m(f.saldoUsd)),
                   f.debeUsd ? t.debe(m(f.debeUsd)) : '',
+                  // Consumido, pagado y por cobrar son tres cifras distintas: se dice cuál es esta.
+                  f.id === 'meta_ads' && f.mesUsd !== null ? t.consumido : '',
                   f.medidoDesde ? t.desde(dia(f.medidoDesde)) : '',
                 ].filter(Boolean);
                 return (

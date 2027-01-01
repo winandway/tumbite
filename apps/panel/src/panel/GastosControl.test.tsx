@@ -68,6 +68,29 @@ describe('C-GASTOS-CONECTADOS · la pantalla', () => {
     expect(within(fal).queryByText(/\$0/)).toBeNull();
   });
 
+  it('anuncios: dice que es lo consumido y que lo por cobrar va aparte; un mes sin gasto es cero, no «Falta»', () => {
+    const meta = {
+      ...fila,
+      id: 'meta_ads',
+      estado: 'ok',
+      fuente: 'oficial',
+      mesUsd: 0,
+      debeUsd: 12.25,
+    } as const;
+    render(
+      <GastosControl
+        control={{ ...CONTROL, filas: [...CONTROL.filas, meta] }}
+        idioma="es"
+        guardarTope={nada}
+      />,
+    );
+    const f = document.querySelector<HTMLElement>('[data-proveedor="meta_ads"]')!;
+    expect(within(f).getByText('$0,00')).toBeTruthy();
+    expect(within(f).queryByText('Falta')).toBeNull();
+    expect(within(f).getByText('Por cobrar: $12,25')).toBeTruthy();
+    expect(within(f).getByText(/lo consumido en el mes, no lo pagado/)).toBeTruthy();
+  });
+
   it('atención, próximos cobros y mapas en palabras, con la estimación dicha como estimación', () => {
     render(<GastosControl control={CONTROL} idioma="es" guardarTope={nada} />);
     const atencion = screen.getByTestId('gastos-atencion');

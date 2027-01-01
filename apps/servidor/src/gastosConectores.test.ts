@@ -156,6 +156,17 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
     expect(pedidos.every((p) => !p.url.includes(LLAVE))).toBe(true);
   });
 
+  it('Meta Ads: un mes sin anuncios es cero (con la lista vacía o sin ella), y lo por cobrar no se suma', async () => {
+    for (const sin of [{}, { insights: { data: [] } }]) {
+      olvidarLecturas();
+      red({
+        '/act_12345678': { balance: '2550', currency: 'USD', account_status: 1, ...sin },
+      });
+      const de = await leer({ META_ADS_TOKEN: LLAVE, META_ADS_CUENTA: '12345678' });
+      expect(de('meta_ads')).toMatchObject({ estado: 'ok', mesUsd: 0, debeUsd: 25.5 });
+    }
+  });
+
   it('Cloudflare: suma sus cuentas; si una no contesta, no muestra la suma de las otras', async () => {
     const [a, b] = ['a'.repeat(32), 'b'.repeat(32)];
     const env = {

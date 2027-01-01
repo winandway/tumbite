@@ -9,6 +9,7 @@
   - en un prepago el gasto es lo que baja el saldo (una recarga no es gasto);
   - de una tarjeta, solo los últimos cuatro o «PayPal»: el servidor rechaza el número entero en cualquier casilla;
   - un fijo sin monto dice «Falta» y no suma; lo de una sola vez va aparte; un plan conectado y anotado a mano se cuenta una sola vez;
+  - anuncios de Meta: se muestra lo CONSUMIDO en el mes y la pantalla lo dice; lo por cobrar va aparte y nunca se suma; un mes sin anuncios es cero, no un error;
   - el tope se cambia en su celda, partiendo de lo guardado en ese momento (no pisa otro cambio);
   - abrir la pantalla no escribe en la base.
 - **Pruebas (cada una vista en ROJO):** `gastosConectores.test.ts`, `gastosAvisos.test.ts`, `GastosControl.test.tsx`.
