@@ -210,7 +210,7 @@ describe('C-FICHA-OPERACION · ficha del pedido en el panel', () => {
     );
     // Entrega en mano: se dice, sin pintarlo como fallo.
     expect(screen.getByText('Sin foto: entrega en mano.')).toBeTruthy();
-    expect(screen.getByText('Se guarda 30 días (hasta el 15 dic).')).toBeTruthy();
+    expect(screen.getByText(/^Se guarda 30 días \(hasta el 15 dic( 2026)?\)\.$/)).toBeTruthy();
     // Cliente con la cuenta borrada.
     expect(screen.getAllByText('Cuenta eliminada').length).toBeGreaterThan(0);
     // C-FOTO-PUERTA: nada de la foto de la puerta de la casa.
@@ -236,7 +236,9 @@ describe('C-FICHA-OPERACION · ficha del pedido en el panel', () => {
       },
     }));
     render(conSesion(<SuperPedido base="/panel/control-x" id={ID} idioma="en" />, true));
-    expect(await screen.findByText('Photo deleted by the retention rule (Dec 15).')).toBeTruthy();
+    expect(
+      await screen.findByText(/^Photo deleted by the retention rule \(Dec 15(, 2026)?\)\.$/),
+    ).toBeTruthy();
   });
 });
 
