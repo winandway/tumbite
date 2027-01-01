@@ -124,7 +124,8 @@ const T = {
     porConectar: 'Por conectar',
     avisa: 'Cómo avisa',
     avisos: [
-      'Por correo, una sola vez por cada cosa. Lo urgente va también por mensaje de texto.',
+      'Por correo, una sola vez por cada cosa. Lo urgente va también por mensaje de texto, tres al día como mucho.',
+      'También al celular o la computadora de quien encendió «Avisarme también fuera del panel».',
       'Al 50, 80 y 100 % del tope de cada servicio.',
       'Tres días antes de un cobro.',
       'El mismo día, si un servicio va por el doble de lo normal.',
@@ -244,7 +245,8 @@ const T = {
     porConectar: 'Not connected',
     avisa: 'How it alerts you',
     avisos: [
-      'By email, once per event. Urgent ones also go by text message.',
+      'By email, once per event. Urgent ones also go by text message, three a day at most.',
+      'Also on the phone or computer of anyone who turned on “Also notify me outside the dashboard.”',
       'At 50, 80 and 100% of each service’s limit.',
       'Three days before a charge.',
       'The same day, if a service is running at twice its normal spend.',

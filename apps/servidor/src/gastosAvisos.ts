@@ -1,7 +1,9 @@
 import { correosEquipo, smsEquipo } from './avisosEquipo';
+import { telefonosDelEquipo } from './avisoVerificacion';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
 import { type Atencion, type Control, leerYGuardar } from './gastosControl';
+import { notificar } from './notificaciones';
 
 /**
  * C-GASTOS-AVISOS (1 ene 2027, Richard: cobros sorpresa) — todos los países. El reloj lee los gastos una
@@ -65,7 +67,44 @@ export function textoDe(a: Atencion): string {
 const urgente = (a: Atencion) =>
   a.tipo === 'rechazado' || a.tipo === 'saldo' || (a.tipo === 'tope' && a.nivel === 100);
 
-async function enviar(env: Env, nuevos: readonly Atencion[]): Promise<boolean> {
+/** Mensajes de texto de gastos al día, como mucho. El correo sale siempre. */
+export const TOPE_SMS_GASTOS_DIA = 3;
+async function cabeSms(db: D1Database): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `INSERT INTO contadores (clave, n) VALUES (?1, 1)
+       ON CONFLICT(clave) DO UPDATE SET n = n + 1 WHERE n < ?2`,
+    )
+    .bind(`gastos-sms:${new Date().toISOString().slice(0, 10)}`, TOPE_SMS_GASTOS_DIA)
+    .run();
+  return Number(r.meta?.changes ?? 0) > 0;
+}
+
+/** Al aparato de quien encendió «Avisarme también fuera del panel» Y además recibe los avisos de dinero. */
+async function avisarAparatos(
+  env: Env,
+  db: D1Database,
+  destinos: readonly string[],
+  cuerpo: string,
+): Promise<void> {
+  const ids = await telefonosDelEquipo(db);
+  if (!ids.length || !destinos.length) return;
+  const { results } = await db
+    .prepare(
+      `SELECT u.id FROM json_each(?1) j CROSS JOIN usuarios u ON u.correo = j.value
+        WHERE u.id IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(JSON.stringify(destinos), JSON.stringify(ids))
+    .all<{ id: string }>();
+  for (const { id } of results)
+    await notificar(env, db, { id, app: 'repartidor' }, (i) => ({
+      titulo: i === 'en' ? 'Divoox costs' : 'Gastos de Divoox',
+      cuerpo,
+      datos: { tipo: 'gastos', id: 'gastos' },
+    }));
+}
+
+async function enviar(env: Env, db: D1Database, nuevos: readonly Atencion[]): Promise<boolean> {
   const primero = textoDe(nuevos[0]!);
   const asunto =
     nuevos.length === 1
@@ -83,7 +122,7 @@ El detalle está en el panel, en «Gastos». Cada aviso sale una sola vez. Divoo
         enviarCorreo(env, { de: 'avisos', para, asunto, texto, prioridad: 'indispensable' }),
       ),
     ),
-    urgentes.length
+    urgentes.length && (await cabeSms(db))
       ? smsEquipo(env, 'dinero', `Divoox, gastos. ${urgentes.map(textoDe).join(' ')}`).catch(
           (e: unknown) => {
             console.error('gastos: el SMS del aviso falló', e);
@@ -92,6 +131,13 @@ El detalle está en el panel, en «Gastos». Cada aviso sale una sola vez. Divoo
         )
       : 0,
   ]);
+  // Es un extra: si falla o nadie lo encendió, el correo ya salió.
+  await avisarAparatos(
+    env,
+    db,
+    destinos,
+    nuevos.length === 1 ? primero : `${nuevos.length} avisos. ${primero}`,
+  ).catch((e: unknown) => console.error('gastos: el aviso al aparato falló', e));
   let salio = Number(sms ?? 0) > 0;
   for (const c of correos) {
     if (c.status === 'rejected') console.error('gastos: el correo del aviso falló', c.reason);
@@ -144,6 +190,7 @@ export async function avisarGastos(
   try {
     salio = await enviar(
       env,
+      db,
       nuevos.map((x) => x.a),
     );
   } finally {

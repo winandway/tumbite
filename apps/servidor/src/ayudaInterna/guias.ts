@@ -2455,7 +2455,7 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
       'Cada proveedor se consulta como mucho cada diez minutos; Cloudflare y Google Cloud, cada hora, porque ellos mismos publican su gasto con atraso. En un servicio prepago, lo gastado se mide por lo que baja el saldo; una recarga no cuenta como gasto.',
       '«Mapas de Google, estimado» no es la factura: son nuestras consultas por la tarifa oficial, y el cobro real puede ser mayor.',
       'El tope se cambia en la misma tabla: tócalo, escribe el monto y guarda. Vacío lo quita. La tarjeta, la próxima fecha de cobro y el último pago se anotan en «Tarifas, fijos y facturas». De la tarjeta se escriben solo los últimos cuatro números, o «PayPal»: el sistema rechaza un número más largo. Con una sola fecha de cobro, las siguientes se cuentan solas.',
-      'Los avisos llegan por correo a quien del equipo recibe los de dinero, una sola vez por cada cosa. Un pago rechazado, un saldo bajo y el 100 % del tope van también por mensaje de texto. Cuando recargas o pagas, el aviso queda listo para la próxima vez.',
+      'Los avisos llegan por correo a quien del equipo recibe los de dinero, una sola vez por cada cosa. Un pago rechazado, un saldo bajo y el 100 % del tope van también por mensaje de texto, tres al día como mucho. Si además encendiste «Avisarme también fuera del panel», te llegan a ese celular o computadora. Cuando recargas o pagas, el aviso queda listo para la próxima vez.',
       'Esta pantalla solo mira: no paga, no recarga y no frena ningún servicio.',
     ],
     capturas: [
@@ -2496,7 +2496,7 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
       'Each provider is checked at most every ten minutes; Cloudflare and Google Cloud every hour, because they publish their own spending with a delay. For a prepaid service, spending is measured by how much the balance drops; a top-up does not count as spending.',
       '“Google Maps, estimated” is not the invoice: it is our own requests at the official rate, and the actual charge may be higher.',
       'Change a limit right in the table: tap it, type the amount and save. Leave it empty to remove it. The card, next charge date and last payment are entered in “Rates, fixed costs and invoices.” For the card, type only the last four digits, or “PayPal”: the system rejects anything longer. Enter one charge date and the following ones are worked out automatically.',
-      'Alerts go by email to the team members who receive money notices, once per event. A declined payment, a low balance and 100% of a limit also go by text message. Once you top up or pay, the alert is ready for next time.',
+      'Alerts go by email to the team members who receive money notices, once per event. A declined payment, a low balance and 100% of a limit also go by text message, three a day at most. If you also turned on “Also notify me outside the dashboard,” you get them on that phone or computer. Once you top up or pay, the alert is ready for next time.',
       'This screen is read-only: it doesn’t pay, top up or stop any service.',
     ],
     capturas: [

@@ -39,7 +39,23 @@ vi.mock('./correo', async (original) => ({
   },
 }));
 
+const textos: string[] = [];
+vi.mock('./avisosEquipo', async (original) => ({
+  ...(await original<typeof import('./avisosEquipo')>()),
+  smsEquipo: async (_: unknown, _t: string, texto: string) => {
+    textos.push(texto);
+    return correoSale ? 1 : 0;
+  },
+}));
+const alAparato: string[] = [];
+vi.mock('./notificaciones', async (original) => ({
+  ...(await original<typeof import('./notificaciones')>()),
+  notificar: async (_: unknown, _db: unknown, a: { id: string }) => void alAparato.push(a.id),
+}));
+
 beforeEach(() => {
+  textos.length = 0;
+  alAparato.length = 0;
   correos.length = 0;
   correoSale = true;
   olvidarLecturas();
@@ -201,6 +217,39 @@ describe('C-GASTOS-CONECTADOS · lo que se debe', () => {
 });
 
 describe('C-GASTOS-AVISOS · una vez por evento', () => {
+  it('mensaje de texto solo para lo urgente y como mucho tres al día; el correo sale siempre', async () => {
+    const DB = crearBasePruebas();
+    await avisarGastos(env, DB, control(fila({ mesUsd: 55, topeUsd: 100 })));
+    expect(textos).toHaveLength(0);
+    for (const id of ['fal', 'whatsapp', 'twilio', 'cloudflare', 'expo'])
+      await avisarGastos(env, DB, control(fila({ id, pagoRechazado: true })));
+    expect(textos).toHaveLength(3);
+    expect(correos).toHaveLength(6);
+  });
+
+  it('al aparato, solo a quien lo encendió y además recibe los avisos de dinero', async () => {
+    const DB = crearBasePruebas();
+    const sumar = async (id: string, correo: string, encendido: boolean) => {
+      await DB.prepare(
+        "INSERT INTO usuarios (id, correo, clave_hash, nombre, rol) VALUES (?, ?, 'x', 'Equipo', 'admin')",
+      )
+        .bind(id, correo)
+        .run();
+      if (encendido)
+        await DB.prepare(
+          "INSERT INTO preferencias_internas (usuario_id, pantalla, valor_json) VALUES (?, 'avisos', ?)",
+        )
+          .bind(id, JSON.stringify({ aparato: 'si' }))
+          .run();
+    };
+    await sumar('dinero', 'equipo@ejemplo.com', true);
+    await sumar('soporte', 'soporte@ejemplo.com', true);
+    await sumar('apagado', 'otro@ejemplo.com', false);
+    const dos = { ...env, ADMIN_CORREOS: 'equipo@ejemplo.com,otro@ejemplo.com' } as Env;
+    await avisarGastos(dos, DB, control(fila({ pagoRechazado: true })));
+    expect(alAparato).toEqual(['dinero']);
+  });
+
   it('el tope avisa una vez por nivel y mes, y sin nada nuevo no escribe', async () => {
     const DB = crearBasePruebas();
     const van = (mesUsd: number) => control(fila({ mesUsd, topeUsd: 100 }));
