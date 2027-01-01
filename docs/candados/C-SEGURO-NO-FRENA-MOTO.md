@@ -18,7 +18,9 @@
 
 - **Qué pasaba:** al aprobar el vehículo se encienden sus servicios, pero una sola vez y solo si en ese
   momento la persona ya los podía activar. Con el plazo cerrado (o sin su cara o su documento) no se
-  encendía ninguno, y nadie lo reintentaba: aprobado, conectado y sin recibir viajes.
+  encendía ninguno, y nadie lo reintentaba. Al conectarse, `encenderTodosAlConectar` (C-CONECTAR-TODO)
+  ya los enciende: esto es un respaldo para quien sigue desconectado, no la causa de que alguien conectado
+  no reciba viajes.
 - **Qué se hizo:** `encenderAprobadosSinServicios`, dentro de `vehiculosApruebanSolos` (cada hora, de a
   25, al azar), lo reintenta con la misma regla de Driver.
 - **Qué NO tocar:** solo mira a quien no tiene NINGUNA fila en `preferencias_servicio`. Quien apagó un
