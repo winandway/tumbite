@@ -19,7 +19,7 @@ const NOMBRES = new Map([
   ['google_cloud', 'Google Cloud'],
   ['cloudflare', 'Cloudflare'],
   ['fal', 'fal'],
-  ['deepseek', 'DeepSeek'],
+  ['deepseek', 'Inteligencia artificial de Camila'],
   ['elevenlabs', 'ElevenLabs'],
   ['smsmasivo', 'SMS Masivo'],
   ['twilio', 'Twilio'],
