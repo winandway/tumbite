@@ -6,6 +6,7 @@ import {
   encenderProblemas,
   LOTE_PROBLEMAS,
 } from '../camila/problemas';
+import { entornoDelCorreo } from '../baseDelRemitente';
 import { enmascararTelefono } from '@tumbite/compartido';
 import { marcasVerificadoSql } from '../marcasVerificado';
 import { Hono, type Context } from 'hono';
@@ -539,7 +540,9 @@ export async function correoEntrante(c: Ctx) {
   );
   const db = base(c);
   try {
-    return c.json(await recibirCorreo(c.env, db, d));
+    // C-CORREO-ENCUENTRA-SU-ESTADO: se atiende en la base donde vive la cuenta de quien escribe.
+    const suyo = await entornoDelCorreo(c.env, { de: d.de, ...(d.para ? { para: d.para } : {}) });
+    return c.json(await recibirCorreo(suyo, suyo.DB ?? db, d));
   } catch (e) {
     // Nunca en silencio: queda para el canario, y quien lo trae lo desvía al buzón del equipo.
     await anotarErrorDeCorreo(db, e).catch(() => undefined);

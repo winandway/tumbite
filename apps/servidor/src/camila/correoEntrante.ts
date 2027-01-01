@@ -293,21 +293,24 @@ export async function recibirCorreo(
       );
     return { ok: true, atendido: true, motivo: 'candidato' };
   }
-  const cuenta = await db
-    .prepare(
-      `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,
-              (SELECT atendidos FROM camila_correo_dia WHERE dia = ?2) AS atendidos`,
-    )
-    .bind(messageId, hoy())
-    .first<{ repetido: number | null; atendidos: number | null }>();
+  // En dos lecturas: el contador del día es UNO para toda la plataforma y vive en la central; lo ya
+  // atendido, en la base de quien escribe (C-CORREO-ENCUENTRA-SU-ESTADO).
+  const repetido = await db
+    .prepare('SELECT 1 AS si FROM camila_correos WHERE message_id = ?')
+    .bind(messageId)
+    .first();
+  const atendidos = await db
+    .prepare('SELECT atendidos FROM camila_correo_dia WHERE dia = ?')
+    .bind(hoy())
+    .first<number>('atendidos');
   // Ya se atendió (Cloudflare reintenta una entrega): ni se responde otra vez ni se desvía.
-  if (cuenta?.repetido) return { ok: true, atendido: true, motivo: 'repetido' };
+  if (repetido) return { ok: true, atendido: true, motivo: 'repetido' };
   const asunto = d.asunto.replace(/\s+/g, ' ').trim().slice(0, 200);
   // El asunto que escribió ella (el de una respuesta puede ser de otro día).
   const asuntoNuevo = /^\s*(re|rv|fwd?|aw|tr)\s*:/i.test(asunto) ? '' : asunto;
   // El tope no frena el pedido de no usar sus datos con IA: el correo va al buzón, la marca y el caso quedan.
   const pedido = pideSinIa(limpio) ? limpio : asuntoNuevo;
-  if (Number(cuenta?.atendidos ?? 0) >= CORREOS_CAMILA_DIA) {
+  if (Number(atendidos ?? 0) >= CORREOS_CAMILA_DIA) {
     await pedidoPasadoElTope(env, db, pedido, () => personaDeCorreo(db, d.de, d.nombre));
     await anotarDia(db, 'ignorados');
     return { ok: true, atendido: false, motivo: 'tope_dia' };

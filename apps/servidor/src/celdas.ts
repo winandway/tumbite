@@ -369,9 +369,10 @@ export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos' | 'lu
  * de gasto en IA (Camila, Divoox One, la verificación de documentos y el catálogo) son UNO para toda la
  * plataforma: si cada estado contara el suyo, el tope de 1 USD de Camila valdría 1 USD por base. Toda
  * sentencia que nombra una de esas tablas va a la central, aunque la petición atienda un estado.
+ * También el buzón de soporte (`camila_correo_dia`): un solo tope de correos, y sus fallos los lee el canario.
  */
 export const TABLAS_TOPE_IA =
-  /\b(camila_gasto|one_gasto|casos_soporte_gasto|verificacion_ia_gasto|catalogo_ia_gasto)\b/i;
+  /\b(camila_gasto|one_gasto|casos_soporte_gasto|verificacion_ia_gasto|catalogo_ia_gasto|camila_correo_dia)\b/i;
 const ESTRUCTURA =
   /^\s*(ALTER|CREATE|DROP|PRAGMA|REINDEX|ANALYZE)\b|\bpragma_[a-z_]+\s*\(|\bsqlite_(master|schema)\b/i;
 const DE_LA_CENTRAL = new WeakSet<D1PreparedStatement>();

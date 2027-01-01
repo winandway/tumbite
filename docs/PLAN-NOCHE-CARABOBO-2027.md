@@ -14,7 +14,8 @@ del equipo (`mediciones/carga-central-2027-01-01.txt`), porque este repositorio 
   movimientos de dinero y algo más de la mitad de los conductores en línea al medir.
 - **Conclusión:** la mudanza le quita a la central cerca de la mitad de los conductores conectados. No arregla
   un problema de hoy: da margen para crecer. En los últimos siete días nació casi una de cada cuatro cuentas
-  que existen. Si ese ritmo siguiera (es una proyección, no una medida), el techo llegaría en semanas, no en años.
+  que existen: el margen que queda se va a usar. No sabemos en qué fecha, porque no se midió cuánto sube la carga con
+  cada cuenta nueva.
 
 ## 2. Antes de la noche
 
@@ -22,7 +23,10 @@ del equipo (`mediciones/carga-central-2027-01-01.txt`), porque este repositorio 
 2. La sesión de Cloudflare de la cuenta del proyecto está renovada (hoy está vencida).
 3. Richard decidió qué se hace con las cuentas de la sección 7.
 4. `node scripts/celdas/conciliar-carabobo.mjs` repetido ese día.
-5. Sin publicaciones entre las 9:30 pm y las 12:30 am de Venezuela: nadie sube a main en ese rato.
+5. El correo de soporte ya reconoce a quien vive en la base de su estado, con la firma del dueño de Camila. Lo que
+   falta de Camila son las soluciones que el equipo ya aprobó: con Carabobo encendido no las encontraría al atender
+   a alguien de allá (punto 26 de `docs/DESPUES-DE-LA-1.0.md`). Contesta igual, sin esa ayuda.
+6. Sin publicaciones entre las 9:30 pm y las 12:30 am de Venezuela: nadie sube a main en ese rato.
 
 ## 3. No se empieza si
 
@@ -77,7 +81,8 @@ viajes, recargar ni registrarse; ve un aviso de que lo intente en unos minutos. 
 ## 7. Lo que decide Richard
 
 1. Copiar los datos de Carabobo a su base y encenderla en producción.
-2. Unas dos docenas de cuentas que viven en un lugar y tienen otra ciudad anotada. Recomendación: las que dicen
+2. Si Carabobo se enciende sin las soluciones aprobadas de Camila, o si se terminan antes.
+3. Unas dos docenas de cuentas que viven en un lugar y tienen otra ciudad anotada. Recomendación: las que dicen
    vivir en Carabobo y no tienen ciudad se quedan en la central hasta que elijan una; las que tienen ciudad de
    Carabobo sin residencia viajan con su ciudad. No se cambia ningún dato.
 

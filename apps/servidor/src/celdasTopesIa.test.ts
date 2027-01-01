@@ -34,6 +34,7 @@ describe('C-TOPES-IA-EN-LA-CENTRAL', () => {
       'casos_soporte_gasto',
       'verificacion_ia_gasto',
       'catalogo_ia_gasto',
+      'camila_correo_dia',
     ])
       expect(await car.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first(), t).toEqual({ n: 0 });
   });
