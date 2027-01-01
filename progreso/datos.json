@@ -1,9 +1,27 @@
 {
-  "actualizado": "2026-12-30T12:25:19Z",
+  "actualizado": "2027-01-01T01:04:20Z",
   "version": "3e6bf90",
-  "ahora": "Emergencia de conexión de los conductores: Driver 0.1.245 enviada a Google Play el 30 de diciembre. Cuando el teléfono recupera internet, vuelve a mandar la ubicación mucho antes. Falta que Google la apruebe y medirla en teléfonos reales.",
-  "proximo": "Cuando Google la apruebe, medir con todos los conductores si bajan los cortes de ubicación frente a la versión anterior, a la misma hora.",
+  "ahora": "Se compila la nueva Driver con el aviso claro de cobro en efectivo, mientras el servidor termina de publicarse.",
+  "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
   "esperando": [
+    {
+      "id": "estudio-profundo-codigo-ridein",
+      "numero": 85,
+      "prioridad": "alta",
+      "titulo": "Recordatorio: estudiar a fondo el código comprado de taxi (Ridein)",
+      "para": "Lo hace la IA, no tú. Es el código donde estaba la burbuja flotante y no se tomó a tiempo. La búsqueda completa empezó la madrugada del 31 de diciembre.",
+      "destraba": "Saber qué más trae ese código que nos falte en Driver.",
+      "hecho": false
+    },
+    {
+      "id": "telefono-para-probar-ubicacion",
+      "numero": 84,
+      "prioridad": "alta",
+      "titulo": "Comprar un teléfono Tecno, Honor o Infinix",
+      "para": "Puede ser usado, con Google Play. Antes de pagar, manda el modelo y te decimos si sirve.",
+      "destraba": "La prueba de Transistor contra nuestro motor: el mismo día se instala y en uno o dos días hay respuesta. Decide si se compra la licencia.",
+      "hecho": false
+    },
     {
       "id": "anuncio-driver-version-obligatoria",
       "prioridad": "alta",
@@ -53,15 +71,6 @@
       "hecho": false,
       "numero": 53,
       "id": "gerentes-ciudades-abiertas"
-    },
-    {
-      "prioridad": "alta",
-      "titulo": "Decidir la tarifa especial de Navidad en Venezuela",
-      "para": "Venezuela, Moto y Carro",
-      "destraba": "Los porcentajes propuestos necesitan tu sí antes del mediodía del 24 de diciembre, hora de Caracas. Después se prueba el cobro completo y se programa. Hoy está apagada: nadie paga recargo.",
-      "hecho": false,
-      "numero": 51,
-      "id": "tarifa-navidad-decidir"
     },
     {
       "prioridad": "media",
@@ -745,6 +754,111 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "El seguro ya no frena la moto",
+      "texto": "En Venezuela, a quien solo le falta el seguro se le aprueba su moto y sigue dentro de su plazo para entregarlo. Además, quien quedó aprobado sin ningún servicio encendido ahora lo recibe solo, en la revisión de cada hora."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Devuelto lo descontado por cancelaciones ajenas",
+      "texto": "Los conductores afectados ya tienen su abono en Driver, comprobado uno por uno. Queda cerrado el Progreso 86."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Un mes más para los papeles del carro",
+      "texto": "Los conductores de carro que ya trabajan y tienen su licencia aprobada recibieron treinta días más para la inspección. La inspección sigue siendo obligatoria."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Google publicó la nueva Driver",
+      "texto": "El buscador de equipos grandes ya está en Google Play para los celulares. Pasa a ser obligatoria sola, cuando los primeros conductores la usen."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Driver nueva en revisión de Google",
+      "texto": "Lleva a los celulares el buscador que encuentra a cualquier persona del equipo. El auditor de tiendas dio el visto bueno. Todavía no está publicada."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "En vivo: los Gerentes encuentran a cualquiera de su equipo",
+      "texto": "Todos los países. En equipos de más de doscientas personas, el buscador ya encuentra a todos por nombre o placa. Se probó con un equipo de ejemplo de ese tamaño. En la app Driver llega con la próxima versión."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "En vivo: la deuda de un pasajero ya no se le descuenta al conductor",
+      "texto": "Todos los países. El arreglo se publicó y se comprobó que producción sirve esa versión. Falta decidir la devolución a los conductores afectados antes del arreglo."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Barquisimeto tiene su propia comisión",
+      "texto": "Venezuela. La comisión de Barquisimeto quedó configurada en todos los servicios, sin tocar las demás ciudades. Se comprobó leyendo la configuración; todavía no hay una carrera real."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "La deuda de un pasajero nunca se le descuenta al conductor",
+      "texto": "Venezuela. Se devolvió a un conductor lo que se le había descontado por una cancelación ajena. El arreglo para todos está escrito y probado, y espera su verificación completa antes de publicarse."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Primera medición del botón flotante de Driver",
+      "texto": "Venezuela. Después de cinco horas todavía no hay conclusión: el grupo de comparación es pequeño y pocos conductores cambian mucho el resultado. Se corrigió el medidor, que dejaba fuera una parte de los cortes. La medición se repite con más horas."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Encendida la recarga sin comprobante",
+      "texto": "Venezuela. Si un conductor paga y su comprobante no llega, el Gerente que confirma las recargas de la ciudad la registra con la referencia, la captura de su banco y su PIN. Hasta 6 dólares por recarga y 20 en 24 horas. La guía está publicada y los Gerentes fueron avisados por correo antes de encenderla. Todavía no la ha usado nadie."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Driver 0.1.250, con el botón flotante, publicada en Google Play",
+      "texto": "Todos los países, Android. Un botón de Divoox queda encima de otras apps y con un toque se vuelve a Driver. Lo activa el conductor y lo quita cuando quiera. Empieza con más de cien conductores y un grupo de comparación. Se vio funcionar completo en el sitio de pruebas; todavía no en un teléfono real, y falta medir si mejora la ubicación."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Las fotos de los conductores ya no se abren en negro o en blanco",
+      "texto": "Todos los países, panel. Algunos celulares guardan la foto con una capa extra de brillo y en ciertas pantallas se veía negra o blanca. La foto estaba sana. Publicado y comprobado en vivo; el conductor que quedó frenado por eso ya puede trabajar."
+    },
+    {
+      "fecha": "2026-12-31",
+      "titulo": "Servidor publicado, Driver 0.1.249 a Google y burbuja flotante en construcción",
+      "texto": "Todos los países. La versión se ve en Cuenta y la app cuenta qué cambió. Richard autorizó la burbuja flotante y pidió probarla con al menos cien conductores. Todavía no está medido que baje los cortes."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Prueba «despierto» encendida para la mitad de los Honor y Tecno",
+      "texto": "Venezuela, Android. Autorizada por Richard por unos días. Hará efecto con la próxima Driver. Busca la causa de los cortes; no es la solución."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Copia de prueba de Driver con el módulo de Transistor",
+      "texto": "Armada y comprobada solo en un teléfono simulado, donde salió igual que la nuestra. No está en Google Play, no se ha comprado y ningún conductor la tiene."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "El número de versión se verá en las tres apps",
+      "texto": "Todos los países. Construido y con visto bueno de Calidad; falta terminar la prueba en la nube y subir una versión nueva de cada app. La numeración sigue en 0.1 hasta tener una versión estable, que será la 1.0."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Recargas con el Gerente en todo Carabobo de José Martínez",
+      "texto": "Venezuela. Encendidas también en Bejuma, Güigüe, Mariara, Miranda, Puerto Cabello y Tacarigua, con el mismo pago móvil de Valencia. La configuración está comprobada; falta ver entrar la primera recarga."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Driver 0.1.248: el teléfono no se pierde aunque el GPS se quede mudo",
+      "texto": "Todos los países, Android. Con el GPS mudo y la pantalla apagada, el conductor siguió conectado los tres minutos y algo de la prueba. Al volver el GPS o internet, la posición entró en menos de ocho segundos. También hizo un viaje completo. Todo en un teléfono simulado; todavía sin probar en un teléfono real. Enviada a Google Play para todos."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Recargas con el Gerente encendidas en Guacara",
+      "texto": "Venezuela. Un Gerente con varias ciudades ya puede recibir recargas en todas las que se enciendan, con su mismo pago móvil. Guacara quedó encendida con las reglas de Valencia. Comprobado en la configuración; todavía no ha entrado una recarga real."
+    },
+    {
+      "fecha": "2026-12-30",
+      "titulo": "Diseño: ver motos y carros cerca antes de pedir",
+      "texto": "Todos los países. Cuatro pantallas con los minutos de llegada de la moto y del carro. Es un diseño: no está construido y espera la aprobación de Richard."
+    },
     {
       "fecha": "2026-12-30",
       "titulo": "Driver 0.1.245: vuelve antes cuando el teléfono recupera internet",
@@ -2579,7 +2693,7 @@
       "fecha": "2026-12-30",
       "titulo": "Conductores que pierden la ubicación estando conectados",
       "estado": "en-curso",
-      "texto": "Pasa en todas las marcas de teléfono. La versión nueva de Driver cambia por completo la forma de leer y enviar la ubicación. Se cierra cuando la medición con todos los conductores confirme la mejora."
+      "texto": "EMERGENCIA, sin resolver. Pasa sobre todo en Honor, Tecno e Infinix: el teléfono se queda callado varios minutos y después manda todo junto. Falta confirmar si se duerme o si la marca congela a Driver. Se cierra tras tres días seguidos con menos del cinco por ciento del tiempo perdido."
     },
     {
       "fecha": "2026-12-27",
@@ -2753,5 +2867,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 84
+  "siguienteProgreso": 87
 }
