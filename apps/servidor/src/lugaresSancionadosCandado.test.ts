@@ -66,6 +66,7 @@ const ENTREGAN_LUGARES: Record<string, string> = {
   '/datos/mis-direcciones/:id/fotos/:orden': 'solo fotos',
   '/datos/admin/buscar': 'personas y pedidos',
   '/datos/admin/casos-soporte/buscar': 'casos',
+  '/datos/admin/conductores-ciudad/buscar': 'personas',
   '/datos/casos-soporte/puerta/buscar': 'casos',
   '/datos/admin/socios-flota/:id/buscar': 'personas',
 };

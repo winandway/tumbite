@@ -129,6 +129,7 @@ export const OCULTAS_AL_GERENTE: Oculta[] = [
   { ruta: '/admin/ayuda', motivo: OTRA_PANTALLA },
   { ruta: '/admin/verificacion-ia/tablero', motivo: OTRA_PANTALLA },
   { ruta: '/admin/conductores-ciudad/:x/saldo', motivo: OTRA_PANTALLA },
+  { ruta: '/admin/conductores-ciudad/buscar', motivo: OTRA_PANTALLA },
   { ruta: '/admin/equipo/plantillas', motivo: OTRA_PANTALLA },
   { ruta: '/admin/zonas', motivo: OTRA_PANTALLA },
   { ruta: '/admin/equipo/yo', motivo: OTRA_PANTALLA },

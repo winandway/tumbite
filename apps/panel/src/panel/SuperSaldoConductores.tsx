@@ -1,5 +1,5 @@
 import { SelectorCiudad } from './SelectorCiudad';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -19,6 +19,7 @@ import { CreditoConductores } from './CreditoConductores';
 import { CuposCampana } from './CuposCampana';
 import { ReservasColgadas } from './ReservasColgadas';
 import { CuentaFiado, QuienDebeFiado, ReciboSaldo, useDeudaFiado } from './SaldoFiado';
+import { PAUSA_TECLAS_MS } from './memoriaBusqueda';
 import { pedir } from './api';
 import { conFirmaDueno } from './firmaDueno';
 
@@ -65,10 +66,25 @@ const T = {
       'No pudimos leer cuánto debe esta persona de fiado. Abre «Fiado y recibos» en su fila antes de seguir.',
     confirmarFiadoSinDeuda: (m: string, n: string) =>
       `Vas a FIAR ${m} de saldo a ${n}. No pudimos leer cuánto debe ya: quedará debiendo eso más lo de antes. Queda en el libro con tu nombre.`,
-    buscarCuenta: (n: number, total: number) => `${n} de ${total} conductores`,
-    sinCoincidencia: (q: string) => `Ningún conductor de esta ciudad coincide con «${q}».`,
+    buscarCuenta: (n: number, total: number, c: string) => `${n} de ${total} conductores en ${c}`,
+    sinCoincidencia: (q: string) => `Ningún conductor coincide con «${q}» en ninguna ciudad.`,
+    sinCoincidenciaAyuda:
+      'Prueba con su celular, su placa o solo su primer nombre. Las cuentas suspendidas no salen aquí.',
+    enCiudad: (c: string) => `En ${c}`,
+    enOtras: 'En otras ciudades',
+    nadieAqui: (c: string) => `Nadie coincide en ${c}.`,
+    buscandoTodas: 'Buscando en todas las ciudades…',
+    buscandoOtras: 'Buscando en las otras ciudades…',
+    faltanLetras: 'Escribe al menos dos letras para buscar también en las otras ciudades.',
+    sobran: 'Hay más personas que coinciden. Escribe también el apellido, el celular o la placa.',
+    falloBuscar:
+      'No pudimos buscar en las otras ciudades. Revisa tu conexión y vuelve a intentarlo.',
+    reintentar: 'Buscar otra vez',
+    sinCiudad: 'Todavía sin ciudad',
+    sinCiudadCarga: 'Se le puede cargar cuando tenga su ciudad.',
+    ciudadDe: (c: string) => `Su ciudad: ${c}`,
     cargarA: (n: string) => `Cargar saldo a ${n}`,
-    monto: 'Monto (dólares)',
+    monto: (m: string) => `Monto (${m})`,
     motivo: 'Motivo',
     comprobante: 'Comprobante (opcional, por ejemplo la referencia del banco)',
     revisar: 'Revisar la carga',
@@ -143,10 +159,24 @@ const T = {
       'We couldn’t read how much this person owes on credit. Open “Credit and receipts” on their row before going on.',
     confirmarFiadoSinDeuda: (m: string, n: string) =>
       `You are giving ${n} ${m} of balance ON CREDIT. We couldn’t read how much they already owe: they will owe that plus what they owed before. It goes in the ledger under your name.`,
-    buscarCuenta: (n: number, total: number) => `${n} of ${total} drivers`,
-    sinCoincidencia: (q: string) => `No driver in this city matches “${q}”.`,
+    buscarCuenta: (n: number, total: number, c: string) => `${n} of ${total} drivers in ${c}`,
+    sinCoincidencia: (q: string) => `No driver matches “${q}” in any city.`,
+    sinCoincidenciaAyuda:
+      'Try their phone, their plate, or just their first name. Suspended accounts don’t show here.',
+    enCiudad: (c: string) => `In ${c}`,
+    enOtras: 'In other cities',
+    nadieAqui: (c: string) => `No one matches in ${c}.`,
+    buscandoTodas: 'Searching every city…',
+    buscandoOtras: 'Searching the other cities…',
+    faltanLetras: 'Type at least two letters to search the other cities too.',
+    sobran: 'More people match. Add their last name, phone, or plate.',
+    falloBuscar: 'We couldn’t search the other cities. Check your connection and try again.',
+    reintentar: 'Search again',
+    sinCiudad: 'No city yet',
+    sinCiudadCarga: 'You can top them up once they have a city.',
+    ciudadDe: (c: string) => `Their city: ${c}`,
     cargarA: (n: string) => `Top up ${n}’s balance`,
-    monto: 'Amount (dollars)',
+    monto: (m: string) => `Amount (${m})`,
     motivo: 'Reason',
     comprobante: 'Receipt (optional, for example the bank reference)',
     revisar: 'Review the top-up',
@@ -201,6 +231,23 @@ type Conductor = {
   debe?: number;
   /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
   esGerente?: boolean;
+  /**
+   * C-SALDO-BUSCAR-TODAS: solo en los encontrados por el buscador. Lo que vale es la ciudad, la moneda y
+   * el tope de ESA persona, nunca los de la ciudad abierta.
+   */
+  deBuscador?: {
+    zonaId: string | null;
+    ciudad: string | null;
+    moneda: string;
+    cargaMaxima: number;
+  };
+};
+/** Lo que contesta el buscador de todas las ciudades. Sin ciudad todavía, todo lo de ella viene vacío. */
+type Encontrado = Omit<Conductor, 'deBuscador'> & {
+  zonaId: string | null;
+  ciudad: string | null;
+  moneda: string | null;
+  cargaMaxima: number;
 };
 type Datos = {
   zonas: { id: string; nombre: string; pais: string; moneda: string }[];
@@ -233,7 +280,97 @@ type Datos = {
   topes: { cargaMaxima: number; regaloNuevoMaximo: number; presupuestoRegaloNuevoMaximo: number };
 };
 
+/** «dólares», «soles»: la moneda del saldo de esa persona, en palabras. */
+const NOMBRES_MONEDA = new Map([
+  ['USD', { es: 'dólares', en: 'dollars' }],
+  ['PEN', { es: 'soles', en: 'soles' }],
+  ['VES', { es: 'bolívares', en: 'bolívares' }],
+  ['COP', { es: 'pesos', en: 'pesos' }],
+]);
+const nombreMoneda = (moneda: string, idioma: Idioma): string => {
+  const n = NOMBRES_MONEDA.get(moneda);
+  return n ? (idioma === 'en' ? n.en : n.es) : moneda;
+};
+
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
+
+/** Cuántas letras pide la búsqueda en todas las ciudades (las mismas que el servidor). */
+const MINIMO_LETRAS = 2;
+
+/** C-CARGA-A-LA-VISTA y C-FIADO-RECIBO: nombre (palabras en cualquier orden), celular o placa. */
+function coincide(c: Pick<Conductor, 'nombre' | 'celular' | 'placas'>, escrito: string): boolean {
+  const buscado = sinAcentos(escrito).trim();
+  if (!buscado) return true;
+  const nombre = sinAcentos(c.nombre);
+  // «0424…» y «+58 424…» son el mismo celular: el cero de marcar no cuenta.
+  const cifras = buscado.replace(/\D/g, '').replace(/^0+/, '');
+  return (
+    buscado.split(' ').every((palabra) => nombre.includes(palabra)) ||
+    sinAcentos(c.placas ?? '')
+      .replace(/[\s-]/g, '')
+      .includes(buscado.replace(/[\s-]/g, '')) ||
+    (cifras.length >= 3 && (c.celular ?? '').replace(/\D/g, '').includes(cifras))
+  );
+}
+
+/**
+ * C-SALDO-BUSCAR-TODAS: lo escrito se busca también en las demás ciudades, con una pausa entre teclas y
+ * cancelando la pregunta anterior. La ciudad abierta viaja como `abierta`, nunca como `zona`: con `zona`
+ * la entrada preguntaría solo en la base de esa ciudad.
+ */
+function useEnTodas(escrito: string, abierta: string, vuelta: number) {
+  const q = escrito.replace(/\s+/g, ' ').trim();
+  const pregunta = q.length >= MINIMO_LETRAS && abierta ? q : '';
+  const [intento, setIntento] = useState(0);
+  const [resultado, setResultado] = useState<{
+    q: string;
+    conductores: Encontrado[];
+    sobran: boolean;
+    fallo: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!pregunta) return;
+    const control = new AbortController();
+    const reloj = setTimeout(() => {
+      pedir<{ conductores: Encontrado[]; sobran?: number }>(
+        'GET',
+        `/datos/admin/conductores-ciudad/buscar?q=${encodeURIComponent(pregunta)}&abierta=${encodeURIComponent(abierta)}`,
+        undefined,
+        { senal: control.signal },
+      )
+        .then((r) => {
+          if (control.signal.aborted) return;
+          // Una respuesta sin la lista no es «nadie coincide»: es un fallo.
+          if (!Array.isArray(r?.conductores)) throw new Error('sin lista');
+          setResultado({
+            q: pregunta,
+            conductores: r.conductores,
+            sobran: Number(r.sobran ?? 0) > 0,
+            fallo: false,
+          });
+        })
+        .catch(() => {
+          if (!control.signal.aborted)
+            setResultado({ q: pregunta, conductores: [], sobran: false, fallo: true });
+        });
+    }, PAUSA_TECLAS_MS);
+    return () => {
+      clearTimeout(reloj);
+      control.abort();
+    };
+  }, [pregunta, abierta, vuelta, intento]);
+  // Lo de una búsqueda anterior nunca se muestra como respuesta de la de ahora.
+  const vigente = pregunta && resultado?.q === pregunta ? resultado : null;
+  return {
+    faltanLetras: q !== '' && !pregunta,
+    buscando: pregunta !== '' && !vigente,
+    resultado: vigente,
+    reintentar: () => {
+      setResultado(null);
+      setIntento((n) => n + 1);
+    },
+  };
+}
 
 export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -269,8 +406,11 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         if (!vivo) return;
         setDatos(d);
         // C-CARGA-A-LA-VISTA: el elegido solo sigue si está en la ciudad que acaba de llegar.
+        // C-SALDO-BUSCAR-TODAS: a quien se eligió en el buscador no le importa qué ciudad está abierta.
         setCargarA((antes) =>
-          antes && d.ciudad?.conductores.some((c) => c.id === antes.id) ? antes : null,
+          antes && (antes.deBuscador || d.ciudad?.conductores.some((c) => c.id === antes.id))
+            ? antes
+            : null,
         );
       })
       .catch((x: unknown) => {
@@ -281,6 +421,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
     };
   }, [zona, vuelta]);
   const recargar = () => setVuelta((n) => n + 1);
+  const enTodas = useEnTodas(buscar, datos?.ciudad?.zonaId ?? '', vuelta);
   if (!datos)
     return (
       <div className="super" data-testid="super-saldo-conductores">
@@ -299,20 +440,44 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const dinero = (c: number) => formatearMonto(c, moneda, idioma);
   const regalo = datos.regalosNuevos.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
   const regaloComercio = datos.regalosComercio?.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
-  const buscado = sinAcentos(buscar).trim();
+  const nombreCiudad = datos.zonas.find((z) => z.id === ciudad?.zonaId)?.nombre ?? '';
+  const buscado = buscar.trim();
+  const encontrados: Conductor[] = (enTodas.resultado?.conductores ?? []).map(
+    ({ zonaId, ciudad: suya, moneda: su, cargaMaxima, ...c }) => ({
+      ...c,
+      deBuscador: { zonaId, ciudad: suya, moneda: su ?? '', cargaMaxima },
+    }),
+  );
+  // Cada persona sale una vez, en SU ciudad: la lista de la abierta tiene un máximo y, a quien todavía no
+  // tiene ciudad propia, lo cuenta en la de fábrica.
+  const otras = encontrados.filter((c) => c.deBuscador?.zonaId !== ciudad?.zonaId);
+  const idsOtras = new Set(otras.map((c) => c.id));
+  const deLaCiudad = (ciudad?.conductores ?? []).filter(
+    (c) => coincide(c, buscado) && !idsOtras.has(c.id),
+  );
+  const idsCiudad = new Set(deLaCiudad.map((c) => c.id));
   const aLaVista = buscado
-    ? (ciudad?.conductores ?? []).filter((c) => {
-        // C-FIADO-RECIBO: también por celular (solo sus cifras) o por placa.
-        const cifras = buscado.replace(/\D/g, '');
-        return (
-          sinAcentos(c.nombre).includes(buscado) ||
-          sinAcentos(c.placas ?? '')
-            .replace(/[\s-]/g, '')
-            .includes(buscado.replace(/[\s-]/g, '')) ||
-          (cifras.length >= 3 && (c.celular ?? '').replace(/\D/g, '').includes(cifras))
-        );
-      })
+    ? [...deLaCiudad, ...encontrados.filter((c) => !idsOtras.has(c.id) && !idsCiudad.has(c.id))]
     : (ciudad?.conductores ?? []);
+  const tablaDe = (filas: Conductor[], deOtras: boolean) => (
+    <TablaSaldo
+      filas={filas}
+      conCiudad={deOtras}
+      moneda={moneda}
+      elegido={cargarA?.id ?? null}
+      t={t}
+      idioma={idioma}
+      alCargar={(c) => {
+        setOk('');
+        setCargarA(c);
+        setToque((n) => n + 1);
+      }}
+      alVerCuenta={(c) => {
+        setOk('');
+        setCuentaDe({ id: c.id, nombre: c.nombre, pagar: false });
+      }}
+    />
+  );
   return (
     <div className="super" data-testid="super-saldo-conductores">
       <h2>
@@ -378,8 +543,9 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                 c={cargarA}
                 t={t}
                 idioma={idioma}
-                dinero={dinero}
-                tope={datos.topes.cargaMaxima}
+                moneda={cargarA.deBuscador?.moneda ?? moneda}
+                ciudad={cargarA.deBuscador?.ciudad ?? undefined}
+                tope={cargarA.deBuscador?.cargaMaxima ?? datos.topes.cargaMaxima}
                 alTerminar={(mensaje, reciboId) => {
                   setCargarA(null);
                   setOk(mensaje);
@@ -409,103 +575,39 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
               alCerrar={() => setCuentaDe(null)}
             />
           ) : null}
-          {ciudad.conductores.length > 0 ? (
-            <div className="saldo-buscador">
-              <label className="campo">
-                {t.buscar}
-                <input
-                  type="search"
-                  value={buscar}
-                  placeholder={t.buscarPista}
-                  onChange={(e) => setBuscar(e.target.value)}
-                />
-              </label>
-              {/* Siempre presente para que el lector de pantalla anuncie el primer resultado. */}
-              <p className="pista" aria-live="polite" data-testid="saldo-buscador-cuenta">
-                {buscado ? t.buscarCuenta(aLaVista.length, ciudad.conductores.length) : ''}
-              </p>
-            </div>
-          ) : null}
-          {ciudad.conductores.length === 0 ? (
-            <p className="pista">{t.sinConductores}</p>
-          ) : aLaVista.length === 0 ? (
-            <p className="pista">{t.sinCoincidencia(buscar.trim())}</p>
+          {/* C-SALDO-BUSCAR-TODAS: siempre está, aunque la ciudad abierta no tenga conductores. */}
+          <div className="saldo-buscador">
+            <label className="campo">
+              {t.buscar}
+              <input
+                type="search"
+                value={buscar}
+                placeholder={t.buscarPista}
+                onChange={(e) => setBuscar(e.target.value)}
+              />
+            </label>
+            {/* Siempre presente para que el lector de pantalla anuncie el primer resultado. */}
+            <p className="pista" aria-live="polite" data-testid="saldo-buscador-cuenta">
+              {buscado && ciudad.conductores.length > 0
+                ? t.buscarCuenta(deLaCiudad.length, ciudad.conductores.length, nombreCiudad)
+                : ''}
+            </p>
+          </div>
+          {!buscado ? (
+            ciudad.conductores.length === 0 ? (
+              <p className="pista">{t.sinConductores}</p>
+            ) : (
+              tablaDe(aLaVista, false)
+            )
           ) : (
-            <div className="tabla-ancha">
-              <table
-                className="tabla saldo-tabla"
-                aria-label={t.conductores}
-                data-testid="saldo-tabla"
-              >
-                <thead>
-                  <tr>
-                    <th>{t.nombre}</th>
-                    <th>{t.estado}</th>
-                    <th>{t.saldo}</th>
-                    <th>{t.debe}</th>
-                    <th>{t.ganancias}</th>
-                    <th>{t.carreras}</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {aLaVista.map((c) => (
-                    <tr
-                      key={c.id}
-                      aria-current={cargarA?.id === c.id ? 'true' : undefined}
-                      className={cargarA?.id === c.id ? 'saldo-fila-elegida' : undefined}
-                    >
-                      <td>
-                        {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />
-                        {c.regaloArranque ? (
-                          <span className="regalo-estado regalo-encendido">{t.arranque}</span>
-                        ) : null}
-                      </td>
-                      <td>{c.conectado ? t.conectado : c.activo ? t.activo : t.inactivo}</td>
-                      <td className={c.saldo <= 0 ? 'peligro' : undefined}>
-                        {dinero(c.saldo)}
-                        {c.reservado > 0 ? (
-                          <small className="pista">
-                            {' '}
-                            ({t.reservado} {dinero(c.reservado)})
-                          </small>
-                        ) : null}
-                      </td>
-                      <td className={c.debe ? 'peligro' : undefined} data-testid="saldo-debe">
-                        {c.debe ? dinero(c.debe) : '—'}
-                      </td>
-                      <td>{dinero(c.ganancias)}</td>
-                      <td>
-                        {c.carreras7d} / {c.carreras}
-                      </td>
-                      <td className="saldo-acciones">
-                        <button
-                          type="button"
-                          className="boton secundario chico"
-                          onClick={() => {
-                            setOk('');
-                            setCargarA(c);
-                            setToque((n) => n + 1);
-                          }}
-                        >
-                          {t.cargar}
-                        </button>{' '}
-                        <button
-                          type="button"
-                          className="boton secundario chico"
-                          onClick={() => {
-                            setOk('');
-                            setCuentaDe({ id: c.id, nombre: c.nombre, pagar: false });
-                          }}
-                        >
-                          {t.cuenta}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ResultadosBusqueda
+              t={t}
+              escrito={buscado}
+              ciudad={nombreCiudad}
+              estado={enTodas}
+              aqui={aLaVista.length ? tablaDe(aLaVista, false) : null}
+              otras={otras.length ? tablaDe(otras, true) : null}
+            />
           )}
           {/* C-FIADO-RECIBO: quién debe fiado, una tarjeta por persona. */}
           <QuienDebeFiado
@@ -565,6 +667,180 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   );
 }
 
+/** C-SALDO-BUSCAR-TODAS: lo encontrado en la ciudad abierta y, debajo, en las demás. */
+function ResultadosBusqueda({
+  t,
+  escrito,
+  ciudad,
+  estado,
+  aqui,
+  otras,
+}: {
+  t: (typeof T)['es'];
+  escrito: string;
+  ciudad: string;
+  estado: ReturnType<typeof useEnTodas>;
+  aqui: ReactNode;
+  otras: ReactNode;
+}) {
+  const { resultado, buscando, faltanLetras, reintentar } = estado;
+  const terminada = resultado !== null && !resultado.fallo;
+  return (
+    <div data-testid="saldo-resultados">
+      {aqui ? (
+        <>
+          <h3>{t.enCiudad(ciudad)}</h3>
+          {aqui}
+        </>
+      ) : otras ? (
+        <p className="pista">{t.nadieAqui(ciudad)}</p>
+      ) : null}
+      {otras ? (
+        <section data-testid="saldo-otras-ciudades">
+          <h3>{t.enOtras}</h3>
+          {otras}
+        </section>
+      ) : null}
+      <div aria-live="polite">
+        {buscando ? <p className="pista">{aqui ? t.buscandoOtras : t.buscandoTodas}</p> : null}
+        {faltanLetras ? <p className="pista">{t.faltanLetras}</p> : null}
+        {terminada && !aqui && !otras ? (
+          <p className="pista" data-testid="saldo-nadie">
+            <strong>{t.sinCoincidencia(escrito)}</strong> {t.sinCoincidenciaAyuda}
+          </p>
+        ) : null}
+        {terminada && resultado.sobran ? <p className="pista">{t.sobran}</p> : null}
+      </div>
+      {resultado?.fallo ? (
+        <div className="error-general" role="alert" data-testid="saldo-buscar-fallo">
+          <p>{t.falloBuscar}</p>
+          <button type="button" className="boton secundario chico" onClick={reintentar}>
+            {t.reintentar}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Las filas de conductores con su saldo y sus botones: las mismas en la ciudad abierta y en las demás. */
+function TablaSaldo({
+  filas,
+  conCiudad,
+  moneda,
+  elegido,
+  t,
+  idioma,
+  alCargar,
+  alVerCuenta,
+}: {
+  filas: Conductor[];
+  /** En las demás ciudades cada fila dice la suya. */
+  conCiudad: boolean;
+  /** La de la ciudad abierta; quien viene del buscador trae la suya. */
+  moneda: string;
+  elegido: string | null;
+  t: (typeof T)['es'];
+  idioma: Idioma;
+  alCargar: (c: Conductor) => void;
+  alVerCuenta: (c: Conductor) => void;
+}) {
+  const sinCiudad = (c: Conductor) => c.deBuscador?.zonaId === null;
+  return (
+    <div className="tabla-ancha">
+      <table
+        className="tabla saldo-tabla"
+        aria-label={conCiudad ? t.enOtras : t.conductores}
+        data-testid={conCiudad ? 'saldo-tabla-otras' : 'saldo-tabla'}
+      >
+        <thead>
+          <tr>
+            <th>{t.nombre}</th>
+            <th>{t.estado}</th>
+            <th>{t.saldo}</th>
+            <th>{t.debe}</th>
+            <th>{t.ganancias}</th>
+            <th>{t.carreras}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((c) => {
+            const dinero = (n: number) =>
+              c.deBuscador && !c.deBuscador.moneda
+                ? '—'
+                : formatearMonto(n, c.deBuscador?.moneda ?? moneda, idioma);
+            return (
+              <tr
+                key={c.id}
+                aria-current={elegido === c.id ? 'true' : undefined}
+                className={elegido === c.id ? 'saldo-fila-elegida' : undefined}
+              >
+                <td>
+                  {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />
+                  {c.regaloArranque ? (
+                    <span className="regalo-estado regalo-encendido">{t.arranque}</span>
+                  ) : null}
+                  {conCiudad ? (
+                    <small className="saldo-su-ciudad">{c.deBuscador?.ciudad ?? t.sinCiudad}</small>
+                  ) : null}
+                </td>
+                <td data-etiqueta={t.estado}>
+                  {c.conectado ? t.conectado : c.activo ? t.activo : t.inactivo}
+                </td>
+                <td data-etiqueta={t.saldo} className={c.saldo <= 0 ? 'peligro' : undefined}>
+                  {dinero(c.saldo)}
+                  {c.reservado > 0 ? (
+                    <small className="pista">
+                      {' '}
+                      ({t.reservado} {dinero(c.reservado)})
+                    </small>
+                  ) : null}
+                </td>
+                <td
+                  className={c.debe ? 'peligro' : undefined}
+                  data-etiqueta={t.debe}
+                  data-testid="saldo-debe"
+                >
+                  {c.debe ? dinero(c.debe) : '—'}
+                </td>
+                <td
+                  data-etiqueta={t.ganancias}
+                  className={c.ganancias > 0 ? 'texto-exito' : undefined}
+                >
+                  {dinero(c.ganancias)}
+                </td>
+                <td data-etiqueta={t.carreras}>
+                  {c.carreras7d} / {c.carreras}
+                </td>
+                <td className="saldo-acciones">
+                  <button
+                    type="button"
+                    className="boton secundario chico"
+                    disabled={sinCiudad(c)}
+                    onClick={() => alCargar(c)}
+                  >
+                    {t.cargar}
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="boton secundario chico"
+                    disabled={sinCiudad(c)}
+                    onClick={() => alVerCuenta(c)}
+                  >
+                    {t.cuenta}
+                  </button>
+                  {sinCiudad(c) ? <small className="pista">{t.sinCiudadCarga}</small> : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * C-FICHA-CARGAR-SALDO (29 nov 2026, prueba piloto, P3): «Cargar saldo» fuera de esta pantalla (la ficha
  * del conductor y «Cuenta creada» de Registrar conductor). Es el MISMO formulario y la MISMA ruta, con su
@@ -607,7 +883,7 @@ export function CargarSaldoConductor({
       c={conductor}
       t={t}
       idioma={idioma}
-      dinero={(n) => formatearMonto(n, moneda, idioma)}
+      moneda={moneda}
       tope={tope}
       alTerminar={(mensaje, reciboId) =>
         reciboId ? setHecho({ mensaje, reciboId }) : alTerminar(mensaje)
@@ -621,7 +897,8 @@ function FormCarga({
   c,
   t,
   idioma,
-  dinero,
+  moneda,
+  ciudad,
   tope,
   alTerminar,
   alCancelar,
@@ -629,7 +906,10 @@ function FormCarga({
   c: Pick<Conductor, 'id' | 'nombre'>;
   t: (typeof T)['es'];
   idioma: Idioma;
-  dinero: (n: number) => string;
+  /** La moneda y el tope del saldo de ESA persona (los de su ciudad). */
+  moneda: string;
+  /** C-SALDO-BUSCAR-TODAS: su ciudad, cuando se eligió en el buscador. */
+  ciudad?: string;
   tope: number;
   alTerminar: (mensaje: string, reciboId?: string) => void;
   alCancelar: () => void;
@@ -641,6 +921,8 @@ function FormCarga({
     inicial: { monto: '', clase: CLASES_CARGA[0] as string, nota: '', comprobante: '' },
     almacen: almacenNavegador,
   });
+  const dinero = (n: number) => formatearMonto(n, moneda, idioma);
+  const etiquetaMonto = t.monto(nombreMoneda(moneda, idioma));
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -680,6 +962,7 @@ function FormCarga({
   return (
     <div className="flex-tarjeta" data-testid="saldo-carga">
       <h3>{t.cargarA(c.nombre)}</h3>
+      {ciudad ? <p className="pista">{t.ciudadDe(ciudad)}</p> : null}
       <p className="pista">{t.tope(dinero(tope))}</p>
       <AvisoBorrador
         visible={b.recuperado}
@@ -716,12 +999,12 @@ function FormCarga({
           onSubmit={(e) => {
             e.preventDefault();
             setError('');
-            if (monto <= 0) return setError(t.monto);
+            if (monto <= 0) return setError(etiquetaMonto);
             setRevisando(true);
           }}
         >
           <label className="campo">
-            {t.monto}
+            {etiquetaMonto}
             <input
               type="number"
               inputMode="decimal"

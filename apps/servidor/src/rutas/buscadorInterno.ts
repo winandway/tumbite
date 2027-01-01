@@ -149,7 +149,7 @@ const todasSinAlcance = todas;
 export const SIN_BORRADAS = "NOT (activo = 0 AND nombre = 'Cuenta borrada')";
 
 /** Ids de cuentas de un rol por comienzo de cualquier palabra del nombre (sin acentos), del teléfono o del correo. */
-async function idsDeCuentas(
+export async function idsDeCuentas(
   db: D1Database,
   rol: 'cliente' | 'repartidor' | 'restaurante',
   b: BusquedaInterna,
