@@ -18,6 +18,7 @@ import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
+import { SQL_CIUDAD_CAMION } from './ciudad';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
 import {
   CLAVE_CONFIG,
@@ -64,11 +65,11 @@ camionesEquipo.get('/admin/camiones', async (c) => {
            -- Los camiones aprobados se leen UNA vez y se agrupan; contados ciudad por ciudad se leían enteros en cada una.
            -- «noSeVen»: los que el cliente NO ve y por qué, cada uno en un solo motivo (SQL_CAMION los deja fuera).
            LEFT JOIN (
-             SELECT x.zona_id, COUNT(*) AS camiones,
+             SELECT x.zonaId, COUNT(*) AS camiones,
                     json_object('cuenta', COALESCE(SUM(x.motivo = 'cuenta'), 0),
                                 'identidad', COALESCE(SUM(x.motivo = 'identidad'), 0),
                                 'escondido', COALESCE(SUM(x.motivo = 'escondido'), 0)) AS noSeVen
-               FROM (SELECT d.zona_id, CASE WHEN u.activo != 1 THEN 'cuenta'
+               FROM (SELECT ${SQL_CIUDAD_CAMION} AS zonaId, CASE WHEN u.activo != 1 THEN 'cuenta'
                                             WHEN COALESCE(k.estado, '') != 'aprobado' THEN 'identidad'
                                             WHEN COALESCE(f.visible, 1) != 1 THEN 'escondido' END AS motivo
                        FROM vehiculos v CROSS JOIN repartidores d ON d.usuario_id = v.conductor_id
@@ -76,8 +77,8 @@ camionesEquipo.get('/admin/camiones', async (c) => {
                        LEFT JOIN kyc k ON k.usuario_id = u.id
                        LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
                       WHERE v.estado = 'aprobado' AND v.tipo = 'carro' AND v.carroceria IN (${LISTA})) x
-              GROUP BY x.zona_id
-           ) m ON m.zona_id = z.id
+              GROUP BY x.zonaId
+           ) m ON m.zonaId = z.id
           WHERE z.activa = 1 AND z.pais IN (${marcas}) ORDER BY z.nombre LIMIT 300`,
       )
       .bind(...PAISES_CAMIONES)

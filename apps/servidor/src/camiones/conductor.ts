@@ -32,6 +32,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
+import { SQL_CIUDAD_BASE, SQL_CIUDAD_CAMION } from './ciudad';
 import { comisionDeReferencia, comisionSuya } from './referencia';
 import {
   agregarFoto,
@@ -54,6 +55,7 @@ import {
 } from './cliente';
 import {
   type FilaAcuerdo,
+  type Zona,
   SQL_ACUERDO,
   SQL_ACUERDO_A_LA_VISTA,
   SQL_CAPACIDAD_KG,
@@ -110,12 +112,20 @@ const LISTA = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
 const sinCache = (c: { header: (n: string, v: string) => void }) =>
   c.header('cache-control', 'private, no-store');
 
-async function zonaDelConductor(db: D1Database, conductorId: string) {
+/**
+ * Las ciudades del conductor (C-CAMION-CIUDAD-BASE): primero donde se ve su camión (donde está, si está
+ * conectado; si no, su base) y después su ciudad base, si es otra. Le tocan las cargas de las dos.
+ */
+async function ciudadesDelConductor(db: D1Database, conductorId: string): Promise<Zona[]> {
   const f = await db
-    .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+    .prepare(
+      `SELECT ${SQL_CIUDAD_CAMION} AS aqui, ${SQL_CIUDAD_BASE} AS suBase FROM repartidores d WHERE d.usuario_id = ?`,
+    )
     .bind(conductorId)
-    .first<{ zona_id: string }>();
-  return f ? zonaDe(db, f.zona_id) : null;
+    .first<{ aqui: string; suBase: string }>();
+  if (!f) return [];
+  const zonas = await Promise.all([...new Set([f.aqui, f.suBase])].map((id) => zonaDe(db, id)));
+  return zonas.filter((z) => z !== null);
 }
 
 // ---------------------------------------------------------------- su aviso
@@ -124,7 +134,8 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const idioma = idiomaDe(c);
-  const zona = await zonaDelConductor(db, u.id);
+  const ciudades = await ciudadesDelConductor(db, u.id);
+  const zona = ciudades[0] ?? null;
   const { results } = await db
     .prepare(
       `SELECT v.id AS vehiculoId, v.estado, v.carroceria, v.marca, v.modelo, v.placa,
@@ -161,8 +172,8 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
   // Con su ciudad apagada, también entra si tiene una carga abierta de otra ciudad que le avisaron.
   const permisos = await permisosDelConductor(db, u.id);
   const revision = await revisionDeFotos(db, u.id);
-  const abierto =
-    (zona ? await abiertoEn(db, zona.id, u.id) : false) || (await leAvisaronUna(db, u.id));
+  const abiertas = await Promise.all(ciudades.map((z) => abiertoEn(db, z.id, u.id)));
+  const abierto = abiertas.includes(true) || (await leAvisaronUna(db, u.id));
   sinCache(c);
   return c.json({
     zona: zona ? { id: zona.id, nombre: zona.nombre } : null,
@@ -172,7 +183,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
     // Un flete contratado se termina aunque la ciudad se apague: con esto Driver no le esconde la entrada.
     fletesVivos: Boolean(vivo),
     // El ROTC es un registro de Venezuela: en otro país no se ofrece.
-    conRotc: zona?.pais === 'VE',
+    conRotc: ciudades.some((z) => z.pais === 'VE'),
     camiones: results.map((r) => ({
       permisos: permisos.flatMap(({ vehiculoId, ...p }) =>
         vehiculoId === r.vehiculoId ? [p] : [],
@@ -402,13 +413,14 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
   const db = base(c);
   const idioma = idiomaDe(c);
   const cfg = await leerConfig(db);
-  const [zona, camion, camiones] = await Promise.all([
-    zonaDelConductor(db, u.id),
+  const [ciudades, camion, camiones] = await Promise.all([
+    ciudadesDelConductor(db, u.id),
     camionDelConductor(db, u.id, cfg, idioma),
     camionesPropios(db, u.id),
   ]);
   sinCache(c);
-  if (!zona || !camion) return c.json({ abierto: false, camion, cargas: [], perdidas: [] });
+  if (!ciudades.length || !camion)
+    return c.json({ abierto: false, camion, cargas: [], perdidas: [] });
   const { results } = await db
     .prepare(
       `SELECT g.*, z.nombre AS ciudad, COALESCE(ze.nombre, '') AS ciudadEntregar, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
@@ -422,8 +434,8 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
          JOIN usuarios cl ON cl.id = g.cliente_id
          LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
         WHERE g.estado = 'abierta' AND g.cliente_id != ?1
-          -- Las de su ciudad, y las de otras que le avisaron (por cercanía o por destino) o ya contestó.
-          AND (g.zona_id = ?2 OR r.estado = 'enviada' OR EXISTS (SELECT 1 FROM camiones_avisos s
+          -- Las de su ciudad base, las de donde está conectado, y las de otras que le avisaron (por cercanía o por destino) o ya contestó.
+          AND (g.zona_id IN (SELECT value FROM json_each(?2)) OR r.estado = 'enviada' OR EXISTS (SELECT 1 FROM camiones_avisos s
                  WHERE s.carga_id = g.id AND s.conductor_id = ?1 AND s.canal = 'aviso'))
           AND ${sqlSinBloqueo('g.cliente_id', '?1')}
           AND (g.camion_id IS NULL OR g.camion_id IN (SELECT id FROM vehiculos WHERE conductor_id = ?1))
@@ -436,10 +448,11 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
           AND g.creado_en > datetime('now', ?3)
         ORDER BY g.creado_en DESC, g.rowid DESC LIMIT 60`,
     )
-    .bind(u.id, zona.id, `-${cfg.diasAbierta} days`)
+    .bind(u.id, JSON.stringify(ciudades.map((z) => z.id)), `-${cfg.diasAbierta} days`)
     .all<FilaLista>();
   // Manda la ciudad de la carga: si ahí Camiones está apagado, no sale.
-  const abiertas = new Map([[zona.id, await abiertoEn(db, zona.id, u.id)]]);
+  const abiertas = new Map<string, boolean>();
+  for (const z of ciudades) abiertas.set(z.id, await abiertoEn(db, z.id, u.id));
   for (const g of results)
     if (!abiertas.has(g.zona_id)) abiertas.set(g.zona_id, await abiertoEn(db, g.zona_id, u.id));
   const ahora = Date.now();
@@ -511,7 +524,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     });
   }
   return c.json({
-    abierto: cargas.length > 0 || abiertas.get(zona.id) === true,
+    abierto: cargas.length > 0 || ciudades.some((z) => abiertas.get(z.id) === true),
     camion,
     cargas,
     perdidas: await cargasPerdidas(db, u.id, cfg),

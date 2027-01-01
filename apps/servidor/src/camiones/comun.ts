@@ -26,6 +26,7 @@ import { exigirDireccionPermitida } from '../geobloqueo';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
+import { SQL_CIUDAD_CAMION } from './ciudad';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { SQL_FOTOS_PUBLICAS, clavesDe, idDeFoto } from './fotos';
 
@@ -264,7 +265,7 @@ const SQL_CAMION = (
    JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
    JOIN repartidores d ON d.usuario_id = u.id
    JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
-   JOIN zonas z ON z.id = d.zona_id
+   JOIN zonas z ON z.id = ${SQL_CIUDAD_CAMION}
    LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
   WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA_CARROCERIAS})
     AND COALESCE(f.visible, 1) = 1`;
@@ -313,8 +314,8 @@ export async function camionesDeLaZona(
 ): Promise<CamionPublico[]> {
   const { results } = await db
     .prepare(
-      `${SQL_CAMION(dias(cfg))} AND d.zona_id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
-         AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?2')}
+      `${SQL_CAMION(dias(cfg))} AND z.id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
+         AND ${sqlCamionALaVista('z.id', 'u.id', '?2')}
         ORDER BY conectado DESC, v.creado_en LIMIT 120`,
     )
     .bind(zonaId, yo ?? '')
@@ -333,7 +334,7 @@ export async function camionPorId(
   const r = await db
     .prepare(
       `${SQL_CAMION(dias(cfg))} AND v.id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
-         AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?2')} LIMIT 1`,
+         AND ${sqlCamionALaVista('z.id', 'u.id', '?2')} LIMIT 1`,
     )
     .bind(vehiculoId, yo ?? '')
     .first<FilaCamion>();

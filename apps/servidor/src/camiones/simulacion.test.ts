@@ -859,7 +859,7 @@ async function camioneroEn(s: Escena, z: Ciudad, nombre: string, carroceria = 'c
   const c = await s.camionero(nombre, 2_000, carroceria);
   await sql(
     s,
-    'UPDATE repartidores SET zona_id = ?, conectado = 0 WHERE usuario_id = ?',
+    'UPDATE repartidores SET zona_id = ?1, zona_base_id = ?1, conectado = 0 WHERE usuario_id = ?2',
     z.id,
     c.id,
   );

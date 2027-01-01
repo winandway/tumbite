@@ -2760,7 +2760,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/offer-your-truck",
   "titulo": "Ofrecer tu camión",
-  "resumen": "Si tienes un camión aprobado en Divoox Driver, ves las cargas que publican los clientes de tu ciudad, contestas con tu precio y cierras el trato en el chat. Tu camión se ve siempre, estés conectado o no.",
+  "resumen": "Si tienes un camión aprobado en Divoox Driver, ves las cargas que publican los clientes de tu ciudad, contestas con tu precio y cierras el trato en el chat. Tu camión se ve siempre, estés conectado o no: desconectado, sale en tu ciudad; conectado en otra, sale en esa y te siguen llegando las cargas de la tuya.",
   "preguntas": [
    "¿Cómo ofrezco mi camión en Divoox?",
    "¿Tengo que estar conectado para que vean mi camión?",
@@ -6662,7 +6662,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/offer-your-truck",
   "titulo": "Offer your truck",
-  "resumen": "If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not.",
+  "resumen": "If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not: offline, it shows in your city; online in another one, it shows there and you still get the loads from yours.",
   "preguntas": [
    "How do I offer my truck on Divoox?",
    "Do I have to be online for my truck to be seen?",
