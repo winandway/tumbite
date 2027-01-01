@@ -873,7 +873,36 @@ const CONTROL_EJEMPLO = {
     { tipo: 'tope', id: 'whatsapp', nivel: 80, usd: 32, contraUsd: 40 },
   ],
 };
+// «Límites que nos pusimos»: un anotado a mano, el que solo avisa y uno con contador. Cifras inventadas.
+const limiteEjemplo = (id: string, nombre: string, mas: object) => {
+  const texto = {
+    nombre,
+    siLlega: 'Lo que se ve en la app si se alcanza.',
+    evita: 'Un gasto de más.',
+    donde: 'Lo cambia el equipo que programa.',
+  };
+  return { id, grupo: 'mapas', periodo: 'dia', desde: '2026-11-20', es: texto, en: texto, ...mas };
+};
+const LIMITES_EJEMPLO = [
+  limiteEjemplo('google-ejemplo', 'Lugares de ejemplo', {
+    limite: [{ n: 400, unidad: 'consultas' }],
+    antes: 90000,
+    comprobado: '2026-11-25',
+  }),
+  limiteEjemplo('aviso-ejemplo', 'Aviso de ejemplo', {
+    limite: [{ n: 20, unidad: 'usd' }],
+    periodo: 'mes',
+    desde: null,
+    soloAvisa: true,
+    comprobado: '2026-11-25',
+  }),
+  limiteEjemplo('propio-ejemplo', 'Rutas de ejemplo', {
+    limite: [{ n: 200, unidad: 'consultas' }],
+    usado: { n: 45, unidad: 'consultas' },
+  }),
+];
 const GASTOS_EJEMPLO = {
+  limites: LIMITES_EJEMPLO,
   control: CONTROL_EJEMPLO,
   tarifas: {
     actualizadas: '2026-12-01',

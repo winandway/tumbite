@@ -12,6 +12,7 @@ import {
   periodos,
 } from '../gastos';
 import { basesDeGastos, controlDeGastos } from '../gastosControl';
+import { limitesPropios } from '../gastosLimites';
 import { whatsappSegunMeta } from '../gastosMeta';
 import { TERRITORIOS_VE } from '../territorios';
 
@@ -40,7 +41,7 @@ gastosRutas.get('/admin/gastos', async (c) => {
     ]);
     return { ...divoox, segunMeta };
   };
-  const [hoy, semana, mes, factura, cuadre, control] = await Promise.all([
+  const [hoy, semana, mes, factura, cuadre, control, limites] = await Promise.all([
     conMeta(p.hoy),
     conMeta(p.semana),
     conMeta(p.mes),
@@ -49,6 +50,11 @@ gastosRutas.get('/admin/gastos', async (c) => {
     // C-GASTOS-CONECTADOS: lo que se debe a cada proveedor. Si falla, lo demás se ve y esto lo dice.
     controlDeGastos(c.env, db, bases, tarifas).catch((e: unknown) => {
       console.error('gastos: no se pudo armar el control de proveedores', e);
+      return null;
+    }),
+    // Los límites que nos pusimos: si fallan, lo demás se ve y la pantalla lo dice.
+    limitesPropios(c.env, db, bases).catch((e: unknown) => {
+      console.error('gastos: no se pudieron armar los límites', e);
       return null;
     }),
   ]);
@@ -63,6 +69,7 @@ gastosRutas.get('/admin/gastos', async (c) => {
   return c.json({
     tarifas,
     control,
+    limites,
     periodos: { hoy, semana, mes, factura },
     cuadres: cuadre,
     estados: bases.filter((x) => x.celda).map((x) => nombreDelEstado(String(x.celda))),

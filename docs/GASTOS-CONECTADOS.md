@@ -25,6 +25,10 @@ Límites que hay que saber:
 - **Lo que el sistema no puede ver:** un cobro de un servicio que no está en la lista. Haría falta leer los recibos del correo o el banco, y eso no está construido.
 - **Precios de mapas:** en `gastosMapas.ts`, leídos el 1 ene 2027 en la página oficial. Lo gratis se reparte por cuenta de facturación.
 
+## Límites que nos pusimos
+
+La lista única vive en `apps/servidor/src/gastosLimites.ts` y se ve en «Gastos». Los de Google se ponen en su consola y se anotan a mano: al cambiar uno allá, se cambia el número y `GOOGLE_COMPROBADO`. Los demás se leen de su constante, su variable o sus ajustes. No aparece ahí la recarga sin comprobante: no tiene un tope propio por día, usa el de venta de cada Gerente y el de su país.
+
 ## Ahorro en mapas: propuestas
 
 Ordenado por lo que más puede bajar la cuenta sin que nadie note un cambio.
@@ -37,4 +41,4 @@ Ordenado por lo que más puede bajar la cuenta sin que nadie note un cambio.
 
 Lo que NO se puede hacer: guardar las respuestas del buscador para repetirlas. Las condiciones de Google solo dejan guardar el identificador del lugar y, hasta 30 días, las coordenadas.
 
-Además, un tope diario por consulta en Google Cloud corta un gasto disparado aunque falle todo lo demás. Eso se pone en la cuenta de Google.
+Además, un tope diario por consulta en Google Cloud corta un gasto disparado aunque falle todo lo demás. Están puestos desde el 1 ene 2027 (ver «Límites que nos pusimos»).

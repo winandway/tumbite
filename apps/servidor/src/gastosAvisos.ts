@@ -69,13 +69,14 @@ const urgente = (a: Atencion) =>
 
 /** Mensajes de texto de gastos al día, como mucho. El correo sale siempre. */
 export const TOPE_SMS_GASTOS_DIA = 3;
+export const claveSmsGastos = () => `gastos-sms:${new Date().toISOString().slice(0, 10)}`;
 async function cabeSms(db: D1Database): Promise<boolean> {
   const r = await db
     .prepare(
       `INSERT INTO contadores (clave, n) VALUES (?1, 1)
        ON CONFLICT(clave) DO UPDATE SET n = n + 1 WHERE n < ?2`,
     )
-    .bind(`gastos-sms:${new Date().toISOString().slice(0, 10)}`, TOPE_SMS_GASTOS_DIA)
+    .bind(claveSmsGastos(), TOPE_SMS_GASTOS_DIA)
     .run();
   return Number(r.meta?.changes ?? 0) > 0;
 }

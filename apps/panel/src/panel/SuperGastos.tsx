@@ -11,6 +11,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { palabra } from './diseno/palabras';
 import { type ControlGastos, GastosControl, type Pago, nombreProveedor } from './GastosControl';
+import { GastosLimites, type Limite } from './GastosLimites';
 import { useHora } from './horario';
 
 /**
@@ -116,6 +117,8 @@ export type RespuestaGastos = {
   tarifas: Tarifas;
   /** C-GASTOS-CONECTADOS: `null` si no se pudo armar (lo demás se ve igual). */
   control?: ControlGastos | null;
+  /** Los límites que nos pusimos: `null` si no se pudieron armar. */
+  limites?: Limite[] | null;
   periodos: Record<'hoy' | 'semana' | 'mes' | 'factura', Resumen>;
   cuadres: Cuadre[];
   /** C-GASTOS-TODOS-LOS-ESTADOS: los estados con base propia que entraron en la suma. */
@@ -141,7 +144,7 @@ const T = {
     titulo: 'Gastos',
     sub: 'Cuánto va, qué se cobra pronto y a qué tarjeta',
     intro:
-      'Cuánto se gasta en envíos, calculado con lo que ya salió y la tarifa de cada proveedor. Solo calcula: ningún mensaje se frena ni tiene tope.',
+      'Cuánto se gasta en envíos, calculado con lo que ya salió y la tarifa de cada proveedor. Solo calcula: esta pantalla no frena ningún mensaje. Los topes de envío están arriba, en «Límites que nos pusimos».',
     periodos: {
       hoy: 'Hoy',
       semana: 'Esta semana',
@@ -261,7 +264,7 @@ const T = {
     titulo: 'Costs',
     sub: 'What has been spent, what is due soon and on which card',
     intro:
-      'How much sending costs, calculated from what was actually sent and each provider’s rate. It only calculates: no message is held back or capped.',
+      'How much sending costs, calculated from what was actually sent and each provider’s rate. It only calculates: this screen holds back no message. Sending limits are above, under “Limits we set for ourselves.”',
     periodos: {
       hoy: 'Today',
       semana: 'This week',
@@ -1120,6 +1123,9 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
           {t.sinControl}
         </p>
       ) : null}
+      {datos.limites === undefined ? null : (
+        <GastosLimites limites={datos.limites} idioma={idioma} />
+      )}
       <h2>{t.envios}</h2>
       <p>{t.intro}</p>
       {faltan ? (

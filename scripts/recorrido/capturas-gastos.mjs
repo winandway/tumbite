@@ -6,19 +6,48 @@
 //   gastos-cuadre-<es|en>   → lo que sale gratis y el cuadre contra la factura
 //   gastos-proveedores-<es|en> → el total, la atención y cada proveedor (C-GASTOS-CONECTADOS)
 //   gastos-cobros-<es|en>   → los próximos cobros y la estimación de mapas
+//   gastos-limites-<es|en>  → «Límites que nos pusimos», con la lista real y lo usado inventado
 //   gastos-tarifas-<es|en>  → las tarifas, los fijos y las facturas, editables
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (nunca al repositorio: es del superadmin)
 // Uso: node scripts/recorrido/capturas-gastos.mjs
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection, no-undef -- guion local: carpetas fijas y los idiomas fijos «es» y «en»; `window` corre dentro del navegador */
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from '../docs/ayudaPrivada.mjs';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 for (const d of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS]) mkdirSync(d, { recursive: true });
 const PUERTO = 5199;
+
+// Los límites salen de la lista real del servidor (sus números no son secretos); lo usado hoy es inventado.
+const carpeta = join(RAIZ, 'apps', 'servidor', 'src', 'pruebas');
+const armado = join(carpeta, '.limites-captura.mjs');
+await build({
+  stdin: {
+    contents: `import '../app'; export { limitesPropios } from '../gastosLimites'; export { crearBasePruebas } from './d1';`,
+    resolveDir: carpeta,
+  },
+  outfile: armado,
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
+  logLevel: 'error',
+});
+const LIMITES = await import(pathToFileURL(armado).href)
+  .then(async ({ limitesPropios, crearBasePruebas }) => {
+    const db = crearBasePruebas();
+    return limitesPropios({}, db, [{ celda: null, db }]);
+  })
+  .finally(() => rmSync(armado, { force: true }));
+for (const l of LIMITES) if (l.usado) l.usado.n = Math.round(l.limite[0].n * 24) / 100;
+for (const l of LIMITES) if (l.usado && l.usado.unidad !== 'usd') l.usado.n = Math.round(l.usado.n);
 
 const META = {
   'North America': [0.025, 0.0034, 0.0034, null, 0.0034],
@@ -209,6 +238,7 @@ const control = (idioma) => {
 
 const datos = (idioma) => ({
   control: control(idioma),
+  limites: LIMITES,
   tarifas: {
     ...TARIFAS,
     facturas: TARIFAS.facturas.map((f) => ({
@@ -353,6 +383,8 @@ try {
       pagina.getByTestId('gastos-proximos'),
       pagina.getByTestId('gastos-mapas'),
     );
+    const limites = pagina.getByTestId('gastos-limites');
+    await recortar('limites', limites, limites);
     // 1. Los cuatro periodos y el detalle del mes.
     await tarjetas.scrollIntoViewIfNeeded();
     const desplazado = await pagina.evaluate(() => window.scrollY);

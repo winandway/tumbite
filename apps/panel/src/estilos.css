@@ -10446,6 +10446,48 @@ ul.camila-auditor-tres {
   color: #5c6168;
   margin: 0 0 12px;
 }
+.gastos-limites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+.gastos-limite {
+  border: 1px solid #dfe1e4;
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+.gastos-limites .gastos-limite h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.gastos-limite p {
+  margin: 0 0 8px;
+}
+.gastos-limite-monto strong {
+  display: block;
+  font-size: 1.2rem;
+}
+.gastos-limite small,
+.gastos-limite-nota {
+  display: block;
+  color: #5c6168;
+  font-size: 0.85rem;
+}
+.gastos-limite dl {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}
+.gastos-limite dt {
+  color: #5c6168;
+  font-size: 0.8rem;
+}
+.gastos-limite dd {
+  margin: 0 0 8px;
+}
+.gastos-limite .gastos-limite-nota {
+  margin: 0;
+}
 .gastos-proveedores td {
   padding-top: 11px;
   padding-bottom: 11px;
