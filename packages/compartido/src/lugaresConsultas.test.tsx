@@ -113,6 +113,30 @@ describe('C-BUSCADOR-MENOS-CONSULTAS: menos preguntas a Google por cada direcci�
     expect(result.current.sugerencias).toEqual([]);
   });
 
+  it('al elegir, lo que estaba por buscarse o en camino no reabre la lista', async () => {
+    const pedir = vi.fn(async (_m: string, ruta: string) => {
+      if (ruta.includes('/punto/')) return { direccion: 'Plaza', punto: { lat: 10.18, lng: -68 } };
+      await new Promise((r) => setTimeout(r, 300));
+      return LISTA('a');
+    });
+    const buscadas = () => pedir.mock.calls.filter(([, r]) => !r.includes('/punto/')).length;
+    const { result } = renderHook(() => useSugerenciasDireccion({ pedir: pedir as never }));
+    act(() => result.current.buscar('plaza'));
+    await pasar(900);
+    for (const [texto, espera, van] of [
+      ['plaza b', 200, 1], // todavía no salía: no se paga
+      ['plaza bo', 600, 2], // ya iba en camino: no reabre
+    ] as const) {
+      act(() => result.current.buscar(texto));
+      await pasar(espera);
+      await act(async () => void (await result.current.elegir('a')));
+      await pasar(2000);
+      expect(buscadas()).toBe(van);
+      expect(result.current.sugerencias).toEqual([]);
+      expect(result.current.buscando).toBe(false);
+    }
+  });
+
   it('si falló se vuelve a preguntar; si cambió la ciudad de la persona, también', async () => {
     let falla = true;
     const pedir = vi.fn(async () => {

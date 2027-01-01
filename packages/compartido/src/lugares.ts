@@ -179,6 +179,10 @@ export function useSugerenciasDireccion(op: {
   /** La persona eligió una sugerencia: trae la dirección completa y su punto exacto. */
   const elegir = useCallback(async (id: string): Promise<DireccionElegida | null> => {
     setSugerencias([]);
+    // Ya eligió: lo que estaba por buscarse no sale, y lo que venga en camino no reabre la lista.
+    if (reloj.current) clearTimeout(reloj.current);
+    ultima.current = '';
+    setBuscando(false);
     hecha.current = { clave: '' };
     try {
       const r = await opRef.current.pedir<DireccionElegida>(

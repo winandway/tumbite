@@ -190,6 +190,8 @@ export function ElegirPunto({
 
   function estoyAqui() {
     if (!('geolocation' in navigator)) return setEstadoGps(tp.sinPermiso);
+    // Lo que se dijo del lugar anterior (sin servicio) no tapa lo que se dice ahora.
+    sugerir('');
     setEstadoGps(tp.buscandote);
     navigator.geolocation.getCurrentPosition(
       (p) => {
