@@ -1266,6 +1266,56 @@ export async function dineroAjeno(db: D1Database): Promise<Record<string, number
   return ajeno;
 }
 
+/**
+ * C-RETIRADA-SIN-BARRIDOS (1 ene 2027): al borrar una cuenta o un pedido, SQLite busca en cada tabla hija
+ * quién la nombra; si esa columna no tiene índice, recorre la tabla entera por CADA fila borrada. En el
+ * ensayo de Carabobo fueron cientos de millones de filas y la central rechazó a todo el país a ratos,
+ * casi dos minutos. Estos índices existen solo mientras dura la retirada.
+ */
+const PREFIJO_RETIRADA = 'mudanza_retirada_';
+/** Una tabla hija con menos filas que esto se recorre sin que se note. */
+export const FILAS_SIN_INDICE = 200;
+
+/** Las llaves foráneas sin índice de tablas con filas suficientes para frenar la base. */
+export async function relacionesSinIndice(
+  db: D1Database,
+  tablas: Map<string, Tabla>,
+): Promise<{ tabla: string; columna: string }[]> {
+  const nombres = [...tablas.keys()];
+  const info = await db.batch<Record<string, unknown>>(
+    nombres.flatMap((n) => [
+      db.prepare(
+        `SELECT DISTINCT "from" AS c FROM pragma_foreign_key_list('${n}') WHERE "from" NOT IN (
+           SELECT x.name FROM pragma_index_list('${n}') i, pragma_index_info(i.name) x
+            WHERE x.seqno = 0 AND i.partial = 0 AND x.name IS NOT NULL)`,
+      ),
+      db.prepare(`SELECT 1 AS hay FROM ${comillas(n)} LIMIT 1 OFFSET ${FILAS_SIN_INDICE - 1}`),
+    ]),
+  );
+  return nombres.flatMap((tabla, i) =>
+    info.at(i * 2 + 1)?.results.length
+      ? (info.at(i * 2)?.results ?? []).map((r) => ({ tabla, columna: String(r.c) }))
+      : [],
+  );
+}
+
+async function ponerIndicesDeRetirada(db: D1Database, tablas: Map<string, Tabla>) {
+  for (const { tabla, columna } of await relacionesSinIndice(db, tablas))
+    await db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS ${comillas(`${PREFIJO_RETIRADA}${tabla}_${columna}`)} ON ${comillas(tabla)} (${comillas(columna)})`,
+      )
+      .run();
+}
+
+async function quitarIndicesDeRetirada(db: D1Database) {
+  const { results } = await db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND substr(name, 1, ?) = ?")
+    .bind(PREFIJO_RETIRADA.length, PREFIJO_RETIRADA)
+    .all<{ name: string }>();
+  for (const { name } of results) await db.prepare(`DROP INDEX IF EXISTS ${comillas(name)}`).run();
+}
+
 export async function quitarFilas(origen: D1Database, t: Tabla, llaves: string[]) {
   if (!llaves.length) return 0;
   const disp = await disparadores(origen);
@@ -1640,6 +1690,7 @@ export async function pasoDeMudanza(
   // C-SESION-VIAJA-CON-LA-CUENTA: al empezar «quitar», las sesiones del origen (ya copiadas al
   // destino y anotadas en la central en el paso «sesiones») se borran antes que sus cuentas.
   if (paso === 'quitar' && a.tabla === 0 && a.desde === 0) {
+    await ponerIndicesDeRetirada(origen, tablas);
     const cuentas = plan.mudar.usuarios ?? [];
     for (let i = 0; i < cuentas.length; i += 500)
       await origen
@@ -1758,6 +1809,7 @@ export async function pasoDeMudanza(
     }
   }
   if (paso === 'quitar') await controlRetirada(origen, destino, tablas, plan, a);
+  if (paso === 'quitar' && a.hecho) await quitarIndicesDeRetirada(origen);
   await guardarAvance(almacen, a);
   return a;
 }
