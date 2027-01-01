@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type IdiomaFlex,
   TEXTO_SIN_SERVICIO_EN_LUGAR,
@@ -6,6 +6,7 @@ import {
   idiomaBase,
   lugarBloqueado,
   textosPuntoExacto,
+  useSugerenciasDireccion,
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { PinFijoWeb, elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
@@ -78,6 +79,13 @@ export function ElegirPunto({
   // ¿El mapa ya está puesto sobre un punto? Lo que marca la persona cuenta como sí.
   const yaCentrado = useRef(punto != null);
   const [estadoGps, setEstadoGps] = useState('');
+  // C-BUSCADOR-MENOS-CONSULTAS: la pieza única, con su espera. Aquí se preguntaba en cada tecla.
+  const pedir = useCallback(
+    <R,>(metodo: 'GET', ruta: string) => api.pedir<R>(metodo, ruta) as Promise<R>,
+    [],
+  );
+  const s = useSugerenciasDireccion({ pedir, pais, minimo: 3 });
+  const { buscar: sugerir } = s;
   const sinServicio = enIdiomaFlex(TEXTO_SIN_SERVICIO_EN_LUGAR, idioma);
   // Hacia dónde mueve el mapa la pantalla (al abrir, «Estoy aquí» o una sugerencia). Lo que la
   // persona arrastra NO lo cambia: así el mapa nunca salta de vuelta.
@@ -103,10 +111,11 @@ export function ElegirPunto({
         return setEstadoGps(sinServicio);
       }
       setEstadoGps('');
+      sugerir('');
       yaCentrado.current = true;
       cambiar(fino(p));
     };
-  }, [cambiar, sinServicio, punto]);
+  }, [cambiar, sinServicio, punto, sugerir]);
   // El punto llegó después de abrir (lo escrito se recuperó, regla de los formularios): el mapa va ahí.
   useEffect(() => {
     if (!punto || yaCentrado.current) return;
@@ -116,10 +125,6 @@ export function ElegirPunto({
   }, [punto]);
   const [busqueda, setBusqueda] = useState<boolean | null>(null);
   const [q, setQ] = useState('');
-  const [sugerencias, setSugerencias] = useState<{ id: string; texto: string }[]>([]);
-  const [sesion] = useState(
-    () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-  );
 
   useEffect(() => {
     api
@@ -196,37 +201,19 @@ export function ElegirPunto({
     );
   }
 
-  async function buscar(texto: string) {
+  function buscar(texto: string) {
     setQ(texto);
-    if (texto.trim().length < 3) return setSugerencias([]);
-    try {
-      const r = await api.pedir<{
-        sugerencias: { id: string; texto: string }[];
-        sinServicio?: boolean;
-      }>(
-        'GET',
-        `/datos/lugares/sugerencias?q=${encodeURIComponent(texto)}&pais=${pais}&sesion=${sesion}`,
-      );
-      setSugerencias(r.sugerencias);
-      setEstadoGps(r.sinServicio ? sinServicio : '');
-    } catch {
-      setSugerencias([]);
-    }
+    setEstadoGps('');
+    sugerir(texto);
   }
 
   async function elegir(id: string) {
-    setSugerencias([]);
-    try {
-      const r = await api.pedir<{ punto: Punto; direccion: string }>(
-        'GET',
-        `/datos/lugares/punto/${encodeURIComponent(id)}?sesion=${sesion}`,
-      );
-      irA(r.punto);
-      alDireccion?.(r.direccion);
-    } catch (e) {
-      const codigo = (e as { datos?: { codigo?: unknown } } | null)?.datos?.codigo;
-      setEstadoGps(codigo === 'direccion_no_permitida' ? sinServicio : t.sinResultados);
-    }
+    const d = await s.elegir(id);
+    // `null`: no hubo punto. Si es un lugar sin servicio, lo dice `s.sinServicio`.
+    if (!d) return setEstadoGps(t.sinResultados);
+    setEstadoGps('');
+    irA(d.punto);
+    alDireccion?.(d.direccion);
   }
 
   return (
@@ -234,13 +221,13 @@ export function ElegirPunto({
       {busqueda && (
         <label className="campo">
           <span>{t.buscar}</span>
-          <input value={q} onChange={(e) => void buscar(e.target.value)} autoComplete="off" />
-          {sugerencias.length > 0 && (
+          <input value={q} onChange={(e) => buscar(e.target.value)} autoComplete="off" />
+          {s.sugerencias.length > 0 && (
             <ul className="sugerencias" role="listbox">
-              {sugerencias.map((s) => (
-                <li key={s.id}>
-                  <button type="button" className="enlace" onClick={() => void elegir(s.id)}>
-                    {s.texto}
+              {s.sugerencias.map((x) => (
+                <li key={x.id}>
+                  <button type="button" className="enlace" onClick={() => void elegir(x.id)}>
+                    {x.texto}
                   </button>
                 </li>
               ))}
@@ -251,7 +238,9 @@ export function ElegirPunto({
       <button type="button" className="boton" onClick={estoyAqui} data-testid="estoy-aqui">
         {tp.estoyAqui}
       </button>
-      {estadoGps && <p role="status">{estadoGps}</p>}
+      {(s.sinServicio || estadoGps) && (
+        <p role="status">{s.sinServicio ? sinServicio : estadoGps}</p>
+      )}
       <p className="pista">{tp.ayuda}</p>
       {proveedor === 'google' ? (
         // C-MAPA-EN-MARCO: esta pieza se usa en «confirma dónde recibes», que se abre con un código

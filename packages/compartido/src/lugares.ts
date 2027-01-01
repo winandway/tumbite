@@ -34,7 +34,13 @@ export type PedirLugares = <R>(metodo: 'GET', ruta: string) => Promise<R>;
 
 /** Lo mínimo para pedir sugerencias: 2 letras (el buscador serio: desde la segunda letra). */
 export const MINIMO_SUGERENCIAS = 2;
-const ESPERA_MS = 300;
+/**
+ * C-BUSCADOR-MENOS-CONSULTAS (1 ene 2027): cuánto se espera sin teclear antes de buscar. Google cobra
+ * cada consulta, y la pausa normal entre dos letras en un celular pasa a menudo de los 300 que había.
+ */
+export const ESPERA_MS = 500;
+/** Lo escrito, para saber si es la misma búsqueda: «Sambil », «sambil» y « SAMBIL» son una sola. */
+export const mismaBusqueda = (texto: string) => texto.trim().replace(/\s+/g, ' ').toLowerCase();
 /**
  * C-DESTINO-RESULTADOS: tope diario de búsquedas del mapa por teléfono (además de los topes del
  * proyecto en Google Cloud). Al pasarlo quedan los recientes, los populares y «Fijar en el mapa».
@@ -93,6 +99,11 @@ export function useSugerenciasDireccion(op: {
   const sesion = useRef(nuevaSesionLugares());
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultima = useRef('');
+  // C-BUSCADOR-MENOS-CONSULTAS: la última consulta hecha y su lista (solo en esta pantalla, mientras está
+  // abierta). Si lo escrito vuelve a ser lo mismo, se muestra esa lista sin preguntar otra vez.
+  const hecha = useRef<{ clave: string; lista?: SugerenciaDireccion[]; sinServicio?: boolean }>({
+    clave: '',
+  });
   const opRef = useRef(op);
   useEffect(() => {
     opRef.current = op;
@@ -106,12 +117,27 @@ export function useSugerenciasDireccion(op: {
 
   /** Llamar en cada tecla: espera un respiro y pide las sugerencias de lo último escrito. */
   const buscar = useCallback((texto: string) => {
-    ultima.current = texto;
+    const { pais: suPais, cerca: suCerca } = opRef.current;
+    // Con el país y el lugar de la persona (a un kilómetro): si cambian, es otra búsqueda.
+    const clave = [
+      mismaBusqueda(texto),
+      suPais ?? '',
+      suCerca ? `${suCerca.lat.toFixed(2)},${suCerca.lng.toFixed(2)}` : '',
+    ].join('|');
+    ultima.current = clave;
     setSinServicio(false);
     if (reloj.current) clearTimeout(reloj.current);
     if (texto.trim().length < (opRef.current.minimo ?? MINIMO_SUGERENCIAS)) {
       setSugerencias([]);
       setBuscando(false);
+      return;
+    }
+    if (hecha.current.clave === clave) {
+      // Contestada: su lista. Todavía en camino: al llegar se muestra sola.
+      const { lista } = hecha.current;
+      if (lista) setSugerencias(lista);
+      if (lista) setSinServicio(hecha.current.sinServicio === true);
+      setBuscando(!lista);
       return;
     }
     setBuscando(true);
@@ -125,19 +151,27 @@ export function useSugerenciasDireccion(op: {
       // Día nuevo (o casilla sin tope): se puede volver a buscar.
       setAgotado(false);
       const { pedir, pais, cerca } = opRef.current;
+      hecha.current = { clave };
       pedir<{ sugerencias: SugerenciaDireccion[]; sinServicio?: boolean }>(
         'GET',
         rutaSugerencias(texto, sesion.current, { pais, cerca }),
       )
         .then((r) => {
           // Solo si sigue siendo lo último escrito (una respuesta vieja no pisa la nueva).
-          if (ultima.current !== texto) return;
-          setSugerencias(r.sugerencias.map(limpiarSugerencia));
+          const lista = r.sugerencias.map(limpiarSugerencia);
+          if (hecha.current.clave === clave)
+            hecha.current = { clave, lista, sinServicio: r.sinServicio === true };
+          if (ultima.current !== clave) return;
+          setSugerencias(lista);
           setSinServicio(r.sinServicio === true);
         })
-        .catch(() => setSugerencias([]))
+        .catch(() => {
+          // Falló: la próxima vez sí se vuelve a preguntar.
+          if (hecha.current.clave === clave) hecha.current = { clave: '' };
+          if (ultima.current === clave) setSugerencias([]);
+        })
         .finally(() => {
-          if (ultima.current === texto) setBuscando(false);
+          if (ultima.current === clave) setBuscando(false);
         });
     }, ESPERA_MS);
   }, []);
@@ -145,6 +179,7 @@ export function useSugerenciasDireccion(op: {
   /** La persona eligió una sugerencia: trae la dirección completa y su punto exacto. */
   const elegir = useCallback(async (id: string): Promise<DireccionElegida | null> => {
     setSugerencias([]);
+    hecha.current = { clave: '' };
     try {
       const r = await opRef.current.pedir<DireccionElegida>(
         'GET',
