@@ -110,6 +110,7 @@ export const esquemaEnv = z.object({
    */
   FAL_FACTURACION_KEY: z.string().min(20).optional(),
   ELEVENLABS_API_KEY: z.string().min(20).optional(),
+  EXPO_FACTURACION_TOKEN: z.string().min(20).optional(),
   META_ADS_TOKEN: z.string().min(40).optional(),
   META_ADS_CUENTA: z
     .string()

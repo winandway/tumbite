@@ -170,6 +170,70 @@ async function elevenlabs(env: Env): Promise<Lectura> {
   };
 }
 
+const PLAN_EXPO = z.object({
+  data: z.object({
+    meActor: z.object({
+      accounts: z.array(
+        z.object({
+          subscription: z
+            .object({
+              status: z.string(),
+              price: z.number(),
+              nextInvoice: z.string().nullish(),
+              willCancel: z.boolean().nullish(),
+            })
+            .nullish(),
+        }),
+      ),
+    }),
+  }),
+});
+/**
+ * Expo: el plan del mes, la próxima factura y si quedó sin pagar. Es la consulta que usa su propia
+ * herramienta de compilar; no está en su documentación pública. Si cambia, dice «no contestó».
+ */
+async function expo(env: Env): Promise<Lectura> {
+  if (!env.EXPO_FACTURACION_TOKEN) return falta('sin llave');
+  const r = await pedir(
+    'https://api.expo.dev/graphql',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${env.EXPO_FACTURACION_TOKEN}`,
+      },
+      body: JSON.stringify({
+        query: '{ meActor { accounts { subscription { status price nextInvoice willCancel } } } }',
+      }),
+    },
+    PLAN_EXPO,
+  );
+  if (!r.ok) return r.lectura;
+  const planes = r.datos.data.meActor.accounts
+    .flatMap((a) => a.subscription ?? [])
+    .filter((p) => !['canceled', 'incomplete_expired'].includes(p.status));
+  if (!planes.length) return fallo('sin datos del mes');
+  const vencidos = planes.filter((p) => ['past_due', 'unpaid'].includes(p.status));
+  const total = (x: typeof planes) => redondear(x.reduce((s, p) => s + p.price, 0));
+  const siguen = planes.filter((p) => p.nextInvoice && !p.willCancel);
+  const fecha = siguen.map((p) => p.nextInvoice!.slice(0, 10)).sort()[0];
+  return {
+    estado: 'ok',
+    fuente: 'oficial',
+    mesUsd: total(planes),
+    ...(vencidos.length ? { debeUsd: total(vencidos) } : {}),
+    ...(fecha
+      ? {
+          proximo: {
+            fecha,
+            usd: total(siguen.filter((p) => p.nextInvoice!.slice(0, 10) === fecha)),
+          },
+        }
+      : {}),
+    pagoRechazado: vencidos.length > 0,
+  };
+}
+
 // ───────────── Listos, esperando un permiso que solo da Richard ─────────────
 
 const CUENTA_ANUNCIOS = z.object({
@@ -419,6 +483,7 @@ export async function leerProveedores(
     fal: () => fal(env),
     deepseek: () => deepseek(env, central, mes),
     elevenlabs: () => elevenlabs(env),
+    expo: () => expo(env),
     smsmasivo: () => deSms('smsmasivo'),
     twilio: () => deSms('twilio'),
   };

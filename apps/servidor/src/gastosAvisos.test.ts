@@ -79,6 +79,7 @@ const control = (...filas: FilaGasto[]) => ({
   totalUsd: 0,
   estimadoUsd: 0,
   sinDato: [],
+  unaVez: [],
   filas,
   atencion: atenciones(filas, HOY),
 });
@@ -94,6 +95,44 @@ describe('C-GASTOS-CONECTADOS · lo que se debe', () => {
     expect(c.totalUsd).toBe(22);
     expect(c.sinDato).toEqual(expect.arrayContaining(['fal', 'meta_ads']));
     expect(c.sinDato).not.toContain('whatsapp');
+  });
+
+  it('un fijo sin monto falta en el total, y lo de una sola vez va aparte', () => {
+    const c = armarControl(
+      new Map(),
+      vacio,
+      {
+        ...sinFijos,
+        fijos: [
+          { id: 'a', nombre: 'Plan', usd: null, cada: 'mes' },
+          { id: 'b', nombre: 'Registro', usd: 25, cada: 'unico', proximoCobro: '2027-03-12' },
+          { id: 'c', nombre: 'Registro viejo', usd: 9, cada: 'unico', proximoCobro: '2027-02-12' },
+        ],
+      },
+      new Date(`${HOY}T15:00:00Z`),
+    );
+    expect(c.sinDato).toContain('a');
+    expect(c.totalUsd).toBe(0);
+    expect(c.unaVez).toEqual([{ nombre: 'Registro', usd: 25 }]);
+    expect(c.filas.some((f) => f.id === 'b')).toBe(false);
+    expect(c.atencion).toMatchObject([{ tipo: 'cobro', id: 'b', usd: 25 }]);
+  });
+
+  it('un plan anotado a mano que ya está conectado se cuenta una sola vez', () => {
+    const con = {
+      ...sinFijos,
+      fijos: [{ id: 'e', nombre: 'Expo (ejemplo)', usd: 7, cada: 'mes' as const, tarjeta: '0000' }],
+    };
+    const armar = (l: Lectura) =>
+      armarControl(en(HOY, 'expo', l), vacio, con, new Date(`${HOY}T15:00:00Z`));
+    const conectado = armar(ok({ mesUsd: 8 }));
+    expect(conectado.totalUsd).toBe(8);
+    expect(conectado.filas.filter((f) => /expo/i.test(f.nombre ?? f.id))).toMatchObject([
+      { id: 'expo', mesUsd: 8, tarjeta: '0000' },
+    ]);
+    const sinLlave = armar({ estado: 'falta_permiso', fuente: 'oficial', mesUsd: null });
+    expect(sinLlave.totalUsd).toBe(7);
+    expect(sinLlave.sinDato).not.toContain('expo');
   });
 
   it('el consumo de un prepago es lo que baja el saldo; una recarga no es gasto', () => {

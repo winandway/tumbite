@@ -10377,6 +10377,10 @@ ul.camila-auditor-tres {
   padding: 0;
 }
 .gastos-lista li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 4px 10px;
   padding: 10px 0;
   border-top: 1px solid #e4e4e4;
 }
@@ -10384,8 +10388,11 @@ ul.camila-auditor-tres {
   border-top: 0;
   padding-top: 0;
 }
-.gastos-lista .gastos-nota {
-  margin-top: 4px;
+.gastos-lista p {
+  grid-column: 2;
+  margin: 0;
+  color: #5c6168;
+  font-size: 0.9rem;
 }
 .gastos-etiqueta {
   display: inline-block;
@@ -10404,7 +10411,8 @@ ul.camila-auditor-tres {
 .gastos-e-falta_permiso,
 .gastos-e-saldo,
 .gastos-e-tope,
-.gastos-e-doble {
+.gastos-e-doble,
+.gastos-e-sin_tope {
   background: #fdf0d8;
   color: #7a4b00;
 }
@@ -10434,12 +10442,93 @@ ul.camila-auditor-tres {
   border-color: #101010;
   color: #fff;
 }
+.gastos-sub {
+  color: #5c6168;
+  margin: 0 0 12px;
+}
+.gastos-proveedores td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.gastos-proveedores .gastos-num {
+  padding-right: 22px;
+}
+.gastos-col-barra {
+  width: 130px;
+}
+.gastos-tope {
+  font: inherit;
+  border: 0;
+  border-bottom: 1px dashed #8a8f96;
+  background: none;
+  color: inherit;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.gastos-tope-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 220px;
+  margin-left: auto;
+  white-space: normal;
+}
+.gastos-tope-form input {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .gastos-col-barra {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  /* En el celular cada servicio es un bloque: nombre y monto arriba; lo demás, debajo y entero. */
+  .gastos-proveedores thead {
+    display: none;
+  }
+  .gastos-proveedores tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e4e4e4;
+  }
+  .gastos-proveedores tr > td,
+  .gastos-proveedores tr > .gastos-num {
+    border: 0;
+    padding: 0;
+  }
+  .gastos-proveedores tr > .gastos-col-barra {
+    display: none;
+  }
+  .gastos-proveedores tr > td:nth-child(n + 4) {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .gastos-proveedores .gastos-col-ancha::before {
+    content: attr(data-titulo) ': ';
+    color: #5c6168;
+  }
+  .gastos-tope-form {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .gastos-control .gastos-tabla th {
+    white-space: normal;
+  }
+  .gastos-control .gastos-tabla:not(.gastos-proveedores) :is(th, td) {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
 .gastos-barra {
   display: block;
-  height: 6px;
+  height: 8px;
   min-width: 2px;
-  margin: 6px 0 0 auto;
-  border-radius: 3px;
+  margin-top: 7px;
+  border-radius: 0 4px 4px 0;
   background: #c20a1a;
 }
 

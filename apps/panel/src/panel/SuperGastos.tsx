@@ -38,6 +38,7 @@ const PROVEEDORES = [
   'fal',
   'deepseek',
   'elevenlabs',
+  'expo',
   'smsmasivo',
   'twilio',
 ] as const;
@@ -55,7 +56,12 @@ export type Tarifas = {
   sms: Record<string, Record<string, number>>;
   correoUsd: number;
   pushUsd: number;
-  fijos: ({ id: string; nombre: string; usd: number; cada: 'mes' | 'anio' | 'unico' } & Cobro)[];
+  fijos: ({
+    id: string;
+    nombre: string;
+    usd: number | null;
+    cada: 'mes' | 'anio' | 'unico';
+  } & Cobro)[];
   proveedores?: Record<string, Cobro & { saldoMinimoUsd?: number }>;
   inicioFactura: string;
   /** C-GASTOS-META-OFICIAL: la zona horaria de la cuenta de Meta (corta los días y la factura). */
@@ -133,6 +139,7 @@ type Periodo = (typeof PERIODOS)[number];
 const T = {
   es: {
     titulo: 'Gastos',
+    sub: 'Cuánto va, qué se cobra pronto y a qué tarjeta',
     intro:
       'Cuánto se gasta en envíos, calculado con lo que ya salió y la tarifa de cada proveedor. Solo calcula: ningún mensaje se frena ni tiene tope.',
     periodos: {
@@ -217,6 +224,7 @@ const T = {
     monto: 'USD',
     agregarFijo: 'Agregar gasto fijo',
     envios: 'Envíos',
+    sinMonto: 'Falta el monto',
     sinControl: 'No se pudo leer a los proveedores ahora. Vuelve a abrir Gastos en unos minutos.',
     proveedoresTabla: 'Tarjeta, tope y cobro de cada proveedor',
     tarjeta: 'Tarjeta (últimos 4 o PayPal)',
@@ -251,6 +259,7 @@ const T = {
   },
   en: {
     titulo: 'Costs',
+    sub: 'What has been spent, what is due soon and on which card',
     intro:
       'How much sending costs, calculated from what was actually sent and each provider’s rate. It only calculates: no message is held back or capped.',
     periodos: {
@@ -334,6 +343,7 @@ const T = {
     monto: 'USD',
     agregarFijo: 'Add fixed cost',
     envios: 'Messages',
+    sinMonto: 'Amount missing',
     sinControl: 'Couldn’t read the providers right now. Open Costs again in a few minutes.',
     proveedoresTabla: 'Card, limit and billing for each provider',
     tarjeta: 'Card (last 4 or PayPal)',
@@ -498,14 +508,14 @@ const num = (s: unknown) => {
 };
 /** Lo escrito en una casilla de número, guardado como texto hasta el momento de guardar. */
 const crudo = (s: string) => s as unknown as number;
+const vacio = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
 /** Una casilla vacía no se guarda: ni tope de cero ni fecha en blanco. */
 const limpiarCobro = <C extends Cobro & { saldoMinimoUsd?: number }>(c: C): C => {
   const x = { ...c };
-  const vacia = (v: unknown) => v === undefined || String(v).trim() === '';
   x.tarjeta = c.tarjeta?.trim() || undefined;
-  x.topeUsd = vacia(c.topeUsd) ? undefined : num(c.topeUsd);
+  x.topeUsd = vacio(c.topeUsd) ? undefined : num(c.topeUsd);
   if ('saldoMinimoUsd' in c)
-    x.saldoMinimoUsd = vacia(c.saldoMinimoUsd) ? undefined : num(c.saldoMinimoUsd);
+    x.saldoMinimoUsd = vacio(c.saldoMinimoUsd) ? undefined : num(c.saldoMinimoUsd);
   x.proximoCobro = c.proximoCobro || undefined;
   x.ultimoPago = c.ultimoPago && { ...c.ultimoPago, usd: num(c.ultimoPago.usd) };
   return x;
@@ -531,7 +541,7 @@ export function normalizar(t: Tarifas): Tarifas {
         Object.fromEntries(Object.entries(paises).map(([k, x]) => [k, num(x)])),
       ]),
     ),
-    fijos: t.fijos.map((f) => limpiarCobro({ ...f, usd: num(f.usd) })),
+    fijos: t.fijos.map((f) => limpiarCobro({ ...f, usd: vacio(f.usd) ? null : num(f.usd) })),
     proveedores: Object.fromEntries(
       Object.entries(t.proveedores ?? {}).map(([id, c]) => [id, limpiarCobro(c)]),
     ),
@@ -756,7 +766,7 @@ function Editor({
             {t.monto}
             <input
               inputMode="decimal"
-              value={String(f.usd)}
+              value={String(f.usd ?? '')}
               onChange={(e) =>
                 poner((x) => ({
                   ...x,
@@ -810,7 +820,7 @@ function Editor({
         onClick={() =>
           poner((x) => ({
             ...x,
-            fijos: [...x.fijos, { id: `fijo-${Date.now()}`, nombre: '', usd: 0, cada: 'mes' }],
+            fijos: [...x.fijos, { id: `fijo-${Date.now()}`, nombre: '', usd: null, cada: 'mes' }],
           }))
         }
       >
@@ -1027,6 +1037,9 @@ function Editor({
   );
 }
 
+/** Los planes que pueden estar conectados y anotados a la vez (el servidor los une). */
+const CON_NOTA = new Set(['expo', 'elevenlabs']);
+
 export function SuperGastos({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const dia = useDia(idioma);
@@ -1049,6 +1062,30 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
     };
   }, [vuelta]);
   const f = (n: number) => usd(n, idioma);
+  /** C-GASTOS-CONECTADOS: el tope se cambia en la misma tabla. Vacío = sin tope. */
+  const guardarTope = async (fila: { id: string; tipo: string }, topeUsd: number | undefined) => {
+    // Se parte de lo guardado ahora, no de lo que se leyó al abrir: nunca pisa otro cambio.
+    const { tarifas: x } = await pedir<{ tarifas: Tarifas }>('GET', '/datos/admin/gastos');
+    const previo = new Map(Object.entries(x.proveedores ?? {})).get(fila.id) ?? {};
+    await pedir('PUT', '/datos/admin/gastos/tarifas', {
+      ...normalizar(
+        fila.tipo === 'fijo'
+          ? { ...x, fijos: x.fijos.map((y) => (y.id === fila.id ? { ...y, topeUsd } : y)) }
+          : {
+              ...x,
+              proveedores: { ...x.proveedores, [fila.id]: { ...previo, topeUsd } },
+              // Un plan que también está anotado a mano: que su tope viejo no vuelva a aparecer.
+              fijos: x.fijos.map((y) =>
+                CON_NOTA.has(fila.id) && y.nombre.trim().toLowerCase().startsWith(fila.id)
+                  ? { ...y, topeUsd: undefined }
+                  : y,
+              ),
+            },
+      ),
+      actualizadas: new Date().toISOString().slice(0, 10),
+    });
+    setVuelta((n) => n + 1);
+  };
   if (error)
     return (
       <section className="super">
@@ -1075,8 +1112,9 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         <h1>{t.titulo}</h1>
         <AyudaAqui guia="sending-costs" idioma={idioma} />
       </div>
+      <p className="gastos-sub">{t.sub}</p>
       {datos.control ? (
-        <GastosControl control={datos.control} idioma={idioma} />
+        <GastosControl control={datos.control} idioma={idioma} guardarTope={guardarTope} />
       ) : datos.control === null ? (
         <p role="alert" className="error" data-testid="gastos-sin-control">
           {t.sinControl}
@@ -1177,7 +1215,7 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         <ul>
           {datos.tarifas.fijos.map((x) => (
             <li key={x.id}>
-              {x.nombre}: {f(x.usd)} {t.cada[x.cada]}
+              {x.nombre}: {x.usd === null ? t.sinMonto : f(x.usd)} {t.cada[x.cada]}
             </li>
           ))}
         </ul>

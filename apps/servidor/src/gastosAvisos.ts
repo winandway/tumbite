@@ -21,6 +21,7 @@ const NOMBRES = new Map([
   ['fal', 'fal'],
   ['deepseek', 'Inteligencia artificial de Camila'],
   ['elevenlabs', 'ElevenLabs'],
+  ['expo', 'Expo'],
   ['smsmasivo', 'SMS Masivo'],
   ['twilio', 'Twilio'],
 ]);

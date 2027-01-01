@@ -218,6 +218,8 @@ export type Control = {
   estimadoUsd: number;
   /** Los proveedores sin dato: NO están en el total y la pantalla los nombra. */
   sinDato: string[];
+  /** Pagos de una sola vez de este mes: van aparte, no en el total. */
+  unaVez: { nombre: string; usd: number | null }[];
   filas: FilaGasto[];
   atencion: Atencion[];
 };
@@ -288,15 +290,14 @@ function filaProveedor(
 
 function filaFija(f: TarifasGastos['fijos'][number], hoy: string): FilaGasto {
   const fecha = f.proximoCobro ? proximoCobro(f.proximoCobro, f.cada, hoy) : null;
-  const delMes = f.proximoCobro?.startsWith(hoy.slice(0, 7)) ? f.usd : 0;
   return {
     id: f.id,
     nombre: f.nombre,
     tipo: 'fijo',
     estado: 'anotado',
     fuente: 'anotado',
-    // Lo anual pesa un doceavo cada mes; lo de una sola vez, solo en su mes.
-    mesUsd: f.cada === 'mes' ? f.usd : f.cada === 'anio' ? redondear(f.usd / 12) : delMes,
+    // Lo anual pesa un doceavo cada mes.
+    mesUsd: f.usd !== null && f.cada === 'anio' ? redondear(f.usd / 12) : f.usd,
     hoyUsd: null,
     normalUsd: null,
     ...(fecha ? { proximo: { fecha, usd: f.usd } } : {}),
@@ -350,6 +351,39 @@ export function atenciones(filas: readonly FilaGasto[], hoy: string): Atencion[]
   return lista.sort((a, b) => peso(a) - peso(b));
 }
 
+/**
+ * Un plan que ya estaba anotado a mano y ahora tiene conector no se cuenta dos veces. Con dato del
+ * proveedor manda el conector, con la tarjeta y el tope de la nota; sin dato, queda la nota.
+ */
+/** La nota se reconoce porque su nombre empieza igual que el proveedor. */
+const PLANES: readonly ProveedorId[] = ['expo', 'elevenlabs'];
+function sinRepetir(proveedores: FilaGasto[], fijas: FilaGasto[]): FilaGasto[] {
+  let [p, f] = [proveedores, fijas];
+  for (const id of PLANES) {
+    const nota = f.find((x) => x.nombre?.trim().toLowerCase().startsWith(id));
+    const plan = p.find((x) => x.id === id);
+    if (!nota || !plan) continue;
+    if (plan.mesUsd === null) {
+      p = p.filter((x) => x !== plan);
+      continue;
+    }
+    f = f.filter((x) => x !== nota);
+    const { tarjeta, topeUsd, ultimoPago, proximo } = nota;
+    p = p.map((x) =>
+      x === plan
+        ? {
+            ...(tarjeta ? { tarjeta } : {}),
+            ...(topeUsd ? { topeUsd } : {}),
+            ...(ultimoPago ? { ultimoPago } : {}),
+            ...(proximo ? { proximo } : {}),
+            ...x,
+          }
+        : x,
+    );
+  }
+  return [...p, ...f];
+}
+
 /** Arma la pantalla entera con lo leído y lo guardado. No consulta nada. */
 export function armarControl(
   lecturas: ReadonlyMap<ProveedorId, { lectura: Lectura; leidoEn: string }>,
@@ -358,17 +392,22 @@ export function armarControl(
   ahora: Date,
 ): Control {
   const hoy = fechaEnZona(ahora, t.zonaHoraria);
-  const filas = [
-    ...PROVEEDORES.map((id) => filaProveedor(id, lecturas.get(id), g, t, hoy)),
-    ...t.fijos.map((f) => filaFija(f, hoy)),
-  ].sort((a, b) => (b.mesUsd ?? -1) - (a.mesUsd ?? -1));
+  const unaVez = t.fijos.filter((f) => f.cada === 'unico');
+  const filas = sinRepetir(
+    PROVEEDORES.map((id) => filaProveedor(id, lecturas.get(id), g, t, hoy)),
+    t.fijos.filter((f) => f.cada !== 'unico').map((f) => filaFija(f, hoy)),
+  ).sort((a, b) => (b.mesUsd ?? -1) - (a.mesUsd ?? -1));
   return {
     mes: hoy.slice(0, 7),
     totalUsd: suma(filas.map((f) => f.mesUsd ?? 0)),
     estimadoUsd: suma(filas.filter((f) => f.fuente === 'estimacion').map((f) => f.mesUsd ?? 0)),
     sinDato: filas.filter((f) => f.mesUsd === null).map((f) => f.id),
+    unaVez: unaVez
+      .filter((f) => f.proximoCobro?.startsWith(hoy.slice(0, 7)))
+      .map(({ nombre, usd }) => ({ nombre, usd })),
     filas,
-    atencion: atenciones(filas, hoy),
+    // Lo de una sola vez también avisa antes de cobrarse.
+    atencion: atenciones([...filas, ...unaVez.map((f) => filaFija(f, hoy))], hoy),
   };
 }
 

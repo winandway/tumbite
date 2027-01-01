@@ -47,7 +47,7 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
   it('sin llaves dice «falta permiso», nunca cero, y no sale a internet', async () => {
     const pedidos = red({});
     const de = await leer({});
-    for (const id of ['meta_ads', 'whatsapp', 'cloudflare', 'fal', 'elevenlabs'] as const)
+    for (const id of ['meta_ads', 'whatsapp', 'cloudflare', 'fal', 'elevenlabs', 'expo'] as const)
       expect(de(id), id).toMatchObject({ estado: 'falta_permiso', mesUsd: null });
     expect(pedidos).toEqual([]);
   });
@@ -72,6 +72,37 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
       fuente: 'contador',
       mesUsd: 1.5,
       saldoUsd: 12.34,
+    });
+  });
+
+  it('Expo: el plan, la próxima factura, lo vencido y nada de un plan cancelado', async () => {
+    const plan = { status: 'active', price: 8, nextInvoice: '2027-03-20T00:00:00.000Z' };
+    const cuentas = (...x: object[]) => ({
+      'api.expo.dev': {
+        data: { meActor: { accounts: x.map((subscription) => ({ subscription })) } },
+      },
+    });
+    red(cuentas(plan, { ...plan, status: 'canceled', price: 90 }));
+    const de = await leer({ EXPO_FACTURACION_TOKEN: LLAVE });
+    expect(de('expo')).toEqual({
+      estado: 'ok',
+      fuente: 'oficial',
+      mesUsd: 8,
+      proximo: { fecha: '2027-03-20', usd: 8 },
+      pagoRechazado: false,
+    });
+    olvidarLecturas();
+    red(cuentas({ ...plan, status: 'past_due' }));
+    const mal = await leer({ EXPO_FACTURACION_TOKEN: LLAVE });
+    expect(mal('expo')).toMatchObject({ pagoRechazado: true, debeUsd: 8 });
+    olvidarLecturas();
+    red({ 'api.expo.dev': { errors: [{ message: 'cuenta 123' }], data: null } });
+    const roto = await leer({ EXPO_FACTURACION_TOKEN: LLAVE });
+    expect(roto('expo')).toEqual({
+      estado: 'error',
+      fuente: 'oficial',
+      mesUsd: null,
+      motivo: 'respuesta ilegible',
     });
   });
 

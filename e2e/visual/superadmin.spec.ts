@@ -834,6 +834,7 @@ const CONTROL_EJEMPLO = {
   totalUsd: 67,
   estimadoUsd: 15,
   sinDato: ['fal'],
+  unaVez: [{ nombre: 'Registro de ejemplo', usd: 25 }],
   filas: [
     {
       ...PROVEEDOR_EJEMPLO,

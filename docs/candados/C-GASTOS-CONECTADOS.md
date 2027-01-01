@@ -8,6 +8,9 @@
   - la estimación se dice como estimación, y pasar de ella a lo real no cuenta como gasto de hoy;
   - en un prepago el gasto es lo que baja el saldo (una recarga no es gasto);
   - de una tarjeta, solo los últimos cuatro o «PayPal»: el servidor rechaza el número entero en cualquier casilla;
+  - un fijo sin monto dice «Falta» y no suma; lo de una sola vez va aparte; un plan conectado y anotado a mano se cuenta una sola vez;
+  - el tope se cambia en su celda, partiendo de lo guardado en ese momento (no pisa otro cambio);
   - abrir la pantalla no escribe en la base.
 - **Pruebas (cada una vista en ROJO):** `gastosConectores.test.ts`, `gastosAvisos.test.ts`, `GastosControl.test.tsx`.
+- **Diseño:** el que aprobó Richard el 1 ene 2027 (total, atención, tabla con barra, próximos cobros, avisos).
 - **Qué NO tocar:** nunca un conector que pague, recargue o cambie algo. Nunca el texto de error del proveedor en la respuesta (puede traer el número de la cuenta). Nunca montos reales, tarjetas ni números de cuenta en el código: el repositorio es público.

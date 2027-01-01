@@ -2449,12 +2449,12 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
     resumen:
       'Cómo leer el total del mes, qué necesita atención, de dónde sale el dato de cada proveedor, y cómo anotar la tarjeta, el tope y la fecha de cobro para que el sistema avise a tiempo.',
     explicacion: [
-      'Al abrir «Gastos», lo primero es «Lo que va del mes»: la suma de todos los proveedores y de los gastos fijos. Un gasto por año cuenta un doceavo cada mes. Si de un proveedor todavía no hay dato, su nombre sale debajo del total: ese monto no está sumado.',
-      '«Necesita atención» junta lo urgente: un pago que no pasó, un servicio que llegó al 50, 80 o 100 % de su tope, un saldo bajo, un día al doble de lo normal y los cobros de los próximos tres días.',
-      '«Por proveedor» dice cuánto va cada uno y de dónde sale el dato. «Conectado» quiere decir que se lee solo. «Falta permiso» quiere decir que el sistema está listo, pero falta una llave con permiso de lectura. «No contestó» muestra el último dato que se leyó, con su hora. «Anotado a mano» es un gasto fijo.',
+      'Al abrir «Gastos», lo primero es el total del mes: la suma de todos los proveedores y de los gastos fijos. Un gasto por año cuenta un doceavo cada mes, y un pago de una sola vez va aparte. Si de un proveedor todavía no hay dato, su nombre sale debajo del total: ese monto no está sumado.',
+      '«Necesita atención» junta lo urgente: un pago que no pasó, un servicio que llegó al 50, 80 o 100 % de su tope, un saldo bajo, un día al doble de lo normal, los cobros de los próximos tres días y el servicio de más gasto que todavía no tiene tope.',
+      '«Por proveedor» dice cuánto va cada uno y de dónde sale el dato. «Conexión directa» lo dice el mismo proveedor. «Contador propio» y «Estimado» salen de lo que Divoox cuenta, por la tarifa. «Falta un permiso de lectura» quiere decir que el sistema está listo, pero falta una llave con permiso de lectura. «No contestó» muestra el último dato que se leyó, con su hora. «Anotado a mano» es un gasto fijo.',
       'Cada proveedor se consulta como mucho cada diez minutos; Cloudflare y Google Cloud, cada hora, porque ellos mismos publican su gasto con atraso. En un servicio prepago, lo gastado se mide por lo que baja el saldo; una recarga no cuenta como gasto.',
       '«Mapas de Google, estimado» no es la factura: son nuestras consultas por la tarifa oficial, y el cobro real puede ser mayor.',
-      'La tarjeta, el tope, la próxima fecha de cobro y el último pago se anotan en «Tarifas, fijos y facturas». De la tarjeta se escriben solo los últimos cuatro números, o «PayPal»: el sistema rechaza un número más largo. Con una sola fecha de cobro, las siguientes se cuentan solas.',
+      'El tope se cambia en la misma tabla: tócalo, escribe el monto y guarda. Vacío lo quita. La tarjeta, la próxima fecha de cobro y el último pago se anotan en «Tarifas, fijos y facturas». De la tarjeta se escriben solo los últimos cuatro números, o «PayPal»: el sistema rechaza un número más largo. Con una sola fecha de cobro, las siguientes se cuentan solas.',
       'Los avisos llegan por correo a quien del equipo recibe los de dinero, una sola vez por cada cosa. Un pago rechazado, un saldo bajo y el 100 % del tope van también por mensaje de texto. Cuando recargas o pagas, el aviso queda listo para la próxima vez.',
       'Esta pantalla solo mira: no paga, no recarga y no frena ningún servicio.',
     ],
@@ -2473,14 +2473,15 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
     preguntas: [
       '¿Cuánto debemos este mes?',
       '¿Cuándo se cobra cada servicio y a qué tarjeta?',
-      '¿Por qué un proveedor dice «Falta permiso»?',
+      '¿Por qué un proveedor dice «Falta un permiso de lectura»?',
       '¿Cómo pongo un tope para que me avise?',
     ],
     pasos: [
       'En el menú, entra a «Gastos».',
       'Mira «Necesita atención».',
-      'En «Por proveedor», toca «Por conectar» para ver lo que falta.',
-      'Para anotar tarjeta, tope o fecha de cobro, abre «Tarifas, fijos y facturas» y toca «Guardar».',
+      'En «Por proveedor», toca «Falta permiso» para ver lo que falta.',
+      'Toca el tope de un servicio para cambiarlo.',
+      'Para anotar tarjeta o fecha de cobro, abre «Tarifas, fijos y facturas» y toca «Guardar».',
     ],
   },
   en: {
@@ -2489,12 +2490,12 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
     resumen:
       'How to read the month’s total, what needs attention, where each provider’s figure comes from, and how to enter the card, limit and billing date so the system alerts you in time.',
     explicacion: [
-      'When you open “Costs,” the first thing you see is “This month so far”: the sum of every provider and fixed cost. A yearly cost counts one twelfth each month. If a provider has no figure yet, its name appears below the total: that amount is not included.',
-      '“Needs attention” brings together what is urgent: a payment that failed, a service that reached 50, 80 or 100% of its limit, a low balance, a day at twice the normal spend, and charges due in the next three days.',
-      '“By provider” shows how much each one has reached and where the figure comes from. “Connected” means it is read automatically. “Needs permission” means the system is ready but a key with read permission is missing. “No answer” shows the last figure that was read, with its time. “Entered by hand” is a fixed cost.',
+      'When you open “Costs,” the first thing you see is the month’s total: the sum of every provider and fixed cost. A yearly cost counts one twelfth each month, and a one-time payment is shown separately. If a provider has no figure yet, its name appears below the total: that amount is not included.',
+      '“Needs attention” brings together what is urgent: a payment that failed, a service that reached 50, 80 or 100% of its limit, a low balance, a day at twice the normal spend, charges due in the next three days, and the highest-spending service that has no limit yet.',
+      '“By provider” shows how much each one has reached and where the figure comes from. “Direct connection” comes from the provider itself. “Our own count” and “Estimated” come from what Divoox counts, at the published rate. “Needs read permission” means the system is ready but a key with read permission is missing. “No answer” shows the last figure that was read, with its time. “Entered by hand” is a fixed cost.',
       'Each provider is checked at most every ten minutes; Cloudflare and Google Cloud every hour, because they publish their own spending with a delay. For a prepaid service, spending is measured by how much the balance drops; a top-up does not count as spending.',
       '“Google Maps, estimated” is not the invoice: it is our own requests at the official rate, and the actual charge may be higher.',
-      'The card, limit, next charge date and last payment are entered in “Rates, fixed costs and invoices.” For the card, type only the last four digits, or “PayPal”: the system rejects anything longer. Enter one charge date and the following ones are worked out automatically.',
+      'Change a limit right in the table: tap it, type the amount and save. Leave it empty to remove it. The card, next charge date and last payment are entered in “Rates, fixed costs and invoices.” For the card, type only the last four digits, or “PayPal”: the system rejects anything longer. Enter one charge date and the following ones are worked out automatically.',
       'Alerts go by email to the team members who receive money notices, once per event. A declined payment, a low balance and 100% of a limit also go by text message. Once you top up or pay, the alert is ready for next time.',
       'This screen is read-only: it doesn’t pay, top up or stop any service.',
     ],
@@ -2513,14 +2514,15 @@ const gastosProveedores: Record<IdiomaAyuda, Guia> = {
     preguntas: [
       'How much do we owe this month?',
       'When is each service charged, and to which card?',
-      'Why does a provider say “Needs permission”?',
+      'Why does a provider say “Needs read permission”?',
       'How do I set a limit so it alerts me?',
     ],
     pasos: [
       'In the menu, go to “Costs.”',
       'Check “Needs attention.”',
-      'Under “By provider,” tap “To connect” to see what is missing.',
-      'To enter a card, limit or billing date, open “Rates, fixed costs and invoices” and tap “Save.”',
+      'Under “By provider,” tap “Needs permission” to see what is missing.',
+      'Tap a service’s limit to change it.',
+      'To enter a card or billing date, open “Rates, fixed costs and invoices” and tap “Save.”',
     ],
   },
 };

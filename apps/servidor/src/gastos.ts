@@ -36,6 +36,7 @@ export const PROVEEDORES = [
   'fal',
   'deepseek',
   'elevenlabs',
+  'expo',
   'smsmasivo',
   'twilio',
 ] as const;
@@ -89,7 +90,8 @@ export const esquemaTarifas = z.object({
       z.object({
         id: z.string().max(40),
         nombre: z.string().trim().min(1).max(80).refine(sinTarjeta, AVISO_TARJETA),
-        usd: z.number().min(0).max(100_000),
+        /** `null` = todavía no se sabe: se muestra «Falta», nunca cero. */
+        usd: z.number().min(0).max(100_000).nullable(),
         cada: z.enum(['mes', 'anio', 'unico']),
         ...cobro,
       }),
@@ -571,7 +573,11 @@ export function fijosDelRango(t: TarifasGastos, r: Rango): number {
   const total = t.fijos.reduce(
     (s, f) =>
       s +
-      (f.cada === 'mes' ? (f.usd * dias) / 30.4375 : f.cada === 'anio' ? (f.usd * dias) / 365 : 0),
+      (f.cada === 'mes'
+        ? ((f.usd ?? 0) * dias) / 30.4375
+        : f.cada === 'anio'
+          ? ((f.usd ?? 0) * dias) / 365
+          : 0),
     0,
   );
   return redondear(total);

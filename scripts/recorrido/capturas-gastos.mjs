@@ -148,6 +148,7 @@ const control = (idioma) => {
     mes: '2026-12',
     totalUsd: 74.5,
     estimadoUsd: 15,
+    unaVez: [{ nombre: idioma === 'en' ? 'Sample registration' : 'Registro de ejemplo', usd: 25 }],
     sinDato: ['meta_ads', 'cloudflare', 'fal'],
     filas: [
       {
