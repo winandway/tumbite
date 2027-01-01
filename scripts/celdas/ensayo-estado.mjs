@@ -101,6 +101,8 @@ for (const r of ['me', 'team', 'wallet', 'history', 'recharges', 'zone-tasks', '
 }
 const pin = await gerente('POST', 'pin', { pin: PIN, actual: PIN });
 mira(pin.estado === 200, 'el Gerente pone su PIN', pin);
+const hallado = await gerente('POST', 'drivers/find', { telefono: '04140000001' });
+mira(hallado.d.conductor?.id === 'zz-ens-car-k-1', 'el Gerente encuentra a su conductor', hallado);
 const venta = await gerente('POST', 'sales', {
   conductorId: 'zz-ens-car-k-1',
   monto: RECARGA,

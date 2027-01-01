@@ -1161,15 +1161,24 @@ export async function compararFilas(
  * Saldos del libro de un grupo de cuentas, para comprobar que la mudanza no movió un céntimo:
  * suma por cuenta y moneda de cada libro de dinero.
  */
-export const LIBROS_DE_DINERO: ReadonlyArray<{ tabla: string; cuenta: string; moneda?: string }> = [
+export const LIBROS_DE_DINERO: ReadonlyArray<{
+  tabla: string;
+  cuenta: string;
+  moneda?: string;
+  /** C-LIBRO-DEL-GERENTE-SE-COMPARA: de qué tabla son los ids de `cuenta` (si no dice, de usuarios). */
+  duenos?: string;
+}> = [
   { tabla: 'libro', cuenta: 'cuenta_id', moneda: 'moneda' },
   { tabla: 'movimientos', cuenta: 'usuario_id' },
   { tabla: 'saldo_cliente_movimientos', cuenta: 'cliente_id', moneda: 'moneda' },
-  { tabla: 'agente_libro', cuenta: 'agente_id' },
+  { tabla: 'agente_libro', cuenta: 'agente_id', duenos: 'agentes' },
   { tabla: 'promo_gerente_libro', cuenta: 'persona_id', moneda: 'moneda' },
 ];
 
-export async function saldos(db: D1Database, cuentas: string[]) {
+const duenosDelLibro = (mudar: Plan['mudar'], l: { duenos?: string }) =>
+  JSON.stringify(campo(mudar, l.duenos ?? 'usuarios') ?? []);
+
+export async function saldos(db: D1Database, mudar: Plan['mudar']) {
   const total = new Map<string, number>();
   for (const l of LIBROS_DE_DINERO) {
     const r = await db
@@ -1177,7 +1186,7 @@ export async function saldos(db: D1Database, cuentas: string[]) {
         `SELECT ${comillas(l.cuenta)} AS c, ${l.moneda ? comillas(l.moneda) : "''"} AS m, SUM(monto) AS s, COUNT(*) AS n
            FROM ${comillas(l.tabla)} WHERE ${comillas(l.cuenta)} IN (SELECT value FROM json_each(?)) GROUP BY 1, 2`,
       )
-      .bind(JSON.stringify(cuentas))
+      .bind(duenosDelLibro(mudar, l))
       .all<{ c: string; m: string; s: number; n: number }>();
     if (!r.success || !Array.isArray(r.results)) throw new Error('Lectura de libro incompleta');
     for (const x of r.results) {
@@ -1189,13 +1198,13 @@ export async function saldos(db: D1Database, cuentas: string[]) {
   return total;
 }
 
-async function librosCoinciden(origen: D1Database, destino: D1Database, cuentas: string[]) {
-  const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
+async function librosCoinciden(origen: D1Database, destino: D1Database, mudar: Plan['mudar']) {
+  const [s1, s2] = await Promise.all([saldos(origen, mudar), saldos(destino, mudar)]);
   if (s1.size !== s2.size || ![...s1].every(([k, v]) => s2.get(k) === v)) return false;
   // Igual saldo y cantidad no garantizan los mismos asientos. Leer páginas
   // acotadas en orden de clave y rechazar también columnas que difieran.
-  const ids = JSON.stringify(cuentas);
   for (const l of LIBROS_DE_DINERO) {
+    const ids = duenosDelLibro(mudar, l);
     let cursor: string | null = null;
     const pagina = async (db: D1Database) => {
       const r = await db
@@ -1334,7 +1343,8 @@ async function controlRetirada(
   const fallar = () => new Error('Conciliar los libros antes de retirar más filas');
   const orden = [...plan.orden].reverse();
   const referencias: string[] = [];
-  for (const { tabla, cuenta } of LIBROS_DE_DINERO) {
+  for (const libro of LIBROS_DE_DINERO) {
+    const { tabla, cuenta } = libro;
     const t = tablas.get(tabla);
     if (!t) throw fallar();
     const claves = campo(plan.mudar, tabla) ?? [];
@@ -1344,7 +1354,7 @@ async function controlRetirada(
       a.paso !== 'quitar' ? 0 : indice < a.tabla ? claves.length : indice === a.tabla ? a.desde : 0;
     const reflejos = new Set(campo(plan.quedanComoReflejo, tabla) ?? []);
     const retiradas = new Set(claves.slice(0, procesadas).filter((k) => !reflejos.has(k)));
-    const cuentas = JSON.stringify(plan.mudar.usuarios ?? []);
+    const cuentas = duenosDelLibro(plan.mudar, libro);
     // Detectar también movimientos nuevos que no figuran en las llaves del plan.
     const contar = async (db: D1Database) =>
       db
@@ -1467,7 +1477,7 @@ export async function pasoDeMudanza(
   if (
     (paso === 'directorio' || paso === 'sesiones' || paso === 'quitar') &&
     !(previo.paso === 'quitar' && paso === 'quitar' && !previo.hecho) &&
-    !(await librosCoinciden(origen, destino, plan.mudar.usuarios ?? []))
+    !(await librosCoinciden(origen, destino, plan.mudar))
   )
     throw new Error('Cambios en los libros desde la verificación');
   const a: Avance =
@@ -1724,8 +1734,7 @@ export async function pasoDeMudanza(
   if (a.tabla >= orden.length) {
     a.hecho = true;
     if (paso === 'verificar') {
-      const cuentas = plan.mudar.usuarios ?? [];
-      a.saldosIguales = await librosCoinciden(origen, destino, cuentas);
+      a.saldosIguales = await librosCoinciden(origen, destino, plan.mudar);
       a.dineroAjeno = await dineroAjeno(destino);
       if (
         a.saldosIguales &&

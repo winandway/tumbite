@@ -68,7 +68,7 @@ for (const s of ESTADOS) {
     id: s.zona,
     nombre: s.nombre,
     pais: 'VE',
-    moneda: 'VES',
+    moneda: 'USD',
     zona_horaria: 'America/Caracas',
     lat: s.lat,
     lng: s.lng,
@@ -84,7 +84,15 @@ for (const s of ESTADOS) {
       rol,
       clave_hash: HASH,
       zona_id: s.zona,
+      // Celulares que no existen, distintos en cada estado: el Gerente busca a su conductor por el suyo.
+      ...(papel === 'k'
+        ? {
+            telefono: `+58414${ESTADOS.indexOf(s)}0${String(n).padStart(5, '0')}`,
+            telefono_canonico: `58414${ESTADOS.indexOf(s)}0${String(n).padStart(5, '0')}`,
+          }
+        : {}),
     });
+    if (papel === 'k') ins('repartidores', { usuario_id: id, zona_id: s.zona });
     return id;
   };
   const clientes = Array.from({ length: N.clientes }, (_, n) => usuario('c', n, 'cliente'));
