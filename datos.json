@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-31T20:49:35Z",
+  "actualizado": "2027-01-01T01:04:20Z",
   "version": "3e6bf90",
   "ahora": "Se compila la nueva Driver con el aviso claro de cobro en efectivo, mientras el servidor termina de publicarse.",
   "proximo": "Medir el botón flotante de Driver a las nueve de la noche de Venezuela.",
@@ -754,6 +754,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-31",
+      "titulo": "El seguro ya no frena la moto",
+      "texto": "En Venezuela, a quien solo le falta el seguro se le aprueba su moto y sigue dentro de su plazo para entregarlo. Además, quien quedó aprobado sin ningún servicio encendido ahora lo recibe solo, en la revisión de cada hora."
+    },
     {
       "fecha": "2026-12-31",
       "titulo": "Devuelto lo descontado por cancelaciones ajenas",
