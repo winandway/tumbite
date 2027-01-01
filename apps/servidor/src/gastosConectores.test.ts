@@ -43,6 +43,30 @@ async function leer(env: Partial<Env>, DB = crearBasePruebas(), ahora = AHORA) {
   return (id: Parameters<typeof r.get>[0]) => r.get(id)!.lectura;
 }
 
+/** Una cuenta de servicio de mentira, con una llave hecha en el momento. */
+async function cuentaGoogle() {
+  const par = (await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  const der = new Uint8Array(
+    (await crypto.subtle.exportKey('pkcs8', par.privateKey)) as ArrayBuffer,
+  );
+  return {
+    GOOGLE_FACTURACION_CUENTA: JSON.stringify({
+      client_email: 'lector@ejemplo.test',
+      project_id: 'proyecto-ejemplo',
+      private_key: `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`,
+    }),
+  };
+}
+
 describe('C-GASTOS-CONECTADOS · los conectores', () => {
   it('sin llaves dice «falta permiso», nunca cero, y no sale a internet', async () => {
     const pedidos = red({});
@@ -210,45 +234,59 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
       mesUsd: 10,
     });
     olvidarLecturas();
-    const par = (await crypto.subtle.generateKey(
-      {
-        name: 'RSASSA-PKCS1-v1_5',
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: 'SHA-256',
-      },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    const der = new Uint8Array(
-      (await crypto.subtle.exportKey('pkcs8', par.privateKey)) as ArrayBuffer,
-    );
+    const GOOGLE = await cuentaGoogle();
     const pedidos = red({
       'oauth2.googleapis.com': { access_token: 'pase' },
       'bigquery.googleapis.com': {
         jobComplete: true,
-        rows: [{ f: [{ v: '42.5' }, { v: 'USD' }] }],
+        rows: [{ f: [{ v: '42.5' }, { v: 'USD' }, { v: '2027-03-02' }, { v: '2027-03-09' }] }],
       },
     });
     const de = await leer(
       {
-        GOOGLE_FACTURACION_CUENTA: JSON.stringify({
-          client_email: 'lector@ejemplo.test',
-          project_id: 'proyecto-ejemplo',
-          private_key: `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`,
-        }),
+        ...GOOGLE,
         GOOGLE_FACTURACION_TABLA: 'proyecto-ejemplo.cobros.gcp_billing_export_v1_X',
       },
       DB,
     );
     expect(de('google_cloud')).toMatchObject({ estado: 'ok', fuente: 'oficial', mesUsd: 42.5 });
+    // El mes no ha cerrado y Google publica con atraso: se dice hasta dónde llega el dato.
+    expect(de('google_cloud').parcial).toEqual({ desde: '2027-03-02', hasta: '2027-03-09' });
     const pase = new URLSearchParams(pedidos.find((p) => p.url.includes('oauth2'))!.cuerpo);
     expect(
       atob(pase.get('assertion')!.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')),
     ).toMatch(/read-only/);
     const consulta = JSON.parse(pedidos.find((p) => p.url.includes('bigquery'))!.cuerpo);
     expect(consulta.queryParameters[0].parameterValue.value).toBe('202703');
-    expect(Number(consulta.maximumBytesBilled)).toBeLessThanOrEqual(1e9);
+    expect(Number(consulta.maximumBytesBilled)).toBeLessThanOrEqual(1e8);
+    // Los créditos se suman DENTRO de cada renglón: abrirlos en el FROM repetiría el costo por crédito.
+    expect(consulta.query.match(/UNNEST\(credits\)/g)).toHaveLength(1);
+    expect(consulta.query).toMatch(/\(SELECT SUM\(c\.amount\) FROM UNNEST\(credits\) c\)/);
+  });
+
+  it('Google Cloud encendido y sin su primer dato dice «esperando», no fallo; una tabla que no existe sí es fallo', async () => {
+    const GOOGLE = await cuentaGoogle();
+    const TABLA = { GOOGLE_FACTURACION_TABLA: 'proyecto-ejemplo.cobros.gcp_billing_export_v1_X' };
+    const pase = { 'oauth2.googleapis.com': { access_token: 'pase' } };
+    const vacia = [{ f: [{ v: null }, { v: null }, { v: null }, { v: null }] }];
+    // Con la llave puesta y sin tabla todavía: espera, y no pregunta nada a Google.
+    const pedidos = red({});
+    expect((await leer(GOOGLE))('google_cloud')).toMatchObject({
+      estado: 'esperando',
+      fuente: 'estimacion',
+    });
+    expect(pedidos).toEqual([]);
+    olvidarLecturas();
+    red({ ...pase, 'bigquery.googleapis.com': { jobComplete: true, rows: vacia } });
+    const sinFilas = (await leer({ ...GOOGLE, ...TABLA }))('google_cloud');
+    expect(sinFilas).toMatchObject({ estado: 'esperando', fuente: 'estimacion' });
+    expect(sinFilas.parcial).toBeUndefined();
+    olvidarLecturas();
+    red({ ...pase, 'bigquery.googleapis.com': new Response('{}', { status: 404 }) });
+    expect((await leer({ ...GOOGLE, ...TABLA }))('google_cloud')).toMatchObject({
+      estado: 'error',
+      fuente: 'estimacion',
+    });
   });
 
   it('un proveedor caído no tumba a los demás, y lo leído se guarda en memoria unos minutos', async () => {

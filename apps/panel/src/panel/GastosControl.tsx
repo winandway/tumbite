@@ -15,7 +15,7 @@ export type FilaGasto = {
   id: string;
   nombre?: string;
   tipo: 'proveedor' | 'fijo';
-  estado: 'ok' | 'falta_permiso' | 'error' | 'anotado';
+  estado: 'ok' | 'esperando' | 'falta_permiso' | 'error' | 'anotado';
   fuente: 'oficial' | 'contador' | 'estimacion' | 'anotado';
   mesUsd: number | null;
   medidoDesde?: string;
@@ -29,6 +29,8 @@ export type FilaGasto = {
   pagoRechazado: boolean;
   leidoEn?: string;
   guardado?: boolean;
+  /** El gasto del mes solo cubre estos días. */
+  parcial?: { desde: string; hasta: string };
   mapas?: { tipo: string; cantidad: number; gratis: number; usd: number }[];
 };
 export type Atencion = {
@@ -103,11 +105,13 @@ const T = {
       oficial: 'Conexión directa',
       contador: 'Contador propio por tarifa',
       estimacion: 'Estimado con nuestros contadores',
+      esperando: 'Encendido, esperando el primer dato',
       falta_permiso: 'Falta un permiso de lectura',
       error: 'No contestó',
       anotado: 'Anotado a mano',
     },
     leido: (f: string) => `Leído: ${f}`,
+    parcial: (a: string, b: string) => `Parcial: con datos del ${a} al ${b}.`,
     guardado: (f: string) => `Último dato: ${f}`,
     saldo: (m: string) => `Saldo: ${m}`,
     debe: (m: string) => `Por cobrar: ${m}`,
@@ -225,11 +229,13 @@ const T = {
       oficial: 'Direct connection',
       contador: 'Our own count at their rate',
       estimacion: 'Estimated from our counters',
+      esperando: 'On, waiting for the first figure',
       falta_permiso: 'Needs read permission',
       error: 'No answer',
       anotado: 'Entered by hand',
     },
     leido: (f: string) => `Read: ${f}`,
+    parcial: (a: string, b: string) => `Partial: data from ${a} to ${b}.`,
     guardado: (f: string) => `Latest figure: ${f}`,
     saldo: (m: string) => `Balance: ${m}`,
     debe: (m: string) => `To be charged: ${m}`,
@@ -317,7 +323,7 @@ const entra = (f: FilaGasto, x: Filtro) =>
   (x === 'falta'
     ? f.estado === 'falta_permiso'
     : x === 'ok'
-      ? f.estado === 'ok' || f.estado === 'error'
+      ? f.estado === 'ok' || f.estado === 'error' || f.estado === 'esperando'
       : f.estado === x);
 
 type GuardarTope = (f: FilaGasto, usd: number | undefined) => Promise<void>;
@@ -567,6 +573,7 @@ export function GastosControl({
                   f.debeUsd ? t.debe(m(f.debeUsd)) : '',
                   // Consumido, pagado y por cobrar son tres cifras distintas: se dice cuál es esta.
                   f.id === 'meta_ads' && f.mesUsd !== null ? t.consumido : '',
+                  f.parcial ? t.parcial(dia(f.parcial.desde), dia(f.parcial.hasta)) : '',
                   f.medidoDesde ? t.desde(dia(f.medidoDesde)) : '',
                 ].filter(Boolean);
                 return (

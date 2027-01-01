@@ -19,7 +19,8 @@ Todos los países. 1 ene 2027. Candados C-GASTOS-CONECTADOS y C-GASTOS-AVISOS.
 Límites que hay que saber:
 
 - **Meta Ads:** su documentación confirma que los montos de la cuenta van en la unidad menor de la moneda (centavos). Que el `spend` de `insights` venga en dólares no quedó confirmado en la página oficial: se comprueba contra la factura el día que haya permiso.
-- **Google Cloud sin permiso:** la pantalla muestra la estimación de mapas, no la factura.
+- **Google Cloud sin permiso o sin primer dato:** la pantalla muestra la estimación de mapas, no la factura. Con la llave puesta y sin `GOOGLE_FACTURACION_TABLA` dice «esperando el primer dato». Cuando Google crea la tabla, su nombre completo va en esa variable.
+- **Google Cloud siempre va a medias:** publica con horas o un día de atraso; la cifra dice qué días trae. Cada consulta tiene un tope de 100 MB leídos: si se pasa, no corre ni cobra.
 - **Presupuestos de Google Cloud:** en su documentación no aparece el gasto actual, solo el plan y las reglas. Por eso se usa BigQuery.
 - **Expo y ElevenLabs anotados a mano:** si también están conectados, se cuentan una sola vez. Manda el dato del proveedor; sin él, queda la nota.
 - **Lo que el sistema no puede ver:** un cobro de un servicio que no está en la lista. Haría falta leer los recibos del correo o el banco, y eso no está construido.

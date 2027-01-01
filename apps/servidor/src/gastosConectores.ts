@@ -22,7 +22,8 @@ import { baseMeta } from './whatsappFalta';
  * (puede traer el número de la cuenta).
  */
 export type Lectura = {
-  estado: 'ok' | 'falta_permiso' | 'error';
+  /** `esperando`: encendido y con permiso, pero el proveedor todavía no publicó el primer dato. */
+  estado: 'ok' | 'esperando' | 'falta_permiso' | 'error';
   /** Lo dice el proveedor, lo cuenta Divoox o es una estimación con la tarifa oficial. */
   fuente: 'oficial' | 'contador' | 'estimacion';
   /** Gastado este mes. `null` = no se sabe (nunca cero). */
@@ -37,6 +38,8 @@ export type Lectura = {
   mapas?: LineaMapa[];
   /** Por día, cuando el proveedor se cuenta aquí (los demás salen de la resta entre lecturas). */
   porDia?: Record<string, number>;
+  /** El mes no está completo: el proveedor solo ha publicado estos días (fechas inclusive). */
+  parcial?: { desde: string; hasta: string };
   motivo?: string;
 };
 
@@ -61,6 +64,12 @@ const falta = (motivo: string): Lectura => ({
 });
 const fallo = (motivo: string): Lectura => ({
   estado: 'error',
+  fuente: 'oficial',
+  mesUsd: null,
+  motivo,
+});
+const esperando = (motivo: string): Lectura => ({
+  estado: 'esperando',
   fuente: 'oficial',
   mesUsd: null,
   motivo,
@@ -371,12 +380,30 @@ async function permisoGoogle(cuenta: z.infer<typeof CUENTA_SERVICIO>, ahora: num
 
 const FILAS_BIGQUERY = z.object({
   jobComplete: z.literal(true),
-  rows: z.array(z.object({ f: z.array(z.object({ v: z.string().nullable() })).min(2) })).optional(),
+  rows: z.array(z.object({ f: z.array(z.object({ v: z.string().nullable() })).min(4) })).optional(),
 });
+
+/**
+ * Leer el gasto no puede ser otro gasto: una consulta que leería más de esto no corre ni cobra (queda
+ * en «No contestó», con la estimación). Lo gratis es 1 TB al mes: harían falta 10.000 consultas así, y
+ * cada servidor pregunta como mucho una vez por hora.
+ */
+const TOPE_BYTES_GOOGLE = 100_000_000;
+/**
+ * Costo neto del mes de factura. Los créditos (negativos) vienen en una lista DENTRO de cada renglón:
+ * se suman ahí mismo. Abrirlos en el FROM repetiría el costo una vez por crédito. Las fechas dicen qué
+ * días ha publicado Google, en su hora (la del Pacífico).
+ */
+export const consultaGoogle = (tabla: string) =>
+  `SELECT CAST(SUM(cost) + SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS STRING) AS total,
+    ANY_VALUE(currency) AS moneda,
+    CAST(DATE(MIN(usage_start_time), 'America/Los_Angeles') AS STRING) AS desde,
+    CAST(DATE(MAX(usage_start_time), 'America/Los_Angeles') AS STRING) AS hasta
+  FROM ${tabla} WHERE invoice.month = @mes`;
 
 /** El costo real de Google Cloud, de la exportación de facturación a BigQuery. */
 async function googleReal(env: Env, mes: string, ahora: number): Promise<Lectura> {
-  if (!env.GOOGLE_FACTURACION_CUENTA || !env.GOOGLE_FACTURACION_TABLA) return falta('sin llave');
+  if (!env.GOOGLE_FACTURACION_CUENTA) return falta('sin llave');
   let json: unknown = null;
   try {
     json = JSON.parse(env.GOOGLE_FACTURACION_CUENTA);
@@ -385,6 +412,9 @@ async function googleReal(env: Env, mes: string, ahora: number): Promise<Lectura
   }
   const cuenta = CUENTA_SERVICIO.safeParse(json);
   if (!cuenta.success) return fallo('llave ilegible');
+  // La exportación ya está encendida y Google tarda horas o un día en crear la tabla. Con la tabla ya
+  // anotada, que no exista sí es un fallo.
+  if (!env.GOOGLE_FACTURACION_TABLA) return esperando('sin tabla todavía');
   const permiso = await permisoGoogle(cuenta.data, ahora);
   if (!permiso.ok) return permiso.lectura;
   const r = await pedir(
@@ -397,11 +427,10 @@ async function googleReal(env: Env, mes: string, ahora: number): Promise<Lectura
       },
       body: JSON.stringify({
         // El nombre de la tabla no admite parámetro: `env.ts` solo deja letras, números, «_», «-» y «.».
-        query: `SELECT CAST(SUM(cost) + SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS STRING) AS total, ANY_VALUE(currency) AS moneda FROM \`${env.GOOGLE_FACTURACION_TABLA}\` WHERE invoice.month = @mes`,
+        query: consultaGoogle(`\`${env.GOOGLE_FACTURACION_TABLA}\``),
         useLegacySql: false,
         timeoutMs: 6_000,
-        // Una consulta que leería más de 1 GB no corre (ni cobra).
-        maximumBytesBilled: '1000000000',
+        maximumBytesBilled: String(TOPE_BYTES_GOOGLE),
         parameterMode: 'NAMED',
         queryParameters: [
           {
@@ -415,11 +444,17 @@ async function googleReal(env: Env, mes: string, ahora: number): Promise<Lectura
     FILAS_BIGQUERY,
   );
   if (!r.ok) return r.lectura;
-  const [total, moneda] = r.datos.rows?.[0]?.f ?? [];
+  const [total, moneda, desde, hasta] = r.datos.rows?.[0]?.f ?? [];
   // Sin filas del mes todavía (atraso normal de Google): no es cero.
-  if (total?.v == null) return fallo('sin datos del mes');
+  if (total?.v == null) return esperando('sin datos del mes');
   if (moneda?.v !== 'USD') return fallo('otra moneda');
-  return { estado: 'ok', fuente: 'oficial', mesUsd: redondear(Number(total.v)) };
+  return {
+    estado: 'ok',
+    fuente: 'oficial',
+    mesUsd: redondear(Number(total.v)),
+    // El mes en curso siempre va a medias: Google publica con horas o un día de atraso.
+    ...(desde?.v && hasta?.v ? { parcial: { desde: desde.v, hasta: hasta.v } } : {}),
+  };
 }
 
 /** Google Cloud: lo real si hay permiso; si no, la estimación de mapas, dicha como estimación. */

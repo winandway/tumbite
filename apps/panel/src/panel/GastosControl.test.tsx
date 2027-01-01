@@ -68,6 +68,34 @@ describe('C-GASTOS-CONECTADOS · la pantalla', () => {
     expect(within(fal).queryByText(/\$0/)).toBeNull();
   });
 
+  it('Google: «esperando» no es un fallo ni falta de permiso; un mes a medias dice hasta dónde llega', () => {
+    const google = { ...fila, id: 'google_cloud', mesUsd: 10 } as const;
+    const con = (f: ControlGastos['filas'][number]) => ({ ...CONTROL, filas: [f] });
+    const { rerender } = render(
+      <GastosControl
+        control={con({ ...google, estado: 'esperando', fuente: 'estimacion' })}
+        idioma="es"
+        guardarTope={nada}
+      />,
+    );
+    expect(screen.getByText('Encendido, esperando el primer dato')).toBeTruthy();
+    expect(screen.queryByText('No contestó')).toBeNull();
+    expect(screen.getByText('Estimado con nuestros contadores')).toBeTruthy();
+    rerender(
+      <GastosControl
+        control={con({
+          ...google,
+          estado: 'ok',
+          fuente: 'oficial',
+          parcial: { desde: '2027-03-02', hasta: '2027-03-09' },
+        })}
+        idioma="es"
+        guardarTope={nada}
+      />,
+    );
+    expect(screen.getByText(/^Parcial: con datos del 2 mar.* al 9 mar/)).toBeTruthy();
+  });
+
   it('anuncios: dice que es lo consumido y que lo por cobrar va aparte; un mes sin gasto es cero, no «Falta»', () => {
     const meta = {
       ...fila,

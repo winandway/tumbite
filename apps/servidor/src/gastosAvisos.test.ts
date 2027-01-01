@@ -15,6 +15,8 @@ import {
   type Guardado,
   armarControl,
   atenciones,
+  guardarLecturas,
+  leerGuardado,
   proximoCobro,
   sumarLecturas,
 } from './gastosControl';
@@ -291,6 +293,31 @@ describe('C-GASTOS-AVISOS · una vez por evento', () => {
     correoSale = true;
     expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 1 });
     expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 0 });
+  });
+});
+
+describe('C-GASTOS-CONECTADOS · Google esperando o a medias', () => {
+  it('guardar «esperando» no borra lo guardado de los demás; lo parcial llega a la pantalla', async () => {
+    const DB = crearBasePruebas();
+    const g = {
+      ultimas: {
+        fal: { leidoEn: `${HOY}T15:00:00.000Z`, lectura: ok({ saldoUsd: 7 }) },
+        google_cloud: {
+          leidoEn: `${HOY}T15:00:00.000Z`,
+          lectura: ok({ estado: 'esperando', fuente: 'estimacion', mesUsd: 4 }),
+        },
+      },
+      dias: {},
+    };
+    await guardarLecturas(DB, g);
+    expect(await leerGuardado(DB)).toEqual(g);
+    const parcial = { desde: '2027-03-02', hasta: '2027-03-09' };
+    const real = en(HOY, 'google_cloud', ok({ mesUsd: 12, parcial }));
+    const de = (l: typeof real) =>
+      armarControl(l, vacio, sinFijos, new Date(`${HOY}T15:00:00Z`)).filas.find(
+        (f) => f.id === 'google_cloud',
+      );
+    expect(de(real)).toMatchObject({ mesUsd: 12, parcial });
   });
 });
 

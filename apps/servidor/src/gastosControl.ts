@@ -33,7 +33,7 @@ type Dias = Record<string, number>;
 const guardada = z.object({
   leidoEn: z.string(),
   lectura: z.looseObject({
-    estado: z.enum(['ok', 'falta_permiso', 'error']),
+    estado: z.enum(['ok', 'esperando', 'falta_permiso', 'error']),
     fuente: z.enum(['oficial', 'contador', 'estimacion']),
     mesUsd: z.number().nullable(),
     saldoUsd: z.number().optional(),
@@ -197,6 +197,8 @@ export type FilaGasto = {
   guardado?: boolean;
   motivo?: string;
   mapas?: Lectura['mapas'];
+  /** El gasto del mes solo cubre estos días. */
+  parcial?: Lectura['parcial'];
 };
 
 export type Atencion = {
@@ -285,6 +287,7 @@ function filaProveedor(
     ...(usarPrevia ? { guardado: true } : {}),
     ...(viva?.lectura.motivo ? { motivo: viva.lectura.motivo } : {}),
     ...(l.mapas ? { mapas: l.mapas } : {}),
+    ...(l.parcial && mesUsd !== null ? { parcial: l.parcial } : {}),
   };
 }
 
