@@ -543,10 +543,13 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     // reparación de Valencia y Maracay dejó en su minuto de la vuelta previa (con cada minuto, las
     // dejaba en la primera vuelta y caían antes). Son dos filas del mundo de prueba, una vez.
     const esperasDeLaPrueba = 2;
+    // C-GASTOS-CONECTADOS: una vez por hora guarda lo leído de los proveedores: su fila de config y la de
+    // esa vuelta, que por haber escrito queda en el registro.
+    const lecturaDeGastos = 2;
     expect(escritas, `escribió ${escritas} filas en 60 vueltas`).toBeLessThanOrEqual(
-      61 + periodicas + esperasDeLaPrueba,
+      61 + periodicas + esperasDeLaPrueba + lecturaDeGastos,
     );
-    expect((await filasVuelta(m)) - filasAntes).toBe(1); // el latido de las 12
+    expect((await filasVuelta(m)) - filasAntes).toBe(2); // el latido de las 12 y la vuelta que guardó los gastos
     const n = await m.DB.prepare('SELECT COUNT(*) AS n FROM reloj_tareas').first<{ n: number }>();
     expect(n?.n).toBe(0);
   });

@@ -57,6 +57,7 @@ const NO_AVISAN = new Map([
   ['flex/integraciones.ts', 'sistemas de las empresas (webhooks firmados), no personas'],
   ['flex/rutaCalles.ts', 'mapas'],
   ['gastosMeta.ts', 'lee gastos de Meta'],
+  ['gastosConectores.ts', 'lee lo que cobra cada proveedor'],
   ['llegadaEstimada.ts', 'mapas'],
   ['medicionMeta.ts', 'medición de anuncios'],
   ['municipioDeZona.ts', 'archivos del propio sitio (ASSETS)'],

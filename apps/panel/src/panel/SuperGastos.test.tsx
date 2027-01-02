@@ -116,7 +116,7 @@ describe('C-GASTOS-ENVIOS · «Gastos»', () => {
     expect(within(detalle).getByText(/3 sin confirmar entrega/)).toBeTruthy();
     expect(within(detalle).queryByText('autenticacion')).toBeNull();
     // Solo calcula: no hay topes ni nada que frene un envío.
-    expect(screen.getByText(/ningún mensaje se frena/)).toBeTruthy();
+    expect(screen.getByText(/esta pantalla no frena ningún mensaje/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /frenar|pausar|bloquear/i })).toBeNull();
   });
 

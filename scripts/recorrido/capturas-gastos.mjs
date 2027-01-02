@@ -4,19 +4,50 @@
 // ejemplos son de Venezuela; en inglés, de Estados Unidos (C-CAPTURAS-POR-IDIOMA).
 //   gastos-resumen-<es|en>  → los cuatro periodos y el detalle del mes
 //   gastos-cuadre-<es|en>   → lo que sale gratis y el cuadre contra la factura
+//   gastos-proveedores-<es|en> → el total, la atención y cada proveedor (C-GASTOS-CONECTADOS)
+//   gastos-cobros-<es|en>   → los próximos cobros y la estimación de mapas
+//   gastos-limites-<es|en>  → «Límites que nos pusimos», con la lista real y lo usado inventado
 //   gastos-tarifas-<es|en>  → las tarifas, los fijos y las facturas, editables
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (nunca al repositorio: es del superadmin)
 // Uso: node scripts/recorrido/capturas-gastos.mjs
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection, no-undef -- guion local: carpetas fijas y los idiomas fijos «es» y «en»; `window` corre dentro del navegador */
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from '../docs/ayudaPrivada.mjs';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 for (const d of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS]) mkdirSync(d, { recursive: true });
 const PUERTO = 5199;
+
+// Los límites salen de la lista real del servidor (sus números no son secretos); lo usado hoy es inventado.
+const carpeta = join(RAIZ, 'apps', 'servidor', 'src', 'pruebas');
+const armado = join(carpeta, '.limites-captura.mjs');
+await build({
+  stdin: {
+    contents: `import '../app'; export { limitesPropios } from '../gastosLimites'; export { crearBasePruebas } from './d1';`,
+    resolveDir: carpeta,
+  },
+  outfile: armado,
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
+  logLevel: 'error',
+});
+const LIMITES = await import(pathToFileURL(armado).href)
+  .then(async ({ limitesPropios, crearBasePruebas }) => {
+    const db = crearBasePruebas();
+    return limitesPropios({}, db, [{ celda: null, db }]);
+  })
+  .finally(() => rmSync(armado, { force: true }));
+for (const l of LIMITES) if (l.usado) l.usado.n = Math.round(l.limite[0].n * 24) / 100;
+for (const l of LIMITES) if (l.usado && l.usado.unidad !== 'usd') l.usado.n = Math.round(l.usado.n);
 
 const META = {
   'North America': [0.025, 0.0034, 0.0034, null, 0.0034],
@@ -129,7 +160,85 @@ function resumen(idioma, factor, fijos) {
   };
 }
 
+// C-GASTOS-CONECTADOS: cifras inventadas; el «0000» no es una tarjeta de nadie.
+const control = (idioma) => {
+  const base = {
+    tipo: 'proveedor',
+    estado: 'ok',
+    fuente: 'oficial',
+    hoyUsd: null,
+    pagoRechazado: false,
+    tarjeta: '0000',
+    leidoEn: '2026-12-02T18:00:00.000Z',
+  };
+  const plan = idioma === 'en' ? 'Sample plan' : 'Plan de ejemplo';
+  const sinPermiso = { estado: 'falta_permiso', mesUsd: null, tarjeta: undefined };
+  return {
+    mes: '2026-12',
+    totalUsd: 74.5,
+    estimadoUsd: 15,
+    unaVez: [{ nombre: idioma === 'en' ? 'Sample registration' : 'Registro de ejemplo', usd: 25 }],
+    sinDato: ['google_cloud', 'meta_ads', 'cloudflare', 'fal'],
+    filas: [
+      {
+        ...base,
+        id: 'whatsapp',
+        mesUsd: 32.4,
+        topeUsd: 40,
+        ultimoPago: { estado: 'pagado', fecha: '2026-12-01', usd: 28.1 },
+      },
+      {
+        ...base,
+        id: 'google_cloud',
+        ...sinPermiso,
+        fuente: 'estimacion',
+        mesUsd: 15,
+        topeUsd: 50,
+        mapas: [
+          { tipo: 'rutas', cantidad: 8200, gratis: 10000, usd: 0 },
+          { tipo: 'llegada', cantidad: 6500, gratis: 5000, usd: 15 },
+          { tipo: 'sugerencias', cantidad: 9400, gratis: 10000, usd: 0 },
+        ],
+      },
+      {
+        ...base,
+        id: 'plan',
+        nombre: plan,
+        tipo: 'fijo',
+        estado: 'anotado',
+        fuente: 'anotado',
+        mesUsd: 12,
+        leidoEn: undefined,
+        pagoRechazado: true,
+        ultimoPago: { estado: 'rechazado', fecha: '2026-12-01', usd: 12 },
+        proximo: { fecha: '2026-12-20', usd: 12 },
+      },
+      {
+        ...base,
+        id: 'elevenlabs',
+        mesUsd: 11,
+        topeUsd: 15,
+        proximo: { fecha: '2026-12-05', usd: 11 },
+      },
+      { ...base, id: 'deepseek', fuente: 'contador', mesUsd: 2.6, saldoUsd: 3.2, topeUsd: 10 },
+      { ...base, id: 'smsmasivo', fuente: 'contador', mesUsd: 0.9 },
+      { ...base, id: 'twilio', fuente: 'contador', mesUsd: 0.6 },
+      { ...base, id: 'meta_ads', ...sinPermiso },
+      { ...base, id: 'cloudflare', ...sinPermiso },
+      { ...base, id: 'fal', ...sinPermiso },
+    ],
+    atencion: [
+      { tipo: 'rechazado', id: 'plan', nombre: plan, usd: 12, tarjeta: '0000' },
+      { tipo: 'tope', id: 'whatsapp', nivel: 80, usd: 32.4, contraUsd: 40 },
+      { tipo: 'saldo', id: 'deepseek', usd: 3.2, contraUsd: 5 },
+      { tipo: 'cobro', id: 'elevenlabs', usd: 11, fecha: '2026-12-05', tarjeta: '0000' },
+    ],
+  };
+};
+
 const datos = (idioma) => ({
+  control: control(idioma),
+  limites: LIMITES,
   tarifas: {
     ...TARIFAS,
     facturas: TARIFAS.facturas.map((f) => ({
@@ -243,7 +352,39 @@ try {
     });
     await new Promise((r) => setTimeout(r, 500));
     const tarjetas = seccion.locator('.super-tarjetas');
-    const detalle = seccion.locator('.tarjeta-form').first();
+    const detalle = pagina.getByTestId('gastos-envios');
+    // 0. Lo que se debe a cada proveedor, en dos fotos.
+    const recortar = async (nombre, primero, ultimo) => {
+      const y0 = await pagina.evaluate(() => window.scrollY);
+      const [a, z] = [await primero.boundingBox(), await ultimo.boundingBox()];
+      const panel = await pagina.getByTestId('gastos-control').boundingBox();
+      const png = join(ORIGINALES_PRIVADAS, `gastos-${nombre}-${idioma}.png`);
+      await pagina.screenshot({
+        path: png,
+        fullPage: true,
+        clip: {
+          x: panel.x - 8,
+          y: a.y + y0 - 8,
+          width: panel.width + 16,
+          height: z.y + z.height - a.y + 16,
+        },
+      });
+      const webp = join(CAPTURAS_PRIVADAS, `gastos-${nombre}-${idioma}.webp`);
+      execFileSync('cwebp', ['-quiet', '-q', '80', png, '-o', webp]);
+      console.log(`capturas-gastos: ${nombre}-${idioma}`);
+    };
+    await recortar(
+      'proveedores',
+      pagina.getByTestId('gastos-control-total').locator('..'),
+      pagina.getByTestId('gastos-proveedores'),
+    );
+    await recortar(
+      'cobros',
+      pagina.getByTestId('gastos-proximos'),
+      pagina.getByTestId('gastos-mapas'),
+    );
+    const limites = pagina.getByTestId('gastos-limites');
+    await recortar('limites', limites, limites);
     // 1. Los cuatro periodos y el detalle del mes.
     await tarjetas.scrollIntoViewIfNeeded();
     const desplazado = await pagina.evaluate(() => window.scrollY);

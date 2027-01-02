@@ -64,6 +64,11 @@ const NO_ABREN: Record<string, string> = {
   META_CAPI_TOKEN: 'con ella medimos anuncios',
   YAD_TOKEN: 'con ella mandamos correos',
   DEEPSEEK_API_KEY: 'el proveedor de Camila; lo que sale se prueba en atencionPersonas.test.ts',
+  // C-GASTOS-CONECTADOS: con ellas solo LEEMOS cuánto cobra cada proveedor.
+  ELEVENLABS_API_KEY: 'con ella leemos el plan y el próximo cobro de las voces',
+  EXPO_FACTURACION_TOKEN: 'con ella leemos el plan de las compilaciones y si está pagado',
+  META_ADS_TOKEN: 'con ella leemos lo gastado en anuncios',
+  CLOUDFLARE_FACTURACION_TOKEN: 'con ella leemos el uso facturable de la nube',
   CAMILA_ESCUCHA_LLAVE:
     'con ella sale un audio a transcribir; el de quien pidió solo personas no sale (percepcion/escucha.test.ts)',
 };

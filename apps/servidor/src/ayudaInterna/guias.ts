@@ -2441,6 +2441,112 @@ const gastosEnvios: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ───────── C-GASTOS-CONECTADOS: lo que se debe a cada proveedor (1 ene 2027) ─────────
+const gastosProveedores: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'provider-costs',
+    titulo: 'Gastos: cuánto se debe a cada proveedor y qué se cobra pronto',
+    resumen:
+      'Cómo leer el total del mes, qué necesita atención, de dónde sale el dato de cada proveedor, y cómo anotar la tarjeta, el tope y la fecha de cobro para que el sistema avise a tiempo.',
+    explicacion: [
+      'Al abrir «Gastos», lo primero es el total del mes: la suma de todos los proveedores y de los gastos fijos. Un gasto por año cuenta un doceavo cada mes, y un pago de una sola vez va aparte. Si de un proveedor todavía no hay dato, su nombre sale debajo del total: ese monto no está sumado.',
+      '«Necesita atención» junta lo urgente: un pago que no pasó, un servicio que llegó al 50, 80 o 100 % de su tope, un saldo bajo, un día al doble de lo normal, los cobros de los próximos tres días y el servicio de más gasto que todavía no tiene tope.',
+      '«Por proveedor» dice cuánto va cada uno y de dónde sale el dato. «Conexión directa» lo dice el mismo proveedor. «Contador propio» y «Estimado» salen de lo que Divoox cuenta, por la tarifa. «Falta un permiso de lectura» quiere decir que el sistema está listo, pero falta una llave con permiso de lectura. «Encendido, esperando el primer dato» quiere decir que el permiso ya está y el proveedor todavía no publica: no hay que hacer nada. «No contestó» muestra el último dato que se leyó, con su hora. «Anotado a mano» es un gasto fijo.',
+      'Cada proveedor se consulta como mucho cada diez minutos; Cloudflare y Google Cloud, cada hora, porque ellos mismos publican su gasto con atraso. En un servicio prepago, lo gastado se mide por lo que baja el saldo; una recarga no cuenta como gasto.',
+      'Google Cloud publica su gasto con horas o un día de atraso. Por eso su cifra dice «Parcial», con los días que ya trae. Mientras llega el primer dato se ve la estimación de mapas, y Google sigue en «Falta sumar», porque una estimación no es su factura. Si un día no contesta, se queda la última cifra leída del mes, con su hora.',
+      '«Mapas de Google, estimado» no es la factura: son nuestras consultas por la tarifa oficial, y el cobro real puede ser mayor.',
+      'El tope se cambia en la misma tabla: tócalo, escribe el monto y guarda. Vacío lo quita. La tarjeta, la próxima fecha de cobro y el último pago se anotan en «Tarifas, fijos y facturas». De la tarjeta se escriben solo los últimos cuatro números, o «PayPal»: el sistema rechaza un número más largo. Con una sola fecha de cobro, las siguientes se cuentan solas.',
+      'Los avisos llegan por correo a quien del equipo recibe los de dinero, una sola vez por cada cosa. Un pago rechazado, un saldo bajo y el 100 % del tope van también por mensaje de texto: tres avisos al día como mucho, y cada uno le llega a todo el equipo que recibe los de dinero. Si además encendiste «Avisarme también fuera del panel», te llegan a ese celular o computadora. Cuando recargas o pagas, el aviso queda listo para la próxima vez.',
+      '«Límites que nos pusimos» es la lista de frenos puestos por nosotros para que un error o un abuso no dispare la cuenta: mapas, inteligencia artificial y mensajes. Cada tarjeta dice cuánto es el límite, qué se ve en la app si se alcanza, qué evita, desde cuándo está y dónde se cambia. Aquí no se cambia ninguno.',
+      'Los límites nuestros se leen del sistema, así que siempre son los que valen. Los de Google dicen «Anotado a mano», con la fecha en que alguien los comprobó: si se cambian en Google, hay que pedir que se pongan al día aquí. Lo usado hoy solo sale cuando tenemos contador propio. El aviso de gasto de Google avisa por correo, pero no corta nada.',
+      'Esta pantalla solo mira: no paga, no recarga y no frena ningún servicio.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-proveedores-es.webp',
+        alt: 'El total del mes en rojo, la lista «Necesita atención» y la tabla «Por proveedor» con datos de ejemplo.',
+        pie: 'Cuánto va el mes, qué necesita atención y cada proveedor.',
+      },
+      {
+        archivo: 'gastos-cobros-es.webp',
+        alt: 'Las tarjetas «Próximos cobros», «Cómo avisa» y «Mapas de Google, estimado» con datos de ejemplo.',
+        pie: 'Lo próximo que se cobra, cómo avisa y la estimación de mapas.',
+      },
+      {
+        archivo: 'gastos-limites-es.webp',
+        alt: 'Las tarjetas de «Límites que nos pusimos» en el grupo de mapas, con lo usado hoy de ejemplo.',
+        pie: 'Cada límite: cuánto es, qué pasa si se llega y dónde se cambia.',
+      },
+    ],
+    preguntas: [
+      '¿Cuánto debemos este mes?',
+      '¿Cuándo se cobra cada servicio y a qué tarjeta?',
+      '¿Por qué un proveedor dice «Falta un permiso de lectura»?',
+      '¿Cómo pongo un tope para que me avise?',
+      '¿Qué límites nos pusimos y qué pasa si se llega a uno?',
+    ],
+    pasos: [
+      'En el menú, entra a «Gastos».',
+      'Mira «Necesita atención».',
+      'En «Por proveedor», toca «Falta permiso» para ver lo que falta.',
+      'Toca el tope de un servicio para cambiarlo.',
+      'En «Límites que nos pusimos», toca «Mapas», «Inteligencia artificial» o «Mensajes».',
+      'Para anotar tarjeta o fecha de cobro, abre «Tarifas, fijos y facturas» y toca «Guardar».',
+    ],
+  },
+  en: {
+    id: 'provider-costs',
+    titulo: 'Costs: what is owed to each provider and what is due soon',
+    resumen:
+      'How to read the month’s total, what needs attention, where each provider’s figure comes from, and how to enter the card, limit and billing date so the system alerts you in time.',
+    explicacion: [
+      'When you open “Costs,” the first thing you see is the month’s total: the sum of every provider and fixed cost. A yearly cost counts one twelfth each month, and a one-time payment is shown separately. If a provider has no figure yet, its name appears below the total: that amount is not included.',
+      '“Needs attention” brings together what is urgent: a payment that failed, a service that reached 50, 80 or 100% of its limit, a low balance, a day at twice the normal spend, charges due in the next three days, and the highest-spending service that has no limit yet.',
+      '“By provider” shows how much each one has reached and where the figure comes from. “Direct connection” comes from the provider itself. “Our own count” and “Estimated” come from what Divoox counts, at the published rate. “Needs read permission” means the system is ready but a key with read permission is missing. “On, waiting for the first figure” means the permission is in place and the provider has not published yet: nothing to do. “No answer” shows the last figure that was read, with its time. “Entered by hand” is a fixed cost.',
+      'Each provider is checked at most every ten minutes; Cloudflare and Google Cloud every hour, because they publish their own spending with a delay. For a prepaid service, spending is measured by how much the balance drops; a top-up does not count as spending.',
+      'Google Cloud publishes its spending hours or a day late. That is why its figure says “Partial,” with the days it covers so far. Until the first figure arrives you see the maps estimate, and Google stays under “Not included yet,” because an estimate is not its bill. If it does not answer one day, the latest figure of the month stays, with its time.',
+      '“Google Maps, estimated” is not the invoice: it is our own requests at the official rate, and the actual charge may be higher.',
+      'Change a limit right in the table: tap it, type the amount and save. Leave it empty to remove it. The card, next charge date and last payment are entered in “Rates, fixed costs and invoices.” For the card, type only the last four digits, or “PayPal”: the system rejects anything longer. Enter one charge date and the following ones are worked out automatically.',
+      'Alerts go by email to the team members who receive money notices, once per event. A declined payment, a low balance and 100% of a limit also go by text message: three alerts a day at most, and each one reaches everyone on the team who gets money notices. If you also turned on “Also notify me outside the dashboard,” you get them on that phone or computer. Once you top up or pay, the alert is ready for next time.',
+      '“Limits we set for ourselves” lists the stops we put in place so a bug or abuse doesn’t run up the bill: maps, artificial intelligence and messages. Each card shows the limit, what people see in the app if it is reached, what it prevents, since when it has been there and where to change it. None can be changed here.',
+      'Our own limits are read from the system, so they are always the ones in force. Google’s say “Entered by hand,” with the date someone checked them: if they change in Google, ask for them to be updated here. Today’s usage appears only when we have our own counter. Google’s spending alert sends an email, but it stops nothing.',
+      'This screen is read-only: it doesn’t pay, top up or stop any service.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-proveedores-en.webp',
+        alt: 'The month’s total in red, the “Needs attention” list and the “By provider” table with sample data.',
+        pie: 'The month so far, what needs attention and each provider.',
+      },
+      {
+        archivo: 'gastos-cobros-en.webp',
+        alt: 'The “Upcoming charges,” “How it alerts you” and “Google Maps, estimated” cards with sample data.',
+        pie: 'What is due next, how it alerts you and the maps estimate.',
+      },
+      {
+        archivo: 'gastos-limites-en.webp',
+        alt: 'The “Limits we set for ourselves” cards in the maps group, with sample usage for today.',
+        pie: 'Each limit: how much it is, what happens if it is reached and where to change it.',
+      },
+    ],
+    preguntas: [
+      'How much do we owe this month?',
+      'When is each service charged, and to which card?',
+      'Why does a provider say “Needs read permission”?',
+      'How do I set a limit so it alerts me?',
+      'Which limits did we set for ourselves, and what happens if one is reached?',
+    ],
+    pasos: [
+      'In the menu, go to “Costs.”',
+      'Check “Needs attention.”',
+      'Under “By provider,” tap “Needs permission” to see what is missing.',
+      'Tap a service’s limit to change it.',
+      'Under “Limits we set for ourselves,” tap “Maps,” “Artificial intelligence” or “Messages.”',
+      'To enter a card or billing date, open “Rates, fixed costs and invoices” and tap “Save.”',
+    ],
+  },
+};
+
 // ───────── C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha (2 dic 2026) ─────────
 const mensajesCuenta: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -4772,6 +4878,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(mensajesCuenta),
         // C-GASTOS-ENVIOS: cuánto cuestan los envíos.
         de(gastosEnvios),
+        // C-GASTOS-CONECTADOS: lo que se debe a cada proveedor.
+        de(gastosProveedores),
         de(verificacionesEnVivo),
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.

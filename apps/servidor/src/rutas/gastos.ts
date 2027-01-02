@@ -3,7 +3,6 @@ import type { Env } from '../env';
 import { leerCuerpo } from '../validar';
 import { type Variables, base, exigir } from '../sesion';
 import {
-  type BaseGasto,
   TARIFAS_DE_FABRICA,
   cuadres,
   esquemaTarifas,
@@ -12,6 +11,8 @@ import {
   leerTarifasGastos,
   periodos,
 } from '../gastos';
+import { basesDeGastos, controlDeGastos } from '../gastosControl';
+import { limitesPropios } from '../gastosLimites';
 import { whatsappSegunMeta } from '../gastosMeta';
 import { TERRITORIOS_VE } from '../territorios';
 
@@ -22,19 +23,6 @@ import { TERRITORIOS_VE } from '../territorios';
  * calcula: nunca frena ni limita un envío. Mirar no escribe; guardar las tarifas escribe UNA fila.
  */
 export const gastosRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
-
-/**
- * C-GASTOS-TODOS-LOS-ESTADOS: la central y cada estado encendido (la entrada manda esta lectura a la
- * central sin juntarla: aquí se suma una sola vez).
- */
-async function basesDeGastos(env: Env, db: D1Database): Promise<BaseGasto[]> {
-  if (env.CELDA) return [{ celda: null, db }];
-  const { baseDeCelda, listaEncendidas } = await import('../celdas');
-  return [
-    { celda: null, db },
-    ...listaEncendidas(env).map((celda) => ({ celda, db: baseDeCelda(env, celda) })),
-  ];
-}
 
 const nombreDelEstado = (celda: string) =>
   TERRITORIOS_VE.find((x) => x.celda === celda)?.nombre ?? celda;
@@ -53,12 +41,22 @@ gastosRutas.get('/admin/gastos', async (c) => {
     ]);
     return { ...divoox, segunMeta };
   };
-  const [hoy, semana, mes, factura, cuadre] = await Promise.all([
+  const [hoy, semana, mes, factura, cuadre, control, limites] = await Promise.all([
     conMeta(p.hoy),
     conMeta(p.semana),
     conMeta(p.mes),
     conMeta(p.factura),
     cuadres(bases, tarifas, c.env),
+    // C-GASTOS-CONECTADOS: lo que se debe a cada proveedor. Si falla, lo demás se ve y esto lo dice.
+    controlDeGastos(c.env, db, bases, tarifas).catch((e: unknown) => {
+      console.error('gastos: no se pudo armar el control de proveedores', e);
+      return null;
+    }),
+    // Los límites que nos pusimos: si fallan, lo demás se ve y la pantalla lo dice.
+    limitesPropios(c.env, db, bases).catch((e: unknown) => {
+      console.error('gastos: no se pudieron armar los límites', e);
+      return null;
+    }),
   ]);
   // Un total sin un estado nunca se muestra como el real: la pantalla dice cuál falta.
   const faltan = [
@@ -70,6 +68,8 @@ gastosRutas.get('/admin/gastos', async (c) => {
   ].sort();
   return c.json({
     tarifas,
+    control,
+    limites,
     periodos: { hoy, semana, mes, factura },
     cuadres: cuadre,
     estados: bases.filter((x) => x.celda).map((x) => nombreDelEstado(String(x.celda))),

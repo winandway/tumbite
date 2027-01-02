@@ -4830,6 +4830,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       return seguirTrabadas(env, db);
     },
   },
+  // C-GASTOS-CONECTADOS y C-GASTOS-AVISOS: lo que se debe a cada proveedor, una lectura por hora. Escribe
+  // una fila con lo leído y una marca por cada aviso nuevo (o por cada saldo o pago que se arregló).
+  {
+    nombre: 'gastos_proveedores',
+    critica: false,
+    cada: 'hora',
+    minuto: 52, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { relojGastos } = await import('../gastosAvisos');
+      return relojGastos(env, db);
+    },
+  },
   {
     nombre: 'cuentas_trabadas',
     critica: false,

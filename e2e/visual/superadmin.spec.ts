@@ -819,7 +819,91 @@ const RESUMEN_EJEMPLO = {
     linea('push', 'push', '', 40, 0),
   ],
 };
+// C-GASTOS-CONECTADOS (1 ene 2027): lo que se debe a cada proveedor. Cifras inventadas.
+const PROVEEDOR_EJEMPLO = {
+  tipo: 'proveedor',
+  estado: 'ok',
+  fuente: 'oficial',
+  hoyUsd: null,
+  pagoRechazado: false,
+  tarjeta: '0000',
+  leidoEn: '2026-11-28T15:00:00.000Z',
+};
+const CONTROL_EJEMPLO = {
+  mes: '2026-12',
+  totalUsd: 67,
+  estimadoUsd: 15,
+  sinDato: ['google_cloud', 'fal'],
+  unaVez: [{ nombre: 'Registro de ejemplo', usd: 25 }],
+  filas: [
+    {
+      ...PROVEEDOR_EJEMPLO,
+      id: 'whatsapp',
+      mesUsd: 32,
+      topeUsd: 40,
+      ultimoPago: { estado: 'pagado', fecha: '2026-12-01', usd: 28 },
+    },
+    {
+      ...PROVEEDOR_EJEMPLO,
+      id: 'google_cloud',
+      estado: 'falta_permiso',
+      fuente: 'estimacion',
+      mesUsd: 15,
+      mapas: [
+        { tipo: 'rutas', cantidad: 8200, gratis: 10000, usd: 0 },
+        { tipo: 'llegada', cantidad: 6500, gratis: 5000, usd: 15 },
+      ],
+    },
+    {
+      ...PROVEEDOR_EJEMPLO,
+      id: 'fijo-ejemplo',
+      nombre: 'Gasto fijo de ejemplo',
+      tipo: 'fijo',
+      estado: 'anotado',
+      fuente: 'anotado',
+      leidoEn: undefined,
+      mesUsd: 20,
+      pagoRechazado: true,
+      proximo: { fecha: '2026-12-20', usd: 20 },
+    },
+    { ...PROVEEDOR_EJEMPLO, id: 'fal', estado: 'falta_permiso', mesUsd: null, tarjeta: undefined },
+  ],
+  atencion: [
+    { tipo: 'rechazado', id: 'fijo-ejemplo', nombre: 'Gasto fijo de ejemplo', usd: 20 },
+    { tipo: 'tope', id: 'whatsapp', nivel: 80, usd: 32, contraUsd: 40 },
+  ],
+};
+// «Límites que nos pusimos»: un anotado a mano, el que solo avisa y uno con contador. Cifras inventadas.
+const limiteEjemplo = (id: string, nombre: string, mas: object) => {
+  const texto = {
+    nombre,
+    siLlega: 'Lo que se ve en la app si se alcanza.',
+    evita: 'Un gasto de más.',
+    donde: 'Lo cambia el equipo que programa.',
+  };
+  return { id, grupo: 'mapas', periodo: 'dia', desde: '2026-11-20', es: texto, en: texto, ...mas };
+};
+const LIMITES_EJEMPLO = [
+  limiteEjemplo('google-ejemplo', 'Lugares de ejemplo', {
+    limite: [{ n: 400, unidad: 'consultas' }],
+    antes: 90000,
+    comprobado: '2026-11-25',
+  }),
+  limiteEjemplo('aviso-ejemplo', 'Aviso de ejemplo', {
+    limite: [{ n: 20, unidad: 'usd' }],
+    periodo: 'mes',
+    desde: null,
+    soloAvisa: true,
+    comprobado: '2026-11-25',
+  }),
+  limiteEjemplo('propio-ejemplo', 'Rutas de ejemplo', {
+    limite: [{ n: 200, unidad: 'consultas' }],
+    usado: { n: 45, unidad: 'consultas' },
+  }),
+];
 const GASTOS_EJEMPLO = {
+  limites: LIMITES_EJEMPLO,
+  control: CONTROL_EJEMPLO,
   tarifas: {
     actualizadas: '2026-12-01',
     whatsapp: {
