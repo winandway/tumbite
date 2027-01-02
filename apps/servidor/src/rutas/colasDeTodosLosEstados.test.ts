@@ -36,15 +36,18 @@ const DESCRIBEN_LAS_BASES: Record<string, string> = {
 /**
  * C-GASTOS-TODOS-LOS-ESTADOS: en «Gastos» lo fijo se reparte por segundos y el periodo termina «ahora»:
  * se compara lo enviado y lo que costó (el total sin lo fijo). La lista `estados` dice qué bases sumó:
- * después de mudar, por fuerza, nombra Carabobo.
+ * después de mudar, por fuerza, nombra Carabobo. Igual `porEstado` de cada límite: solo dice que ya hay
+ * más de una base llevando esa cuenta. Lo usado de cada límite sí se compara.
  */
 function sinElReloj(ruta: string, datos: unknown): unknown {
   if (ruta !== '/datos/admin/gastos' || !datos || typeof datos !== 'object') return datos;
   const g = structuredClone(datos) as {
     estados?: unknown;
+    limites: { porEstado?: true }[];
     periodos: Record<string, { totalUsd: number; fijosUsd: number; hasta?: string }>;
   };
   delete g.estados;
+  for (const l of g.limites) delete l.porEstado;
   for (const p of Object.values(g.periodos)) {
     p.totalUsd = Math.round((p.totalUsd - p.fijosUsd) * 10_000) / 10_000;
     p.fijosUsd = 0;
