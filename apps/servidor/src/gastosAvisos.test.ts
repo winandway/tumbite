@@ -17,12 +17,14 @@ import {
   atenciones,
   guardarLecturas,
   leerGuardado,
+  leerYGuardar,
   proximoCobro,
   sumarLecturas,
 } from './gastosControl';
 import { avisarGastos, relojGastos } from './gastosAvisos';
 import { esConfigGlobal } from './mudanza';
 import { contarFilas } from './presupuestoFilas';
+import { cuentaGoogle } from './pruebas/cuentaGoogle';
 import { crearBasePruebas } from './pruebas/d1';
 
 /**
@@ -42,11 +44,12 @@ vi.mock('./correo', async (original) => ({
 }));
 
 const textos: string[] = [];
+let smsSale = true;
 vi.mock('./avisosEquipo', async (original) => ({
   ...(await original<typeof import('./avisosEquipo')>()),
   smsEquipo: async (_: unknown, _t: string, texto: string) => {
     textos.push(texto);
-    return correoSale ? 1 : 0;
+    return correoSale || smsSale ? 1 : 0;
   },
 }));
 const alAparato: string[] = [];
@@ -60,6 +63,7 @@ beforeEach(() => {
   alAparato.length = 0;
   correos.length = 0;
   correoSale = true;
+  smsSale = false;
   olvidarLecturas();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -285,6 +289,41 @@ describe('C-GASTOS-AVISOS · una vez por evento', () => {
     expect(correos).toHaveLength(2);
   });
 
+  it('si ningún correo sale y el mensaje de texto sí, solo lo que iba en ese mensaje queda avisado', async () => {
+    const DB = crearBasePruebas();
+    const c = control(
+      fila({ id: 'fal', pagoRechazado: true }),
+      fila({ id: 'expo', mesUsd: 55, topeUsd: 100 }),
+    );
+    correoSale = false;
+    smsSale = true;
+    expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 1 });
+    correos.length = 0;
+    correoSale = true;
+    expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 1 });
+    expect(correos.at(-1)!.texto).toMatch(/Expo/);
+    expect(correos.at(-1)!.texto).not.toMatch(/fal:/);
+  });
+
+  it('lo urgente que no cabe entero en el mensaje de texto no se da por avisado', async () => {
+    const DB = crearBasePruebas();
+    const c = control(
+      ...Array.from({ length: 6 }, (_, i) =>
+        fila({
+          id: `f${i}`,
+          nombre: `${i} ${'Servicio de nombre largo '.repeat(3)}`,
+          pagoRechazado: true,
+        }),
+      ),
+    );
+    correoSale = false;
+    smsSale = true;
+    const { avisados } = await avisarGastos(env, DB, c);
+    expect(textos[0]!.length).toBeLessThanOrEqual(300);
+    expect(avisados).toBe(textos[0]!.match(/el pago no pasó/g)!.length);
+    expect(avisados).toBeLessThan(6);
+  });
+
   it('si no le llega a nadie, lo intenta otra vez en la vuelta siguiente', async () => {
     const DB = crearBasePruebas();
     const c = control(fila({ pagoRechazado: true }));
@@ -293,6 +332,85 @@ describe('C-GASTOS-AVISOS · una vez por evento', () => {
     correoSale = true;
     expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 1 });
     expect(await avisarGastos(env, DB, c)).toEqual({ avisados: 0 });
+  });
+});
+
+describe('C-GASTOS-CONECTADOS · una estimación nunca tapa la factura', () => {
+  const T = { ...sinFijos };
+  const google = (c: ReturnType<typeof armarControl>) =>
+    c.filas.find((f) => f.id === 'google_cloud')!;
+  const oficial = (dia: string, mesUsd: number) =>
+    sumarLecturas(vacio, en(dia, 'google_cloud', ok({ mesUsd })), ZONA);
+  /** La lectura de un momento: se suma a lo guardado y se arma, como el reloj y la pantalla. */
+  const vuelta = (g: Guardado, dia: string, l: Lectura) => {
+    const lecturas = en(dia, 'google_cloud', l);
+    const nuevo = sumarLecturas(g, lecturas, ZONA);
+    return { nuevo, c: armarControl(lecturas, nuevo, T, new Date(`${dia}T16:00:00Z`)) };
+  };
+
+  for (const estado of ['error', 'falta_permiso', 'esperando'] as const)
+    for (const mesUsd of [0, 9, null])
+      it(`«${estado}» con estimación ${mesUsd}: se ve y se guarda la última factura del mes, con su hora`, () => {
+        const { nuevo, c } = vuelta(oficial('2027-03-09', 40), HOY, {
+          estado,
+          fuente: 'estimacion',
+          mesUsd,
+        });
+        expect(google(c)).toMatchObject({
+          estado,
+          fuente: 'oficial',
+          mesUsd: 40,
+          guardado: true,
+          leidoEn: '2027-03-09T15:00:00.000Z',
+        });
+        expect(c.totalUsd).toBe(40);
+        expect(c.estimadoUsd).toBe(0);
+        expect(nuevo.ultimas.google_cloud!.lectura).toMatchObject({
+          fuente: 'oficial',
+          mesUsd: 40,
+        });
+        // Al volver, lo gastado es lo que subió la factura.
+        const luego = vuelta(nuevo, '2027-03-11', ok({ mesUsd: 46 }));
+        const dias = Object.values(luego.nuevo.dias.google_cloud!);
+        expect(dias.reduce((a, b) => a + b, 0)).toBeCloseTo(6);
+      });
+
+  it('el mes nuevo no muestra la factura del anterior: va la estimación, y Google sale en lo que falta', () => {
+    const { nuevo, c } = vuelta(oficial('2027-03-31', 40), '2027-04-02', {
+      estado: 'error',
+      fuente: 'estimacion',
+      mesUsd: 3,
+    });
+    expect(google(c)).toMatchObject({ fuente: 'estimacion', mesUsd: 3 });
+    expect(c.sinDato).toContain('google_cloud');
+    expect(nuevo.ultimas.google_cloud!.lectura.mesUsd).toBe(40);
+    // La primera factura de abril es gasto de abril: nada se reparte hacia marzo.
+    const luego = vuelta(nuevo, '2027-04-03', ok({ mesUsd: 6 }));
+    expect(google(luego.c).mesUsd).toBe(6);
+    expect(luego.c.sinDato).not.toContain('google_cloud');
+    const dias = luego.nuevo.dias.google_cloud!;
+    expect(Object.keys(dias).every((d) => d >= '2027-04-01')).toBe(true);
+    expect(Object.values(dias).reduce((a, b) => a + b, 0)).toBeCloseTo(6);
+  });
+
+  it('recién publicado, sin variables o con la cuenta y sin tabla: Google sale en lo que falta', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('sin red');
+    });
+    for (const con of [{}, { GOOGLE_FACTURACION_CUENTA: await cuentaGoogle() }]) {
+      olvidarLecturas();
+      const DB = crearBasePruebas();
+      const sinNada = await leerYGuardar({ ...env, ...con } as Env, DB);
+      expect(google(sinNada)).toMatchObject({ fuente: 'estimacion', mesUsd: null });
+      expect(sinNada.sinDato).toContain('google_cloud');
+      olvidarLecturas();
+      await DB.prepare(
+        "INSERT INTO contadores (clave, n) VALUES ('llegada-trafico:' || date('now'), 6000)",
+      ).run();
+      const estimada = await leerYGuardar({ ...env, ...con } as Env, DB);
+      expect(google(estimada).mesUsd).toBeGreaterThan(0);
+      expect(estimada.sinDato).toContain('google_cloud');
+    }
   });
 });
 

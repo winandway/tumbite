@@ -67,7 +67,10 @@ export function textoDe(a: Atencion): string {
 const urgente = (a: Atencion) =>
   a.tipo === 'rechazado' || a.tipo === 'saldo' || (a.tipo === 'tope' && a.nivel === 100);
 
-/** Mensajes de texto de gastos al día, como mucho. El correo sale siempre. */
+/**
+ * Avisos por mensaje de texto al día, como mucho: cada uno va a TODO el equipo que recibe lo de dinero
+ * (así lo dice «Límites que nos pusimos»). El correo sale siempre.
+ */
 export const TOPE_SMS_GASTOS_DIA = 3;
 export const claveSmsGastos = () => `gastos-sms:${new Date().toISOString().slice(0, 10)}`;
 async function cabeSms(db: D1Database): Promise<boolean> {
@@ -105,7 +108,27 @@ async function avisarAparatos(
     }));
 }
 
-async function enviar(env: Env, db: D1Database, nuevos: readonly Atencion[]): Promise<boolean> {
+/** Lo que `smsEquipo` manda en un aviso; lo que pase de ahí lo corta. */
+const LARGO_SMS = 300;
+/** Lo urgente que cabe entero en un mensaje: lo que no cabe no se da por avisado. */
+function paraElSms(nuevos: readonly Atencion[]): { texto: string; van: Atencion[] } {
+  const van: Atencion[] = [];
+  let texto = 'Divoox, gastos.';
+  for (const a of nuevos.filter(urgente)) {
+    const con = `${texto} ${textoDe(a)}`;
+    if (con.length > LARGO_SMS) break;
+    texto = con;
+    van.push(a);
+  }
+  return { texto, van };
+}
+
+/** Devuelve los avisos que de verdad le llegaron a alguien. */
+async function enviar(
+  env: Env,
+  db: D1Database,
+  nuevos: readonly Atencion[],
+): Promise<readonly Atencion[]> {
   const primero = textoDe(nuevos[0]!);
   const asunto =
     nuevos.length === 1
@@ -116,20 +139,18 @@ async function enviar(env: Env, db: D1Database, nuevos: readonly Atencion[]): Pr
 El detalle está en el panel, en «Gastos». Cada aviso sale una sola vez. Divoox no paga ni frena nada por su cuenta.`;
   const destinos = await correosEquipo(env, 'dinero');
   if (!destinos.length) console.error('gastos: nadie del equipo recibe los avisos de dinero');
-  const urgentes = nuevos.filter(urgente);
-  const [correos, sms] = await Promise.all([
+  const sms = paraElSms(nuevos);
+  const [correos, mensajes] = await Promise.all([
     Promise.allSettled(
       destinos.map((para) =>
         enviarCorreo(env, { de: 'avisos', para, asunto, texto, prioridad: 'indispensable' }),
       ),
     ),
-    urgentes.length && (await cabeSms(db))
-      ? smsEquipo(env, 'dinero', `Divoox, gastos. ${urgentes.map(textoDe).join(' ')}`).catch(
-          (e: unknown) => {
-            console.error('gastos: el SMS del aviso falló', e);
-            return 0;
-          },
-        )
+    sms.van.length && (await cabeSms(db))
+      ? smsEquipo(env, 'dinero', sms.texto).catch((e: unknown) => {
+          console.error('gastos: el SMS del aviso falló', e);
+          return 0;
+        })
       : 0,
   ]);
   // Es un extra: si falla o nadie lo encendió, el correo ya salió.
@@ -139,13 +160,15 @@ El detalle está en el panel, en «Gastos». Cada aviso sale una sola vez. Divoo
     destinos,
     nuevos.length === 1 ? primero : `${nuevos.length} avisos. ${primero}`,
   ).catch((e: unknown) => console.error('gastos: el aviso al aparato falló', e));
-  let salio = Number(sms ?? 0) > 0;
+  let porCorreo = false;
   for (const c of correos) {
     if (c.status === 'rejected') console.error('gastos: el correo del aviso falló', c.reason);
-    else if (c.value.ok || c.value.porCupo === 'aplazado') salio = true;
+    else if (c.value.ok || c.value.porCupo === 'aplazado') porCorreo = true;
     else console.error('gastos: el correo del aviso no salió', c.value.motivo);
   }
-  return salio;
+  // El correo los lleva todos; el mensaje de texto, solo los suyos.
+  if (porCorreo) return nuevos;
+  return Number(mensajes ?? 0) > 0 ? sms.van : [];
 }
 
 /** Avisa lo nuevo y vuelve a armar lo que ya se arregló. Sin nada nuevo no escribe. */
@@ -187,23 +210,23 @@ export async function avisarGastos(
     if (Number(r.meta?.changes ?? 0) > 0) nuevos.push(x);
   }
   if (!nuevos.length) return { avisados: 0 };
-  let salio = false;
+  let salieron: readonly Atencion[] = [];
   try {
-    salio = await enviar(
+    salieron = await enviar(
       env,
       db,
       nuevos.map((x) => x.a),
     );
   } finally {
-    // Si no le llegó a nadie, la vuelta de la hora siguiente lo intenta otra vez.
-    if (!salio)
-      for (const x of nuevos)
+    // Lo que no le llegó a nadie lo intenta otra vez la vuelta de la hora siguiente.
+    for (const x of nuevos)
+      if (!salieron.includes(x.a))
         await db
           .prepare('UPDATE contadores SET n = ?2 WHERE clave = ?1')
           .bind(x.clave, marcas.get(x.clave) ?? 0)
           .run();
   }
-  return { avisados: salio ? nuevos.length : 0 };
+  return { avisados: salieron.length };
 }
 
 /** La tarea del reloj. Solo en la central; en pruebas lee y guarda, pero no avisa (misma llave). */

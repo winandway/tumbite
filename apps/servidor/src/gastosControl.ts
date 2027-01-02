@@ -77,6 +77,13 @@ export async function guardarLecturas(db: D1Database, g: Guardado): Promise<void
 const conDato = (l: Lectura) => l.mesUsd !== null || l.saldoUsd !== undefined || Boolean(l.porDia);
 
 /**
+ * Una estimación nunca tapa lo que dijo el proveedor: si hoy no hay factura que leer, sigue valiendo la
+ * última leída, con su hora.
+ */
+const taparia = (nueva: Lectura, previa: Lectura | undefined) =>
+  nueva.fuente === 'estimacion' && previa?.fuente === 'oficial' && previa.mesUsd !== null;
+
+/**
  * Lo gastado entre dos lecturas. De un prepago, lo que bajó el saldo (una recarga no es gasto); de los
  * demás, lo que subió el mes. Nada la primera vez, ni cuando cambia de dónde sale el dato: la
  * diferencia entre una estimación y lo real no es gasto de hoy.
@@ -112,6 +119,7 @@ export function sumarLecturas(
     const previa = ultimas.get(id);
     // No contestó el saldo: se conserva el último, y la próxima resta cubre todo el tramo.
     if (nueva.lectura.estado !== 'ok' && previa?.lectura.saldoUsd !== undefined) continue;
+    if (taparia(nueva.lectura, previa?.lectura)) continue;
     const hoy = fechaEnZona(new Date(nueva.leidoEn), zona);
     const propios = new Map(Object.entries(dias.get(id) ?? {}));
     if (nueva.lectura.porDia) {
@@ -119,17 +127,16 @@ export function sumarLecturas(
       for (const [d, n] of Object.entries(nueva.lectura.porDia)) propios.set(d, n);
     } else if (previa && previa.leidoEn < nueva.leidoEn) {
       const diaPrevio = fechaEnZona(new Date(previa.leidoEn), zona);
-      const gasto = gastadoEntre(
-        id,
-        previa.lectura,
-        nueva.lectura,
-        diaPrevio.slice(0, 7) !== hoy.slice(0, 7),
-      );
+      const otroMes = diaPrevio.slice(0, 7) !== hoy.slice(0, 7);
+      const gasto = gastadoEntre(id, previa.lectura, nueva.lectura, otroMes);
+      // El gasto de un mes nuevo empieza el día 1: no se reparte hacia el mes anterior.
+      const delMes = otroMes && nueva.lectura.saldoUsd === undefined && id !== 'cloudflare';
+      const primero = delMes ? `${hoy.slice(0, 7)}-01` : diaPrevio;
       if (gasto !== null) {
         // Si el reloj estuvo parado, lo gastado se reparte: no es todo de hoy.
         const parado = Date.parse(nueva.leidoEn) - Date.parse(previa.leidoEn) > 6 * 3_600_000;
         const tramo = [hoy];
-        for (let d = masDias(hoy, -1); parado && d >= diaPrevio && tramo.length < 62;)
+        for (let d = masDias(hoy, -1); parado && d >= primero && tramo.length < 62;)
           d = masDias((tramo.push(d), d), -1);
         for (const d of tramo)
           propios.set(d, redondear((propios.get(d) ?? 0) + gasto / tramo.length));
@@ -199,6 +206,7 @@ export type FilaGasto = {
   mapas?: Lectura['mapas'];
   /** El gasto del mes solo cubre estos días. */
   parcial?: Lectura['parcial'];
+  cuentasSinDato?: number;
 };
 
 export type Atencion = {
@@ -218,7 +226,10 @@ export type Control = {
   totalUsd: number;
   /** Cuánto de ese total es estimación. */
   estimadoUsd: number;
-  /** Los proveedores sin dato: NO están en el total y la pantalla los nombra. */
+  /**
+   * Los que no dieron su dato: la pantalla los nombra. NO están en el total, salvo la parte que se
+   * pudo estimar (`estimadoUsd`), que no es su factura.
+   */
   sinDato: string[];
   /** Pagos de una sola vez de este mes: van aparte, no en el total. */
   unaVez: { nombre: string; usd: number | null }[];
@@ -239,19 +250,19 @@ function filaProveedor(
   const anotado = new Map(Object.entries(t.proveedores)).get(id) ?? {};
   const previa = new Map(Object.entries(g.ultimas)).get(id);
   const esSms = id === 'smsmasivo' || id === 'twilio';
-  const usarPrevia = Boolean(
-    previa && (esSms || conDato(previa.lectura)) && !(viva && conDato(viva.lectura)),
-  );
+  const esDelMes = (x: { leidoEn: string } | undefined) =>
+    Boolean(x) && fechaEnZona(new Date(x!.leidoEn), t.zonaHoraria).startsWith(mes);
+  const sirve =
+    viva && conDato(viva.lectura) && !(esDelMes(previa) && taparia(viva.lectura, previa?.lectura));
+  const usarPrevia = Boolean(previa && (esSms || conDato(previa.lectura)) && !sirve);
   const de = usarPrevia ? previa : viva;
   const l: Lectura = de?.lectura ?? { estado: 'error', fuente: 'oficial', mesUsd: null };
   const dias = new Map(Object.entries(new Map(Object.entries(g.dias)).get(id) ?? {}));
   for (const [d, n] of Object.entries(viva?.lectura.porDia ?? {})) dias.set(d, n);
   const delMes = [...dias].filter(([d]) => d.startsWith(mes)).sort();
   const sumado = delMes.length ? suma(delMes.map(([, n]) => n)) : null;
-  const leidaEsteMes =
-    Boolean(de) && fechaEnZona(new Date(de!.leidoEn), t.zonaHoraria).startsWith(mes);
   // Una lectura del mes pasado no es el gasto de este.
-  const dicho = leidaEsteMes ? l.mesUsd : null;
+  const dicho = esDelMes(de) ? l.mesUsd : null;
   const mesUsd = esSms
     ? (sumado ?? (viva?.lectura.porDia ? 0 : null))
     : l.saldoUsd !== undefined && sumado !== null
@@ -287,6 +298,7 @@ function filaProveedor(
     ...(usarPrevia ? { guardado: true } : {}),
     ...(viva?.lectura.motivo ? { motivo: viva.lectura.motivo } : {}),
     ...(l.mapas ? { mapas: l.mapas } : {}),
+    ...(l.cuentasSinDato ? { cuentasSinDato: l.cuentasSinDato } : {}),
     ...(l.parcial && mesUsd !== null ? { parcial: l.parcial } : {}),
   };
 }
@@ -404,7 +416,7 @@ export function armarControl(
     mes: hoy.slice(0, 7),
     totalUsd: suma(filas.map((f) => f.mesUsd ?? 0)),
     estimadoUsd: suma(filas.filter((f) => f.fuente === 'estimacion').map((f) => f.mesUsd ?? 0)),
-    sinDato: filas.filter((f) => f.mesUsd === null).map((f) => f.id),
+    sinDato: filas.filter((f) => f.mesUsd === null || f.fuente === 'estimacion').map((f) => f.id),
     unaVez: unaVez
       .filter((f) => f.proximoCobro?.startsWith(hoy.slice(0, 7)))
       .map(({ nombre, usd }) => ({ nombre, usd })),

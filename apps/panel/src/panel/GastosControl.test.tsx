@@ -68,6 +68,24 @@ describe('C-GASTOS-CONECTADOS · la pantalla', () => {
     expect(within(fal).queryByText(/\$0/)).toBeNull();
   });
 
+  it('con solo la estimación, Google sigue en «Falta sumar» y lo dice; Cloudflare nombra la cuenta sin renglones', () => {
+    const filas = [
+      { ...fila, id: 'google_cloud', estado: 'error', fuente: 'estimacion', mesUsd: 10 },
+      { ...fila, id: 'cloudflare', estado: 'ok', fuente: 'oficial', mesUsd: 4, cuentasSinDato: 1 },
+    ] as ControlGastos['filas'];
+    render(
+      <GastosControl
+        control={{ ...CONTROL, filas, sinDato: ['google_cloud'] }}
+        idioma="es"
+        guardarTope={nada}
+      />,
+    );
+    expect(screen.getByTestId('gastos-sin-dato').textContent).toMatch(
+      /Falta sumar: Google Cloud \(solo va una estimación\)/,
+    );
+    expect(screen.getByText(/Una de sus cuentas no trajo renglones/)).toBeTruthy();
+  });
+
   it('Google: «esperando» no es un fallo ni falta de permiso; un mes a medias dice hasta dónde llega', () => {
     const google = { ...fila, id: 'google_cloud', mesUsd: 10 } as const;
     const con = (f: ControlGastos['filas'][number]) => ({ ...CONTROL, filas: [f] });

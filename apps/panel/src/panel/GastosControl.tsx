@@ -31,6 +31,8 @@ export type FilaGasto = {
   guardado?: boolean;
   /** El gasto del mes solo cubre estos días. */
   parcial?: { desde: string; hasta: string };
+  /** Cuentas que contestaron sin ningún renglón: no están en el gasto del mes. */
+  cuentasSinDato?: number;
   mapas?: { tipo: string; cantidad: number; gratis: number; usd: number }[];
 };
 export type Atencion = {
@@ -58,6 +60,11 @@ const T = {
   es: {
     incluye: (x: string) => `Incluye ${x} estimados con la tarifa oficial.`,
     falta: (x: string) => `Falta sumar: ${x}. Su dato todavía no llega.`,
+    soloEstimado: (x: string) => `${x} (solo va una estimación)`,
+    sinRenglones: (n: number) =>
+      n === 1
+        ? 'Una de sus cuentas no trajo renglones: no está sumada.'
+        : `${n} de sus cuentas no trajeron renglones: no están sumadas.`,
     mayor: (x: string, n: number) => `${x} es el ${n} % de lo que va del mes.`,
     unaVez: (x: string) => `Aparte, pagos de una sola vez: ${x}.`,
     lectura: (f: string) => `Última lectura: ${f}`,
@@ -181,6 +188,11 @@ const T = {
   en: {
     incluye: (x: string) => `Includes ${x} estimated from the official rate.`,
     falta: (x: string) => `Not included yet: ${x}. Their figures haven’t come in.`,
+    soloEstimado: (x: string) => `${x} (only an estimate is included)`,
+    sinRenglones: (n: number) =>
+      n === 1
+        ? 'One of its accounts returned no line items: it is not included.'
+        : `${n} of its accounts returned no line items: they are not included.`,
     mayor: (x: string, n: number) => `${x} makes up ${n}% of this month so far.`,
     unaVez: (x: string) => `Separately, one-time payments: ${x}.`,
     lectura: (f: string) => `Last read: ${f}`,
@@ -488,7 +500,11 @@ export function GastosControl({
               {t.falta(
                 control.filas
                   .filter((f) => control.sinDato.includes(f.id))
-                  .map(nombre)
+                  .map((f) =>
+                    f.fuente === 'estimacion' && f.mesUsd !== null
+                      ? t.soloEstimado(nombre(f))
+                      : nombre(f),
+                  )
                   .join(', '),
               )}
             </p>
@@ -573,6 +589,7 @@ export function GastosControl({
                   f.debeUsd ? t.debe(m(f.debeUsd)) : '',
                   // Consumido, pagado y por cobrar son tres cifras distintas: se dice cuál es esta.
                   f.id === 'meta_ads' && f.mesUsd !== null ? t.consumido : '',
+                  f.cuentasSinDato ? t.sinRenglones(f.cuentasSinDato) : '',
                   f.parcial ? t.parcial(dia(f.parcial.desde), dia(f.parcial.hasta)) : '',
                   f.medidoDesde ? t.desde(dia(f.medidoDesde)) : '',
                 ].filter(Boolean);

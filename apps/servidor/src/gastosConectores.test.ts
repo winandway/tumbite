@@ -2,10 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 // Primero: carga la app entera en su orden (hay módulos que se importan entre sí).
 import { mundo } from './pruebas/ayuda';
-import { TARIFAS_DE_FABRICA, esquemaTarifas, medianocheEnZona } from './gastos';
+import {
+  CLAVE_TARIFAS_GASTOS,
+  TARIFAS_DE_FABRICA,
+  esquemaTarifas,
+  leerTarifasGastos,
+  medianocheEnZona,
+} from './gastos';
 import { leerProveedores, olvidarLecturas } from './gastosConectores';
 import { consultasDeMapas, costoPorTramos, estimarMapas } from './gastosMapas';
 import { olvidarCacheMeta } from './gastosMeta';
+import { cuentaGoogle } from './pruebas/cuentaGoogle';
 import { crearBasePruebas } from './pruebas/d1';
 
 /**
@@ -41,30 +48,6 @@ async function leer(env: Partial<Env>, DB = crearBasePruebas(), ahora = AHORA) {
     ahora,
   });
   return (id: Parameters<typeof r.get>[0]) => r.get(id)!.lectura;
-}
-
-/** Una cuenta de servicio de mentira, con una llave hecha en el momento. */
-async function cuentaGoogle() {
-  const par = (await crypto.subtle.generateKey(
-    {
-      name: 'RSASSA-PKCS1-v1_5',
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: 'SHA-256',
-    },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array(
-    (await crypto.subtle.exportKey('pkcs8', par.privateKey)) as ArrayBuffer,
-  );
-  return {
-    GOOGLE_FACTURACION_CUENTA: JSON.stringify({
-      client_email: 'lector@ejemplo.test',
-      project_id: 'proyecto-ejemplo',
-      private_key: `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`,
-    }),
-  };
 }
 
 describe('C-GASTOS-CONECTADOS · los conectores', () => {
@@ -206,6 +189,18 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
       estado: 'falta_permiso',
       mesUsd: null,
     });
+    // Sin renglones no es un cero comprobado; un renglón en cero sí lo es.
+    olvidarLecturas();
+    red({ [a]: { result: [] }, [b]: { result: [] } });
+    expect((await leer(env))('cloudflare')).toMatchObject({ estado: 'esperando', mesUsd: null });
+    olvidarLecturas();
+    red({ [a]: uso(0), [b]: uso(0) });
+    const cero = (await leer(env))('cloudflare');
+    expect(cero).toMatchObject({ estado: 'ok', mesUsd: 0 });
+    expect(cero.cuentasSinDato).toBeUndefined();
+    olvidarLecturas();
+    red({ [a]: uso(3.25), [b]: { result: [] } });
+    expect((await leer(env))('cloudflare')).toMatchObject({ mesUsd: 3.25, cuentasSinDato: 1 });
   });
 
   it('fal: un 403 es «falta permiso»; otra moneda no se suma como dólares', async () => {
@@ -234,7 +229,7 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
       mesUsd: 10,
     });
     olvidarLecturas();
-    const GOOGLE = await cuentaGoogle();
+    const GOOGLE = { GOOGLE_FACTURACION_CUENTA: await cuentaGoogle() };
     const pedidos = red({
       'oauth2.googleapis.com': { access_token: 'pase' },
       'bigquery.googleapis.com': {
@@ -265,7 +260,7 @@ describe('C-GASTOS-CONECTADOS · los conectores', () => {
   });
 
   it('Google Cloud encendido y sin su primer dato dice «esperando», no fallo; una tabla que no existe sí es fallo', async () => {
-    const GOOGLE = await cuentaGoogle();
+    const GOOGLE = { GOOGLE_FACTURACION_CUENTA: await cuentaGoogle() };
     const TABLA = { GOOGLE_FACTURACION_TABLA: 'proyecto-ejemplo.cobros.gcp_billing_export_v1_X' };
     const pase = { 'oauth2.googleapis.com': { access_token: 'pase' } };
     const vacia = [{ f: [{ v: null }, { v: null }, { v: null }, { v: null }] }];
@@ -368,6 +363,38 @@ describe('C-GASTOS-CONECTADOS · nunca más de cuatro números de una tarjeta', 
         proveedores: { fal: { tarjeta: '4242424242424242' } },
       }).success,
     ).toBe(false);
+  });
+  it('una fecha no es una tarjeta; un número largo junto a una fecha sí se rechaza', () => {
+    for (const nombre of [
+      'Del 2026-11-22 al 2026-12-01',
+      '22-11-2026 01-12-2026',
+      '22.11.2026 - 01.12.2026',
+      'Meses 2026-11 2026-12 2027-01',
+    ])
+      expect(con({ nombre }), nombre).toBe(true);
+    for (const nombre of ['2026-11-22 4242-4242-4242-4242', '4242.4242.4242.4242 2026-12'])
+      expect(con({ nombre }), nombre).toBe(false);
+  });
+  it('leer no invalida nada: una nota o una tarjeta que hoy no entraría no borra lo demás', async () => {
+    const DB = crearBasePruebas();
+    const guardadas = {
+      ...TARIFAS_DE_FABRICA,
+      correoUsd: 0.5,
+      proveedores: { fal: { tarjeta: '00000000', topeUsd: 9 } },
+      fijos: [{ id: 'x', nombre: 'Contrato 123456789012', usd: 1, cada: 'mes' }],
+      facturas: [{ ...TARIFAS_DE_FABRICA.facturas[0]!, nota: 'Folio 123456789012' }],
+    };
+    await DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
+      .bind(CLAVE_TARIFAS_GASTOS, JSON.stringify(guardadas))
+      .run();
+    const t = await leerTarifasGastos(DB);
+    expect(t).toMatchObject({
+      correoUsd: 0.5,
+      fijos: guardadas.fijos,
+      facturas: guardadas.facturas,
+    });
+    // El tope se conserva; un número que no son los últimos cuatro no llega a la pantalla.
+    expect(t.proveedores.fal).toEqual({ topeUsd: 9 });
   });
   it('lo guardado antes de esta versión se sigue leyendo', () => {
     const viejas: Record<string, unknown> = { ...TARIFAS_DE_FABRICA };

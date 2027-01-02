@@ -44,7 +44,7 @@ import { gastoDelDia, leerAjustesWhatsappFalta } from './whatsappFalta';
  */
 export const GOOGLE_COMPROBADO = '2027-01-01';
 
-type Unidad = 'consultas' | 'usd' | 'mensajes' | 'imagenes';
+type Unidad = 'consultas' | 'usd' | 'mensajes' | 'imagenes' | 'avisos';
 export type Cantidad = { n: number; unidad: Unidad; aproximado?: boolean };
 type Texto = { nombre: string; siLlega: string; evita: string; donde: string };
 export type Limite = {
@@ -82,6 +82,7 @@ const usd = (n: number): Cantidad => ({ n: Math.round(n * 1000) / 1000, unidad: 
 const deMicro = (micro: number) => usd(micro / 1_000_000);
 const consultas = (n: number): Cantidad => ({ n, unidad: 'consultas' });
 const mensajes = (n: number): Cantidad => ({ n, unidad: 'mensajes' });
+const avisosDeTexto = (n: number): Cantidad => ({ n, unidad: 'avisos' });
 
 /** Una lectura que falla no tumba la lista: queda en el registro y la tarjeta lo dice. */
 const probar = <T>(que: string, leer: () => Promise<T>): Promise<T | null> =>
@@ -823,19 +824,21 @@ export async function limitesPropios(
     {
       id: 'sms-gastos',
       grupo: 'mensajes',
-      limite: [mensajes(TOPE_SMS_GASTOS_DIA)],
+      limite: [avisosDeTexto(TOPE_SMS_GASTOS_DIA)],
       periodo: 'dia',
       desde: '2027-01-01',
-      usado: o(smsGastos, mensajes),
+      usado: o(smsGastos, avisosDeTexto),
       es: {
         nombre: 'Mensajes de texto de los avisos de «Gastos»',
-        siLlega: 'Los demás avisos del día llegan solo por correo.',
+        siLlega:
+          'Los demás avisos del día llegan solo por correo. Cuenta avisos, no mensajes: cada uno le llega a todo el equipo que recibe lo de dinero.',
         evita: 'Que avisar del gasto sea otro gasto.',
         donde: PROGRAMA.es,
       },
       en: {
         nombre: 'Text messages for “Costs” alerts',
-        siLlega: 'The rest of that day’s alerts arrive only by email.',
+        siLlega:
+          'The rest of that day’s alerts arrive only by email. It counts alerts, not texts: each one goes to everyone on the team who gets money alerts.',
         evita: 'Spending alerts from becoming another expense.',
         donde: PROGRAMA.en,
       },

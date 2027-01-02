@@ -44,24 +44,28 @@ export type ProveedorId = (typeof PROVEEDORES)[number];
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const dolares = z.number().min(0).max(100_000);
+/** Fechas enteras o de mes («2026-11-22», «22.11.2026», «2026-11»): no cuentan como números de tarjeta. */
+const FECHAS =
+  /\b(?:20\d{2}([.-])(?:0[1-9]|1[0-2])(?:\1(?:0[1-9]|[12]\d|3[01]))?|(?:0?[1-9]|[12]\d|3[01])([.-])(?:0?[1-9]|1[0-2])\2(?:20\d{2}))\b/g;
 /** De una tarjeta solo se guardan los últimos cuatro: un número largo no entra en ningún texto. */
-const sinTarjeta = (s: string) => !/\d{11}/.test(s.replace(/[ .-]/g, ''));
+const sinTarjeta = (s: string) => !/\d{11}/.test(s.replace(FECHAS, 'x').replace(/[ .-]/g, ''));
 const AVISO_TARJETA = 'De la tarjeta, solo los últimos cuatro números.';
 
+const tarjetaCorta = z
+  .string()
+  .refine((s) => !s || s === 'PayPal' || /^\d{4}$/.test(s), AVISO_TARJETA);
+
 /** Con qué se paga, hasta cuánto al mes y cómo salió el último pago: lo anota el equipo en el panel. */
-const cobro = {
+const cobroCon = (tarjeta: z.ZodType<string | undefined>) => ({
   /** Los últimos cuatro o «PayPal», nunca más dígitos. */
-  tarjeta: z
-    .string()
-    .refine((s) => !s || s === 'PayPal' || /^\d{4}$/.test(s), AVISO_TARJETA)
-    .optional(),
+  tarjeta: tarjeta.optional(),
   topeUsd: dolares.optional(),
   /** La próxima fecha de cobro; las siguientes se cuentan solas desde ella. */
   proximoCobro: fecha.optional(),
   ultimoPago: z
     .object({ estado: z.enum(['pagado', 'pendiente', 'rechazado']), fecha, usd: dolares })
     .optional(),
-};
+});
 
 const fila = z.tuple([
   z.number().min(0).max(5),
@@ -71,58 +75,71 @@ const fila = z.tuple([
   z.number().min(0).max(5),
 ]);
 
-export const esquemaTarifas = z.object({
-  /** Fecha en que se anotaron (o se cambiaron) estas tarifas. */
-  actualizadas: z.string().max(10),
-  whatsapp: z.object({
-    vigentesDesde: z.string().max(10),
-    fuente: z.string().max(300),
-    servicioGratisMes: z.number().int().min(0).max(1_000_000),
-    mercados: z.record(z.string().max(60), fila),
-  }),
-  /** SMS por proveedor y país (ISO de dos letras; «*» para cualquier otro), en dólares por mensaje. */
-  sms: z.record(z.string().max(30), z.record(z.string().max(2), z.number().min(0).max(5))),
-  correoUsd: z.number().min(0).max(5),
-  pushUsd: z.number().min(0).max(5),
-  /** Gastos fijos anotados a mano: por mes, por año o una sola vez. */
-  fijos: z
-    .array(
-      z.object({
-        id: z.string().max(40),
-        nombre: z.string().trim().min(1).max(80).refine(sinTarjeta, AVISO_TARJETA),
-        /** `null` = todavía no se sabe: se muestra «Falta», nunca cero. */
-        usd: z.number().min(0).max(100_000).nullable(),
-        cada: z.enum(['mes', 'anio', 'unico']),
-        ...cobro,
-      }),
-    )
-    .max(40),
-  /** C-GASTOS-CONECTADOS: lo que se anota de cada proveedor conectado. */
-  proveedores: z
-    .partialRecord(z.enum(PROVEEDORES), z.object({ ...cobro, saldoMinimoUsd: dolares.optional() }))
-    .default({}),
-  /** Desde cuándo corre el periodo de factura actual (YYYY-MM-DD). */
-  inicioFactura: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  /**
-   * C-GASTOS-META-OFICIAL (3 dic 2026): la zona horaria de la cuenta de Meta. Meta corta sus días y
-   * su factura a la medianoche de ESA zona (la de Windoce LLC: Nueva York, 05:00 UTC en invierno);
-   * los periodos y el cuadre se cortan igual, o la noche del último día queda fuera.
-   */
-  zonaHoraria: z.string().max(60).default('America/New_York'),
-  /** Facturas reales, para cuadrar el cálculo contra lo cobrado. */
-  facturas: z
-    .array(
-      z.object({
-        id: z.string().max(40),
-        proveedor: z.enum(['whatsapp', 'sms']),
-        desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        hasta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        usd: z.number().min(0).max(100_000),
-        nota: z.string().max(120).refine(sinTarjeta, AVISO_TARJETA).default(''),
-      }),
-    )
-    .max(40),
-});
+const tarifasCon = (cobro: ReturnType<typeof cobroCon>, texto: (s: z.ZodString) => z.ZodString) =>
+  z.object({
+    /** Fecha en que se anotaron (o se cambiaron) estas tarifas. */
+    actualizadas: z.string().max(10),
+    whatsapp: z.object({
+      vigentesDesde: z.string().max(10),
+      fuente: z.string().max(300),
+      servicioGratisMes: z.number().int().min(0).max(1_000_000),
+      mercados: z.record(z.string().max(60), fila),
+    }),
+    /** SMS por proveedor y país (ISO de dos letras; «*» para cualquier otro), en dólares por mensaje. */
+    sms: z.record(z.string().max(30), z.record(z.string().max(2), z.number().min(0).max(5))),
+    correoUsd: z.number().min(0).max(5),
+    pushUsd: z.number().min(0).max(5),
+    /** Gastos fijos anotados a mano: por mes, por año o una sola vez. */
+    fijos: z
+      .array(
+        z.object({
+          id: z.string().max(40),
+          nombre: texto(z.string().trim().min(1).max(80)),
+          /** `null` = todavía no se sabe: se muestra «Falta», nunca cero. */
+          usd: z.number().min(0).max(100_000).nullable(),
+          cada: z.enum(['mes', 'anio', 'unico']),
+          ...cobro,
+        }),
+      )
+      .max(40),
+    /** C-GASTOS-CONECTADOS: lo que se anota de cada proveedor conectado. */
+    proveedores: z
+      .partialRecord(
+        z.enum(PROVEEDORES),
+        z.object({ ...cobro, saldoMinimoUsd: dolares.optional() }),
+      )
+      .default({}),
+    /** Desde cuándo corre el periodo de factura actual (YYYY-MM-DD). */
+    inicioFactura: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    /**
+     * C-GASTOS-META-OFICIAL (3 dic 2026): la zona horaria de la cuenta de Meta. Meta corta sus días y
+     * su factura a la medianoche de ESA zona (la de Windoce LLC: Nueva York, 05:00 UTC en invierno);
+     * los periodos y el cuadre se cortan igual, o la noche del último día queda fuera.
+     */
+    zonaHoraria: z.string().max(60).default('America/New_York'),
+    /** Facturas reales, para cuadrar el cálculo contra lo cobrado. */
+    facturas: z
+      .array(
+        z.object({
+          id: z.string().max(40),
+          proveedor: z.enum(['whatsapp', 'sms']),
+          desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          hasta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          usd: z.number().min(0).max(100_000),
+          nota: texto(z.string().max(120)).default(''),
+        }),
+      )
+      .max(40),
+  });
+/** Para GUARDAR: aquí corre el filtro de tarjetas. */
+export const esquemaTarifas = tarifasCon(cobroCon(tarjetaCorta), (s) =>
+  s.refine(sinTarjeta, AVISO_TARJETA),
+);
+/**
+ * Para LEER lo guardado. El filtro no corre: una nota que hoy no entraría borraría de la vista TODAS las
+ * tarifas, y el guardado siguiente las pisaría con las de fábrica. Una tarjeta mal anotada se omite.
+ */
+const esquemaGuardadas = tarifasCon(cobroCon(tarjetaCorta.optional().catch(undefined)), (s) => s);
 export type TarifasGastos = z.infer<typeof esquemaTarifas>;
 
 /** Las de fábrica: Meta y Twilio oficiales del 2 dic 2026, y los fijos que dio Richard. */
@@ -175,7 +192,7 @@ export async function leerTarifasGastos(db: D1Database): Promise<TarifasGastos> 
     .catch(() => null);
   if (!f) return TARIFAS_DE_FABRICA;
   try {
-    const r = esquemaTarifas.safeParse(JSON.parse(f.valor));
+    const r = esquemaGuardadas.safeParse(JSON.parse(f.valor));
     if (r.success) return r.data;
   } catch {
     // Ilegible: van las de fábrica (el panel lo dice y se pueden volver a guardar).

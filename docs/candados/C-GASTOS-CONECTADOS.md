@@ -6,8 +6,11 @@
   - sin llave o con 401 o 403: «falta permiso» y `mesUsd: null`; el total nombra a quien falta;
   - otra moneda no se suma como dólares; una cuenta de Cloudflare que no contesta no deja una suma a medias;
   - la estimación se dice como estimación, y pasar de ella a lo real no cuenta como gasto de hoy;
+  - una estimación NUNCA tapa la factura (lo devolvió el revisor el 1 ene 2027: un fallo de Google cambiaba la última cifra oficial por 0 y el reloj la borraba): en «error», «falta permiso» o «esperando» sigue la última oficial del mismo mes, con su hora, en la pantalla y en lo guardado. Sin factura del mes, Google sale en «Falta sumar» aunque haya estimación; una estimación de cero es «Falta»;
+  - el gasto de un mes nuevo no se reparte hacia el anterior;
+  - Cloudflare sin renglones no es cero: «esperando» si ninguna cuenta trae, y si falta alguna lo dice al lado de la cifra. Un renglón en cero sí es cero;
   - en un prepago el gasto es lo que baja el saldo (una recarga no es gasto);
-  - de una tarjeta, solo los últimos cuatro o «PayPal»: el servidor rechaza el número entero en cualquier casilla;
+  - de una tarjeta, solo los últimos cuatro o «PayPal»: el servidor rechaza el número entero en cualquier casilla AL GUARDAR. Una fecha no cuenta como tarjeta. Al LEER ese filtro no corre: una nota vieja no puede invalidar todas las tarifas;
   - un fijo sin monto dice «Falta» y no suma; lo de una sola vez va aparte; un plan conectado y anotado a mano se cuenta una sola vez;
   - anuncios de Meta: se muestra lo CONSUMIDO en el mes y la pantalla lo dice; lo por cobrar va aparte y nunca se suma; un mes sin anuncios es cero, no un error;
   - el tope se cambia en su celda, partiendo de lo guardado en ese momento (no pisa otro cambio);

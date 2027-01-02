@@ -833,7 +833,7 @@ const CONTROL_EJEMPLO = {
   mes: '2026-12',
   totalUsd: 67,
   estimadoUsd: 15,
-  sinDato: ['fal'],
+  sinDato: ['google_cloud', 'fal'],
   unaVez: [{ nombre: 'Registro de ejemplo', usd: 25 }],
   filas: [
     {

@@ -40,6 +40,8 @@ export type Lectura = {
   porDia?: Record<string, number>;
   /** El mes no está completo: el proveedor solo ha publicado estos días (fechas inclusive). */
   parcial?: { desde: string; hasta: string };
+  /** Cuentas del proveedor que contestaron sin ningún renglón: no están en `mesUsd`. */
+  cuentasSinDato?: number;
   motivo?: string;
 };
 
@@ -289,6 +291,7 @@ async function cloudflare(env: Env): Promise<Lectura> {
   const cuentas = (env.CLOUDFLARE_FACTURACION_CUENTAS ?? '').split(',').filter(Boolean);
   if (!env.CLOUDFLARE_FACTURACION_TOKEN || !cuentas.length) return falta('sin llave');
   let total = 0;
+  let sinRenglones = 0;
   for (const cuenta of cuentas) {
     const r = await pedir(
       `https://api.cloudflare.com/client/v4/accounts/${cuenta}/billable-usage`,
@@ -298,9 +301,17 @@ async function cloudflare(env: Env): Promise<Lectura> {
     // Una cuenta que no contesta: no se muestra la suma de las otras como si fuera el total.
     if (!r.ok) return r.lectura;
     if (r.datos.result.some((x) => x.BillingCurrency !== 'USD')) return fallo('otra moneda');
+    if (!r.datos.result.length) sinRenglones++;
     total += r.datos.result.reduce((s, x) => s + x.ContractedCost, 0);
   }
-  return { estado: 'ok', fuente: 'oficial', mesUsd: redondear(total) };
+  // Una lista vacía no es un cero comprobado: el cero lo dicen sus renglones.
+  if (sinRenglones === cuentas.length) return esperando('sin renglones');
+  return {
+    estado: 'ok',
+    fuente: 'oficial',
+    mesUsd: redondear(total),
+    ...(sinRenglones ? { cuentasSinDato: sinRenglones } : {}),
+  };
 }
 
 const CUENTA_FAL = z.object({
@@ -457,7 +468,11 @@ async function googleReal(env: Env, mes: string, ahora: number): Promise<Lectura
   };
 }
 
-/** Google Cloud: lo real si hay permiso; si no, la estimación de mapas, dicha como estimación. */
+/**
+ * Google Cloud: lo real si hay permiso; si no, la estimación de mapas, dicha como estimación. Una
+ * estimación de cero no dice nada de la factura: va como «no se sabe». `gastosControl.ts` cuida que
+ * ninguna estimación tape la última factura leída.
+ */
 async function googleCloud(
   env: Env,
   bases: readonly D1Database[],
@@ -471,7 +486,7 @@ async function googleCloud(
   });
   return {
     ...real,
-    ...(real.mesUsd === null ? { fuente: 'estimacion' as const, mesUsd: mapas.usd } : {}),
+    ...(real.mesUsd === null ? { fuente: 'estimacion' as const, mesUsd: mapas.usd || null } : {}),
     mapas: mapas.lineas,
   };
 }

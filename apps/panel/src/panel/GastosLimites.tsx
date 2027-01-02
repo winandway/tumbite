@@ -8,7 +8,7 @@ import { useHora } from './horario';
  * de eso») — todos los países. «Límites que nos pusimos»: una tarjeta por límite. Solo se mira: aquí no
  * se cambia ninguno. Los números y los textos llegan del servidor (`gastosLimites.ts`), la única lista.
  */
-type Unidad = 'consultas' | 'usd' | 'mensajes' | 'imagenes';
+type Unidad = 'consultas' | 'usd' | 'mensajes' | 'imagenes' | 'avisos';
 type Cantidad = { n: number; unidad: Unidad; aproximado?: boolean };
 type Texto = { nombre: string; siLlega: string; evita: string; donde: string };
 type Grupo = 'mapas' | 'ia' | 'mensajes';
@@ -41,6 +41,7 @@ const T = {
       consultas: ['consulta', 'consultas'],
       mensajes: ['mensaje', 'mensajes'],
       imagenes: ['imagen', 'imágenes'],
+      avisos: ['aviso', 'avisos'],
       usd: ['', ''],
     },
     periodo: {
@@ -81,6 +82,7 @@ const T = {
       consultas: ['request', 'requests'],
       mensajes: ['message', 'messages'],
       imagenes: ['image', 'images'],
+      avisos: ['alert', 'alerts'],
       usd: ['', ''],
     },
     periodo: {
