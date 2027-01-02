@@ -1294,6 +1294,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PUERTA-SE-ABRE-SOLA](docs/candados/C-PUERTA-SE-ABRE-SOLA.md) · C-PUERTA-SE-ABRE-SOLA · Si el código no puede salir, la persona entra sin reiniciar la app (30 dic 2026, encontrado al ensayar el registro para Apple) — todos los países · Divoox, Driver y Merchant
 - [C-PUNTA-CON-EL-MAPA](docs/candados/C-PUNTA-CON-EL-MAPA.md) · C-PUNTA-CON-EL-MAPA · La punta del conductor mira hacia donde va, también con el mapa girado (20 dic 2026) — todos los países · app Driver (Android) · necesita compilación
 - [C-PUNTO-VENTA-PANEL](docs/candados/C-PUNTO-VENTA-PANEL.md) · C-PUNTO-VENTA-PANEL — el punto de recarga emite sus códigos desde el panel (16 nov 2026, todos los países)
+- [C-PUNTOS-COMISION-REAL](docs/candados/C-PUNTOS-COMISION-REAL.md) · C-PUNTOS-COMISION-REAL · los puntos de cada viaje de un Gerente se cuentan sobre la comisión que la zona cobra de verdad (21 dic 2026, Richard: «que nosotros no lo engañemos y que no nos engañen a nosotros») — todos los países · servidor
 - [C-PUNTOS-POR-COMISION](docs/candados/C-PUNTOS-POR-COMISION.md) · C-PUNTOS-POR-COMISION — los puntos salen de la comisión pagada con saldo, en todos los servicios (6 dic 2026)
 - [C-QR-APPS](docs/candados/C-QR-APPS.md) · C-QR-APPS — los QR de las tres apps para camisetas e impresos (8 dic 2026, orden de Richard) — todos los países · web
 - [C-QRBOTT-SYNC](docs/candados/C-QRBOTT-SYNC.md) · C-QRBOTT-SYNC — la tienda con QRBott sincroniza sola con Divoox (29 nov 2026) — todos los países

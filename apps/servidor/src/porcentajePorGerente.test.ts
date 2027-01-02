@@ -266,7 +266,32 @@ describe('C-PORCENTAJE-POR-GERENTE: cada Gerente con sus porcentajes', () => {
  */
 const ZONA_VIGIA = 'VE-PRUEBA-REPARTO';
 
-async function vigia() {
+/** La comisión de Moto y Carro de la zona de prueba (las mismas reglas que cobran). */
+const politicaZona = (
+  m: ReturnType<typeof mundo>,
+  id: string,
+  pb: { ride: number; car: number },
+  desde = '2026-01-01 00:00:00',
+) =>
+  m.DB.batch(
+    (['ride', 'car'] as const).map((servicio) =>
+      m.DB.prepare(
+        `INSERT INTO politicas_financieras (id, nombre, servicio, tipo_cuenta, pais, ciudad, modalidad, moneda,
+           regla_json, descuento_pb, vigente_desde, prioridad, activa, revision_legal_aprobada, motivo)
+         VALUES (?, ?, ?, 'conductor', 'VE', ?, 'prepago', 'USD', ?, 0, ?, 0, 1, 1, 'prueba')`,
+      ).bind(
+        `pol-${servicio}-${id}`,
+        `Prueba ${servicio} ${pb[servicio]}`,
+        servicio,
+        ZONA_VIGIA,
+        JSON.stringify({ tipo: 'porcentaje', pb: pb[servicio] }),
+        desde,
+      ),
+    ),
+  );
+
+/** La zona de prueba cobra `pb` por cada viaje (El Vigía, el 15 %; Ciudad Guayana, el 10 %). */
+async function vigia(pb = 1500) {
   const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   await m.DB.prepare(
@@ -274,6 +299,7 @@ async function vigia() {
   )
     .bind(ZONA_VIGIA)
     .run();
+  await politicaZona(m, 'zona', { ride: pb, car: pb });
   const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, admin.token);
   let n = 0;
@@ -427,5 +453,79 @@ describe('C-REPARTO-ZONA: El Vigía, Elensi 5 puntos, Rubén 15 % de la comisió
     expect(sinTasa.estado).toBe(422);
     const pasa = await poner(ruben.g.id, { ...REPARTO_RUBEN, puntosViaje: 1600, tasaViaje: 1500 });
     expect(pasa.estado).toBe(422);
+  });
+});
+
+/**
+ * C-PUNTOS-COMISION-REAL (21 dic 2026, Richard: «que nosotros no lo engañemos y que no nos engañen a
+ * nosotros») — todos los países; caso real: Ciudad Guayana cobra el 10 % de cada viaje, no el 15 %.
+ * «5 puntos de cada viaje» son el 5 % del precio del viaje: la MITAD de una comisión del 10 % y un
+ * TERCIO de una del 15 %. La fracción sale de la comisión que la zona cobra de verdad, nunca de una
+ * escrita a mano, y el Gerente más Divoox suman siempre la comisión entera, al centavo.
+ */
+describe('C-PUNTOS-COMISION-REAL: los puntos de cada viaje sobre la comisión que la zona cobra de verdad', () => {
+  it('en una zona del 10 % no deja guardar «5 puntos de 15»: diría un tercio y es la mitad', async () => {
+    const { elensi, poner } = await vigia(1000);
+    const mal = await poner(elensi.g.id, { ...REPARTO_ELENSI, alcance: 'equipo' });
+    expect(mal.estado).toBe(422);
+    expect(String(mal.datos.error)).toContain('es del 10 %, no del 15 %');
+    const bien = await poner(elensi.g.id, {
+      ...REPARTO_ELENSI,
+      alcance: 'equipo',
+      tasaViaje: 1000,
+    });
+    expect(bien.estado, JSON.stringify(bien.datos)).toBe(200);
+  });
+
+  it('viaje de 16,67 USD al 10 %: comisión 1,67; 5 puntos = 0,83 al Gerente y 0,84 a Divoox, suma exacta', async () => {
+    const { m, elensi, poner } = await vigia(1000);
+    await poner(elensi.g.id, { ...REPARTO_ELENSI, alcance: 'equipo', tasaViaje: 1000 });
+    const miembro = await m.DB.prepare('SELECT usuario_id FROM miembros_equipo WHERE equipo_id = ?')
+      .bind(elensi.g.equipo.id)
+      .first<{ usuario_id: string }>();
+    await m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en) VALUES ('l-guayana', 'tumbite', 'comisiones', 'VE', 'USD', 167, 'comision_viaje', ?, '2026-11-11 12:00:00')",
+    )
+      .bind(`reserva_viaje:op-guayana:${miembro?.usuario_id}:cobrada:divoox`)
+      .run();
+    await liquidarSemana(m.DB, '2026-11-09');
+    const deGerente = await montoEquipo(m, elensi.g.id);
+    expect(deGerente).toBe(83);
+    expect(167 - deGerente).toBe(84);
+  });
+
+  it('si la zona cambia su comisión, el Gerente sigue cobrando sus 5 puntos y no un tercio de otra cosa', async () => {
+    const { m, elensi, poner } = await vigia(1000);
+    // Se guardó con la zona al 10 % (5 puntos = la mitad)…
+    await poner(elensi.g.id, { ...REPARTO_ELENSI, alcance: 'equipo', tasaViaje: 1000 });
+    // …y después la zona pasó al 15 %: un viaje de 10 USD deja 1,50.
+    await m.DB.prepare(
+      "UPDATE politicas_financieras SET activa = 0 WHERE id LIKE 'pol-%-zona'",
+    ).run();
+    await politicaZona(m, 'quince', { ride: 1500, car: 1500 }, '2026-01-02 00:00:00');
+    await elensi.viaje();
+    await liquidarSemana(m.DB, '2026-11-09');
+    // 5 puntos de 10 USD = 0,50 (un tercio de 1,50). Con la tasa escrita a mano habría cobrado 0,75.
+    expect(await montoEquipo(m, elensi.g.id)).toBe(50);
+    const fila = await m.DB.prepare(
+      'SELECT puntos_viaje, tasa_viaje FROM gerente_liquidaciones WHERE gerente_id = ?',
+    )
+      .bind(elensi.g.id)
+      .first();
+    expect(fila).toEqual({ puntos_viaje: 500, tasa_viaje: 1500 });
+  });
+
+  it('con Moto y Carro cobrando distinto, los puntos no se pueden guardar', async () => {
+    const { m, elensi, poner } = await vigia(1000);
+    await m.DB.prepare(
+      "UPDATE politicas_financieras SET activa = 0 WHERE id = 'pol-car-zona'",
+    ).run();
+    await politicaZona(m, 'carro', { ride: 1000, car: 1500 }, '2026-01-02 00:00:00');
+    await m.DB.prepare(
+      "UPDATE politicas_financieras SET activa = 0 WHERE id = 'pol-ride-carro'",
+    ).run();
+    const r = await poner(elensi.g.id, { ...REPARTO_ELENSI, alcance: 'equipo', tasaViaje: 1000 });
+    expect(r.estado).toBe(422);
+    expect(String(r.datos.error)).toContain('Moto cobra 10 % y Carro 15 %');
   });
 });
