@@ -39,6 +39,9 @@ const ZONAS = [
 
 function servidor() {
   vi.stubGlobal('fetch', async (url: string) => {
+    // C-SALDO-BUSCAR-TODAS: aquí nadie más coincide en otra ciudad (eso lo prueba su propio archivo).
+    if (String(url).includes('/conductores-ciudad/buscar'))
+      return new Response(JSON.stringify({ conductores: [], sobran: 0 }), { status: 200 });
     const pedida = new URL(String(url), 'https://x.test').searchParams.get('zona');
     const zonaId = pedida === 'VE-MER-TUCANI' ? 'VE-MER-TUCANI' : 'VE-MER-ELVIGIA';
     const conductores = CIUDADES[zonaId];
@@ -123,14 +126,18 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     const tabla = screen.getByTestId('saldo-tabla');
     expect(within(tabla).getByText('José NÚÑEZ')).toBeTruthy();
     expect(within(tabla).queryByText('Ana PÉREZ')).toBeNull();
-    expect(screen.getByTestId('saldo-buscador-cuenta').textContent).toBe('1 de 3 conductores');
+    expect(screen.getByTestId('saldo-buscador-cuenta').textContent).toBe(
+      '1 de 3 conductores en El Vigía',
+    );
     // Las cifras de arriba cuentan toda la ciudad.
     expect(within(screen.getByTestId('saldo-kpis')).getAllByText('3').length).toBeGreaterThan(0);
 
     await userEvent.clear(buscador);
     await userEvent.type(buscador, 'zzz');
     expect(screen.queryByTestId('saldo-tabla')).toBeNull();
-    expect(screen.getByText('Ningún conductor de esta ciudad coincide con «zzz».')).toBeTruthy();
+    expect(
+      await screen.findByText('Ningún conductor coincide con «zzz» en ninguna ciudad.'),
+    ).toBeTruthy();
     expect(screen.queryByText('Esta ciudad todavía no tiene conductores.')).toBeNull();
   });
 
@@ -182,6 +189,6 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     render(<SuperSaldoConductores idioma="en" />);
     await screen.findByTestId('saldo-tabla');
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search driver' }), 'zzz');
-    expect(screen.getByText('No driver in this city matches “zzz”.')).toBeTruthy();
+    expect(await screen.findByText('No driver matches “zzz” in any city.')).toBeTruthy();
   });
 });
