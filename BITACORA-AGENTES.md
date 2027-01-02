@@ -919,3 +919,4 @@
 - 2026-12-30 · revisor-calidad · APROBADO fase-tren-31dic-dos, falta la nube · ok · ba0be92b8f1
 - 2027-01-01 · revisor-calidad · respuesta de dueño y firma de camila · ok · f875421bcab
 - 2027-01-01 · revisor-calidad · respuesta de dueño y firma de web (buscador) · ok · 268e7036a51
+- 2027-01-01 · revisor-calidad · APROBADO Gastos conectados, segunda vuelta · ok · b1f26322f7a
