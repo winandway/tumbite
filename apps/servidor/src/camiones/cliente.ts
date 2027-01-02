@@ -81,6 +81,7 @@ import {
   zonaDe,
   exigirDiaDeFlete,
 } from './comun';
+import { SQL_CIUDAD_CAMION, sqlEsSuCiudad } from './ciudad';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { llamadasDe } from './llamada';
 import { SQL_FOTOS_PUBLICAS, clavesDe, servirFoto } from './fotos';
@@ -169,9 +170,9 @@ camionesCliente.get('/camiones', async (c) => {
 camionesCliente.get('/camiones/:id/fotos/:foto', async (c) => {
   const f = await base(c)
     .prepare(
-      `SELECT ${SQL_FOTOS_PUBLICAS('f')} AS fotos, ${sqlMismoLado('d.zona_id', "''")} AS deTodos
+      `SELECT ${SQL_FOTOS_PUBLICAS('f')} AS fotos, ${sqlMismoLado(SQL_CIUDAD_CAMION, "''")} AS deTodos
          FROM camiones_fichas f JOIN repartidores d ON d.usuario_id = f.conductor_id
-        WHERE f.vehiculo_id = ?1 AND f.visible = 1 AND ${sqlCamionALaVista('d.zona_id', 'f.conductor_id', '?2')}
+        WHERE f.vehiculo_id = ?1 AND f.visible = 1 AND ${sqlCamionALaVista(SQL_CIUDAD_CAMION, 'f.conductor_id', '?2')}
           AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'ficha_camion' AND o.ref = f.vehiculo_id)`,
     )
     .bind(c.req.param('id'), c.get('usuario')?.id ?? '')
@@ -875,7 +876,9 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
                   -- Si cambió la ciudad de recogida, los de fuera son otros.
                   avisados_fuera = CASE WHEN zona_id = ? THEN avisados_fuera ELSE
                     (SELECT COUNT(*) FROM camiones_avisos s JOIN repartidores d ON d.usuario_id = s.conductor_id
-                      WHERE s.carga_id = camiones_cargas.id AND s.canal = 'aviso' AND d.zona_id != ?) END,
+                       JOIN zonas nueva ON nueva.id = ?
+                      WHERE s.carga_id = camiones_cargas.id AND s.canal = 'aviso'
+                        AND NOT ${sqlEsSuCiudad('nueva.id')}) END,
                   actualizado_en = datetime('now')
             WHERE id = ? AND estado = 'abierta'`,
         )

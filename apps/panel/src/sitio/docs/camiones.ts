@@ -161,7 +161,7 @@ const ES: Par = {
     id: 'offer-your-truck',
     titulo: 'Ofrecer tu camión',
     resumen:
-      'Si tienes un camión aprobado en Divoox Driver, ves las cargas que publican los clientes de tu ciudad, contestas con tu precio y cierras el trato en el chat. Tu camión se ve siempre, estés conectado o no.',
+      'Si tienes un camión aprobado en Divoox Driver, ves las cargas que publican los clientes de tu ciudad, contestas con tu precio y cierras el trato en el chat. Tu camión se ve siempre, estés conectado o no: desconectado, sale en tu ciudad; conectado en otra, sale en esa y te siguen llegando las cargas de la tuya.',
     explicacion: [
       'Entra a divoox.com/cargas desde tu celular, con la misma cuenta de Divoox Driver. Es la página de Driver para tu camión: ahí ves las cargas cuando tienes un camión de carga aprobado y el servicio está abierto en tu ciudad. No hay que registrarlo de nuevo ni descargar nada.',
       'Tu cuenta funciona en un solo sitio a la vez. Al entrar por divoox.com/cargas se cierra en la app, y los avisos te siguen llegando al celular. Para volver a recibir viajes, entra otra vez en la app: tu precio, tu chat y tu acuerdo quedan guardados.',
@@ -348,7 +348,7 @@ const EN: Par = {
     id: 'offer-your-truck',
     titulo: 'Offer your truck',
     resumen:
-      'If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not.',
+      'If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not: offline, it shows in your city; online in another one, it shows there and you still get the loads from yours.',
     explicacion: [
       'Go to divoox.com/cargas on your phone and sign in with your Divoox Driver account. It is the Driver page for your truck: you see the loads there when you have an approved cargo truck and the service is open in your city. You do not register the truck again or download anything.',
       'Your account works in one place at a time. Signing in at divoox.com/cargas signs you out of the app, and notices keep reaching your phone. To get rides again, sign back in on the app: your price, your chat and your agreement are saved.',

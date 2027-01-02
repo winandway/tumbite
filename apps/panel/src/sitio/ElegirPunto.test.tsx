@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { olvidarCargaGoogleMaps } from '@tumbite/compartido/src/mapaWebGoogle';
 
 /**
@@ -104,6 +105,72 @@ describe('ElegirPunto: qué mapa se usa (C-MAPA-GOOGLE-WEB)', () => {
     }
     expect(cambiar).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('No hay servicio');
+  });
+
+  // C-BUSCADOR-MENOS-CONSULTAS (1 ene 2027): aquí se le preguntaba a Google en cada tecla.
+  it('escribir una dirección de corrido hace una sola consulta; elegirla trae su punto', async () => {
+    const rutas: string[] = [];
+    vi.mocked(api.pedir).mockImplementation(async (_m: string, ruta: string) => {
+      rutas.push(ruta);
+      if (ruta.includes('/sugerencias')) return { sugerencias: [{ id: 'ChIJ1', texto: 'Plaza' }] };
+      if (ruta.includes('/punto/'))
+        return { punto: { lat: 10.1, lng: -68.1 }, direccion: 'Plaza Bolívar' };
+      return { busqueda: true };
+    });
+    const cambiar = vi.fn();
+    const alDireccion = vi.fn();
+    render(
+      <ElegirPunto
+        punto={null}
+        cambiar={cambiar}
+        centro={{ lat: 10.5, lng: -66.9 }}
+        pais="VE"
+        idioma="es"
+        alDireccion={alDireccion}
+      />,
+    );
+    await userEvent.type(await screen.findByLabelText('Buscar la dirección'), 'Plaza Bolivar');
+    await userEvent.click(await screen.findByRole('button', { name: 'Plaza' }));
+    await waitFor(() => expect(alDireccion).toHaveBeenCalledWith('Plaza Bolívar'));
+    expect(cambiar).toHaveBeenCalledWith({ lat: 10.1, lng: -68.1 });
+    const consultas = rutas.filter((r) => r.includes('/sugerencias'));
+    expect(consultas).toHaveLength(1);
+    expect(consultas[0]).toMatch(/q=Plaza\+Bolivar.*pais=VE/);
+    vi.mocked(api.pedir).mockImplementation(async () => ({ busqueda: true }));
+  });
+
+  it('tras elegir un lugar sin servicio, «Estoy aquí» dice lo suyo y no el aviso anterior', async () => {
+    vi.mocked(api.pedir).mockImplementation(async (_m: string, ruta: string) => {
+      if (ruta.includes('/sugerencias')) return { sugerencias: [{ id: 'x', texto: 'Plaza' }] };
+      if (ruta.includes('/punto/'))
+        return { punto: { lat: 23.1136, lng: -82.3666 }, direccion: 'Plaza' };
+      return { busqueda: true };
+    });
+    vi.stubGlobal('navigator', {
+      ...window.navigator,
+      geolocation: { getCurrentPosition: () => undefined },
+    });
+    try {
+      render(
+        <ElegirPunto
+          punto={null}
+          cambiar={() => undefined}
+          centro={{ lat: 10.5, lng: -66.9 }}
+          pais="VE"
+          idioma="es"
+        />,
+      );
+      fireEvent.change(await screen.findByLabelText('Buscar la dirección'), {
+        target: { value: 'Plaza' },
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Plaza' }));
+      await screen.findByText(/No hay servicio/);
+      fireEvent.click(screen.getByRole('button', { name: 'Estoy aquí' }));
+      expect(screen.queryByText(/No hay servicio/)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.mocked(api.pedir).mockImplementation(async () => ({ busqueda: true }));
+    }
   });
 
   it('con la llave, aunque la búsqueda de Google esté apagada: también el marco (14 nov)', async () => {

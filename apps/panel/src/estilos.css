@@ -11595,6 +11595,59 @@ a.boton:active,
   margin: 2px 0 2px 4px;
   white-space: nowrap;
 }
+/* C-SALDO-BUSCAR-TODAS: la ciudad de cada persona, debajo de su nombre. */
+.saldo-su-ciudad {
+  display: block;
+  color: #666b73;
+  font-weight: 600;
+}
+/* En el celular cada persona es una ficha: su saldo y sus botones a la vista, sin correr la tabla. */
+@media (max-width: 640px) {
+  .pd-contenido .super .tabla.saldo-tabla,
+  .super .tabla.saldo-tabla tbody {
+    display: block;
+    min-width: 0;
+  }
+  .super .tabla.saldo-tabla thead {
+    display: none;
+  }
+  .super .tabla.saldo-tabla tr {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #e3e5e8;
+  }
+  .super .tabla.saldo-tabla tr:last-child {
+    border-bottom: 0;
+  }
+  .super .tabla.saldo-tabla td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .super .tabla.saldo-tabla td:first-child {
+    font-weight: 600;
+  }
+  .super .tabla.saldo-tabla td[data-etiqueta] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+  }
+  .super .tabla.saldo-tabla td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    color: #666b73;
+    font-weight: 400;
+    text-align: left;
+  }
+  .super .tabla td.saldo-acciones {
+    text-align: left;
+  }
+  .super .tabla td.saldo-acciones .boton {
+    margin: 8px 4px 0 0;
+  }
+}
 .aviso-fiado {
   padding: 10px 12px;
   border: 1px solid #e3b341;

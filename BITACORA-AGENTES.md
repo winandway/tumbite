@@ -1,3 +1,7 @@
+2027-01-01 · revisor-calidad · C-SALDO-BUSCAR-TODAS (`fase-saldo-buscar-todas`): APROBADO para el tren; anotado por desarrollador con el visto bueno que pasó la sesión coordinadora · ok · 8fcc3ab2e2d
+2027-01-01 · revisor-calidad · C-CAMION-CIUDAD-BASE (`fase-camion-ciudad-base`): APROBADO para el tren; anotado por desarrollador con el visto bueno que pasó la sesión coordinadora · ok · 1d5ebfd57e8
+2027-01-01 · desarrollador · C-CAMION-CIUDAD-BASE (`fase-camion-ciudad-base`, Venezuela): el camión desconectado cuenta en su ciudad base; conectado, donde está y con las cargas de su base; diez pruebas en rojo y verde · a medias: falta el visto bueno del revisor y el tren
+2027-01-01 · desarrollador · «Saldo de conductores» busca a la persona en todas las ciudades, con su moneda y su tope (C-SALDO-BUSCAR-TODAS, `fase-saldo-buscar-todas`, todos los países); en rojo y verde en la Mac y vista en celular y escritorio con datos de ejemplo · a medias: falta revisor, nube y publicar
 2026-12-31 · revisor-calidad · C-BURBUJA-DRIVER, segunda pasada: APROBADO 36c279d40b9 (apagada), cuatro huecos cerrados vistos en rojo; como dueño de web y camila, contesto y firmo sus dos papeles; falta la nube en verde · ok · 36c279d40b9
 2026-12-31 · desarrollador · cierre de C-BURBUJA-DRIVER (`fase-burbuja-driver`): cuatro pruebas que faltaban vistas en rojo, registro con menos líneas, tarjeta que no se gasta sin verse, ficha de Google Play, política y candado; comprobado en el emulador con el paquete final · a medias: faltan la respuesta y la firma de los módulos web y camila · 866cd8a2dce, 42ff8bc32c8
 2026-12-31 · revisor-calidad · C-BURBUJA-DRIVER (fase-burbuja-driver): APROBADO apagado, sin bloqueantes; cuatro huecos de prueba para desarrollador · ok · e0fee5889a9
@@ -913,3 +917,4 @@
 - 2026-12-30 · revisor-calidad · APROBADO aviso de prueba piloto, con dos decisiones abiertas · ok · a9960febd1e
 - 2026-12-30 · revisor-calidad · APROBADO fase-tren-31dic-dos, falta la nube · ok · ba0be92b8f1
 - 2027-01-01 · revisor-calidad · respuesta de dueño y firma de camila · ok · f875421bcab
+- 2027-01-01 · revisor-calidad · respuesta de dueño y firma de web (buscador) · ok · 268e7036a51

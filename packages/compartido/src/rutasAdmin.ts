@@ -571,6 +571,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/contratos/:id/pdf': 'dinero.ver',
   'GET /admin/contratos/:id/pdf-a-mano': 'dinero.ver',
   'GET /admin/conductores-ciudad': 'dinero.ver',
+  // C-SALDO-BUSCAR-TODAS: el buscador de esa pantalla, en todas las ciudades.
+  'GET /admin/conductores-ciudad/buscar': 'dinero.ver',
   'GET /admin/conductores-ciudad/:id/cargas': 'dinero.ver',
   'POST /admin/conductores-ciudad/:id/saldo': 'dinero.reembolsar',
   // C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos. Ver pide «dinero.ver»; registrar
@@ -1530,6 +1532,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/contratos/:id/pdf': DINERO,
   'GET /admin/contratos/:id/pdf-a-mano': DINERO,
   'GET /admin/conductores-ciudad': DINERO,
+  'GET /admin/conductores-ciudad/buscar': DINERO,
   'GET /admin/conductores-ciudad/:id/cargas': DINERO,
   'POST /admin/conductores-ciudad/:id/saldo': DINERO,
   // C-FIADO-RECIBO: el fiado, sus pagos y el recibo son dinero, como la carga de la que salen.

@@ -120,8 +120,8 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
     if (c.listo) return;
     const token = await entrar(c);
     await sql(
-      `INSERT INTO repartidores (usuario_id, zona_id) VALUES (${q(c.id)}, ${q(CIUDAD.id)})
-       ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id`,
+      `INSERT INTO repartidores (usuario_id, zona_id, zona_base_id) VALUES (${q(c.id)}, ${q(CIUDAD.id)}, ${q(CIUDAD.id)})
+       ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id, zona_base_id = excluded.zona_base_id`,
     );
     c.camion = await camionDe(c.id);
     if (!c.camion)

@@ -8,6 +8,7 @@ import {
 } from '@tumbite/compartido';
 import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { esZonaDePrueba } from '../territorio';
+import { SQL_CIUDAD_BASE, SQL_CIUDAD_CAMION, sqlEsSuCiudad } from './ciudad';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { type Idioma, SQL_CAPACIDAD_KG, type Zona, abiertoEn, sqlSinBloqueo } from './comun';
 
@@ -15,9 +16,9 @@ import { type Idioma, SQL_CAPACIDAD_KG, type Zona, abiertoEn, sqlSinBloqueo } fr
  * C-CAMIONES-CLASIFICADOS — Venezuela. A qué camiones les llega una carga (plano, sección 8). Tres
  * anillos, todos a la vez y siempre con el filtro de kilos:
  *
- * 1. Los de la ciudad donde se recoge.
+ * 1. Los de la ciudad donde se recoge: los que tienen ahí su base y los conectados que están ahí ahora.
  * 2. Los que están cerca de la recogida (el radio es de Configuración): el conectado cuenta por su
- *    ubicación de ahora; el desconectado, por el centro de su ciudad.
+ *    ubicación de ahora; el desconectado, por el centro de su ciudad base (C-CAMION-CIUDAD-BASE).
  * 3. Los de la ciudad de destino, a los que ese flete les sirve de regreso (con su interruptor).
  *
  * Un camión que cae en dos sale una vez. Nunca fuera de los países del servicio, y las ciudades
@@ -84,7 +85,7 @@ export type Destino = {
   idioma: string;
   conectado: number;
   smsHoy: number;
-  /** Su base es la ciudad de recogida (si no, le llega por cercano o por el destino). */
+  /** Es de la ciudad de recogida: tiene ahí su base o está ahí ahora (si no, le llega por cercano o por el destino). */
   deLaCiudad: number;
 };
 
@@ -114,7 +115,7 @@ export async function destinos(
     .prepare(
       `SELECT u.id, u.telefono, u.correo, (u.correo_confirmado_en IS NOT NULL) AS correoConfirmado, u.idioma,
               (CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END) AS conectado, d.lat, d.lng,
-              (d.zona_id = ?1 OR d.zona_id = ?7) AS porBase, (d.zona_id = ?1) AS deLaCiudad,
+              (${sqlEsSuCiudad('?1')} OR ${sqlEsSuCiudad('?7')}) AS porCiudad, ${sqlEsSuCiudad('?1')} AS deLaCiudad,
               (SELECT COUNT(*) FROM camiones_avisos s WHERE s.conductor_id = u.id AND s.canal = 'sms'
                   AND s.creado_en > datetime('now', '-1 day')) AS smsHoy
          FROM vehiculos v
@@ -124,15 +125,16 @@ export async function destinos(
          LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA})
           AND COALESCE(f.visible, 1) = 1 AND u.id != ?4
-          AND d.zona_id IN (SELECT value FROM json_each(?5))
+          AND (${SQL_CIUDAD_BASE} IN (SELECT value FROM json_each(?5))
+            OR ${SQL_CIUDAD_CAMION} IN (SELECT value FROM json_each(?5)))
           AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
           AND ${sqlSinBloqueo('u.id', '?4')} AND ${sqlMismoLado('?1', 'u.id')}
           AND NOT EXISTS (SELECT 1 FROM camiones_respuestas n WHERE n.carga_id = ?8
                             AND n.conductor_id = u.id AND n.estado = 'no_interesa')
-          AND CASE WHEN ?2 != '' THEN v.id = ?2 ELSE (d.zona_id = ?1 OR d.zona_id = ?7
+          AND CASE WHEN ?2 != '' THEN v.id = ?2 ELSE (${sqlEsSuCiudad('?1')} OR ${sqlEsSuCiudad('?7')}
             OR (${SQL_CONECTADO_REAL} AND d.lat BETWEEN ?9 AND ?10 AND d.lng BETWEEN ?11 AND ?12)
-            OR (NOT (${SQL_CONECTADO_REAL}) AND d.zona_id IN (SELECT value FROM json_each(?6)))) END
-        GROUP BY u.id ORDER BY (d.zona_id = ?1) DESC, conectado DESC, smsHoy LIMIT ${TOPE_AVISOS_POR_CARGA}`,
+            OR (NOT (${SQL_CONECTADO_REAL}) AND ${SQL_CIUDAD_BASE} IN (SELECT value FROM json_each(?6)))) END
+        GROUP BY u.id ORDER BY deLaCiudad DESC, conectado DESC, smsHoy LIMIT ${TOPE_AVISOS_POR_CARGA}`,
     )
     .bind(
       zona.id,
@@ -148,9 +150,10 @@ export async function destinos(
       punto.lng - dLng,
       punto.lng + dLng,
     )
-    .all<Destino & Punto & { porBase: number }>();
+    .all<Destino & Punto & { porCiudad: number }>();
   const lista = results.filter(
-    (d) => carga.camionId || d.porBase || !d.conectado || distanciaKm(punto, d) <= cfg.radioCercaKm,
+    (d) =>
+      carga.camionId || d.porCiudad || !d.conectado || distanciaKm(punto, d) <= cfg.radioCercaKm,
   );
   // Abierto para todos: se avisa a todos. En pruebas, solo a quien ya lo tiene abierto.
   if (await abiertoEn(db, zona.id, null)) return lista;
@@ -159,7 +162,7 @@ export async function destinos(
   return abiertos;
 }
 
-/** Cuántos camiones aprobados y a la vista hay con base en cada ciudad (que puedan con ese peso). */
+/** Cuántos camiones aprobados y a la vista hay en cada ciudad (que puedan con ese peso): los mismos de su lista. */
 export async function camionesPorCiudad(
   db: D1Database,
   yo: string | null,
@@ -167,7 +170,7 @@ export async function camionesPorCiudad(
 ): Promise<Map<string, number>> {
   const { results } = await db
     .prepare(
-      `SELECT d.zona_id AS zonaId, COUNT(*) AS n
+      `SELECT ${SQL_CIUDAD_CAMION} AS zonaId, COUNT(*) AS n
          FROM vehiculos v
          JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
          JOIN repartidores d ON d.usuario_id = u.id
@@ -175,9 +178,9 @@ export async function camionesPorCiudad(
          LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA})
           AND COALESCE(f.visible, 1) = 1 AND ${sqlSinBloqueo('u.id', '?1')}
-          AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?1')}
+          AND ${sqlCamionALaVista(SQL_CIUDAD_CAMION, 'u.id', '?1')}
           AND (?2 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?2)
-        GROUP BY d.zona_id`,
+        GROUP BY zonaId`,
     )
     .bind(yo ?? '', pesoKg)
     .all<{ zonaId: string; n: number }>();

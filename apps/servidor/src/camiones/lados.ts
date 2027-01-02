@@ -6,8 +6,8 @@ import { SQL_ZONA_INTERNA_DE_PRUEBA } from '../pruebaSinReales';
  * cada cuenta ve, publica, recibe y contesta solo en su lado. No mira quién es la persona, solo su zona:
  *
  * - Una cuenta es de PRUEBA si su zona es una zona interna de pruebas de un país de Camiones. La zona es la
- *   de la cuenta; la de la ficha del conductor solo cuenta si la cuenta no tiene, porque esa la mueve el GPS
- *   al conectarse y quien viaja no cambia de lado.
+ *   de la cuenta; si no tiene, la ciudad base del conductor, y la de su ficha de última, porque esa la mueve
+ *   el GPS al conectarse y quien viaja no cambia de lado.
  * - Todo lo demás es REAL: sin cuenta, sin zona, o en otro país. Quien está en «Novi (pruebas)» contrata
  *   desde Estados Unidos, así que es real, igual que cualquiera que contrata desde fuera.
  *
@@ -19,7 +19,7 @@ const zonaDePrueba = (z: string) =>
 
 const cuentaDePrueba = (usuario: string) => `COALESCE((SELECT ${zonaDePrueba('lz')}
     FROM usuarios lu LEFT JOIN repartidores lr ON lr.usuario_id = lu.id
-    JOIN zonas lz ON lz.id = COALESCE(lu.zona_id, lr.zona_id)
+    JOIN zonas lz ON lz.id = COALESCE(lu.zona_id, lr.zona_base_id, lr.zona_id)
    WHERE lu.id = ${usuario}), 0)`;
 
 /** Condición SQL: esa zona y esa cuenta están en el mismo lado. Con una cuenta vacía, el lado real. */

@@ -16,6 +16,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
+import { SQL_CIUDAD_CAMION } from './ciudad';
 import { camionPropio, relojDe } from './comun';
 import { MARCA_DE_SUBIDA, guardarArchivo, leerArchivo, servirArchivo } from './documentos';
 
@@ -306,7 +307,7 @@ export async function avisarRotcPorVencer(env: Env, db: D1Database, ahora: Date)
          JOIN vehiculos v ON v.id = p.vehiculo_id AND v.estado = 'aprobado' AND v.carroceria IN (${CON_AVISO})
          JOIN usuarios u ON u.id = p.conductor_id AND u.activo = 1
          JOIN repartidores d ON d.usuario_id = p.conductor_id
-         JOIN zonas z ON z.id = d.zona_id
+         JOIN zonas z ON z.id = ${SQL_CIUDAD_CAMION}
         WHERE p.tipo = 'rotc' AND p.estado = 'aprobado'
           AND p.vence_en > date(?1) AND p.vence_en <= date(?1, '+${lejos} days')
           AND NOT EXISTS (SELECT 1 FROM camiones_permisos n WHERE n.vehiculo_id = p.vehiculo_id AND n.tipo = 'rotc' AND n.estado = 'pendiente')

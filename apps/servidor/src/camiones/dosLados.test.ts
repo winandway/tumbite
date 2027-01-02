@@ -28,8 +28,17 @@ type Yo = (metodo: string, ruta: string, cuerpo?: unknown) => ReturnType<Escena[
 
 const zonaDeCuenta = (s: Escena, id: string, zona: string | null) =>
   s.m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(zona, id).run();
+/** El GPS: está conectado en esa zona ahora. Su ciudad base no se mueve (C-CAMION-CIUDAD-BASE). */
 const zonaDeFicha = (s: Escena, id: string, zona: string) =>
-  s.m.DB.prepare('UPDATE repartidores SET zona_id = ? WHERE usuario_id = ?').bind(zona, id).run();
+  s.m.DB.prepare(
+    "UPDATE repartidores SET zona_id = ?, conectado = 1, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+  )
+    .bind(zona, id)
+    .run();
+const baseDe = (s: Escena, id: string, zona: string) =>
+  s.m.DB.prepare('UPDATE repartidores SET zona_base_id = ? WHERE usuario_id = ?')
+    .bind(zona, id)
+    .run();
 const como =
   (s: Escena, c: Cuenta): Yo =>
   (metodo, ruta, cuerpo) =>
@@ -55,6 +64,7 @@ async function losDosLados() {
   const prueba = await s.camionero('Beto Ensayo');
   await zonaDeCuenta(s, prueba.id, ENSAYO);
   await zonaDeFicha(s, prueba.id, ENSAYO);
+  await baseDe(s, prueba.id, ENSAYO);
   const cliente = await s.m.cuenta('cliente', 'Cora Ensayo');
   await zonaDeCuenta(s, cliente.id, ENSAYO);
   return {
